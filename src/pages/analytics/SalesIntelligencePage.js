@@ -46,9 +46,9 @@ const Bar100 = ({ value, color = 'primary' }) => <LinearProgress variant="determ
 
 const SimpleTable = ({ head, rows, dense = true }) => (
   <Box sx={{ overflowX: 'auto' }}>
-    <Table size={dense ? 'small' : 'medium'}>
+    <Table size={dense ? 'small' : 'medium'} sx={{ '& th, & td': { px: 1, py: 0.75 }, '& th:first-of-type, & td:first-of-type': { pl: 0.5 } }}>
       <TableHead><TableRow>{head.map((h, i) => <TableCell key={h} align={i ? 'right' : 'left'} sx={{ whiteSpace: 'nowrap' }}>{h}</TableCell>)}</TableRow></TableHead>
-      <TableBody>{rows.map((r, i) => <TableRow key={i} hover>{r.map((c, j) => <TableCell key={j} align={j ? 'right' : 'left'} sx={{ fontWeight: j ? 400 : 600 }}>{c}</TableCell>)}</TableRow>)}</TableBody>
+      <TableBody>{rows.map((r, i) => <TableRow key={i} hover>{r.map((c, j) => <TableCell key={j} align={j ? 'right' : 'left'} sx={{ fontWeight: j ? 400 : 600, whiteSpace: j ? 'nowrap' : 'normal', minWidth: j ? 0 : 120 }}>{c}</TableCell>)}</TableRow>)}</TableBody>
     </Table>
   </Box>
 );
