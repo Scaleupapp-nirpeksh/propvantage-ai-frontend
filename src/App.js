@@ -132,6 +132,7 @@ const UserManagementPage = React.lazy(() => import('./pages/settings/UserManagem
 const SupportSettingsPage = React.lazy(() => import('./pages/settings/SupportSettingsPage'));
 const VoiceAgentSettingsPage = React.lazy(() => import('./pages/settings/VoiceAgentSettingsPage'));
 const ImportDataPage = React.lazy(() => import('./pages/settings/ImportDataPage'));
+const SalesIntelligencePage = React.lazy(() => import('./pages/analytics/SalesIntelligencePage'));
 const RolesListPage = React.lazy(() => import('./pages/settings/RolesListPage'));
 const CreateEditRolePage = React.lazy(() => import('./pages/settings/CreateEditRolePage'));
 const RoleDetailPage = React.lazy(() => import('./pages/settings/RoleDetailPage'));
@@ -672,6 +673,16 @@ const AppRoutes = () => {
       } />
 
       {/* SP5 — dev-side analytics pages (Areas 6–8) */}
+      <Route path="/analytics/intelligence" element={
+        <ProtectedRoute>
+          <DashboardLayout>
+            <Suspense fallback={<LoadingFallback message="Reading your register..." />}>
+              <SalesIntelligencePage />
+            </Suspense>
+          </DashboardLayout>
+        </ProtectedRoute>
+      } />
+
       <Route path="/analytics/channel-partners" element={
         <ProtectedRoute>
           <DashboardLayout>

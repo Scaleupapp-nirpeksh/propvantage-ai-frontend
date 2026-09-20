@@ -715,6 +715,8 @@ export const analyticsAPI = {
   // =============================================================================
   
   // Basic analytics (confirmed in backend) - UNCHANGED
+  // Sales Intelligence: register + stacking + meeting-log read together (aggregates only)
+  getSalesIntelligence: (params = {}) => api.get('/analytics/sales-intelligence', { params, timeout: 60000 }),
   getSalesSummary: (params = {}) => api.get('/analytics/sales-summary', { params }),
   getLeadFunnel: (params = {}) => api.get('/analytics/lead-funnel', { params }),
   getDashboard: (params = {}) => api.get('/analytics/dashboard', { params }),

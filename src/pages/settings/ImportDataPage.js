@@ -8,13 +8,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Box, Paper, Typography, TextField, Button, Stack, Switch, FormControlLabel, Divider, LinearProgress,
   CircularProgress, Alert, Chip, Grid, Table, TableHead, TableRow, TableCell, TableBody, IconButton,
-  Tooltip, Collapse, Dialog, DialogTitle, DialogContent, DialogActions, InputAdornment,
+  Tooltip, Collapse, Dialog, DialogTitle, DialogContent, DialogActions, InputAdornment, Link,
 } from '@mui/material';
 import {
   CloudUpload, FactCheck, PlaylistAddCheck, Delete, History, ExpandMore, ExpandLess, InsertDriveFile,
-  CheckCircle, ErrorOutline, WarningAmber, InfoOutlined, Visibility, VisibilityOff, Refresh, Lock,
+  CheckCircle, ErrorOutline, WarningAmber, InfoOutlined, Visibility, VisibilityOff, Refresh, Lock, Insights,
 } from '@mui/icons-material';
 import { useSnackbar } from 'notistack';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { importAPI } from '../../services/api';
 import { PageHeader } from '../../components/common';
@@ -34,6 +35,7 @@ const sum = (rows, k) => (rows || []).reduce((a, r) => a + (r[k] || 0), 0);
 
 /* ── Result of one run: counts, accounts, issues, things we could not place ── */
 const BatchReport = ({ batch }) => {
+  const navigate = useNavigate();
   const [open, setOpen] = useState({ error: true, warning: true, info: false, skipped: false });
   if (!batch) return null;
   const dry = batch.mode === 'dry_run';
@@ -50,6 +52,14 @@ const BatchReport = ({ batch }) => {
           {dry
             ? <>Check complete — <b>nothing has been written yet</b>. Importing would add <b>{created.toLocaleString('en-IN')}</b> records{dup ? <>, skip <b>{dup.toLocaleString('en-IN')}</b> that already exist</> : null}{rej ? <>, and leave out <b>{rej}</b> that cannot be placed</> : null}.</>
             : <>Import finished — <b>{created.toLocaleString('en-IN')}</b> records added{dup ? <>, <b>{dup.toLocaleString('en-IN')}</b> already existed and were left untouched</> : null}{rej ? <>, <b>{rej}</b> could not be placed</> : null}.</>}
+        </Alert>
+      )}
+
+      {batch.intelligence && (
+        <Alert severity="info" icon={<Insights />} sx={{ mb: 2 }}>
+          Intelligence updated — <b>{(batch.intelligence.clientsScored || 0).toLocaleString('en-IN')}</b> clients scored from their meeting history and stage (average {batch.intelligence.averageScore}).
+          {batch.intelligence.undated?.clients || batch.intelligence.undated?.meetings ? ` ${(batch.intelligence.undated.clients || 0) + (batch.intelligence.undated.meetings || 0)} records with no date in the files were dated at the earliest record rather than today.` : ''}
+          {' '}<Link component="button" onClick={() => navigate('/analytics/intelligence')} sx={{ verticalAlign: 'baseline' }}>Open Sales Intelligence</Link>
         </Alert>
       )}
 

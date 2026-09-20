@@ -274,6 +274,7 @@ const getNavigationItems = (userRole, canAccess, isOwner) => {
           requiredAccess: () => canAccess.salesReports(),
           children: [
             { id: 'analytics-dashboard', title: 'Overview', icon: PieChart, path: '/analytics' },
+            { id: 'analytics-intelligence', title: 'Sales Intelligence', icon: Insights, path: '/analytics/intelligence' },
             { id: 'analytics-sales', title: 'Sales Analytics', icon: TrendingUp, path: '/analytics/sales' },
             { id: 'analytics-revenue', title: 'Revenue', icon: AttachMoney, path: '/analytics/revenue', requiredAccess: () => canAccess.viewFinancials() },
             { id: 'analytics-leads', title: 'Lead Analytics', icon: People, path: '/analytics/leads' },
@@ -533,7 +534,7 @@ const DashboardBreadcrumbs = () => {
     'competitors': 'Competitors',
     'market': 'Market',
     'research': 'AI Research',
-    'import': 'Import CSV', 'import-data': 'Import Data',
+    'import': 'Import CSV', 'import-data': 'Import Data', 'intelligence': 'Sales Intelligence',
     'overview': 'Overview',
     'trends': 'Trends',
     'demand': 'Demand & Supply',
