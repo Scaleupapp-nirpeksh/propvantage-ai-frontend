@@ -90,6 +90,7 @@ import { useChat } from '../../context/ChatContext';
 import { formatCurrency, formatDate, formatDateTime, formatPhoneNumber } from '../../utils/formatters';
 import ChannelPartnerAttributionSummary from '../../components/channel-partners/ChannelPartnerAttributionSummary';
 import { paymentAPI } from '../../services/api';
+import { BookingTrackerCard } from '../../components/imported/SourceRecordCards';
 // LinearProgress already imported from '@mui/material' at line 32.
 
 // ============================================================================
@@ -1360,6 +1361,7 @@ const SaleDetailPage = () => {
           <Stack spacing={3}>
             <CustomerInfoCard sale={sale} />
             <PropertyDetailsCard sale={sale} />
+            <BookingTrackerCard sale={sale} />
             <SaleTimeline sale={sale} />
           </Stack>
         </Grid>

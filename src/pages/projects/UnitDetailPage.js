@@ -69,6 +69,7 @@ import {
 
 import { useAuth } from '../../context/AuthContext';
 import { projectAPI, towerAPI, unitAPI } from '../../services/api';
+import { UnitSourceDetailCard } from '../../components/imported/SourceRecordCards';
 import FloorContextBar from '../../components/projects/FloorContextBar';
 import CostSheetGenerator from '../../components/pricing/CostSheetGenerator';
 
@@ -363,6 +364,12 @@ const UnitHeader = ({ project, tower, unit, onEdit, onRefresh, isLoading }) => {
 const UnitOverview = ({ unit }) => {
   return (
     <Grid container spacing={3}>
+      {/* Register detail (area split, hold, waitlist) — renders only when the apartment has it */}
+      {(unit?.hold?.type || unit?.areaBreakdown?.totalSqm || unit?.areaBreakdown?.reraCarpetSqm || unit?.waitlist?.length > 0 || unit?.remarks || unit?.habitableFloor || unit?.pricing?.estimated) && (
+        <Grid item xs={12}>
+          <UnitSourceDetailCard unit={unit} />
+        </Grid>
+      )}
       {/* Basic Information */}
       <Grid item xs={12} md={6}>
         <Card>

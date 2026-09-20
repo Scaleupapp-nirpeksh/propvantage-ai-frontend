@@ -89,6 +89,7 @@ import { leadAPI, aiAPI, leadRegistrationsAPI, userAPI } from '../../services/ap
 import { allowedNextStatuses, statusLabel } from '../../utils/leadStatusMachine';
 import LeadEnrichmentCard from '../../components/leads/LeadEnrichmentCard';
 import VoiceCallsPanel from '../../components/leads/VoiceCallsPanel';
+import { BuyerProfileCard } from '../../components/imported/SourceRecordCards';
 import ChannelPartnerAttributionSummary from '../../components/channel-partners/ChannelPartnerAttributionSummary';
 import DevCommissionInvoiceCard from '../../components/leads/DevCommissionInvoiceCard';
 
@@ -881,6 +882,13 @@ const LeadOverview = ({ lead }) => {
         </Card>
       </Grid>
 
+      {/* Buyer profile, KYC and co-applicants — renders only when the client has them */}
+      {(lead?.profile?.company || lead?.profile?.category || lead?.profile?.dateOfBirth || lead?.kyc?.pan || lead?.kyc?.aadhaarLast4 || lead?.coApplicants?.length > 0 || lead?.address || lead?.lostReason) && (
+        <Grid item xs={12}>
+          <BuyerProfileCard lead={lead} />
+        </Grid>
+      )}
+
       {/* AI Insights (talking points / objection handling / next actions) */}
       <Grid item xs={12}>
         <AIInsights lead={lead} />
@@ -1228,8 +1236,13 @@ const Interactions = ({ lead }) => {
                             <Typography variant="body2" sx={{ mb: 0.5 }}>
                               {interaction.content || interaction.notes || 'No details provided'}
                             </Typography>
+                            {(interaction.location || interaction.attendedBy) && (
+                              <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                                {[interaction.location && `At ${interaction.location}`, interaction.attendedBy && `Attended by ${interaction.attendedBy}`].filter(Boolean).join(' • ')}
+                              </Typography>
+                            )}
                             <Typography variant="caption" color="text.secondary">
-                              {formatDate(interaction.createdAt)} • By {
+                              {formatDate(interaction.occurredAt || interaction.createdAt)} • By {
                                 interaction.user?.firstName
                                   ? `${interaction.user.firstName} ${interaction.user.lastName || ''}`
                                   : interaction.createdBy?.firstName

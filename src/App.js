@@ -131,6 +131,7 @@ const SettingsPage = React.lazy(() => import('./pages/settings/SettingsPage'));
 const UserManagementPage = React.lazy(() => import('./pages/settings/UserManagementPage'));
 const SupportSettingsPage = React.lazy(() => import('./pages/settings/SupportSettingsPage'));
 const VoiceAgentSettingsPage = React.lazy(() => import('./pages/settings/VoiceAgentSettingsPage'));
+const ImportDataPage = React.lazy(() => import('./pages/settings/ImportDataPage'));
 const RolesListPage = React.lazy(() => import('./pages/settings/RolesListPage'));
 const CreateEditRolePage = React.lazy(() => import('./pages/settings/CreateEditRolePage'));
 const RoleDetailPage = React.lazy(() => import('./pages/settings/RoleDetailPage'));
@@ -1311,6 +1312,16 @@ const AppRoutes = () => {
           <DashboardLayout>
             <Suspense fallback={<LoadingFallback />}>
               <SupportSettingsPage />
+            </Suspense>
+          </DashboardLayout>
+        </ProtectedRoute>
+      } />
+
+      <Route path="/settings/import-data" element={
+        <ProtectedRoute>
+          <DashboardLayout>
+            <Suspense fallback={<LoadingFallback message="Loading import..." />}>
+              <ImportDataPage />
             </Suspense>
           </DashboardLayout>
         </ProtectedRoute>

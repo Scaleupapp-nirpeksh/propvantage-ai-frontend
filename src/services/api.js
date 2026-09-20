@@ -1710,6 +1710,13 @@ export const supportAPI = {
 };
 
 // AI voice agent — outbound calls placed through the voice provider, plus org settings.
+// Admin → Import data (Excel workbooks; insert-only; every run kept in history)
+export const importAPI = {
+  create: (formData) => api.post('/imports', formData, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 180000 }),
+  list: () => api.get('/imports'),
+  get: (id) => api.get(`/imports/${id}`),
+};
+
 export const voiceAPI = {
   createCall: (leadId, callReason, playbookId) => api.post('/voice/calls', { leadId, callReason, playbookId }),
   // Playbooks (when / for whom / to achieve what the agent calls)
