@@ -1746,6 +1746,16 @@ export const accountingAPI = {
   getRecords: (params = {}) => api.get('/accounting/records', { params }),
   retryRecord: (id) => api.post(`/accounting/records/${id}/retry`),
   getDemoRecords: (params = {}) => api.get('/accounting/demo/records', { params }),
+  simulateDemo: (action) => api.post('/accounting/demo/simulate', { action }),
+  markRecordHandled: (id) => api.post(`/accounting/records/${id}/handled`),
+  // Received from the accounting system
+  getInbound: (params = {}) => api.get('/accounting/inbound', { params }),
+  searchBuyers: (search) => api.get('/accounting/buyers', { params: { search } }),
+  addInbound: (id, body = {}) => api.post(`/accounting/inbound/${id}/add`, body),
+  ignoreInbound: (id) => api.post(`/accounting/inbound/${id}/ignore`),
+  restoreInbound: (id) => api.post(`/accounting/inbound/${id}/restore`),
+  markInboundHandled: (id) => api.post(`/accounting/inbound/${id}/handled`),
+  getBalances: () => api.get('/accounting/balances'),
 };
 
 export const voiceAPI = {

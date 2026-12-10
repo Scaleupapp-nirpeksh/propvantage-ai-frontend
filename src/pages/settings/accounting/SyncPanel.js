@@ -8,11 +8,14 @@ import {
 } from '@mui/material';
 import {
   Sync, CheckCircle, ErrorOutline, WarningAmber, HourglassEmpty, Replay, ExpandMore, PlayArrow, Pause,
+  CallMade, CallReceived, Balance,
 } from '@mui/icons-material';
 import { useSnackbar } from 'notistack';
 import { accountingAPI } from '../../../services/api';
 import { formatCurrency, formatDate, formatDateTime } from '../../../utils/formatters';
 import { errorMessage, FLOW_LABELS, toDateInput } from './helpers';
+import InboundPanel from './InboundPanel';
+import BalancesPanel from './BalancesPanel';
 
 const FLOWS = ['customers', 'invoices', 'payments'];
 const LOG_TABS = [
@@ -20,6 +23,14 @@ const LOG_TABS = [
   { value: 'failed', label: 'Needs attention' },
   { value: 'warning', label: 'Sent, please check' },
   { value: 'synced', label: 'Sent' },
+];
+const SIMULATIONS = [
+  { action: 'payment_known', label: 'Record a payment from a known buyer' },
+  { action: 'payment_duplicate', label: 'Type in a payment PropVantage already has' },
+  { action: 'payment_unknown', label: 'Record a payment from an unknown customer' },
+  { action: 'edit', label: 'Change the latest payment' },
+  { action: 'void', label: 'Void the latest payment' },
+  { action: 'delete', label: 'Delete the latest payment' },
 ];
 const DEMO_TYPES = { customer: 'Customers', invoice: 'Invoices', customerpayment: 'Customer payments' };
 
@@ -33,10 +44,15 @@ const Stat = ({ icon: Icon, color, value, label }) => (
 const SyncPanel = ({ connection, onChange }) => {
   const { enqueueSnackbar } = useSnackbar();
   const [flows, setFlows] = useState(null);
+  const [overview, setOverview] = useState(null);
+  const [view, setView] = useState('sent');
+  const [refreshKey, setRefreshKey] = useState(0);
   const [settings, setSettings] = useState({
     flows: connection.flows,
     autoSync: connection.autoSync,
     syncFrom: toDateInput(connection.syncFrom),
+    inboundPayments: Boolean(connection.inbound?.payments?.enabled),
+    autoPost: Boolean(connection.inbound?.autoPost),
   });
   const [busy, setBusy] = useState('');
   const [tab, setTab] = useState('');
@@ -48,9 +64,12 @@ const SyncPanel = ({ connection, onChange }) => {
 
   const active = connection.status === 'active';
   const isDemo = connection.mode === 'demo';
-  const noneChosen = !FLOWS.some((f) => settings.flows[f]?.enabled);
+  const canReceive = Boolean(connection.inbound?.supported);
+  const noneChosen = !FLOWS.some((f) => settings.flows[f]?.enabled) && !settings.inboundPayments;
   const dirty =
     FLOWS.some((f) => Boolean(settings.flows[f]?.enabled) !== Boolean(connection.flows[f]?.enabled)) ||
+    settings.inboundPayments !== Boolean(connection.inbound?.payments?.enabled) ||
+    settings.autoPost !== Boolean(connection.inbound?.autoPost) ||
     settings.autoSync !== connection.autoSync ||
     settings.syncFrom !== toDateInput(connection.syncFrom);
 
@@ -76,6 +95,7 @@ const SyncPanel = ({ connection, onChange }) => {
       const res = await accountingAPI.getSummary();
       if (!res.data.data) return;
       setFlows(res.data.data.flows);
+      setOverview(res.data.data);
       onChange(res.data.data.connection);
     } catch { /* shown on next successful poll */ }
   }, [onChange]);
@@ -88,13 +108,14 @@ const SyncPanel = ({ connection, onChange }) => {
   useEffect(() => {
     if (connection.syncing) {
       wasSyncing.current = true;
-      const timer = setInterval(() => { loadSummary(); loadLog(); }, 3000);
+      const timer = setInterval(() => { loadSummary(); loadLog(); setRefreshKey((k) => k + 1); }, 3000);
       return () => clearInterval(timer);
     }
     if (wasSyncing.current) {
       wasSyncing.current = false;
       loadLog();
       loadDemo();
+      setRefreshKey((k) => k + 1);
       if (connection.lastSync?.message) {
         enqueueSnackbar(`Sync finished: ${connection.lastSync.message}`, {
           variant: connection.lastSync.failed ? 'warning' : 'success',
@@ -118,6 +139,7 @@ const SyncPanel = ({ connection, onChange }) => {
   const payload = () => ({
     flows: settings.flows,
     autoSync: settings.autoSync,
+    inbound: { payments: { enabled: settings.inboundPayments }, autoPost: settings.autoPost },
     ...(settings.syncFrom ? { syncFrom: new Date(`${settings.syncFrom}T00:00:00`).toISOString() } : {}),
   });
 
@@ -157,6 +179,30 @@ const SyncPanel = ({ connection, onChange }) => {
     }
   };
 
+  const markHandled = async (row) => {
+    setRetrying(row.id);
+    try {
+      await accountingAPI.markRecordHandled(row.id);
+      enqueueSnackbar('Marked as handled.', { variant: 'success' });
+    } catch (err) {
+      enqueueSnackbar(errorMessage(err, 'Could not mark it as handled.'), { variant: 'error' });
+    } finally {
+      setRetrying('');
+      loadLog();
+      loadSummary();
+    }
+  };
+
+  const simulate = (action) => act(`sim-${action}`, async () => {
+    const res = await accountingAPI.simulateDemo(action);
+    enqueueSnackbar(res.data.message, { variant: 'info' });
+    loadDemo();
+  }, 'That could not be simulated.');
+
+  const inbound = overview?.inbound;
+  const sentNeedsYou = flows ? FLOWS.reduce((sum, f) => sum + flows[f].failed, 0) + (overview?.drifted || 0) : 0;
+  const receivedNeedsYou = inbound ? inbound.waiting + inbound.changed : 0;
+
   const waitingTotal = flows ? FLOWS.reduce((sum, f) => sum + (flows[f].enabled ? flows[f].waiting : 0), 0) : 0;
 
   return (
@@ -189,6 +235,51 @@ const SyncPanel = ({ connection, onChange }) => {
           </Stack>
         ))}
 
+        {canReceive && (
+          <>
+            <Divider sx={{ my: 2 }} />
+            <Typography variant="h6" fontWeight={700}>What to bring in from {connection.providerName}</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              A payment found there only ever becomes a new receipt here. It never changes a record PropVantage already has.
+            </Typography>
+            <Stack direction="row" alignItems="center" spacing={1} sx={{ py: 0.75 }}>
+              <Switch
+                checked={settings.inboundPayments}
+                onChange={(e) => setSettings((prev) => ({ ...prev, inboundPayments: e.target.checked }))}
+                inputProps={{ 'aria-label': 'Payments recorded by the accounts team' }}
+              />
+              <Box sx={{ flexGrow: 1 }}>
+                <Typography fontWeight={600}>Payments recorded by the accounts team</Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Customer payments entered directly in {connection.providerName}. Each one waits in "Received" until someone adds it.
+                </Typography>
+              </Box>
+              {inbound && (
+                <Stack direction={{ xs: 'column', md: 'row' }} spacing={{ xs: 0, md: 2 }}>
+                  <Stat icon={CheckCircle} color="success" value={inbound.added} label="added" />
+                  <Stat icon={HourglassEmpty} color={inbound.waiting ? 'warning' : 'action'} value={inbound.waiting} label="waiting for you" />
+                  <Stat icon={WarningAmber} color={inbound.changed ? 'error' : 'disabled'} value={inbound.changed} label="changed" />
+                </Stack>
+              )}
+            </Stack>
+            <Stack direction="row" alignItems="center" spacing={1} sx={{ py: 0.75, opacity: settings.inboundPayments ? 1 : 0.5 }}>
+              <Switch
+                checked={settings.autoPost}
+                disabled={!settings.inboundPayments}
+                onChange={(e) => setSettings((prev) => ({ ...prev, autoPost: e.target.checked }))}
+                inputProps={{ 'aria-label': 'Add clear-cut payments automatically' }}
+              />
+              <Box>
+                <Typography fontWeight={600}>Add clear-cut payments automatically</Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Only when the buyer and the payment plan are certain and nothing looks unusual. A possible duplicate, an overpayment,
+                  an unknown customer or a buyer with several plans always waits for a person.
+                </Typography>
+              </Box>
+            </Stack>
+          </>
+        )}
+
         <Divider sx={{ my: 2 }} />
         <Grid container spacing={2} alignItems="center">
           <Grid item xs={12} md={5}>
@@ -196,12 +287,12 @@ const SyncPanel = ({ connection, onChange }) => {
               fullWidth
               size="small"
               type="date"
-              label="Only send records dated on or after"
+              label="Only records dated on or after"
               value={settings.syncFrom}
               onChange={(e) => setSettings((prev) => ({ ...prev, syncFrom: e.target.value }))}
               InputLabelProps={{ shrink: true }}
               inputProps={{ max: toDateInput(new Date()) }}
-              helperText="Older records are never sent. Move this back only if you want history in your books."
+              helperText="Older records are never sent or brought in. Move this back only if you want history."
             />
           </Grid>
           <Grid item xs={12} md={7}>
@@ -209,11 +300,11 @@ const SyncPanel = ({ connection, onChange }) => {
               <Switch
                 checked={settings.autoSync}
                 onChange={(e) => setSettings((prev) => ({ ...prev, autoSync: e.target.checked }))}
-                inputProps={{ 'aria-label': 'Send automatically every 30 minutes' }}
+                inputProps={{ 'aria-label': 'Sync automatically every 30 minutes' }}
               />
               <Box>
-                <Typography fontWeight={600}>Send automatically every 30 minutes</Typography>
-                <Typography variant="body2" color="text.secondary">Off: nothing is sent until someone presses "Sync now".</Typography>
+                <Typography fontWeight={600}>Sync automatically every 30 minutes</Typography>
+                <Typography variant="body2" color="text.secondary">Off: nothing moves in either direction until someone presses "Sync now".</Typography>
               </Box>
             </Stack>
           </Grid>
@@ -248,7 +339,7 @@ const SyncPanel = ({ connection, onChange }) => {
             </>
           )}
         </Stack>
-        {noneChosen && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>Choose at least one thing to send.</Typography>}
+        {noneChosen && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>Choose at least one thing to send or bring in.</Typography>}
       </Paper>
 
       {/* Sync now + log */}
@@ -257,7 +348,7 @@ const SyncPanel = ({ connection, onChange }) => {
         <Box sx={{ p: 3, pb: 1 }}>
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }}>
             <Box sx={{ flexGrow: 1 }}>
-              <Typography variant="h6" fontWeight={700}>Sync log</Typography>
+              <Typography variant="h6" fontWeight={700}>Activity</Typography>
               <Typography variant="body2" color="text.secondary">
                 {connection.syncing
                   ? 'Sending now…'
@@ -283,6 +374,21 @@ const SyncPanel = ({ connection, onChange }) => {
           {dirty && active && <Typography variant="caption" color="text.secondary">Save your changes above before syncing.</Typography>}
         </Box>
 
+        <Tabs value={view} onChange={(e, v) => setView(v)} sx={{ px: 2, borderBottom: 1, borderColor: 'divider' }} variant="scrollable" scrollButtons="auto">
+          <Tab value="sent" icon={<CallMade fontSize="small" />} iconPosition="start" sx={{ textTransform: 'none', minHeight: 48 }}
+            label={`Sent to ${connection.providerName}${sentNeedsYou ? ` (${sentNeedsYou} need you)` : ''}`} />
+          {canReceive && (
+            <Tab value="received" icon={<CallReceived fontSize="small" />} iconPosition="start" sx={{ textTransform: 'none', minHeight: 48 }}
+              label={`Received from ${connection.providerName}${receivedNeedsYou ? ` (${receivedNeedsYou} need you)` : ''}`} />
+          )}
+          <Tab value="balances" icon={<Balance fontSize="small" />} iconPosition="start" sx={{ textTransform: 'none', minHeight: 48 }}
+            label={`Balances${overview?.balanceDifferences ? ` (${overview.balanceDifferences} differ)` : ''}`} />
+        </Tabs>
+
+        {view === 'received' && <InboundPanel connection={connection} refreshKey={refreshKey} onChanged={loadSummary} />}
+        {view === 'balances' && <BalancesPanel connection={connection} refreshKey={refreshKey} />}
+
+        {view === 'sent' && (<>
         <Tabs value={tab} onChange={(e, v) => { setTab(v); setPage(0); }} sx={{ px: 2 }} variant="scrollable" scrollButtons="auto">
           {LOG_TABS.map((t) => <Tab key={t.value || 'all'} value={t.value} label={t.label} sx={{ textTransform: 'none' }} />)}
         </Tabs>
@@ -323,6 +429,11 @@ const SyncPanel = ({ connection, onChange }) => {
                           <Typography variant="body2">{row.error}</Typography>
                         </Tooltip>
                       </Stack>
+                    ) : row.drift ? (
+                      <Stack direction="row" spacing={0.75} alignItems="flex-start">
+                        <WarningAmber color="error" sx={{ fontSize: 18, mt: 0.2 }} />
+                        <Typography variant="body2">{row.drift}</Typography>
+                      </Stack>
                     ) : row.warning ? (
                       <Stack direction="row" spacing={0.75} alignItems="flex-start">
                         <WarningAmber color="warning" sx={{ fontSize: 18, mt: 0.2 }} />
@@ -355,6 +466,11 @@ const SyncPanel = ({ connection, onChange }) => {
                         {retrying === row.id ? 'Retrying…' : 'Retry'}
                       </Button>
                     )}
+                    {row.status !== 'failed' && row.drift && (
+                      <Button size="small" variant="outlined" onClick={() => markHandled(row)} disabled={Boolean(retrying)} sx={{ textTransform: 'none', whiteSpace: 'nowrap' }}>
+                        Mark as handled
+                      </Button>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}
@@ -369,11 +485,20 @@ const SyncPanel = ({ connection, onChange }) => {
           rowsPerPage={10}
           rowsPerPageOptions={[10]}
         />
+        </>)}
       </Paper>
 
+      {overview?.health?.stale && (
+        <Alert severity="warning">
+          Automatic sync is on, but no sync has finished cleanly
+          {overview.health.lastSuccessAt ? ` since ${formatDateTime(overview.health.lastSuccessAt)}` : ' yet'}.
+          Press "Sync now" and read the message it gives.
+        </Alert>
+      )}
       <Alert severity="info">
-        Receipts arrive in {connection.providerName} as payments on the buyer's account, not yet applied to a particular invoice.
-        Your accountant applies them there. Changes made in PropVantage after a record has been sent are not sent again.
+        Receipts arrive in {connection.providerName} as payments on the buyer's account, not yet applied to a particular invoice;
+        your accountant applies them there. Neither system's existing records are ever altered automatically: if something sent
+        or received is changed afterwards on either side, it is flagged here with what to correct.
       </Alert>
 
       {/* Practice inbox */}
@@ -384,6 +509,14 @@ const SyncPanel = ({ connection, onChange }) => {
             This is what a real {connection.providerName} would now hold. The practice system adds GST by its own rules
             (5% on the base price, 18% on most other charges), so you can see how a difference in totals is reported.
           </Typography>
+          <Typography variant="body2" fontWeight={600} sx={{ mb: 1 }}>Pretend the accounts team did something in {connection.providerName}:</Typography>
+          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
+            {SIMULATIONS.map((sim) => (
+              <Button key={sim.action} size="small" variant="outlined" disabled={Boolean(busy) || connection.syncing} onClick={() => simulate(sim.action)} sx={{ textTransform: 'none' }}>
+                {sim.label}
+              </Button>
+            ))}
+          </Stack>
           {demoRecords.length === 0 && <Typography variant="body2" color="text.secondary">Nothing yet. Switch syncing on and press "Sync now".</Typography>}
           {Object.entries(DEMO_TYPES).map(([type, title]) => {
             const rows = demoRecords.filter((r) => r.type === type);
