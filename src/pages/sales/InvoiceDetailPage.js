@@ -84,6 +84,7 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 
 import { invoiceAPI } from '../../services/api';
+import { downloadFromApi, blobErrorMessage } from '../../utils/downloadFile';
 import { formatCurrency, formatDate, formatDateTime } from '../../utils/formatters';
 
 // ============================================================================
@@ -421,13 +422,21 @@ const InvoiceDetailPage = () => {
     }
   };
 
-  const handleDownloadPDF = () => {
-    setSnackbar({
-      open: true,
-      message: 'PDF download feature coming soon',
-      severity: 'info'
-    });
+  const handleDownloadPDF = async () => {
     handleActionMenuClose();
+    if (!invoice?._id) return;
+    try {
+      await downloadFromApi(
+        invoiceAPI.downloadInvoicePdf(invoice._id),
+        `Invoice-${invoice.invoiceNumber || invoice._id}.pdf`
+      );
+    } catch (error) {
+      setSnackbar({
+        open: true,
+        message: await blobErrorMessage(error, 'Failed to download the invoice PDF'),
+        severity: 'error'
+      });
+    }
   };
 
   const handleRefresh = () => {

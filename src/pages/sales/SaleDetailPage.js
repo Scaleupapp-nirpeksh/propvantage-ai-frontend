@@ -89,7 +89,8 @@ import { useAuth } from '../../context/AuthContext';
 import { useChat } from '../../context/ChatContext';
 import { formatCurrency, formatDate, formatDateTime, formatPhoneNumber } from '../../utils/formatters';
 import ChannelPartnerAttributionSummary from '../../components/channel-partners/ChannelPartnerAttributionSummary';
-import { paymentAPI } from '../../services/api';
+import { paymentAPI, salesAPI as salesApiClient } from '../../services/api';
+import { downloadFromApi, blobErrorMessage } from '../../utils/downloadFile';
 import { BookingTrackerCard } from '../../components/imported/SourceRecordCards';
 // LinearProgress already imported from '@mui/material' at line 32.
 
@@ -1249,12 +1250,20 @@ const SaleDetailPage = () => {
     fetchSaleData(true);
   };
 
-  const handleGenerateDocuments = async () => {
+  // Downloads the booking cost sheet for this sale as a PDF.
+  const handleDownloadCostSheet = async () => {
+    handleActionMenuClose();
     try {
-      await salesAPI.generateSaleDocuments(saleId);
-      setSnackbar({ open: true, message: 'Documents generated successfully', severity: 'success' });
+      await downloadFromApi(
+        salesApiClient.downloadCostSheetPdf(saleId),
+        `Cost-Sheet-${sale?.saleNumber || String(saleId).slice(-6).toUpperCase()}.pdf`
+      );
     } catch (error) {
-      setSnackbar({ open: true, message: 'Failed to generate documents', severity: 'error' });
+      setSnackbar({
+        open: true,
+        message: await blobErrorMessage(error, 'Failed to download the cost sheet'),
+        severity: 'error',
+      });
     }
   };
 
@@ -1407,9 +1416,9 @@ const SaleDetailPage = () => {
                     variant="contained"
                     startIcon={<Receipt />}
                     fullWidth
-                    onClick={handleGenerateDocuments}
+                    onClick={handleDownloadCostSheet}
                   >
-                    Generate Documents
+                    Download Cost Sheet (PDF)
                   </Button>
                   */}
                   {/* 2026-05-24 lifecycle-repair (F4): primary action on a
@@ -1509,9 +1518,9 @@ const SaleDetailPage = () => {
           <ListItemIcon><AccountBalance fontSize="small" /></ListItemIcon>
           <ListItemText>Payment Plan</ListItemText>
         </MenuItem>
-        <MenuItem onClick={handleGenerateDocuments}>
+        <MenuItem onClick={handleDownloadCostSheet}>
           <ListItemIcon><Receipt fontSize="small" /></ListItemIcon>
-          <ListItemText>Generate Documents</ListItemText>
+          <ListItemText>Download Cost Sheet (PDF)</ListItemText>
         </MenuItem>
         <MenuItem onClick={() => window.print()}>
           <ListItemIcon><Print fontSize="small" /></ListItemIcon>

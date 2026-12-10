@@ -9,7 +9,6 @@
  * - Collection efficiency metrics and KPIs
  * - Team performance tracking and leaderboards
  * - Project-wise collection analysis
- * - Collection trends and forecasting
  * - Performance improvement recommendations
  * - Comparative analysis across periods
  * - Collection strategy insights
@@ -48,12 +47,7 @@ import {
   Select,
   MenuItem,
   Snackbar,
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
   LinearProgress,
-  ToggleButton,
-  ToggleButtonGroup,
 } from '@mui/material';
 
 import {
@@ -64,9 +58,6 @@ import {
   EmojiEvents,
   Refresh,
   FilterList,
-  ExpandMore,
-  Download,
-  Share,
   Analytics,
   Insights,
   CheckCircle,
@@ -75,11 +66,10 @@ import {
   Group,
   Flag,
   Schedule,
-  ContactPhone,
 } from '@mui/icons-material';
 
 import { useAuth } from '../../context/AuthContext';
-import { paymentAPI, salesAPI, userAPI } from '../../services/api';
+import { paymentAPI } from '../../services/api';
 import { formatCurrency, formatPercentage } from '../../utils/formatters';
 
 // ============================================================================
@@ -93,7 +83,7 @@ const PERFORMANCE_METRICS = [
   {
     id: 'collection_rate',
     label: 'Collection Rate',
-    description: 'Percentage of due payments collected on time',
+    description: 'Amount collected out of the amount that fell due in the period',
     icon: Speed,
     format: 'percentage',
     target: 85,
@@ -111,21 +101,12 @@ const PERFORMANCE_METRICS = [
   {
     id: 'overdue_ratio',
     label: 'Overdue Ratio',
-    description: 'Percentage of payments that become overdue',
+    description: 'Share of instalments paid late or still unpaid',
     icon: Warning,
     format: 'percentage',
     target: 15,
     color: 'warning',
     inverse: true, // Lower is better
-  },
-  {
-    id: 'first_contact_success',
-    label: 'First Contact Success',
-    description: 'Payments collected after first contact',
-    icon: ContactPhone,
-    format: 'percentage',
-    target: 60,
-    color: 'success',
   },
 ];
 
@@ -148,7 +129,7 @@ const TIME_PERIODS = [
   { value: '60', label: 'Last 60 Days' },
   { value: '90', label: 'Last 90 Days' },
   { value: '180', label: 'Last 6 Months' },
-  { value: 'custom', label: 'Custom Range' },
+  { value: '365', label: 'Last 12 Months' },
 ];
 
 // ============================================================================
@@ -271,6 +252,19 @@ const PerformanceOverview = ({ performanceData, loading }) => {
   }
 
   const { metrics, previousMetrics = {} } = performanceData;
+  const hasAnyMetric = PERFORMANCE_METRICS.some((m) => typeof metrics[m.id] === 'number');
+  if (!hasAnyMetric) {
+    return (
+      <Card>
+        <CardContent sx={{ textAlign: 'center', py: 6 }}>
+          <Typography color="text.secondary">
+            No instalments fell due in this period, so there is nothing to measure yet.
+            Try a longer time period.
+          </Typography>
+        </CardContent>
+      </Card>
+    );
+  }
   const performanceScore = calculatePerformanceScore(metrics);
   const ranking = getPerformanceRanking(performanceScore);
 
@@ -318,15 +312,18 @@ const PerformanceOverview = ({ performanceData, loading }) => {
       {/* Individual Metrics */}
       <Grid container spacing={3}>
         {PERFORMANCE_METRICS.map((metric) => {
-          const currentValue = metrics[metric.id] || 0;
-          const previousValue = previousMetrics[metric.id] || 0;
-          const change = calculateChange(currentValue, previousValue);
-          const isOnTarget = metric.inverse 
+          // null means "nothing to measure in this period" — shown as a dash,
+          // never as a zero.
+          const hasValue = typeof metrics[metric.id] === 'number';
+          const currentValue = hasValue ? metrics[metric.id] : 0;
+          const previousValue = typeof previousMetrics[metric.id] === 'number' ? previousMetrics[metric.id] : 0;
+          const change = hasValue ? calculateChange(currentValue, previousValue) : { percentage: 0, direction: 'neutral' };
+          const isOnTarget = hasValue && (metric.inverse 
             ? currentValue <= metric.target 
-            : currentValue >= metric.target;
+            : currentValue >= metric.target);
 
           return (
-            <Grid item xs={12} sm={6} lg={3} key={metric.id}>
+            <Grid item xs={12} sm={6} lg={4} key={metric.id}>
               <Card 
                 sx={{ 
                   height: 140,
@@ -346,7 +343,7 @@ const PerformanceOverview = ({ performanceData, loading }) => {
                         {metric.label}
                       </Typography>
                       <Typography variant="h5" fontWeight="bold" color={`${metric.color}.main`}>
-                        {formatMetricValue(currentValue, metric.format)}
+                        {hasValue ? formatMetricValue(currentValue, metric.format) : '—'}
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
                         Target: {formatMetricValue(metric.target, metric.format)}
@@ -438,7 +435,6 @@ const TeamPerformanceLeaderboard = ({ teamData, loading }) => {
         collection_rate: member.collectionRate,
         avg_collection_time: member.avgCollectionTime,
         overdue_ratio: member.overdueRatio,
-        first_contact_success: member.contactSuccess,
       }),
     }))
     .sort((a, b) => b.performanceScore - a.performanceScore);
@@ -447,7 +443,7 @@ const TeamPerformanceLeaderboard = ({ teamData, loading }) => {
     <Card>
       <CardHeader
         title="Team Performance Leaderboard"
-        subheader={`Top performers based on collection efficiency metrics`}
+        subheader="By salesperson, for instalments that fell due in the selected period"
         avatar={<Group color="primary" />}
       />
       <CardContent>
@@ -518,14 +514,14 @@ const TeamPerformanceLeaderboard = ({ teamData, loading }) => {
                   secondary={
                     <Box>
                       <Typography variant="caption" color="text.secondary">
-                        {member.role} • Collections: {formatCurrency(member.collectionsThisMonth || 0)}
+                        {member.role ? `${member.role} • ` : ''}Collected: {formatCurrency(member.collectedAmount || 0)} of {formatCurrency(member.dueAmount || 0)} due
                       </Typography>
                       <Box sx={{ display: 'flex', gap: 2, mt: 0.5 }}>
                         <Typography variant="caption">
-                          Rate: {formatPercentage((member.collectionRate || 0) / 100)}
+                          Rate: {typeof member.collectionRate === 'number' ? formatPercentage(member.collectionRate / 100) : '—'}
                         </Typography>
                         <Typography variant="caption">
-                          Avg Time: {member.avgCollectionTime || 0} days
+                          Avg delay: {typeof member.avgCollectionTime === 'number' ? `${member.avgCollectionTime} days` : '—'}
                         </Typography>
                       </Box>
                     </Box>
@@ -585,7 +581,7 @@ const ProjectPerformanceAnalysis = ({ projectData, loading }) => {
       <Card>
         <CardHeader
           title="Project Collection Performance"
-          subheader="Collection efficiency across active projects"
+          subheader="Overall position per project: booked value, collected, outstanding and overdue to date"
           avatar={<Business color="primary" />}
         />
         <CardContent sx={{ textAlign: 'center', py: 6 }}>
@@ -649,7 +645,7 @@ const ProjectPerformanceAnalysis = ({ projectData, loading }) => {
                         color={(project.collectionRate || 0) >= 85 ? 'success' : 'warning'}
                       />
                       <Typography variant="body2" fontWeight="medium">
-                        {formatPercentage((project.collectionRate || 0) / 100)}
+                        {typeof project.collectionRate === 'number' ? formatPercentage(project.collectionRate / 100) : '—'}
                       </Typography>
                     </Box>
                   </TableCell>
@@ -682,7 +678,9 @@ const ProjectPerformanceAnalysis = ({ projectData, loading }) => {
  * @param {Object} performanceData - Performance data
  * @param {boolean} loading - Loading state
  */
-const PerformanceInsights = ({ performanceData, loading }) => {
+const INSIGHT_ICONS = { success: CheckCircle, warning: Warning, error: Warning, info: Insights };
+
+const PerformanceInsights = ({ performanceData, loading, onAct }) => {
   if (loading) {
     return (
       <Card>
@@ -701,12 +699,12 @@ const PerformanceInsights = ({ performanceData, loading }) => {
       <Card>
         <CardHeader
           title="Performance Insights & Recommendations"
-          subheader="AI-powered insights for collection optimization"
+          subheader="Observations computed from your instalment and payment data"
           avatar={<Insights color="primary" />}
         />
         <CardContent sx={{ textAlign: 'center', py: 6 }}>
           <Typography color="text.secondary">
-            No insights available. Performance insights will appear here once data is collected.
+            Nothing to flag. Observations appear here once instalments fall due in the selected period.
           </Typography>
         </CardContent>
       </Card>
@@ -717,7 +715,7 @@ const PerformanceInsights = ({ performanceData, loading }) => {
     <Card>
       <CardHeader
         title="Performance Insights & Recommendations"
-        subheader="AI-powered insights for collection optimization"
+        subheader="Observations computed from your instalment and payment data"
         avatar={<Insights color="primary" />}
       />
       <CardContent>
@@ -726,11 +724,13 @@ const PerformanceInsights = ({ performanceData, loading }) => {
             <Alert
               key={index}
               severity={insight.type}
-              icon={<insight.icon />}
+              icon={React.createElement(INSIGHT_ICONS[insight.type] || Insights)}
               action={
-                <Button size="small" color="inherit">
-                  Act Now
-                </Button>
+                insight.link ? (
+                  <Button size="small" color="inherit" onClick={() => onAct && onAct(insight.link)}>
+                    View
+                  </Button>
+                ) : null
               }
             >
               <Typography variant="subtitle2" fontWeight="bold" gutterBottom>
@@ -759,85 +759,30 @@ const PerformanceInsights = ({ performanceData, loading }) => {
  * @param {Object} filters - Current filter values
  * @param {Function} onFilterChange - Filter change callback
  */
-const CollectionFilters = ({ filters, onFilterChange }) => {
-  const [expanded, setExpanded] = useState(false);
-
-  const handleFilterChange = (field, value) => {
-    onFilterChange({ ...filters, [field]: value });
-  };
-
-  return (
-    <Card sx={{ mb: 3 }}>
-      <Accordion expanded={expanded} onChange={(_, isExpanded) => setExpanded(isExpanded)}>
-        <AccordionSummary expandIcon={<ExpandMore />}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <FilterList color="primary" />
-            <Typography variant="h6">
-              Performance Filters
-            </Typography>
-          </Box>
-        </AccordionSummary>
-        
-        <AccordionDetails>
-          <Grid container spacing={3}>
-            {/* Time Period */}
-            <Grid item xs={12} md={4}>
-              <FormControl fullWidth>
-                <InputLabel>Time Period</InputLabel>
-                <Select
-                  value={filters.period || '30'}
-                  label="Time Period"
-                  onChange={(e) => handleFilterChange('period', e.target.value)}
-                >
-                  {TIME_PERIODS.map((period) => (
-                    <MenuItem key={period.value} value={period.value}>
-                      {period.label}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            </Grid>
-
-            {/* View Type */}
-            <Grid item xs={12} md={4}>
-              <ToggleButtonGroup
-                value={filters.viewType || 'overview'}
-                exclusive
-                onChange={(e, value) => value && handleFilterChange('viewType', value)}
-                fullWidth
-              >
-                <ToggleButton value="overview">Overview</ToggleButton>
-                <ToggleButton value="detailed">Detailed</ToggleButton>
-              </ToggleButtonGroup>
-            </Grid>
-
-            {/* Export Options */}
-            <Grid item xs={12} md={4}>
-              <Stack direction="row" spacing={1}>
-                <Button
-                  variant="outlined"
-                  startIcon={<Download />}
-                  size="small"
-                  fullWidth
-                >
-                  Export Report
-                </Button>
-                <Button
-                  variant="outlined"
-                  startIcon={<Share />}
-                  size="small"
-                  fullWidth
-                >
-                  Share
-                </Button>
-              </Stack>
-            </Grid>
-          </Grid>
-        </AccordionDetails>
-      </Accordion>
-    </Card>
-  );
-};
+const CollectionFilters = ({ filters, onFilterChange }) => (
+  <Card sx={{ mb: 3 }}>
+    <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+      <FilterList color="primary" />
+      <FormControl size="small" sx={{ minWidth: 220 }}>
+        <InputLabel>Time Period</InputLabel>
+        <Select
+          value={filters.period || '30'}
+          label="Time Period"
+          onChange={(e) => onFilterChange({ ...filters, period: e.target.value })}
+        >
+          {TIME_PERIODS.map((period) => (
+            <MenuItem key={period.value} value={period.value}>
+              {period.label}
+            </MenuItem>
+          ))}
+        </Select>
+      </FormControl>
+      <Typography variant="body2" color="text.secondary">
+        Metrics cover instalments whose due date falls in this period, compared with the period before it.
+      </Typography>
+    </CardContent>
+  </Card>
+);
 
 // ============================================================================
 // MAIN COLLECTION PERFORMANCE PAGE COMPONENT
@@ -868,8 +813,7 @@ const CollectionPerformancePage = () => {
 
   // Filter state
   const [filters, setFilters] = useState({
-    period: searchParams.get('period') || '30',
-    viewType: searchParams.get('viewType') || 'overview',
+    period: TIME_PERIODS.some((p) => p.value === searchParams.get('period')) ? searchParams.get('period') : '30',
   });
 
   // ============================================================================
@@ -893,23 +837,18 @@ const CollectionPerformancePage = () => {
 
       console.log('🔄 Fetching collection performance data...');
 
-      // TODO: Replace with actual API calls
-      const performanceResponse = await paymentAPI.getCollectionPerformance({
-        period: filters.period,
-        viewType: filters.viewType,
-      });
-
-      const teamResponse = await userAPI.getTeamPerformance({
+      const response = await paymentAPI.getCollectionPerformance({
         period: filters.period,
       });
+      const data = response.data?.data || {};
 
-      const projectResponse = await salesAPI.getProjectPerformance({
-        period: filters.period,
+      setPerformanceData({
+        metrics: data.metrics || {},
+        previousMetrics: data.previousMetrics || {},
+        insights: data.insights || [],
       });
-
-      setPerformanceData(performanceResponse.data);
-      setTeamData(teamResponse.data || []);
-      setProjectData(projectResponse.data || []);
+      setTeamData(data.team || []);
+      setProjectData(data.projects || []);
 
       console.log('✅ Collection performance data loaded');
 
@@ -1063,6 +1002,7 @@ const CollectionPerformancePage = () => {
             <PerformanceInsights
               performanceData={performanceData}
               loading={loading}
+              onAct={(link) => navigate(link)}
             />
           </Grid>
         </Grid>

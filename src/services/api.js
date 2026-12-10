@@ -132,13 +132,12 @@ export const authAPI = {
   // Login user
   login: (credentials) => api.post('/auth/login', credentials),
   
-  // Note: Backend only has register and login routes currently
-  // These routes may need to be implemented on backend:
   refresh: () => api.post('/auth/refresh'),
   logout: () => api.post('/auth/logout'),
   logoutAll: () => api.post('/auth/logout-all'),
   forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
   resetPassword: (token, password) => api.post('/auth/reset-password', { token, password }),
+  changePassword: (currentPassword, newPassword) => api.post('/auth/change-password', { currentPassword, newPassword }),
   verifyEmail: (token) => api.post('/auth/verify-email', { token }),
 };
 
@@ -656,6 +655,9 @@ export const salesAPI = {
 
   // Get sales pipeline (confirmed in backend)
   getSalesPipeline: (params = {}) => api.get('/sales/pipeline', { params }),
+
+  // Booking cost sheet as a PDF (blob)
+  downloadCostSheetPdf: (id) => api.get(`/sales/${id}/cost-sheet/pdf`, { responseType: 'blob' }),
 };
 
 // =============================================================================
@@ -896,6 +898,11 @@ export const paymentAPI = {
   getOverduePayments: (params = {}) => api.get('/payments/reports/overdue', { params }),
   getPaymentsDueToday: (params = {}) => api.get('/payments/reports/due-today', { params }),
   getPaymentStatistics: (params = {}) => api.get('/payments/reports/statistics', { params }),
+  // Collection efficiency: headline metrics + per-salesperson and per-project breakdown
+  getCollectionPerformance: (params = {}) => api.get('/payments/reports/collection-performance', { params }),
+
+  // Payment receipt as a PDF (blob)
+  downloadReceiptPdf: (transactionId) => api.get(`/payments/transactions/${transactionId}/receipt`, { responseType: 'blob' }),
 };
 
 // =============================================================================
@@ -1266,6 +1273,8 @@ export const invoiceAPI = {
   getStatistics: (params = {}) => api.get('/invoices/statistics', { params }),
   getOverdueInvoices: (params = {}) => api.get('/invoices/overdue', { params }),
   exportInvoices: (params = {}) => api.get('/invoices/export', { params }),
+  // Invoice as a PDF (blob)
+  downloadInvoicePdf: (id) => api.get(`/invoices/${id}/pdf`, { responseType: 'blob' }),
 };
 
 // =============================================================================

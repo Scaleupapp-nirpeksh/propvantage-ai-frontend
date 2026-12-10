@@ -19,6 +19,7 @@ import { useAuth } from '../../context/AuthContext';
 import { salesAPI, projectAPI, userAPI, channelPartnerAPI } from '../../services/api';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { PageHeader, KPICard, FilterBar, DataTable } from '../../components/common';
+import { downloadCsv } from '../../utils/exportCsv';
 import { useProjectContext } from '../../context/ProjectContext';
 
 // Status configs
@@ -184,6 +185,7 @@ const SalesListPage = () => {
   });
 
   // Debounced search
+  const [exporting, setExporting] = useState(false);
   const [searchInput, setSearchInput] = useState(filters.search);
   const [searchTimeout, setSearchTimeout] = useState(null);
 
@@ -287,6 +289,79 @@ const SalesListPage = () => {
     setFilters({ search: '', status: '', paymentStatus: '', project: '', salesperson: '', channelPartner: '', sortBy: 'bookingDate', sortOrder: 'desc' });
     setSearchInput('');
     setPagination(prev => ({ ...prev, page: 1 }));
+  };
+
+  // Export every sale that matches the current filters, not just this page.
+  const handleExport = async () => {
+    const PAGE_SIZE = 100;
+    const MAX_ROWS = 10000;
+    try {
+      setExporting(true);
+      const baseParams = {
+        search: filters.search || undefined,
+        status: filters.status || undefined,
+        paymentStatus: filters.paymentStatus || undefined,
+        project: filters.project || undefined,
+        salesperson: filters.salesperson || undefined,
+        channelPartner: filters.channelPartner || undefined,
+        sortBy: filters.sortBy, sortOrder: filters.sortOrder,
+      };
+      Object.keys(baseParams).forEach(k => baseParams[k] === undefined && delete baseParams[k]);
+
+      const rows = [];
+      let page = 1;
+      let totalPages = 1;
+      do {
+        const { data } = await salesAPI.getSales({ ...baseParams, page, limit: PAGE_SIZE });
+        const batch = data?.data || [];
+        rows.push(...batch);
+        totalPages = data?.pagination?.totalPages || 1;
+        if (!batch.length) break;
+        page += 1;
+      } while (page <= totalPages && rows.length < MAX_ROWS);
+
+      if (!rows.length) {
+        setSnackbar({ open: true, message: 'No sales to export', severity: 'info' });
+        return;
+      }
+
+      const label = (value, list) => getStatusConfig(value || 'pending', list).label;
+      const isoDate = (value) => {
+        const d = value ? new Date(value) : null;
+        return d && !Number.isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : '';
+      };
+      const columns = [
+        { header: 'Sale No.', value: s => s.saleNumber || s._id?.slice(-6)?.toUpperCase() },
+        { header: 'Booking Date', value: s => isoDate(s.bookingDate || s.createdAt) },
+        { header: 'Customer', value: getCustomerName },
+        { header: 'Phone', value: s => s.lead?.phone },
+        { header: 'Email', value: s => s.lead?.email },
+        { header: 'Project', value: getProjectName },
+        { header: 'Unit', value: getUnitName },
+        { header: 'Sale Price (INR)', value: s => s.salePrice ?? 0 },
+        { header: 'Discount (INR)', value: s => s.discountAmount ?? 0 },
+        { header: 'Status', value: s => label(s.status, SALE_STATUSES) },
+        { header: 'Payment Status', value: s => label(s.paymentStatus, PAYMENT_STATUSES) },
+        { header: 'Salesperson', value: getSalespersonName },
+        {
+          header: 'Channel Partner',
+          value: s => (s.channelPartnerAttribution?.viaChannelPartner ? s.channelPartnerAttribution.partners || [] : [])
+            .map(p => p?.channelPartner?.firmName).filter(Boolean).join('; '),
+        },
+      ];
+      downloadCsv(`Sales-${new Date().toISOString().slice(0, 10)}.csv`, columns, rows);
+      setSnackbar({
+        open: true,
+        message: rows.length >= MAX_ROWS
+          ? `Exported the first ${MAX_ROWS} sales. Narrow the filters to export the rest.`
+          : `Exported ${rows.length} sale${rows.length === 1 ? '' : 's'}`,
+        severity: 'success',
+      });
+    } catch (err) {
+      setSnackbar({ open: true, message: 'Export failed. Please try again.', severity: 'error' });
+    } finally {
+      setExporting(false);
+    }
   };
 
   const handleAction = async (action, sale) => {
@@ -426,8 +501,8 @@ const SalesListPage = () => {
           icon={AttachMoney}
           actions={
             <>
-              <Tooltip title="Export">
-                <IconButton onClick={() => setSnackbar({ open: true, message: 'Export coming soon', severity: 'info' })} disabled={!sales.length}>
+              <Tooltip title={exporting ? 'Preparing export…' : 'Export to Excel (CSV)'}>
+                <IconButton onClick={handleExport} disabled={!sales.length || exporting}>
                   <FileDownload />
                 </IconButton>
               </Tooltip>

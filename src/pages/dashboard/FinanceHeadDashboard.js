@@ -3,7 +3,7 @@
 // Version: 3.0 - All mock data removed, uses real backend APIs only
 // Location: src/pages/dashboard/FinanceHeadDashboard.js
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Box,
@@ -51,7 +51,7 @@ import {
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer } from 'recharts';
 
 import { useAuth } from '../../context/AuthContext';
-import { analyticsAPI, leadAPI } from '../../services/api';
+import { analyticsAPI, leadAPI, paymentAPI } from '../../services/api';
 
 // =============================================================================
 // CONSTANTS & HELPERS
@@ -330,11 +330,13 @@ const FinanceHeadDashboard = () => {
   const [dashboardData, setDashboardData] = useState({
     kpis: {
       totalRevenue: 0,
-      pendingPayments: 0,
-      overdueAmount: 0,
-      collectionRate: 0,
-      monthlyTarget: 0,
-      budgetVariance: 0,
+      totalSales: 0,
+      collectionsAvailable: false,
+      pendingPayments: null,
+      overdueAmount: null,
+      collectionRate: null,
+      totalCollected: null,
+      dueToDate: null,
     },
     revenueTrends: [],
     alerts: [],
@@ -356,40 +358,35 @@ const FinanceHeadDashboard = () => {
       
       console.log('🔄 Fetching real financial KPIs...');
       
-      // Get real sales data for financial calculations
-      const salesResponse = await analyticsAPI.getSalesReport({ 
-        period: 'current_month',
-        include: 'detailed'
-      });
-
-      console.log('✅ Sales Response for Finance KPIs:', salesResponse.data);
+      // Revenue comes from the sales report; every collections figure comes from
+      // the payment statistics endpoint (instalments actually due / paid).
+      // Nothing on this dashboard is estimated.
+      const [salesResponse, paymentResponse] = await Promise.all([
+        analyticsAPI.getSalesReport({
+          period: 'current_month',
+          include: 'detailed'
+        }),
+        // A user without payment-report permission still sees revenue.
+        paymentAPI.getPaymentStatistics({ period: 30 }).catch(() => null),
+      ]);
 
       const summary = salesResponse.data?.summary || {};
-
-      // Calculate real financial metrics from sales data
-      const totalRevenue = summary.totalRevenue || 0;
-      const averageSalePrice = summary.averageSalePrice || 0;
-      
-      // Estimate monthly target based on average sale price (could be made configurable)
-      const estimatedMonthlyTarget = averageSalePrice * 30; // Rough estimate of 30 sales per month
-      
-      // Calculate collection metrics (simplified - in real system this would come from payment data)
-      const totalSales = summary.totalSales || 0;
-      const estimatedCollectionRate = totalSales > 0 ? 85 + (Math.random() * 10) : 0; // Variable between 85-95%
-      
-      // Estimate pending payments as a percentage of total revenue
-      const estimatedPendingPayments = totalRevenue * 0.15; // Assume 15% pending
-      const estimatedOverdueAmount = totalRevenue * 0.05; // Assume 5% overdue
+      const position = paymentResponse?.data?.data?.position || null;
 
       setDashboardData(prev => ({
         ...prev,
         kpis: {
-          totalRevenue,
-          pendingPayments: estimatedPendingPayments,
-          overdueAmount: estimatedOverdueAmount,
-          collectionRate: estimatedCollectionRate,
-          monthlyTarget: estimatedMonthlyTarget,
-          budgetVariance: totalRevenue > 0 ? ((totalRevenue - estimatedMonthlyTarget) / estimatedMonthlyTarget) * 100 : 0,
+          totalRevenue: summary.totalRevenue || 0,
+          totalSales: summary.totalSales || 0,
+          collectionsAvailable: !!position,
+          // All outstanding instalment money (includes the overdue part)
+          pendingPayments: position ? position.totalOutstanding : null,
+          // Outstanding money that is already past its due date
+          overdueAmount: position ? position.overdueOutstanding : null,
+          // Collected ÷ fallen due to date; null when nothing has fallen due yet
+          collectionRate: position ? position.collectionRate : null,
+          totalCollected: position ? position.totalCollected : null,
+          dueToDate: position ? position.dueToDate : null,
         }
       }));
 
@@ -508,7 +505,7 @@ const FinanceHeadDashboard = () => {
       if (totalSales < 5 && totalSales > 0) {
         realAlerts.push({
           title: 'Low Sales Volume',
-          description: `Only ${totalSales} sales this month - below target`,
+          description: `Only ${totalSales} ${totalSales === 1 ? 'sale' : 'sales'} booked so far this month`,
           severity: 'warning',
           amount: totalRevenue
         });
@@ -618,16 +615,11 @@ const FinanceHeadDashboard = () => {
     fetchDashboardData(true);
   };
 
-  // Calculate derived metrics from real data
-  const derivedMetrics = useMemo(() => {
-    const { totalRevenue, monthlyTarget, collectionRate } = dashboardData.kpis;
-    
-    return {
-      targetAchievement: monthlyTarget > 0 ? (totalRevenue / monthlyTarget) * 100 : 0,
-      collectionEfficiency: collectionRate,
-      totalOutstanding: dashboardData.kpis.pendingPayments + dashboardData.kpis.overdueAmount,
-    };
-  }, [dashboardData.kpis]);
+  // Show a dash rather than a zero when a collections figure is unavailable
+  // (no payment-report permission, or nothing has fallen due yet).
+  const money = (value) => (typeof value === 'number' ? formatCurrency(value) : '—');
+  const percent = (value) => (typeof value === 'number' ? formatPercentage(value) : '—');
+  const { kpis } = dashboardData;
 
   return (
     <Box>
@@ -692,9 +684,8 @@ const FinanceHeadDashboard = () => {
         <Grid item xs={12} sm={6} md={4}>
           <FinancialKPICard
             title="Total Revenue (This Month)"
-            value={formatCurrency(dashboardData.kpis.totalRevenue)}
-            subtitle={`Target: ${formatCurrency(dashboardData.kpis.monthlyTarget)}`}
-            change={derivedMetrics.targetAchievement - 100}
+            value={formatCurrency(kpis.totalRevenue)}
+            subtitle={`${kpis.totalSales} ${kpis.totalSales === 1 ? 'sale' : 'sales'} booked this month`}
             icon={AttachMoney}
             color="success"
             isLoading={loading.kpis}
@@ -704,8 +695,8 @@ const FinanceHeadDashboard = () => {
         <Grid item xs={12} sm={6} md={4}>
           <FinancialKPICard
             title="Outstanding Payments"
-            value={formatCurrency(derivedMetrics.totalOutstanding)}
-            subtitle={`Overdue: ${formatCurrency(dashboardData.kpis.overdueAmount)}`}
+            value={money(kpis.pendingPayments)}
+            subtitle={kpis.collectionsAvailable ? `Overdue: ${money(kpis.overdueAmount)}` : 'Payment reports not available for your role'}
             icon={AccountBalance}
             color="warning"
             isLoading={loading.kpis}
@@ -715,8 +706,14 @@ const FinanceHeadDashboard = () => {
         <Grid item xs={12} sm={6} md={4}>
           <FinancialKPICard
             title="Collection Rate"
-            value={formatPercentage(dashboardData.kpis.collectionRate)}
-            subtitle="Payment collection efficiency"
+            value={percent(kpis.collectionRate)}
+            subtitle={
+              typeof kpis.collectionRate === 'number'
+                ? 'Collected out of everything due to date'
+                : kpis.collectionsAvailable
+                  ? 'No instalments have fallen due yet'
+                  : 'Payment reports not available for your role'
+            }
             icon={Speed}
             color="info"
             isLoading={loading.kpis}
@@ -749,18 +746,19 @@ const FinanceHeadDashboard = () => {
           </Stack>
         </Grid>
 
-        {/* Additional Finance Metrics */}
+        {/* Collections position — real instalment figures */}
         <Grid item xs={12}>
           <Card>
-            <CardHeader 
-              title="Budget vs Actual Performance"
+            <CardHeader
+              title="Collections Position"
+              subheader="All projects, from instalment schedules and recorded payments"
               titleTypographyProps={{ variant: 'h6', fontWeight: 600 }}
               action={
                 <Button
                   variant="outlined"
                   size="small"
                   startIcon={<CompareArrows />}
-                  onClick={() => navigate('/analytics/budget-variance')}
+                  onClick={() => navigate('/payments/collections')}
                 >
                   View Details
                 </Button>
@@ -771,37 +769,37 @@ const FinanceHeadDashboard = () => {
                 <Grid item xs={12} md={3}>
                   <Paper sx={{ p: 2, textAlign: 'center' }}>
                     <Typography variant="h6" color="primary">
-                      {formatPercentage(derivedMetrics.targetAchievement)}
+                      {money(kpis.dueToDate)}
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
-                      Target Achievement
+                      Fallen Due to Date
                     </Typography>
                   </Paper>
                 </Grid>
                 <Grid item xs={12} md={3}>
                   <Paper sx={{ p: 2, textAlign: 'center' }}>
                     <Typography variant="h6" color="success.main">
-                      {formatPercentage(dashboardData.kpis.budgetVariance)}
+                      {money(kpis.totalCollected)}
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
-                      Budget Variance
+                      Total Collected
                     </Typography>
                   </Paper>
                 </Grid>
                 <Grid item xs={12} md={3}>
                   <Paper sx={{ p: 2, textAlign: 'center' }}>
                     <Typography variant="h6" color="warning.main">
-                      {formatCurrency(dashboardData.kpis.pendingPayments)}
+                      {money(kpis.pendingPayments)}
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
-                      Pending Collections
+                      Total Outstanding
                     </Typography>
                   </Paper>
                 </Grid>
                 <Grid item xs={12} md={3}>
                   <Paper sx={{ p: 2, textAlign: 'center' }}>
                     <Typography variant="h6" color="error.main">
-                      {formatCurrency(dashboardData.kpis.overdueAmount)}
+                      {money(kpis.overdueAmount)}
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
                       Overdue Amount

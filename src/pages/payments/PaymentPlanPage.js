@@ -69,7 +69,6 @@ import {
   TrendingUp,
   CalendarToday,
   BarChart,
-  Visibility,
   ArrowForward,
   Clear,
 } from '@mui/icons-material';
@@ -79,6 +78,7 @@ import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 
 import { useAuth } from '../../context/AuthContext';
 import { salesAPI, paymentAPI, projectPaymentAPI } from '../../services/api';
+import { downloadFromApi, blobErrorMessage } from '../../utils/downloadFile';
 import { formatCurrency, formatDate, formatDateTime, formatPercentage } from '../../utils/formatters';
 
 // Constants
@@ -1147,8 +1147,11 @@ const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }
 
 const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh }) => {
   const [addPaymentDialog, setAddPaymentDialog] = useState(false);
-  const [, setEditTransactionDialog] = useState({ open: false, transaction: null });
-  const [, setVerifyDialog] = useState({ open: false, transaction: null });
+  const [editDialog, setEditDialog] = useState({ open: false, transaction: null, amount: '', reason: '' });
+  const [verifyDialog, setVerifyDialog] = useState({
+    open: false, transaction: null, verificationStatus: 'verified', verificationNotes: '', bankStatementMatched: true,
+  });
+  const [saving, setSaving] = useState(false);
   const [paymentForm, setPaymentForm] = useState({
     amount: 0,
     paymentDate: new Date(),
@@ -1158,6 +1161,80 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh }) =
   });
   const [loading, setLoading] = useState(false);
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
+
+  const handleDownloadReceipt = async (transaction) => {
+    try {
+      await downloadFromApi(
+        paymentAPI.downloadReceiptPdf(transaction._id),
+        `Receipt-${transaction.receiptNumber || transaction.transactionNumber || transaction._id}.pdf`
+      );
+    } catch (error) {
+      setSnackbar({
+        open: true,
+        message: await blobErrorMessage(error, 'Failed to download the receipt'),
+        severity: 'error',
+      });
+    }
+  };
+
+  const apiMessage = (error, fallback) =>
+    error?.response?.data?.message || (error?.response ? fallback : 'Network error. Please check your connection.');
+
+  const closeEditDialog = () => setEditDialog({ open: false, transaction: null, amount: '', reason: '' });
+  const closeVerifyDialog = () => setVerifyDialog({
+    open: false, transaction: null, verificationStatus: 'verified', verificationNotes: '', bankStatementMatched: true,
+  });
+
+  const editAmount = parseFloat(editDialog.amount);
+  const editIsValid =
+    editAmount > 0 &&
+    editAmount !== editDialog.transaction?.amount &&
+    editDialog.reason.trim().length >= 5;
+
+  const handleSaveEdit = async () => {
+    if (!editIsValid) return;
+    try {
+      setSaving(true);
+      await paymentAPI.updatePaymentTransaction(editDialog.transaction._id, {
+        amount: editAmount,
+        reason: editDialog.reason.trim(),
+      });
+      setSnackbar({ open: true, message: 'Payment amount corrected', severity: 'success' });
+      closeEditDialog();
+      onRefresh();
+    } catch (error) {
+      setSnackbar({ open: true, message: apiMessage(error, 'Failed to update the payment'), severity: 'error' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveVerification = async () => {
+    try {
+      setSaving(true);
+      await paymentAPI.verifyPaymentTransaction(verifyDialog.transaction._id, {
+        verificationStatus: verifyDialog.verificationStatus,
+        verificationNotes: verifyDialog.verificationNotes.trim(),
+        bankStatementMatched: verifyDialog.bankStatementMatched,
+      });
+      setSnackbar({
+        open: true,
+        message: verifyDialog.verificationStatus === 'verified'
+          ? 'Payment verified and marked as cleared'
+          : 'Discrepancy recorded on this payment',
+        severity: 'success',
+      });
+      closeVerifyDialog();
+      onRefresh();
+    } catch (error) {
+      setSnackbar({ open: true, message: apiMessage(error, 'Failed to verify the payment'), severity: 'error' });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const isClosed = (transaction) => ['bounced', 'cancelled', 'refunded'].includes(transaction.status);
+  const isVerified = (transaction) => transaction.verification?.verificationStatus === 'verified';
 
   const handleAddPayment = async () => {
     try {
@@ -1204,8 +1281,10 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh }) =
   const getTransactionStatusColor = (status) => {
     switch (status) {
       case 'completed': return 'success';
+      case 'cleared': return 'success';
       case 'pending': return 'warning';
       case 'cancelled': return 'error';
+      case 'bounced': return 'error';
       case 'verified': return 'info';
       default: return 'default';
     }
@@ -1316,31 +1395,39 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh }) =
                       </TableCell>
                       <TableCell>
                         <Box sx={{ display: 'flex', gap: 1 }}>
-                          <Tooltip title="Edit Transaction">
-                            <IconButton 
-                              size="small"
-                              onClick={() => setEditTransactionDialog({ open: true, transaction })}
-                              disabled={transaction.status === 'completed'}
-                            >
-                              <Edit fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                          {transaction.status === 'pending' && (
+                          {!isClosed(transaction) && (
+                            <Tooltip title="Correct Amount">
+                              <IconButton
+                                size="small"
+                                onClick={() => setEditDialog({
+                                  open: true, transaction, amount: String(transaction.amount ?? ''), reason: '',
+                                })}
+                              >
+                                <Edit fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          )}
+                          {!isClosed(transaction) && !isVerified(transaction) && (
                             <Tooltip title="Verify Payment">
-                              <IconButton 
-                                size="small" 
+                              <IconButton
+                                size="small"
                                 color="info"
-                                onClick={() => setVerifyDialog({ open: true, transaction })}
+                                onClick={() => setVerifyDialog({
+                                  open: true, transaction, verificationStatus: 'verified',
+                                  verificationNotes: '', bankStatementMatched: true,
+                                })}
                               >
                                 <CheckCircle fontSize="small" />
                               </IconButton>
                             </Tooltip>
                           )}
-                          <Tooltip title="View Details">
-                            <IconButton size="small">
-                              <Visibility fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
+                          {!['bounced', 'cancelled', 'refunded'].includes(transaction.status) && (
+                            <Tooltip title="Download Receipt (PDF)">
+                              <IconButton size="small" onClick={() => handleDownloadReceipt(transaction)}>
+                                <Receipt fontSize="small" />
+                              </IconButton>
+                            </Tooltip>
+                          )}
                         </Box>
                       </TableCell>
                     </TableRow>
@@ -1432,6 +1519,93 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh }) =
             disabled={loading || paymentForm.amount <= 0}
           >
             {loading ? <CircularProgress size={20} /> : 'Record Payment'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Correct Amount Dialog */}
+      <Dialog open={editDialog.open} onClose={saving ? undefined : closeEditDialog} maxWidth="sm" fullWidth>
+        <DialogTitle>Correct Payment Amount</DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{ mb: 2 }}>
+            Recorded amount: <strong>{formatCurrency(editDialog.transaction?.amount || 0)}</strong>.
+            The change is saved with your name and reason, and the payment plan is recalculated.
+          </DialogContentText>
+          <Stack spacing={2}>
+            <TextField
+              fullWidth
+              label="Correct Amount"
+              type="number"
+              value={editDialog.amount}
+              onChange={(e) => setEditDialog(prev => ({ ...prev, amount: e.target.value }))}
+              InputProps={{ startAdornment: <InputAdornment position="start">₹</InputAdornment> }}
+              required
+            />
+            <TextField
+              fullWidth
+              label="Reason for Correction"
+              value={editDialog.reason}
+              onChange={(e) => setEditDialog(prev => ({ ...prev, reason: e.target.value }))}
+              helperText="Required. For example: typing error, cheque amount differed."
+              multiline
+              minRows={2}
+              required
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={closeEditDialog} disabled={saving}>Cancel</Button>
+          <Button variant="contained" onClick={handleSaveEdit} disabled={!editIsValid || saving}>
+            {saving ? 'Saving…' : 'Save Correction'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Verify Payment Dialog */}
+      <Dialog open={verifyDialog.open} onClose={saving ? undefined : closeVerifyDialog} maxWidth="sm" fullWidth>
+        <DialogTitle>Verify Payment</DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{ mb: 2 }}>
+            {formatCurrency(verifyDialog.transaction?.amount || 0)} received on{' '}
+            {verifyDialog.transaction ? formatDate(verifyDialog.transaction.paymentDate) : ''}.
+            Confirm it against the bank statement.
+          </DialogContentText>
+          <Stack spacing={2}>
+            <FormControl fullWidth>
+              <InputLabel>Result</InputLabel>
+              <Select
+                label="Result"
+                value={verifyDialog.verificationStatus}
+                onChange={(e) => setVerifyDialog(prev => ({
+                  ...prev,
+                  verificationStatus: e.target.value,
+                  bankStatementMatched: e.target.value === 'verified',
+                }))}
+              >
+                <MenuItem value="verified">Verified — money received, mark as cleared</MenuItem>
+                <MenuItem value="discrepancy">Discrepancy — does not match the bank statement</MenuItem>
+              </Select>
+            </FormControl>
+            <TextField
+              fullWidth
+              label="Notes"
+              value={verifyDialog.verificationNotes}
+              onChange={(e) => setVerifyDialog(prev => ({ ...prev, verificationNotes: e.target.value }))}
+              helperText={verifyDialog.verificationStatus === 'discrepancy' ? 'Required. Describe what does not match.' : 'Optional'}
+              multiline
+              minRows={2}
+              required={verifyDialog.verificationStatus === 'discrepancy'}
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={closeVerifyDialog} disabled={saving}>Cancel</Button>
+          <Button
+            variant="contained"
+            onClick={handleSaveVerification}
+            disabled={saving || (verifyDialog.verificationStatus === 'discrepancy' && !verifyDialog.verificationNotes.trim())}
+          >
+            {saving ? 'Saving…' : 'Save'}
           </Button>
         </DialogActions>
       </Dialog>

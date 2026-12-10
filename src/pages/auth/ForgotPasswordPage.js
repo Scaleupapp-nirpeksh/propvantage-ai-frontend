@@ -1,25 +1,137 @@
-import React from 'react';
-import { Link as RouterLink } from 'react-router-dom';
-import { Box, Typography, Link } from '@mui/material';
-import { ArrowBack } from '@mui/icons-material';
+// File: src/pages/auth/ForgotPasswordPage.js
+// Description: Request a password reset link. Rendered inside AuthLayout.
+//   The confirmation is deliberately the same whether or not the email belongs
+//   to an account, so the page cannot be used to discover who has one.
 
-const ForgotPasswordPage = () => (
-  <Box>
-    <Typography sx={{ fontSize: '1.5rem', fontWeight: 800, letterSpacing: '-0.01em', color: '#fff', mb: 0.5 }}>
-      Forgot password
-    </Typography>
-    <Typography sx={{ fontSize: '0.92rem', color: 'rgba(255,255,255,0.74)', mb: 3, lineHeight: 1.6 }}>
-      Self-service password reset is coming soon. In the meantime, please contact your
-      organization administrator to have your password reset.
-    </Typography>
-    <Link
-      component={RouterLink}
-      to="/login"
-      sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, fontWeight: 600, textDecoration: 'none' }}
-    >
-      <ArrowBack fontSize="small" /> Back to sign in
-    </Link>
-  </Box>
-);
+import React, { useState } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
+import {
+  Box,
+  Typography,
+  Link,
+  TextField,
+  Button,
+  Alert,
+  InputAdornment,
+  CircularProgress,
+} from '@mui/material';
+import { ArrowBack, EmailOutlined, MarkEmailReadOutlined } from '@mui/icons-material';
+
+import { authAPI } from '../../services/api';
+import { labelSx, fieldSx, titleSx, subtitleSx, submitSx, backLinkSx, apiErrorMessage } from './authFormStyles';
+
+const EMAIL_RE = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
+
+const ForgotPasswordPage = () => {
+  const [email, setEmail] = useState('');
+  const [fieldError, setFieldError] = useState('');
+  const [submitError, setSubmitError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [sentTo, setSentTo] = useState('');
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    const value = email.trim();
+    if (!value) return setFieldError('Email is required');
+    if (!EMAIL_RE.test(value)) return setFieldError('Please enter a valid email address');
+
+    setIsLoading(true);
+    setSubmitError('');
+    try {
+      await authAPI.forgotPassword(value);
+      setSentTo(value);
+    } catch (error) {
+      setSubmitError(apiErrorMessage(error, 'We could not process that request. Please try again.'));
+    } finally {
+      setIsLoading(false);
+    }
+    return undefined;
+  };
+
+  if (sentTo) {
+    return (
+      <Box>
+        <MarkEmailReadOutlined sx={{ fontSize: 44, color: '#fff', mb: 1 }} />
+        <Typography sx={titleSx}>Check your email</Typography>
+        <Typography sx={subtitleSx}>
+          If an account exists for <strong>{sentTo}</strong>, we have sent a link to reset the
+          password. The link works once and expires in 30 minutes.
+        </Typography>
+        <Typography sx={{ ...subtitleSx, fontSize: '0.84rem' }}>
+          Nothing in your inbox? Check the spam folder, or{' '}
+          <Link component="button" type="button" onClick={() => setSentTo('')} sx={{ fontWeight: 600, verticalAlign: 'baseline' }}>
+            try a different email
+          </Link>
+          .
+        </Typography>
+        <Link component={RouterLink} to="/login" sx={backLinkSx}>
+          <ArrowBack fontSize="small" /> Back to sign in
+        </Link>
+      </Box>
+    );
+  }
+
+  return (
+    <Box>
+      <Typography sx={titleSx}>Forgot password</Typography>
+      <Typography sx={subtitleSx}>
+        Enter the email you sign in with and we will send you a link to choose a new password.
+      </Typography>
+
+      {submitError && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {submitError}
+        </Alert>
+      )}
+
+      <Box component="form" onSubmit={handleSubmit} noValidate>
+        <Box sx={{ mb: 2.75 }}>
+          <Typography component="label" htmlFor="forgot-email" sx={labelSx}>Email address</Typography>
+          <TextField
+            id="forgot-email"
+            fullWidth
+            autoFocus
+            type="email"
+            placeholder="you@company.com"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              if (fieldError) setFieldError('');
+            }}
+            error={!!fieldError}
+            helperText={fieldError}
+            disabled={isLoading}
+            autoComplete="email"
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <EmailOutlined color={fieldError ? 'error' : 'action'} fontSize="small" />
+                </InputAdornment>
+              ),
+            }}
+            sx={fieldSx}
+          />
+        </Box>
+
+        <Button
+          type="submit"
+          fullWidth
+          variant="contained"
+          size="large"
+          disableElevation
+          disabled={isLoading}
+          startIcon={isLoading ? <CircularProgress size={18} color="inherit" /> : null}
+          sx={{ ...submitSx, mb: 2.5 }}
+        >
+          {isLoading ? 'Sending...' : 'Send reset link'}
+        </Button>
+      </Box>
+
+      <Link component={RouterLink} to="/login" sx={backLinkSx}>
+        <ArrowBack fontSize="small" /> Back to sign in
+      </Link>
+    </Box>
+  );
+};
 
 export default ForgotPasswordPage;

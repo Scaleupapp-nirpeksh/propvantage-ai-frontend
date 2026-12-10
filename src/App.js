@@ -1299,7 +1299,7 @@ const AppRoutes = () => {
       } />
       
       <Route path="/settings" element={
-        <ProtectedRoute requiredPermission={(canAccess) => canAccess.systemSettings()}>
+        <ProtectedRoute requiredPermission={(canAccess) => canAccess.systemSettings() || canAccess.userManagement() || canAccess.projectManagement()}>
           <DashboardLayout>
             <Suspense fallback={<LoadingFallback />}>
               <SettingsPage />
