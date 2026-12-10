@@ -763,6 +763,9 @@ export const AuthProvider = ({ children }) => {
     channelPartners: () => _useNew ? checkPerm('channel_partners:view') : hasPermission('MANAGEMENT'),
     portfolioManage: () => _useNew ? checkPerm('portfolio:manage') : hasPermission('MANAGEMENT'),
 
+    // Integrations (accounting connector). Owner-only unless a role is given the permission.
+    integrations: () => state.isOwner || (_useNew ? checkPerm('integrations:manage') : false),
+
     // Reports (Leadership Report Builder)
     reports: () => _useNew ? checkAnyPerm('reports:view', 'reports:manage') : hasMinimumRole('Business Head'),
   };

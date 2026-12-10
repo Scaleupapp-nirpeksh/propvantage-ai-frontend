@@ -1728,6 +1728,26 @@ export const importAPI = {
   get: (id) => api.get(`/imports/${id}`),
 };
 
+// Accounting connector (NetSuite first): connect, match the books, sync, log.
+export const accountingAPI = {
+  getProviders: () => api.get('/accounting/providers'),
+  getConnection: () => api.get('/accounting/connection'),
+  startConnection: (provider, accountId) => api.post('/accounting/connection/start', { provider, accountId }),
+  downloadCertificate: () => api.get('/accounting/connection/certificate', { responseType: 'blob' }),
+  verifyConnection: (credentials) => api.post('/accounting/connection/verify', { credentials }),
+  connectDemo: (provider) => api.post('/accounting/connection/demo', { provider }),
+  testConnection: () => api.post('/accounting/connection/test'),
+  disconnect: () => api.delete('/accounting/connection'),
+  getReferenceData: () => api.get('/accounting/reference-data'),
+  saveMapping: (mapping) => api.put('/accounting/mapping', { mapping }),
+  saveSettings: (settings) => api.put('/accounting/settings', settings),
+  getSummary: () => api.get('/accounting/summary'),
+  syncNow: () => api.post('/accounting/sync'),
+  getRecords: (params = {}) => api.get('/accounting/records', { params }),
+  retryRecord: (id) => api.post(`/accounting/records/${id}/retry`),
+  getDemoRecords: (params = {}) => api.get('/accounting/demo/records', { params }),
+};
+
 export const voiceAPI = {
   createCall: (leadId, callReason, playbookId) => api.post('/voice/calls', { leadId, callReason, playbookId }),
   // Playbooks (when / for whom / to achieve what the agent calls)
