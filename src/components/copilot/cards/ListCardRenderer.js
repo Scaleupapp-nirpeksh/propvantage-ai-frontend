@@ -12,7 +12,7 @@ import { leadStageLabel } from '../../../constants/statusConfig';
 const statusText = (status) => {
   const raw = String(status);
   if (['Qualified', 'Site Visit Completed', 'Revived'].includes(raw)) return leadStageLabel(raw);
-  if (raw.toLowerCase() === 'overdue') return 'Late';
+  if (raw.toLowerCase() === 'overdue') return 'Overdue';
   return raw.replace(/_/g, ' ');
 };
 

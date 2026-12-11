@@ -29,16 +29,16 @@ const SortableBlockItem = ({ id, selected, onSelect, onRemove, children }) => {
     >
       <Box className="block-controls" sx={{
         position: 'absolute', top: 4, right: 4, display: 'flex', gap: 0.5,
-        opacity: 0, transition: 'opacity 0.15s', zIndex: 2,
+        opacity: selected ? 1 : 0, transition: 'opacity 0.15s', zIndex: 2,
         bgcolor: 'background.paper', borderRadius: 1, boxShadow: 1,
       }}>
         <Tooltip title="Drag to move">
-          <IconButton size="small" {...attributes} {...listeners} sx={{ cursor: 'grab', touchAction: 'none' }}>
+          <IconButton size="small" aria-label="Drag to move this section" {...attributes} {...listeners} sx={{ cursor: 'grab', touchAction: 'none' }}>
             <DragIndicator fontSize="small" />
           </IconButton>
         </Tooltip>
-        <Tooltip title="Remove">
-          <IconButton size="small" onClick={(e) => { e.stopPropagation(); onRemove(id); }}>
+        <Tooltip title="Remove from the report">
+          <IconButton size="small" aria-label="Remove this section" onClick={(e) => { e.stopPropagation(); onRemove(id); }}>
             <DeleteOutline fontSize="small" />
           </IconButton>
         </Tooltip>

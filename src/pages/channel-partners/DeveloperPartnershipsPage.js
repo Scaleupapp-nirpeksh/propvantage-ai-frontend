@@ -11,30 +11,30 @@ import { marketplaceAPI, partnershipAPI, projectAPI } from '../../services/api';
 import { serverReason } from '../../utils/plainError';
 
 const STATUS_META = {
-  pending: { label: 'Waiting', color: 'warning' },
+  pending: { label: 'Pending', color: 'warning' },
   active: { label: 'Active', color: 'success' },
   rejected: { label: 'Rejected', color: 'error' },
-  suspended: { label: 'On hold', color: 'warning' },
-  terminated: { label: 'Ended', color: 'default' },
+  suspended: { label: 'Suspended', color: 'warning' },
+  terminated: { label: 'Terminated', color: 'default' },
   declined: { label: 'Declined', color: 'default' },
 };
 
 const CP_STATUS_CHIP = {
   none: { label: 'Not invited yet', color: 'default' },
   pending: { label: 'Waiting for reply', color: 'warning' },
-  active: { label: 'Works with you', color: 'success' },
+  active: { label: 'Active', color: 'success' },
   rejected: { label: 'Rejected', color: 'error' },
-  suspended: { label: 'On hold', color: 'warning' },
-  terminated: { label: 'Ended', color: 'default' },
+  suspended: { label: 'Suspended', color: 'warning' },
+  terminated: { label: 'Terminated', color: 'default' },
 };
 
 const PAGE_LIMIT = 12;
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 const CATEGORY_LABEL = {
-  individual_agent: 'Single agent',
+  individual_agent: 'Individual agent',
   broker_firm: 'Broker firm',
-  corporate: 'Company',
-  digital_aggregator: 'Property website',
+  corporate: 'Corporate',
+  digital_aggregator: 'Digital aggregator',
 };
 const categoryLabel = (c) => CATEGORY_LABEL[c] || c;
 const fmtCommission = (c) => {
@@ -151,7 +151,7 @@ const DeveloperPartnershipsPage = () => {
     setErrorP('');
     partnershipAPI.list()
       .then((res) => setPartnerships(res.data?.data || []))
-      .catch(() => setErrorP('We could not load brokers. Check your internet and try again.'))
+      .catch(() => setErrorP('We could not load channel partners. Check your internet and try again.'))
       .finally(() => setLoadingP(false));
   }, []);
 
@@ -179,7 +179,7 @@ const DeveloperPartnershipsPage = () => {
         const d = res.data?.data || {};
         setCpData({ channelPartners: d.channelPartners || [], total: d.total || 0 });
       })
-      .catch(() => setErrorCp('We could not load the broker list. Check your internet and try again.'))
+      .catch(() => setErrorCp('We could not load the channel partner list. Check your internet and try again.'))
       .finally(() => setLoadingCp(false));
   }, [cpFilters, cpPage]);
 
@@ -305,7 +305,7 @@ const DeveloperPartnershipsPage = () => {
     const email = newCpForm.email.trim();
     if (!firmName) { setNewCpError('Enter the firm name.'); return; }
     if (!email) { setNewCpError('Enter an email.'); return; }
-    if (!newCpForm.category) { setNewCpError('Choose the type of broker.'); return; }
+    if (!newCpForm.category) { setNewCpError('Choose the type of channel partner.'); return; }
     const value = Number(newCpTerms.value);
     if (!newCpTerms.value || Number.isNaN(value) || value <= 0) {
       setNewCpError('Enter the commission as a number above 0.');
@@ -374,7 +374,7 @@ const DeveloperPartnershipsPage = () => {
               </Avatar>
               <Box sx={{ minWidth: 0, flexGrow: 1 }}>
                 <Typography variant="subtitle1" sx={{ fontWeight: 600 }} noWrap>
-                  {cp.name || 'Broker'}
+                  {cp.name || 'Channel partner'}
                 </Typography>
                 <Typography variant="body2" color="text.secondary" noWrap>
                   {[categoryLabel(cp.category), cp.city].filter(Boolean).join(' · ') || '—'}
@@ -441,11 +441,11 @@ const DeveloperPartnershipsPage = () => {
   return (
     <Box>
       <Button size="small" sx={{ mb: 1 }} onClick={() => navigate('/channel-partners')}>
-        Back to brokers
+        Back to channel partners
       </Button>
-      <Typography variant="h5" sx={{ fontWeight: 700 }}>Broker requests and invites</Typography>
+      <Typography variant="h5" sx={{ fontWeight: 700 }}>Channel partner requests and invites</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Answer broker requests, see your brokers and invite new ones.
+        Answer channel partner requests, see your channel partners and invite new ones.
       </Typography>
 
       {actionOk && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setActionOk('')}>{actionOk}</Alert>}
@@ -454,9 +454,9 @@ const DeveloperPartnershipsPage = () => {
       <Tabs value={tab} onChange={(e, v) => setTab(v)} sx={{ mb: 2 }}
         variant="scrollable" scrollButtons="auto">
         <Tab label={`Requests${requests.length ? ` (${requests.length})` : ''}`} />
-        <Tab label="Our brokers" />
+        <Tab label="Our channel partners" />
         <Tab label="Invites sent" />
-        <Tab label="Find brokers" />
+        <Tab label="Find channel partners" />
       </Tabs>
 
       {/* Tab 0-2: partnership lists */}
@@ -468,7 +468,7 @@ const DeveloperPartnershipsPage = () => {
         ) : (
           <>
             {tab === 0 && (requests.length === 0 ? (
-              <Alert severity="info">No requests from brokers right now.</Alert>
+              <Alert severity="info">No requests from channel partners right now.</Alert>
             ) : (
               <Grid container spacing={2}>
                 {requests.map((p) => renderPartnerCard(p, (item, busy) => (
@@ -483,21 +483,21 @@ const DeveloperPartnershipsPage = () => {
             ))}
 
             {tab === 1 && (activePartners.length === 0 ? (
-              <Alert severity="info">No brokers yet. Find brokers and invite them.</Alert>
+              <Alert severity="info">No channel partners yet. Find channel partners and invite them.</Alert>
             ) : (
               <Grid container spacing={2}>
                 {activePartners.map((p) => renderPartnerCard(p, (item, busy) => (
                   <>
                     {item.status === 'active' && (
                       <Button size="small" disabled={busy}
-                        onClick={() => transition(item._id, 'suspend')}>Put on hold</Button>
+                        onClick={() => transition(item._id, 'suspend')}>Suspend</Button>
                     )}
                     {item.status === 'suspended' && (
                       <Button size="small" variant="contained" disabled={busy}
-                        onClick={() => transition(item._id, 'resume')}>Start again</Button>
+                        onClick={() => transition(item._id, 'resume')}>Resume</Button>
                     )}
                     <Button size="small" color="error" disabled={busy}
-                      onClick={() => transition(item._id, 'terminate')}>Stop working together</Button>
+                      onClick={() => transition(item._id, 'terminate')}>Terminate</Button>
                   </>
                 )))}
               </Grid>
@@ -519,27 +519,27 @@ const DeveloperPartnershipsPage = () => {
         <>
           <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
             <Button variant="contained" startIcon={<PersonAdd />} onClick={openNewCp}>
-              Invite a new broker
+              Invite a new channel partner
             </Button>
           </Box>
           <Card variant="outlined" sx={{ mb: 3 }}>
             <CardContent>
               <Grid container spacing={2}>
                 <Grid item xs={12} md={6}>
-                  <TextField fullWidth size="small" label="Search brokers"
+                  <TextField fullWidth size="small" label="Search channel partners"
                     value={cpFilters.q} onChange={setCpFilter('q')}
                     InputProps={{ startAdornment: (
                       <InputAdornment position="start"><Search fontSize="small" /></InputAdornment>
                     ) }} />
                 </Grid>
                 <Grid item xs={12} sm={6} md={3}>
-                  <TextField fullWidth size="small" select label="Type of broker"
+                  <TextField fullWidth size="small" select label="Type of channel partner"
                     value={cpFilters.category} onChange={setCpFilter('category')}>
                     <MenuItem value="">Any</MenuItem>
-                    <MenuItem value="individual_agent">Single agent</MenuItem>
+                    <MenuItem value="individual_agent">Individual agent</MenuItem>
                     <MenuItem value="broker_firm">Broker firm</MenuItem>
-                    <MenuItem value="corporate">Company</MenuItem>
-                    <MenuItem value="digital_aggregator">Property website</MenuItem>
+                    <MenuItem value="corporate">Corporate</MenuItem>
+                    <MenuItem value="digital_aggregator">Digital aggregator</MenuItem>
                   </TextField>
                 </Grid>
                 <Grid item xs={12} sm={6} md={3}>
@@ -555,7 +555,7 @@ const DeveloperPartnershipsPage = () => {
           ) : errorCp ? (
             <Alert severity="error">{errorCp}</Alert>
           ) : cpData.channelPartners.length === 0 ? (
-            <Alert severity="info">No brokers match your search.</Alert>
+            <Alert severity="info">No channel partners match your search.</Alert>
           ) : (
             <>
               <Grid container spacing={2}>
@@ -639,7 +639,7 @@ const DeveloperPartnershipsPage = () => {
             <ProjectMultiSelect projects={projects} value={approveProjects}
               onChange={setApproveProjects} disabled={approveBusy} />
             <Typography variant="caption" color="text.secondary">
-              Leave empty to let the broker sell all projects.
+              Leave empty to let the channel partner sell all projects.
             </Typography>
           </Box>
         </DialogContent>
@@ -657,7 +657,7 @@ const DeveloperPartnershipsPage = () => {
         <DialogTitle>Invite {inviteTarget?.name}</DialogTitle>
         <DialogContent dividers>
           {inviteError && <Alert severity="error" sx={{ mb: 2 }}>{inviteError}</Alert>}
-          <TextField fullWidth multiline minRows={3} label="Message to the broker"
+          <TextField fullWidth multiline minRows={3} label="Message to the channel partner"
             value={inviteMessage} onChange={(e) => setInviteMessage(e.target.value)}
             disabled={inviteBusy} sx={{ mb: 2 }} />
           <Typography variant="subtitle2" sx={{ mb: 1 }}>Commission</Typography>
@@ -666,7 +666,7 @@ const DeveloperPartnershipsPage = () => {
             <ProjectMultiSelect projects={projects} value={inviteProjects}
               onChange={setInviteProjects} disabled={inviteBusy} />
             <Typography variant="caption" color="text.secondary">
-              Leave empty to let the broker sell all projects.
+              Leave empty to let the channel partner sell all projects.
             </Typography>
           </Box>
         </DialogContent>
@@ -680,7 +680,7 @@ const DeveloperPartnershipsPage = () => {
 
       {/* Invite a new (off-platform) channel partner dialog */}
       <Dialog open={newCpOpen} onClose={closeNewCp} maxWidth="sm" fullWidth>
-        <DialogTitle>Invite a new broker</DialogTitle>
+        <DialogTitle>Invite a new channel partner</DialogTitle>
         <DialogContent dividers>
           {newCpResult ? (
             <>
@@ -688,7 +688,7 @@ const DeveloperPartnershipsPage = () => {
                 Invite ready for {newCpResult.firmName}.
               </Alert>
               <Typography variant="body2" sx={{ mb: 1 }}>
-                Send this link to the broker. They use it to sign up and join you.
+                Send this link to the channel partner. They use it to sign up and join you.
               </Typography>
               <TextField
                 fullWidth
@@ -707,7 +707,7 @@ const DeveloperPartnershipsPage = () => {
                 }}
               />
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
-                You can now see this broker under “Brokers”.
+                You can now see this channel partner under “Channel partners”.
               </Typography>
             </>
           ) : (
@@ -727,14 +727,14 @@ const DeveloperPartnershipsPage = () => {
                     disabled={newCpBusy} />
                 </Grid>
                 <Grid item xs={12} sm={6}>
-                  <TextField fullWidth size="small" select label="Type of broker"
+                  <TextField fullWidth size="small" select label="Type of channel partner"
                     value={newCpForm.category}
                     onChange={(e) => setNewCpForm((f) => ({ ...f, category: e.target.value }))}
                     disabled={newCpBusy}>
-                    <MenuItem value="individual_agent">Single agent</MenuItem>
+                    <MenuItem value="individual_agent">Individual agent</MenuItem>
                     <MenuItem value="broker_firm">Broker firm</MenuItem>
-                    <MenuItem value="corporate">Company</MenuItem>
-                    <MenuItem value="digital_aggregator">Property website</MenuItem>
+                    <MenuItem value="corporate">Corporate</MenuItem>
+                    <MenuItem value="digital_aggregator">Digital aggregator</MenuItem>
                   </TextField>
                 </Grid>
               </Grid>
@@ -744,7 +744,7 @@ const DeveloperPartnershipsPage = () => {
                 <ProjectMultiSelect projects={projects} value={newCpProjects}
                   onChange={setNewCpProjects} disabled={newCpBusy} />
                 <Typography variant="caption" color="text.secondary">
-                  Leave empty to let the broker sell all projects.
+                  Leave empty to let the channel partner sell all projects.
                 </Typography>
               </Box>
             </>

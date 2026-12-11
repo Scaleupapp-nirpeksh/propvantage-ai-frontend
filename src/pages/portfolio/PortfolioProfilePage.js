@@ -52,9 +52,9 @@ const PortfolioProfilePage = () => {
 
   return (
     <Box sx={{ maxWidth: 640 }}>
-      <Typography variant="h5" sx={{ fontWeight: 700, mb: 2 }}>What brokers see about your company</Typography>
+      <Typography variant="h5" sx={{ fontWeight: 700, mb: 2 }}>What channel partners see about your company</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Brokers see this above your list of projects.
+        Channel partners see this above your list of projects.
       </Typography>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {ok && <Alert severity="success" sx={{ mb: 2 }}>{ok}</Alert>}
@@ -73,7 +73,7 @@ const PortfolioProfilePage = () => {
           <TextField fullWidth multiline rows={4} label="About your company" value={form.about} onChange={set('about')} disabled={saving} />
         </Grid>
         <Grid item xs={12} sm={6}>
-          <TextField fullWidth label="Phone number brokers can call" value={form.phone} onChange={set('phone')} disabled={saving} />
+          <TextField fullWidth label="Phone number channel partners can call" value={form.phone} onChange={set('phone')} disabled={saving} />
         </Grid>
         <Grid item xs={12} sm={6}>
           <TextField fullWidth label="Website" value={form.website} onChange={set('website')} disabled={saving} />

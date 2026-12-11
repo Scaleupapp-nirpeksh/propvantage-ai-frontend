@@ -208,7 +208,7 @@ const CommissionRuleFormPage = () => {
     <Box sx={{ p: 3, maxWidth: 640 }}>
       <PageHeader
         title={isEdit ? 'Edit commission rule' : 'Add commission rule'}
-        subtitle="Applies to new bookings that come through a broker. It is the same for every broker."
+        subtitle="Applies to new bookings that come through a channel partner. It is the same for every channel partner."
       />
 
       <Card>
@@ -276,7 +276,7 @@ const CommissionRuleFormPage = () => {
                       sx={{ flex: 1 }}
                     >
                       <MenuItem value="sale_price">Booking price</MenuItem>
-                      <MenuItem value="base_price">Base price of the flat</MenuItem>
+                      <MenuItem value="base_price">Base price of the unit</MenuItem>
                     </TextField>
                   </>
                 )}
@@ -344,7 +344,7 @@ const CommissionRuleFormPage = () => {
               onChange={(e) => set('tdsPercent', e.target.value)}
               InputProps={{ endAdornment: <InputAdornment position="end">%</InputAdornment> }}
               inputProps={{ min: 0, max: 100, step: 'any' }}
-              helperText="Tax cut from the commission before you pay the broker. Enter 0 for none."
+              helperText="Tax cut from the commission before you pay the channel partner. Enter 0 for none."
             />
 
             <Box>

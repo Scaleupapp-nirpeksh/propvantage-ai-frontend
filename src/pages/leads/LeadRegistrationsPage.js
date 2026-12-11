@@ -90,9 +90,9 @@ const LeadRegistrationsPage = () => {
     <Box sx={{ p: 3 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
         <Box>
-          <Typography variant="h5" sx={{ fontWeight: 700 }}>Leads from brokers</Typography>
+          <Typography variant="h5" sx={{ fontWeight: 700 }}>Leads from channel partners</Typography>
           <Typography variant="body2" color="text.secondary">
-            Leads sent by your brokers. Accept or reject each one.
+            Leads sent by your channel partners. Accept or reject each one.
           </Typography>
         </Box>
         <Tooltip title="Refresh"><IconButton onClick={load}><Refresh /></IconButton></Tooltip>
@@ -107,14 +107,14 @@ const LeadRegistrationsPage = () => {
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress /></Box>
         ) : items.length === 0 ? (
           <Box sx={{ p: 4, textAlign: 'center' }}>
-            <Typography color="text.secondary">No leads waiting. Leads sent by brokers will show here.</Typography>
+            <Typography color="text.secondary">No leads waiting. Leads sent by channel partners will show here.</Typography>
           </Box>
         ) : (
           <TableContainer>
             <Table>
               <TableHead>
                 <TableRow>
-                  <TableCell>Broker</TableCell>
+                  <TableCell>Channel partner</TableCell>
                   <TableCell>Agent</TableCell>
                   <TableCell>Lead</TableCell>
                   <TableCell>Project</TableCell>
@@ -160,7 +160,7 @@ const LeadRegistrationsPage = () => {
       <Drawer anchor="right" open={!!drawerId} onClose={closeDrawer}
         PaperProps={{ sx: { width: { xs: '100%', sm: 480 }, p: 2 } }}>
         <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
-          <Typography variant="h6">Lead from broker</Typography>
+          <Typography variant="h6">Lead from channel partner</Typography>
           <IconButton onClick={closeDrawer}><Close /></IconButton>
         </Stack>
         <Divider sx={{ mb: 2 }} />
@@ -215,7 +215,7 @@ const LeadRegistrationsPage = () => {
               const FLOOR_LABELS = { low: 'Low', medium: 'Medium', high: 'High' };
               const rows = [];
               if (r.timeline) rows.push(['Wants to buy in', TIMELINE_LABELS[r.timeline] || r.timeline]);
-              if (r.unitType) rows.push(['Flat type', r.unitType]);
+              if (r.unitType) rows.push(['Unit type', r.unitType]);
               if (r.floor?.preference && r.floor.preference !== 'any') {
                 rows.push(['Floor', FLOOR_LABELS[r.floor.preference] || r.floor.preference]);
               }
@@ -227,7 +227,7 @@ const LeadRegistrationsPage = () => {
               return (
                 <>
                   <Divider sx={{ my: 2 }} />
-                  <Typography variant="overline" color="text.secondary">What they want</Typography>
+                  <Typography variant="overline" color="text.secondary">Requirements</Typography>
                   {rows.map(([k, v]) => (
                     <Typography key={k} variant="body2">
                       <strong>{k}:</strong> {v}
@@ -245,7 +245,7 @@ const LeadRegistrationsPage = () => {
             {drawerLead.sourceProspect?.notes && (
               <>
                 <Divider sx={{ my: 2 }} />
-                <Typography variant="overline" color="text.secondary">Broker's note</Typography>
+                <Typography variant="overline" color="text.secondary">Channel partner's note</Typography>
                 <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
                   {drawerLead.sourceProspect.notes}
                 </Typography>

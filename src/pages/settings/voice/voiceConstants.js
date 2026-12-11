@@ -2,7 +2,7 @@
 // Description: Labels shared by the playbook editor, list, and the lead-page picker.
 
 export const TOOL_LABELS = {
-  get_available_units: 'Check which flats are free, and prices',
+  get_available_units: 'Check which units are available, and prices',
   update_lead_qualification: 'Save what the lead wants',
   schedule_site_visit: 'Book a site visit',
   set_follow_up: 'Set a follow-up date',

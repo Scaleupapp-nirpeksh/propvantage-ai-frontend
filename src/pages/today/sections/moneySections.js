@@ -75,7 +75,7 @@ const shared = (request) => {
 };
 
 // GET /payments/reports/overdue (payments:reports). Not paginated: returns every
-// late instalment, grouped by buyer, as
+// overdue instalment, grouped by customer, as
 // data: { totalOverdueAmount, totalOverdueCustomers, customerGroups: [{ customer, project, installments, totalOverdue, oldestOverdueDate }] }
 const loadLate = shared(() => paymentAPI.getOverduePayments().then((res) => res.data?.data || null));
 
@@ -152,9 +152,9 @@ export const DueToday = () => {
   );
 };
 
-// ── 2. Late ──────────────────────────────────────────────────────────────────
-// Fed by GET /payments/reports/overdue (payments:reports). One row per buyer,
-// longest late first.
+// ── 2. Overdue ──────────────────────────────────────────────────────────────────
+// Fed by GET /payments/reports/overdue (payments:reports). One row per customer,
+// longest overdue first.
 export const LatePayments = () => {
   const { loading, data } = useTodayFetch(async () => {
     const report = await loadLate();
@@ -178,15 +178,15 @@ export const LatePayments = () => {
   });
 
   const count = data ? data.length : 0;
-  useTodayReport('late', count, 'late payment', 'late payments');
+  useTodayReport('late', count, 'overdue payment', 'overdue payments');
 
-  if (loading) return <TodayLoading title="Late" />;
+  if (loading) return <TodayLoading title="Overdue" />;
   if (!count) return null;
 
   return (
     <TodaySection
-      title="Late"
-      seeAll={count > MAX_ROWS ? { label: `See all ${count} late`, to: '/payments/overdue' } : undefined}
+      title="Overdue"
+      seeAll={count > MAX_ROWS ? { label: `See all ${count} overdue`, to: '/payments/overdue' } : undefined}
     >
       <TodayCard>
         {data.slice(0, MAX_ROWS).map((row) => (
@@ -194,9 +194,9 @@ export const LatePayments = () => {
             key={row.id}
             title={row.name}
             tag={row.daysLate != null && row.daysLate > 0
-              ? { label: `${plural(row.daysLate, 'day')} late`, tone: 'late' }
+              ? { label: `${plural(row.daysLate, 'day')} overdue`, tone: 'late' }
               : undefined}
-            sub={sentences(row.project, row.instalments > 1 ? `${row.instalments} instalments late` : null)}
+            sub={sentences(row.project, row.instalments > 1 ? `${row.instalments} instalments overdue` : null)}
             amount={rupees(row.amount)}
             action={contactAction(row.phone, row.saleId)}
           />
@@ -209,7 +209,7 @@ export const LatePayments = () => {
 // ── 3. To enter ──────────────────────────────────────────────────────────────
 // Fed by GET /accounting/summary (integrations:manage): data.inbound.waiting and
 // data.inbound.waitingAmount are payments the accounts software has that are not
-// yet added against a buyer here.
+// yet added against a customer here.
 export const PaymentsToEnter = () => {
   const { loading, data } = useTodayFetch(loadAccounting);
 
@@ -227,7 +227,7 @@ export const PaymentsToEnter = () => {
       <TodayCard>
         <TodayRow
           title={`${plural(waiting, 'payment')} came in${provider ? ` from ${provider}` : ''}`}
-          sub={sentences(total > 0 ? `${rupees(total)} in total` : null, 'Not entered against a buyer yet')}
+          sub={sentences(total > 0 ? `${rupees(total)} in total` : null, 'Not entered against a customer yet')}
           action={{ label: 'Enter', to: '/settings/accounting' }}
         />
       </TodayCard>
@@ -236,7 +236,7 @@ export const PaymentsToEnter = () => {
 };
 
 // ── 4. Enter a payment ───────────────────────────────────────────────────────
-// No request. Opens /payments/record (pick a buyer, then enter the payment).
+// No request. Opens /payments/record (pick a customer, then enter the payment).
 // Shown to people who may record payments (payments:record) and can open that
 // page (the route asks for sales:view).
 export const EnterPaymentButton = () => {
@@ -292,9 +292,9 @@ export const CollectedThisMonth = () => {
   );
 };
 
-// ── 6. Late money by age ─────────────────────────────────────────────────────
+// ── 6. Overdue by age ────────────────────────────────────────────────────────
 // Fed by GET /payments/reports/overdue (payments:reports). There is no ageing
-// report on the server; that endpoint returns every late instalment in one go,
+// report on the server; that endpoint returns every overdue instalment in one go,
 // so the three age groups are added up here from each instalment's due date.
 export const LateByAge = () => {
   const { loading, data } = useTodayFetch(async () => {
@@ -312,23 +312,23 @@ export const LateByAge = () => {
     return { lateTotal, lateBuyers, buckets: dated ? buckets : null };
   });
 
-  if (loading) return <TodayLoading title="Late money" rows={3} />;
+  if (loading) return <TodayLoading title="Overdue" rows={3} />;
   if (!data || !data.lateTotal || data.lateTotal <= 0) return null;
 
-  const title = `Late money: ${rupeesShort(data.lateTotal)}${
-    data.lateBuyers ? ` from ${plural(data.lateBuyers, 'buyer')}` : ''}`;
+  const title = `Overdue: ${rupeesShort(data.lateTotal)}${
+    data.lateBuyers ? ` from ${plural(data.lateBuyers, 'customer')}` : ''}`;
 
   return (
-    <TodaySection title={title} seeAll={{ label: 'See who owes', to: '/payments/overdue' }}>
+    <TodaySection title={title} seeAll={{ label: 'See all overdue', to: '/payments/overdue' }}>
       <TodayCard>
         {data.buckets ? (
           <>
-            <TodayRow title="Up to 30 days late" amount={rupeesShort(data.buckets[0])} />
-            <TodayRow title="31 to 90 days late" amount={rupeesShort(data.buckets[1])} />
-            <TodayRow title="More than 90 days late" amount={rupeesShort(data.buckets[2])} amountTone="late" />
+            <TodayRow title="Up to 30 days overdue" amount={rupeesShort(data.buckets[0])} />
+            <TodayRow title="31 to 90 days overdue" amount={rupeesShort(data.buckets[1])} />
+            <TodayRow title="More than 90 days overdue" amount={rupeesShort(data.buckets[2])} amountTone="late" />
           </>
         ) : (
-          <TodayRow title="Total late" amount={rupeesShort(data.lateTotal)} amountTone="late" />
+          <TodayRow title="Total overdue" amount={rupeesShort(data.lateTotal)} amountTone="late" />
         )}
       </TodayCard>
     </TodaySection>
@@ -336,10 +336,10 @@ export const LateByAge = () => {
 };
 
 // ── 7. Accounts software ─────────────────────────────────────────────────────
-// Fed by GET /accounting/summary (integrations:manage): data.drifted (bills and
+// Fed by GET /accounting/summary (integrations:manage): data.drifted (invoices and
 // receipts changed here after they were sent) + data.inbound.changed (payments
 // changed in the accounts software after they were added here), and
-// data.balanceDifferences (buyers whose balance differs between the two).
+// data.balanceDifferences (customers whose balance differs between the two).
 export const AccountsMismatch = () => {
   const { loading, data } = useTodayFetch(loadAccounting);
 
@@ -366,7 +366,7 @@ export const AccountsMismatch = () => {
         )}
         {balances > 0 && (
           <TodayRow
-            title={balances === 1 ? '1 buyer has a different balance' : `${balances} buyers have a different balance`}
+            title={balances === 1 ? '1 customer has a different balance' : `${balances} customers have a different balance`}
             sub={`What they owe in the app and in ${provider} is not the same.`}
             action={entries > 0 ? undefined : check}
             primary={false}
@@ -381,7 +381,7 @@ export const AccountsMismatch = () => {
 // Same two requests as sections 5 and 6. Any figure that cannot be loaded is null.
 //   collected, due   instalments that fell due in the last `periodDays` days:
 //                    how much of them is paid, and how much they add up to
-//   lateTotal        all late money today; lateBuyers = how many buyers owe it
+//   lateTotal        all overdue money today; lateBuyers = how many customers owe it
 export const loadMoneyThisMonth = async () => {
   const [collection, late] = await Promise.all([
     loadCollection().catch(() => null),

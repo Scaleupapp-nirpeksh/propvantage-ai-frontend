@@ -124,10 +124,10 @@ const CostSheetGenerator = ({ unitId, unitData, projectData, onCostSheetGenerate
       <Box>
         {/* Unit & Project Info */}
         <Box sx={{ mb: 3, p: 2, bgcolor: 'primary.50', borderRadius: 1 }}>
-          <Typography variant="subtitle2" color="primary" gutterBottom>Flat details</Typography>
+          <Typography variant="subtitle2" color="primary" gutterBottom>Unit details</Typography>
           <Grid container spacing={2}>
             <Grid item xs={6} md={3}>
-              <Typography variant="caption" color="text.secondary">Flat no.</Typography>
+              <Typography variant="caption" color="text.secondary">Unit no.</Typography>
               <Typography variant="body2" fontWeight={600}>{unit.unitNumber || unitData?.unitNumber || '-'}</Typography>
             </Grid>
             <Grid item xs={6} md={3}>
@@ -258,7 +258,7 @@ const CostSheetGenerator = ({ unitId, unitData, projectData, onCostSheetGenerate
                   <Grid container spacing={2} sx={{ mt: 1 }}>
                     <Grid item xs={6}>
                       <TextField
-                        label="Discount agreed with buyer"
+                        label="Discount agreed with customer"
                         type="number"
                         size="small"
                         fullWidth
@@ -316,7 +316,7 @@ const CostSheetGenerator = ({ unitId, unitData, projectData, onCostSheetGenerate
         {/* Empty State */}
         {!loading && !costSheet && !error && !embedded && (
           <Alert severity="info">
-            Choose what to add, then press "Make cost sheet" to see the full price of this flat.
+            Choose what to add, then press "Make cost sheet" to see the full price of this unit.
           </Alert>
         )}
       </CardContent>

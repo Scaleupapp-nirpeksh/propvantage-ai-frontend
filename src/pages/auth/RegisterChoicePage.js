@@ -7,9 +7,9 @@ const RegisterChoicePage = () => {
   const navigate = useNavigate();
   const options = [
     { key: 'developer', title: "I'm a developer",
-      desc: 'Look after your projects, flats, leads and bookings.',
+      desc: 'Manage your projects, inventory, leads and bookings.',
       icon: Business, to: '/register/developer' },
-    { key: 'channel_partner', title: "I'm a broker",
+    { key: 'channel_partner', title: "I'm a channel partner",
       desc: 'Look after your team and the developers you work with.',
       icon: Handshake, to: '/register/channel-partner' },
   ];

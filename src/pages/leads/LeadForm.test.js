@@ -55,7 +55,7 @@ describe('LeadForm (shared by Add lead and Edit lead)', () => {
 
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Asha Kumari Rao' } });
     fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '9876543210' } });
-    fireEvent.mouseDown(screen.getByLabelText('How they came'));
+    fireEvent.mouseDown(screen.getByLabelText('Source'));
     fireEvent.click(await screen.findByRole('option', { name: 'Referral' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Save lead' }));
@@ -77,13 +77,33 @@ describe('LeadForm (shared by Add lead and Edit lead)', () => {
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith('new1'));
   });
 
+  it('Add lead: when the server finds the same phone number, asks before adding anyway', async () => {
+    leadAPI.createLead
+      .mockRejectedValueOnce({ response: { status: 409, data: { code: 'DUPLICATE_PHONE', existingLead: { _id: 'old1', firstName: 'Asha', lastName: 'Rao' } } } })
+      .mockResolvedValueOnce({ data: { data: { _id: 'new2' } } });
+    const onSaved = jest.fn();
+    renderForm({ onSaved });
+    await waitFor(() => expect(screen.getByLabelText('Project')).toHaveValue('Green Park'));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Asha Rao' } });
+    fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '9876543210' } });
+    fireEvent.mouseDown(screen.getByLabelText(/Source|How they came/));
+    fireEvent.click(await screen.findByRole('option', { name: 'Referral' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save lead' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Add anyway' }));
+    await waitFor(() => expect(leadAPI.createLead).toHaveBeenCalledTimes(2));
+    expect(leadAPI.createLead.mock.calls[0][0].allowDuplicate).toBeUndefined();
+    expect(leadAPI.createLead.mock.calls[1][0].allowDuplicate).toBe(true);
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith('new2'));
+  });
+
   it('Add lead: says what is missing and does not call the server', async () => {
     renderForm();
     await waitFor(() => expect(screen.getByLabelText('Project')).toHaveValue('Green Park'));
     fireEvent.click(screen.getByRole('button', { name: 'Save lead' }));
     expect(await screen.findByText('Enter the name')).toBeInTheDocument();
     expect(screen.getByText('Enter the phone number')).toBeInTheDocument();
-    expect(screen.getByText('Choose how this lead came to you')).toBeInTheDocument();
+    expect(screen.getByText('Choose the lead source')).toBeInTheDocument();
     expect(leadAPI.createLead).not.toHaveBeenCalled();
   });
 

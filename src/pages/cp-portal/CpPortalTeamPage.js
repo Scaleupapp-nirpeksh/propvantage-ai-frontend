@@ -1,61 +1,105 @@
-import React, { useEffect, useState, useCallback, useMemo } from 'react';
+// File: src/pages/cp-portal/CpPortalTeamPage.js
+// /partner/team — the people in the channel partner firm: who has access,
+// invite someone, and (for owners and managers) how each agent is doing.
+//
+// Data: GET /cp/team, POST /cp/team/invite, PUT /cp/team/:id/deactivate,
+// GET /cp/analytics/agents.
+
+import React, { useEffect, useState, useCallback } from 'react';
 import {
   Box, Typography, Table, TableHead, TableBody, TableRow, TableCell, Button, Chip,
   Dialog, DialogTitle, DialogContent, DialogActions, TextField, MenuItem, Alert,
-  IconButton, Tooltip, Tabs, Tab, Skeleton,
+  Tabs, Tab, Skeleton, Stack, Card, CardContent, Paper,
 } from '@mui/material';
-import { PersonAdd, Block, ContentCopy } from '@mui/icons-material';
+import { PersonAdd, ContentCopy } from '@mui/icons-material';
 import { cpPortalAPI, cpAnalyticsAPI } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { serverReason } from '../../utils/plainError';
-import AIInsightCard from '../../components/ai/AIInsightCard';
+import { fmtMoneyIN, fmtPct, fullName, useIsPhone } from '../../components/cp-portal/cpFormat';
 
+// Role values the server accepts for an invite (controllers/cpPortalController.js).
 const INVITE_ROLES = ['CP Manager', 'CP Agent'];
-// Plain role names to show (the role values themselves stay).
-const ROLE_LABEL = { 'CP Owner': 'Owner', 'CP Manager': 'Manager', 'CP Agent': 'Team member' };
+const ROLE_LABEL = { 'CP Owner': 'Owner', 'CP Manager': 'Manager', 'CP Agent': 'Agent' };
+const ROLE_HINT = {
+  'CP Manager': 'Sees every prospect of the firm and the team’s performance.',
+  'CP Agent': 'Sees and works only on their own prospects.',
+};
+const EMPTY_INVITE = { firstName: '', lastName: '', email: '', role: 'CP Agent' };
+
+const accessOf = (m) => {
+  if (m.invitationStatus === 'pending') return { label: 'Invited', color: 'warning' };
+  return m.isActive ? { label: 'Active', color: 'success' } : { label: 'Inactive', color: 'default' };
+};
 
 const CpPortalTeamPage = () => {
-  const { user } = useAuth();
+  const { user, checkPerm } = useAuth();
+  const isPhone = useIsPhone();
   const [team, setTeam] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [inviteOpen, setInviteOpen] = useState(false);
-  const [invite, setInvite] = useState({ firstName: '', lastName: '', email: '', role: 'CP Agent' });
+  const [invite, setInvite] = useState(EMPTY_INVITE);
+  const [inviteError, setInviteError] = useState('');
   const [inviteLink, setInviteLink] = useState('');
+  const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
     cpPortalAPI.getTeam()
       .then((res) => setTeam(res.data?.data || []))
-      .catch(() => setError('We could not show your team. Check your internet and try again.'));
+      .catch(() => setError('We could not show your team. Check your internet and try again.'))
+      .finally(() => setLoading(false));
   }, []);
   useEffect(() => { load(); }, [load]);
 
+  const openInvite = () => {
+    setInvite(EMPTY_INVITE);
+    setInviteLink('');
+    setInviteError('');
+    setCopied(false);
+    setInviteOpen(true);
+  };
+
+  // The server needs all four: first name, last name, email and role.
+  const inviteReady = invite.firstName.trim() && invite.lastName.trim() && invite.email.trim() && invite.role;
+
   const submitInvite = async () => {
-    setBusy(true); setError(''); setInviteLink('');
+    setBusy(true); setInviteError(''); setInviteLink('');
     try {
-      const res = await cpPortalAPI.inviteMember(invite);
-      const link = res.data?.data?.invitationLink || res.data?.invitationLink || '';
-      setInviteLink(link);
+      const res = await cpPortalAPI.inviteMember({
+        firstName: invite.firstName.trim(),
+        lastName: invite.lastName.trim(),
+        email: invite.email.trim(),
+        role: invite.role,
+      });
+      setInviteLink(res.data?.data?.invitationLink || res.data?.invitationLink || '');
       load();
     } catch (err) {
-      setError(serverReason(err, 'We could not make the invite. Check the details and try again.'));
+      setInviteError(serverReason(err, 'We could not create the invitation. Check the email and try again.'));
     } finally {
       setBusy(false);
     }
   };
 
-  const deactivate = async (userId) => {
-    try { await cpPortalAPI.deactivateMember(userId); load(); }
-    catch (err) { setError(serverReason(err, 'We could not remove this person. Try again.')); }
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(inviteLink);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
   };
 
-  // SP5 — Performance tab. Gated by cp_analytics:view_team (only Owner /
-  // Manager see it). The agents data is the same shape as the dashboard's
-  // Agent Performance card.
-  const canViewTeamPerf = useMemo(() => {
-    const perms = user?.role?.permissions || user?.permissions || [];
-    return Array.isArray(perms) && perms.includes('cp_analytics:view_team');
-  }, [user]);
+  const deactivate = async (m) => {
+    if (!window.confirm(`Deactivate ${fullName(m) || m.email}? They will be marked inactive in your team.`)) return;
+    setError('');
+    try { await cpPortalAPI.deactivateMember(m._id); load(); }
+    catch (err) { setError(serverReason(err, 'We could not deactivate this person. Try again.')); }
+  };
+  const canDeactivate = (m) => !m.roleRef?.isOwnerRole && m.isActive && String(m._id) !== String(user?._id);
+
+  // Performance is for owners and managers (permission cp_analytics:view_team).
+  const canViewTeamPerf = typeof checkPerm === 'function' && checkPerm('cp_analytics:view_team');
 
   const [tab, setTab] = useState(0); // 0 = Members, 1 = Performance
   const [agents, setAgents] = useState(null);
@@ -64,49 +108,62 @@ const CpPortalTeamPage = () => {
   useEffect(() => {
     if (tab !== 1 || !canViewTeamPerf) return;
     setAgentsLoading(true);
-    cpAnalyticsAPI.getAgents({ range: '30d' })
+    cpAnalyticsAPI.getAgents()
       .then((r) => { setAgents(r.data?.data); setAgentsLoading(false); })
       .catch(() => { setAgents(null); setAgentsLoading(false); });
   }, [tab, canViewTeamPerf]);
 
-  const fmtPct = (frac) => (typeof frac === 'number' ? `${Math.round(frac * 100)}%` : '—');
-  const fmtMoneyIN = (v) => {
-    if (typeof v !== 'number' || !Number.isFinite(v)) return '—';
-    if (v >= 1e7) return `₹${(v / 1e7).toFixed(2)} Cr`;
-    if (v >= 1e5) return `₹${(v / 1e5).toFixed(2)} lakh`;
-    return `₹${Math.round(v).toLocaleString('en-IN')}`;
-  };
+  const agentRows = agents?.agents || [];
 
   return (
     <Box>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexWrap: 'wrap', gap: 1 }}>
         <Typography variant="h5" sx={{ fontWeight: 700 }}>My team</Typography>
-        <Button variant="contained" startIcon={<PersonAdd />}
-          onClick={() => { setInvite({ firstName: '', lastName: '', email: '', role: 'CP Agent' }); setInviteLink(''); setInviteOpen(true); }}>
-          Invite someone
+        <Button variant="contained" startIcon={<PersonAdd />} onClick={openInvite}>
+          Invite team member
         </Button>
       </Box>
-      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
 
       {canViewTeamPerf && (
         <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2 }}>
-          <Tab label="People" />
-          <Tab label="Results" />
+          <Tab label="Members" sx={{ textTransform: 'none' }} />
+          <Tab label="Performance" sx={{ textTransform: 'none' }} />
         </Tabs>
       )}
 
       {tab === 1 && canViewTeamPerf ? (
-        <Box>
-          {agentsLoading ? <Skeleton variant="rectangular" height={240} /> : (
+        agentsLoading ? <Skeleton variant="rectangular" height={240} /> : agentRows.length === 0 ? (
+          <Typography variant="body2" color="text.secondary">Your team has no prospects yet.</Typography>
+        ) : isPhone ? (
+          <Stack spacing={1}>
+            {agentRows.map((a) => (
+              <Card key={String(a.userId)} variant="outlined">
+                <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
+                  <Typography variant="body1" sx={{ fontWeight: 600 }}>{a.name}</Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {a.prospectsActive} active · {a.prospectsBooked} booked · {fmtPct(a.conversionRate)} conversion
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {a.activityVolume30d} activities in 30 days · {fmtMoneyIN(a.commissionGenerated)} commission earned
+                  </Typography>
+                </CardContent>
+              </Card>
+            ))}
+          </Stack>
+        ) : (
+          <Paper variant="outlined">
             <Table size="small">
               <TableHead><TableRow>
-                <TableCell>Name</TableCell><TableCell align="right">Open leads</TableCell>
-                <TableCell align="right">Booked</TableCell><TableCell align="right">Leads that booked</TableCell>
-                <TableCell align="right">Calls and visits, 30 days</TableCell><TableCell align="right">Commission</TableCell>
-                <TableCell align="right">Score</TableCell>
+                <TableCell>Name</TableCell>
+                <TableCell align="right">Active prospects</TableCell>
+                <TableCell align="right">Booked</TableCell>
+                <TableCell align="right">Conversion</TableCell>
+                <TableCell align="right">Activities, last 30 days</TableCell>
+                <TableCell align="right">Commission earned</TableCell>
               </TableRow></TableHead>
               <TableBody>
-                {(agents?.agents || []).map((a) => (
+                {agentRows.map((a) => (
                   <TableRow key={String(a.userId)}>
                     <TableCell>{a.name}</TableCell>
                     <TableCell align="right">{a.prospectsActive}</TableCell>
@@ -114,82 +171,103 @@ const CpPortalTeamPage = () => {
                     <TableCell align="right">{fmtPct(a.conversionRate)}</TableCell>
                     <TableCell align="right">{a.activityVolume30d}</TableCell>
                     <TableCell align="right">{fmtMoneyIN(a.commissionGenerated)}</TableCell>
-                    <TableCell align="right"><strong>{a.compositeScore}</strong></TableCell>
                   </TableRow>
                 ))}
-                {(agents?.agents || []).length === 0 && (
-                  <TableRow><TableCell colSpan={7}><Typography variant="body2" color="text.secondary" align="center" sx={{ py: 2 }}>Your team has no leads yet.</Typography></TableCell></TableRow>
-                )}
               </TableBody>
             </Table>
-          )}
-          <Box sx={{ mt: 2 }}>
-            <AIInsightCard surface="agent_performance" range="30d" compact={false} />
-          </Box>
-        </Box>
+          </Paper>
+        )
+      ) : loading ? (
+        <Skeleton variant="rectangular" height={160} />
+      ) : isPhone ? (
+        <Stack spacing={1}>
+          {team.map((m) => {
+            const access = accessOf(m);
+            return (
+              <Card key={m._id} variant="outlined">
+                <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
+                  <Stack direction="row" justifyContent="space-between" alignItems="flex-start" spacing={1}>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography variant="body1" sx={{ fontWeight: 600 }} noWrap>{fullName(m) || '—'}</Typography>
+                      <Typography variant="body2" color="text.secondary" noWrap>{m.email}</Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {ROLE_LABEL[m.roleRef?.name] || m.roleRef?.name || '—'}
+                      </Typography>
+                    </Box>
+                    <Chip size="small" label={access.label} color={access.color} />
+                  </Stack>
+                  {canDeactivate(m) && (
+                    <Button size="small" color="error" sx={{ mt: 0.5 }} onClick={() => deactivate(m)}>Deactivate</Button>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </Stack>
       ) : (
-      <Table size="small">
-        <TableHead><TableRow>
-          <TableCell>Name</TableCell><TableCell>Email</TableCell><TableCell>Role</TableCell>
-          <TableCell>Access</TableCell><TableCell align="right"></TableCell>
-        </TableRow></TableHead>
-        <TableBody>
-          {team.map((m) => (
-            <TableRow key={m._id}>
-              <TableCell>{m.firstName} {m.lastName}</TableCell>
-              <TableCell>{m.email}</TableCell>
-              <TableCell>{ROLE_LABEL[m.roleRef?.name] || m.roleRef?.name || '—'}</TableCell>
-              <TableCell>
-                <Chip size="small"
-                  label={m.invitationStatus === 'pending' ? 'Invited' : (m.isActive ? 'Active' : 'Access removed')}
-                  color={m.invitationStatus === 'pending' ? 'warning' : (m.isActive ? 'success' : 'default')} />
-              </TableCell>
-              <TableCell align="right">
-                {!m.roleRef?.isOwnerRole && m.isActive && String(m._id) !== String(user?._id) && (
-                  <Tooltip title="Remove access">
-                    <IconButton size="small" aria-label="Remove access" onClick={() => deactivate(m._id)}><Block fontSize="small" /></IconButton>
-                  </Tooltip>
-                )}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+        <Paper variant="outlined">
+          <Table size="small">
+            <TableHead><TableRow>
+              <TableCell>Name</TableCell><TableCell>Email</TableCell><TableCell>Role</TableCell>
+              <TableCell>Status</TableCell><TableCell align="right" />
+            </TableRow></TableHead>
+            <TableBody>
+              {team.map((m) => {
+                const access = accessOf(m);
+                return (
+                  <TableRow key={m._id}>
+                    <TableCell>{fullName(m) || '—'}</TableCell>
+                    <TableCell>{m.email}</TableCell>
+                    <TableCell>{ROLE_LABEL[m.roleRef?.name] || m.roleRef?.name || '—'}</TableCell>
+                    <TableCell><Chip size="small" label={access.label} color={access.color} /></TableCell>
+                    <TableCell align="right">
+                      {canDeactivate(m) && (
+                        <Button size="small" color="error" onClick={() => deactivate(m)}>Deactivate</Button>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        </Paper>
       )}
 
-      <Dialog open={inviteOpen} onClose={() => setInviteOpen(false)} fullWidth maxWidth="sm">
-        <DialogTitle>Invite someone to your team</DialogTitle>
-        <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
+      <Dialog open={inviteOpen} onClose={() => !busy && setInviteOpen(false)} fullWidth maxWidth="sm" fullScreen={isPhone}>
+        <DialogTitle>Invite team member</DialogTitle>
+        <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+          {inviteError && <Alert severity="error">{inviteError}</Alert>}
           {inviteLink ? (
-            <Alert severity="success">
-              Invite ready. Send this link to the person:
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
-                <TextField fullWidth size="small" value={inviteLink} InputProps={{ readOnly: true }} />
-                <IconButton aria-label="Copy link" onClick={() => navigator.clipboard?.writeText(inviteLink)}>
-                  <ContentCopy fontSize="small" />
-                </IconButton>
-              </Box>
-            </Alert>
+            <>
+              <Alert severity="success">
+                Invitation created for {invite.firstName}. We do not email it — copy this link and send it to them
+                on WhatsApp or email.
+              </Alert>
+              <TextField fullWidth size="small" value={inviteLink} InputProps={{ readOnly: true }} />
+              <Button variant="contained" startIcon={<ContentCopy />} onClick={copyLink}>
+                {copied ? 'Copied' : 'Copy link'}
+              </Button>
+            </>
           ) : (
             <>
-              <TextField label="First name" value={invite.firstName}
+              <TextField label="First name" required value={invite.firstName}
                 onChange={(e) => setInvite((i) => ({ ...i, firstName: e.target.value }))} />
-              <TextField label="Last name" value={invite.lastName}
+              <TextField label="Last name" required value={invite.lastName}
                 onChange={(e) => setInvite((i) => ({ ...i, lastName: e.target.value }))} />
-              <TextField label="Email" type="email" value={invite.email}
+              <TextField label="Email" type="email" required value={invite.email}
                 onChange={(e) => setInvite((i) => ({ ...i, email: e.target.value }))} />
-              <TextField select label="Role" value={invite.role}
+              <TextField select label="Role" value={invite.role} helperText={ROLE_HINT[invite.role] || ''}
                 onChange={(e) => setInvite((i) => ({ ...i, role: e.target.value }))}>
                 {INVITE_ROLES.map((r) => <MenuItem key={r} value={r}>{ROLE_LABEL[r] || r}</MenuItem>)}
               </TextField>
             </>
           )}
         </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setInviteOpen(false)}>Close</Button>
+        <DialogActions sx={{ px: 3, py: 2 }}>
+          <Button onClick={() => setInviteOpen(false)} disabled={busy}>Close</Button>
           {!inviteLink && (
-            <Button variant="contained" onClick={submitInvite} disabled={busy}>
-              {busy ? 'Making link…' : 'Make invite link'}
+            <Button variant="contained" onClick={submitInvite} disabled={busy || !inviteReady}>
+              {busy ? 'Creating…' : 'Create invitation link'}
             </Button>
           )}
         </DialogActions>

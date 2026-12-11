@@ -690,7 +690,7 @@ const RegisterPage = () => {
           )}
           {!inviteLoading && inviteInfo && (
             <Alert severity="success">
-              <strong>{inviteInfo.invitedByOrgName || 'A broker'}</strong> has invited you. When you finish signing up, you will be linked with them.
+              <strong>{inviteInfo.invitedByOrgName || 'A channel partner'}</strong> has invited you. When you finish signing up, you will be linked with them.
             </Alert>
           )}
           {!inviteLoading && inviteError && (

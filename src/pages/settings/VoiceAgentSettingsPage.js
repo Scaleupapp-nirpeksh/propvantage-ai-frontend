@@ -158,7 +158,7 @@ const VoiceAgentSettingsPage = () => {
     <Box sx={{ p: 3 }}>
       <PageHeader
         title="Automatic calls"
-        subtitle="The app phones your leads for you. It asks what they need, tells them which flats are free, and books site visits. It speaks Indian English, and Hindi if the lead does."
+        subtitle="The app phones your leads for you. It asks what they need, tells them which units are available, and books site visits. It speaks Indian English, and Hindi if the lead does."
         icon={RecordVoiceOver}
       />
 
@@ -185,7 +185,7 @@ const VoiceAgentSettingsPage = () => {
             sub={settings?.enabled ? (settings?.autoCallNewLeads ? 'calls every new lead' : 'calls only when you ask') : 'switch on and save'} />
         </Grid>
         <Grid item xs={6} md={3}>
-          <Tile label="Buyers see calls from" value={settings?.phoneNumber || '—'} sub={phoneReady ? 'your calling number' : 'no calling number yet'} color={phoneReady ? 'text.primary' : 'error.main'} />
+          <Tile label="Leads see calls from" value={settings?.phoneNumber || '—'} sub={phoneReady ? 'your calling number' : 'no calling number yet'} color={phoneReady ? 'text.primary' : 'error.main'} />
         </Grid>
         <Grid item xs={6} md={3}>
           <Tile label="Caller" value={settings?.assistantSynced ? 'Ready' : 'Not ready yet'} sub={settings?.assistantSynced ? 'updates each time you save' : 'gets ready when you save or call'} color={settings?.assistantSynced ? 'success.main' : 'text.secondary'} />
@@ -320,8 +320,8 @@ const VoiceAgentSettingsPage = () => {
             <Stack spacing={0.75}>
               {[
                 'Confirms it is the right person and a good time.',
-                'Asks about flat type, budget and when they want to buy, and saves each answer on the lead.',
-                'Tells them which flats are free and the prices, only from your flat list. It never guesses.',
+                'Asks about configuration, budget and when they want to buy, and saves each answer on the lead.',
+                'Tells them which units are available and the prices, only from your inventory. It never guesses.',
                 'Offers and books a site visit, or sets a follow-up.',
                 'Passes the lead to the salesperson for price talks, loans, legal questions or anything it should not decide.',
                 `Speaks Indian English${form.hindiSwitching ? ', switching to Hinglish if the caller does' : ''}; ${selectedPreset ? selectedPreset.label.split(' — ')[0] : 'Arushi'} voice.`,

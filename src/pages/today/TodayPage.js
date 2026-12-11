@@ -68,7 +68,7 @@ const TodayPage = () => {
   );
   const firstName = user?.firstName || 'there';
 
-  // Broker companies have their own home.
+  // Channel partner companies have their own home.
   if (isChannelPartnerOrg) return <Navigate to="/partner/dashboard" replace />;
 
   return (

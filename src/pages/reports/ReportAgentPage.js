@@ -1,34 +1,42 @@
 // File: src/pages/reports/ReportAgentPage.js
-// Conversational report builder: a live report canvas driven by a chat dock.
-// Supports create (new) and edit-existing (/:id/edit). Schedule & send via dialog.
-// Built entirely in the app design system (MUI / Inter / blue+gold).
+// The report page. The main way to set up a report is to describe it in your own words
+// (the report on screen is built from the conversation below it). "Build it yourself"
+// opens the hand builder on the same address with ?build=self.
+// Serves both /reports/templates/new and /reports/templates/:id/edit.
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
-  Box, Paper, TextField, Button, Typography, Popover, CircularProgress,
+  Box, Paper, TextField, Button, Typography, Popover, CircularProgress, Menu, MenuItem, ListItemIcon, ListItemText, Link,
 } from '@mui/material';
-import { AutoAwesome, Save, ArrowBack, Palette, Schedule } from '@mui/icons-material';
+import { AutoAwesome, Save, ArrowBack, Palette, Schedule, PlayArrow, MoreHoriz, Build } from '@mui/icons-material';
 import { useSnackbar } from 'notistack';
 import { serverReason } from '../../utils/plainError';
 import { reportAPI } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 import CanvasBlock from '../../components/reports/CanvasBlock';
 import ReportChatDock from '../../components/reports/ReportChatDock';
 import ReportDesignControls from '../../components/reports/ReportDesignControls';
 import ScheduleDeliveryDialog from '../../components/reports/ScheduleDeliveryDialog';
+import { scheduleToWords, peopleCount } from '../../components/reports/scheduleWords';
+import { coversLabel, formatDateTime, createReportNow } from '../../components/reports/reportWords';
 import { getReportTheme } from '../../utils/reportThemes';
 import useReportAgent from './useReportAgent';
-import { initialBuilderState, reindex, makeId } from './builderState';
+import { initialBuilderState, reindex } from './builderState';
+import ReportTemplateBuilder from './ReportTemplateBuilder';
 
-const ReportAgentPage = () => {
+const DescribeReportPage = () => {
   const navigate = useNavigate();
   const { id } = useParams();
   const isEdit = Boolean(id);
+  const { user } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
   const { messages, definition, previewBlocks, isLoading, sendMessage, setDefinition, repreview } = useReportAgent();
   const [saving, setSaving] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [moreAnchor, setMoreAnchor] = useState(null);
   const [themeAnchor, setThemeAnchor] = useState(null);
 
-  // Edit-existing state
+  // Parts of a saved report that are not changed by the conversation
   const [templateId, setTemplateId] = useState(id || null);
   const [description, setDescription] = useState('');
   const [schedule, setSchedule] = useState(null);
@@ -37,14 +45,13 @@ const ReportAgentPage = () => {
   const [imageSlots, setImageSlots] = useState([]);
   const [loading, setLoading] = useState(isEdit);
 
-  // Schedule dialog
   const [scheduleOpen, setScheduleOpen] = useState(false);
 
   const tokens = getReportTheme(definition.theme?.preset);
-  // Show resolved preview blocks (with data) when available; before the first turn the canvas is empty.
+  // Sections with real numbers. Empty until the first description is sent.
   const blocks = previewBlocks;
 
-  // Load template on mount when editing an existing report
+  // Load the saved report when changing one
   useEffect(() => {
     if (!isEdit) return;
     let cancelled = false;
@@ -61,10 +68,7 @@ const ReportAgentPage = () => {
         };
         setDefinition(def);
         setSchedule({ ...initialBuilderState.schedule, ...(tpl.schedule || {}) });
-        const loadedDelivery = { ...initialBuilderState.delivery, ...(tpl.delivery || {}) };
-        // Give every server-loaded recipient a stable client key so editing a row doesn't drop focus.
-        loadedDelivery.recipients = (loadedDelivery.recipients || []).map((r) => ({ ...r, _key: r._key || makeId('r') }));
-        setDelivery(loadedDelivery);
+        setDelivery({ ...initialBuilderState.delivery, ...(tpl.delivery || {}) });
         setAccess({ ...initialBuilderState.access, ...(tpl.access || {}) });
         setDescription(tpl.description || '');
         setImageSlots(tpl.imageSlots || []);
@@ -80,12 +84,12 @@ const ReportAgentPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, isEdit]);
 
-  // Single source of truth for create + update + schedule persistence
-  const buildPayload = () => {
-    // Drop the client-only _key before persisting recipients.
-    const cleanDelivery = delivery
-      ? { ...delivery, recipients: (delivery.recipients || []).map(({ _key, ...r }) => r) }
-      : null;
+  // One place builds what is saved. `extra` carries parts that were just changed
+  // and are not in state yet (schedule, delivery, access).
+  const buildPayload = (extra = {}) => {
+    const s = extra.schedule || schedule;
+    const d = extra.delivery || delivery;
+    const a = extra.access || access;
     return {
       name: definition.name || 'Untitled report',
       description,
@@ -93,44 +97,83 @@ const ReportAgentPage = () => {
       theme: definition.theme,
       blocks: definition.blocks,
       imageSlots,
-      ...(schedule ? { schedule } : {}),
-      ...(cleanDelivery ? { delivery: cleanDelivery } : {}),
-      ...(access ? { access } : {}),
+      ...(s ? { schedule: s } : {}),
+      ...(d ? { delivery: d } : {}),
+      ...(a ? { access: a } : {}),
     };
   };
 
-  const handleSave = async () => {
-    if (!definition.blocks?.length) { enqueueSnackbar('Say what the report should show first.', { variant: 'info' }); return null; }
+  /** Save (create or update). Returns { id, template } or null. */
+  const save = async (extra = {}, { quiet = false } = {}) => {
+    if (!definition.blocks?.length) {
+      enqueueSnackbar('Describe what the report should show first.', { variant: 'info' });
+      return null;
+    }
     setSaving(true);
     try {
-      if (templateId) {
-        await reportAPI.updateTemplate(templateId, buildPayload());
-        enqueueSnackbar('Report saved.', { variant: 'success' });
-        return templateId;
-      } else {
-        const res = await reportAPI.createTemplate(buildPayload());
-        const newId = res.data?.data?._id;
-        if (newId) setTemplateId(newId);
-        enqueueSnackbar('Report saved.', { variant: 'success' });
-        return newId || null;
-      }
+      const res = templateId
+        ? await reportAPI.updateTemplate(templateId, buildPayload(extra))
+        : await reportAPI.createTemplate(buildPayload(extra));
+      const template = res.data?.data || {};
+      const savedId = templateId || template._id || null;
+      if (savedId && !templateId) setTemplateId(savedId);
+      if (!quiet) enqueueSnackbar('Report saved.', { variant: 'success' });
+      return savedId ? { id: savedId, template } : null;
     } catch (err) {
       enqueueSnackbar(serverReason(err, 'We could not save this report. Check your internet and try again.'), { variant: 'error' });
       return null;
     } finally { setSaving(false); }
   };
 
-  const openSchedule = async () => {
-    let tid = templateId;
-    if (!tid) {
-      tid = await handleSave();
-      if (!tid) return;
+  const handleCreateNow = async () => {
+    const saved = await save({}, { quiet: true });
+    if (!saved) return;
+    setCreating(true);
+    try {
+      const report = await createReportNow(saved.id);
+      if (report?._id) {
+        navigate(`/reports/generated/${report._id}/review`, { state: { justCreated: true } });
+        return;
+      }
+      enqueueSnackbar('The report was created, but we could not open it. Look for it under Past reports.', { variant: 'warning' });
+    } catch (err) {
+      enqueueSnackbar(serverReason(err, 'We could not create the report. Check your internet and try again.'), { variant: 'error' });
     }
-    // Ensure defaults exist for a brand-new report
-    setSchedule((s) => s || { ...initialBuilderState.schedule });
-    setDelivery((d) => d || { ...initialBuilderState.delivery });
-    setAccess((a) => a || { ...initialBuilderState.access });
+    setCreating(false);
+  };
+
+  const openSchedule = () => {
+    if (!definition.blocks?.length) {
+      enqueueSnackbar('Describe what the report should show first.', { variant: 'info' });
+      return;
+    }
     setScheduleOpen(true);
+  };
+
+  const handleScheduleSave = async (next) => {
+    const saved = await save(next, { quiet: true });
+    if (!saved) return;
+    setSchedule(next.schedule);
+    setDelivery(next.delivery);
+    setAccess(next.access);
+    setScheduleOpen(false);
+    const nextRun = saved.template?.schedule?.enabled ? saved.template?.schedule?.nextRunAt : null;
+    if (nextRun) setSchedule({ ...next.schedule, nextRunAt: nextRun });
+    enqueueSnackbar(
+      nextRun ? `Schedule saved. The next report will be created on ${formatDateTime(nextRun)}.` : 'Saved.',
+      { variant: 'success' },
+    );
+  };
+
+  // "Build it yourself" reads the saved report, so save what is on screen before switching.
+  const openBuilder = async () => {
+    setMoreAnchor(null);
+    if (!definition.blocks?.length) {
+      navigate(templateId ? `/reports/templates/${templateId}/edit?build=self` : '/reports/templates/new?build=self');
+      return;
+    }
+    const saved = await save({}, { quiet: true });
+    if (saved) navigate(`/reports/templates/${saved.id}/edit?build=self`);
   };
 
   const handleThemeChange = (patch) => {
@@ -142,22 +185,21 @@ const ReportAgentPage = () => {
     repreview();
   };
 
-  // Per-block canvas controls — edit definition.blocks then re-resolve via repreview(newDef)
+  // Per-section controls on the report — change definition.blocks, then fill the numbers in again
   const applyBlocks = (fn) => {
     const newBlocks = fn(definition.blocks || []);
     const newDef = { ...definition, blocks: newBlocks };
     setDefinition(newDef);
     repreview(newDef);
   };
-  const moveBlock = (id, dir) => applyBlocks((blks) => {
-    const i = blks.findIndex((b) => b.id === id); const j = i + dir;
+  const moveBlock = (blockId, dir) => applyBlocks((blks) => {
+    const i = blks.findIndex((b) => b.id === blockId); const j = i + dir;
     if (i < 0 || j < 0 || j >= blks.length) return blks;
     const next = [...blks]; [next[i], next[j]] = [next[j], next[i]]; return reindex(next);
   });
-  const removeBlock = (id) => applyBlocks((blks) => reindex(blks.filter((b) => b.id !== id)));
-  const retitleBlock = (id, title) => applyBlocks((blks) => blks.map((b) => (b.id === id ? { ...b, title } : b)));
+  const removeBlock = (blockId) => applyBlocks((blks) => reindex(blks.filter((b) => b.id !== blockId)));
+  const retitleBlock = (blockId, title) => applyBlocks((blks) => blks.map((b) => (b.id === blockId ? { ...b, title } : b)));
 
-  // Loading guard while fetching template on edit
   if (loading) {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 'calc(100vh - 120px)' }}>
@@ -166,25 +208,34 @@ const ReportAgentPage = () => {
     );
   }
 
+  const hasReport = Boolean(definition.blocks?.length);
+  const working = saving || creating;
+  const scheduleWords = scheduleToWords(schedule);
+  const people = (delivery?.recipients || []).filter((r) => r && r.email).length;
+  const nextRun = schedule?.enabled && schedule?.nextRunAt ? formatDateTime(schedule.nextRunAt) : '';
+
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', height: 'calc(100vh - 120px)' }}>
       {/* Top bar */}
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.5 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.75, flexWrap: 'wrap' }}>
         <Button startIcon={<ArrowBack />} onClick={() => navigate('/reports')}>Back</Button>
         <TextField
-          size="small" placeholder="Report name" value={definition.name || ''}
+          size="small" label="Report name" value={definition.name || ''}
           onChange={(e) => setDefinition((d) => ({ ...d, name: e.target.value }))}
-          sx={{ minWidth: 280 }}
+          sx={{ minWidth: 260, flex: { xs: '1 1 100%', md: '0 1 320px' } }}
         />
         <Box sx={{ flex: 1 }} />
-        <Button
-          startIcon={<Palette />}
-          onClick={(e) => setThemeAnchor(e.currentTarget)}
-          variant="outlined"
-          size="small"
-        >
-          Look
-        </Button>
+        <Button startIcon={<MoreHoriz />} onClick={(e) => setMoreAnchor(e.currentTarget)} disabled={working}>More options</Button>
+        <Menu anchorEl={moreAnchor} open={Boolean(moreAnchor)} onClose={() => setMoreAnchor(null)}>
+          <MenuItem onClick={(e) => { setThemeAnchor(moreAnchor || e.currentTarget); setMoreAnchor(null); }}>
+            <ListItemIcon><Palette fontSize="small" /></ListItemIcon>
+            <ListItemText primary="Change colours" />
+          </MenuItem>
+          <MenuItem onClick={openBuilder}>
+            <ListItemIcon><Build fontSize="small" /></ListItemIcon>
+            <ListItemText primary="Build it yourself" secondary="Add and arrange sections by hand" />
+          </MenuItem>
+        </Menu>
         <Popover
           open={Boolean(themeAnchor)}
           anchorEl={themeAnchor}
@@ -194,19 +245,46 @@ const ReportAgentPage = () => {
         >
           <ReportDesignControls theme={definition.theme} onChange={handleThemeChange} />
         </Popover>
-        <Button startIcon={<Schedule />} onClick={openSchedule} disabled={saving}>Schedule and send</Button>
-        <Button variant="contained" startIcon={<Save />} onClick={handleSave} disabled={saving}>
+        <Button startIcon={<Schedule />} onClick={openSchedule} disabled={working}>Schedule and send</Button>
+        <Button variant="outlined" startIcon={<Save />} onClick={() => save()} disabled={working}>
           {saving ? 'Saving…' : 'Save'}
+        </Button>
+        <Button variant="contained" startIcon={<PlayArrow />} onClick={handleCreateNow} disabled={working || !hasReport}>
+          {creating ? 'Creating…' : 'Create report now'}
         </Button>
       </Box>
 
-      {/* Canvas (the report — the star) */}
+      {hasReport && (
+        <Typography variant="caption" color="text.secondary" sx={{ mb: 1, px: 0.5 }}>
+          Covers: {coversLabel(definition.scope)}.
+          {' '}{scheduleWords
+            ? `${scheduleWords}${people ? `, emailed to ${peopleCount(people)}` : ''}.${nextRun ? ` Next: ${nextRun}.` : ''}`
+            : 'Not sent regularly.'}
+        </Typography>
+      )}
+
+      {/* The report itself */}
       <Paper variant="outlined" sx={{ flex: 1, overflow: 'auto', borderRadius: 2, bgcolor: tokens.page, p: { xs: 2, md: 3 } }}>
         {blocks.length === 0 ? (
           <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', color: 'text.secondary', gap: 1 }}>
-            <AutoAwesome sx={{ fontSize: 40, color: 'primary.main' }} />
-            <Typography variant="h6" sx={{ fontWeight: 700, color: 'text.primary' }}>Say what report you want</Typography>
-            <Typography variant="body2">Type below what the report should show. It uses your real numbers only.</Typography>
+            {isLoading ? <CircularProgress size={32} /> : <AutoAwesome sx={{ fontSize: 40, color: 'primary.main' }} />}
+            <Typography variant="h6" sx={{ fontWeight: 700, color: 'text.primary' }}>
+              {isLoading ? 'Putting your report together…' : (hasReport ? 'Getting the numbers…' : 'Describe the report you want')}
+            </Typography>
+            {isLoading ? (
+              <Typography variant="body2">This can take up to a minute.</Typography>
+            ) : !hasReport && (
+              <>
+                <Typography variant="body2" sx={{ maxWidth: 520 }}>
+                  Type it below in your own words, or pick one of the examples. The report uses your real numbers only.
+                </Typography>
+                <Typography variant="body2">
+                  Or{' '}
+                  <Link component="button" type="button" variant="body2" onClick={openBuilder}>build it yourself</Link>
+                  , section by section.
+                </Typography>
+              </>
+            )}
           </Box>
         ) : (
           <Box sx={{ maxWidth: 820, mx: 'auto', display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -230,36 +308,29 @@ const ReportAgentPage = () => {
         )}
       </Paper>
 
-      {/* Chat dock */}
-      <ReportChatDock messages={messages} isLoading={isLoading} onSend={(t) => sendMessage(t)} />
+      {/* Where the report is described */}
+      <ReportChatDock messages={messages} isLoading={isLoading} hasReport={hasReport} onSend={(t) => sendMessage(t)} />
 
-      {/* Schedule & send dialog */}
       <ScheduleDeliveryDialog
         open={scheduleOpen}
         schedule={schedule || initialBuilderState.schedule}
         delivery={delivery || initialBuilderState.delivery}
         access={access || initialBuilderState.access}
-        onScheduleChange={(patch) => setSchedule((s) => ({ ...(s || initialBuilderState.schedule), ...patch }))}
-        onDeliveryChange={(patch) => setDelivery((d) => ({ ...(d || initialBuilderState.delivery), ...patch }))}
-        onAccessChange={(patch) => setAccess((a) => ({ ...(a || initialBuilderState.access), ...patch }))}
-        onClose={async (_event, reason) => {
-          if (reason === 'backdropClick' || reason === 'escapeKeyDown') {
-            setScheduleOpen(false);
-            return;
-          }
-          setScheduleOpen(false);
-          if (templateId) {
-            try {
-              await reportAPI.updateTemplate(templateId, buildPayload());
-              enqueueSnackbar('Schedule saved.', { variant: 'success' });
-            } catch (err) {
-              enqueueSnackbar(serverReason(err, 'We could not save the schedule. Try again.'), { variant: 'error' });
-            }
-          }
-        }}
+        myEmail={user?.email || ''}
+        saving={saving}
+        onSave={handleScheduleSave}
+        onClose={() => setScheduleOpen(false)}
       />
     </Box>
   );
+};
+
+/** Same address, two ways to set up a report. */
+const ReportAgentPage = () => {
+  const [searchParams] = useSearchParams();
+  const { id } = useParams();
+  if (searchParams.get('build') === 'self') return <ReportTemplateBuilder key={`build-${id || 'new'}`} />;
+  return <DescribeReportPage key={`describe-${id || 'new'}`} />;
 };
 
 export default ReportAgentPage;

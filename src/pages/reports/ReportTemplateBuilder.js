@@ -1,11 +1,15 @@
 // File: src/pages/reports/ReportTemplateBuilder.js
+// "Build it yourself": put a report together by adding sections by hand.
+// Reached from the report page (ReportAgentPage) with ?build=self on the same address.
 import React, { useReducer, useEffect, useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Box, Grid, Paper, Button, TextField, Stack, Snackbar, Alert } from '@mui/material';
-import { Save, PlayArrow, ArrowBack, Schedule } from '@mui/icons-material';
+import {
+  Box, Grid, Paper, Button, TextField, Stack, Snackbar, Alert, MenuItem, Collapse, Typography, Divider,
+} from '@mui/material';
+import { Save, PlayArrow, ArrowBack, Schedule, Visibility, ExpandMore, ExpandLess, AutoAwesome } from '@mui/icons-material';
 import { PageHeader } from '../../components/common';
 import { reportAPI } from '../../services/api';
-import { reportShareUrl } from '../../utils/reportShare';
+import { useAuth } from '../../context/AuthContext';
 import { serverReason } from '../../utils/plainError';
 import {
   builderReducer, initialBuilderState, actions, buildTemplatePayload, templateToBuilderState, makeId,
@@ -16,23 +20,30 @@ import BlockConfigPanel from '../../components/reports/BlockConfigPanel';
 import ThemePicker from '../../components/reports/ThemePicker';
 import ImageUploader from '../../components/reports/ImageUploader';
 import ScheduleDeliveryDialog from '../../components/reports/ScheduleDeliveryDialog';
+import { scheduleToWords, peopleCount } from '../../components/reports/scheduleWords';
+import {
+  PERIOD_CHOICES, periodChoiceFor, periodLabel, projectsLabel, sectionName, kindForBlock,
+  formatDateTime, createReportNow,
+} from '../../components/reports/reportWords';
 
 const ReportTemplateBuilder = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const isEdit = Boolean(id);
 
   const [state, dispatch] = useReducer(builderReducer, initialBuilderState);
   const [catalog, setCatalog] = useState([]);
-  const [loading, setLoading] = useState(isEdit);
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [generating, setGenerating] = useState(false);
-  const [previewBlocks, setPreviewBlocks] = useState(null); // resolved snapshot blocks, or null
-  const [shareSlug, setShareSlug] = useState(null);
+  const [previewing, setPreviewing] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [previewBlocks, setPreviewBlocks] = useState(null); // sections with real numbers, or null
   const [toast, setToast] = useState(null);
   const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [lookOpen, setLookOpen] = useState(false);
 
-  // Load catalog + (if editing) the template
+  // Load the list of sections + (if changing a saved report) the report itself
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -55,7 +66,7 @@ const ReportTemplateBuilder = () => {
 
   const selectedBlock = state.blocks.find((b) => b.id === state.selectedBlockId) || null;
 
-  // Any structural edit invalidates a live preview
+  // Any change to the report means the numbers on screen may no longer match it
   const editAndClearPreview = useCallback((action) => {
     setPreviewBlocks(null);
     dispatch(action);
@@ -63,92 +74,152 @@ const ReportTemplateBuilder = () => {
 
   const handleAddBlock = (blockDef) =>
     editAndClearPreview(actions.addBlock({
-      id: makeId('b'), type: blockDef.type, title: blockDef.label, config: blockDef.defaultConfig || {},
+      id: makeId('b'),
+      type: blockDef.type,
+      // The heading readers see. A cover starts with the report's own name.
+      title: blockDef.type === 'layout.hero' ? (state.name || '') : sectionName(blockDef),
+      config: blockDef.defaultConfig || {},
     }));
 
-  const handleSave = async () => {
-    const payload = buildTemplatePayload(state);
-    if (!payload.name?.trim()) { setToast({ severity: 'warning', msg: 'Give your report a name first.' }); return; }
+  /**
+   * Save the report (create or update). `extra` overrides parts of the payload that were just
+   * changed and may not be in `state` yet (schedule, delivery, access).
+   * @returns {Promise<{ id: string, template: object }|null>}
+   */
+  const save = async (extra = {}, { quiet = false } = {}) => {
+    const payload = { ...buildTemplatePayload(state), ...extra };
+    if (!payload.name?.trim()) { setToast({ severity: 'warning', msg: 'Give your report a name first.' }); return null; }
     setSaving(true);
     try {
-      if (isEdit) {
-        await reportAPI.updateTemplate(id, payload);
-        setToast({ severity: 'success', msg: 'Report saved.' });
-      } else {
-        const res = await reportAPI.createTemplate(payload);
-        setToast({ severity: 'success', msg: 'Report saved.' });
-        navigate(`/reports/templates/${res.data?.data?._id}/edit`, { replace: true });
-      }
+      const res = isEdit ? await reportAPI.updateTemplate(id, payload) : await reportAPI.createTemplate(payload);
+      const template = res.data?.data || {};
+      if (!quiet) setToast({ severity: 'success', msg: 'Report saved.' });
+      return { id: isEdit ? id : template._id, template };
     } catch (err) {
       setToast({ severity: 'error', msg: serverReason(err, 'We could not save this report. Check your internet and try again.') });
+      return null;
     } finally {
       setSaving(false);
     }
   };
 
-  const handleGenerate = async () => {
-    if (!isEdit) { setToast({ severity: 'info', msg: 'Save the report once, then you can see it with numbers.' }); return; }
-    setGenerating(true);
+  const handleSave = async () => {
+    const saved = await save();
+    if (saved && !isEdit && saved.id) navigate(`/reports/templates/${saved.id}/edit?build=self`, { replace: true });
+  };
+
+  // Fill the report with real numbers without creating anything (POST /reports/preview).
+  const handlePreview = async () => {
+    if (state.blocks.length === 0) { setToast({ severity: 'info', msg: 'Add something to the report first.' }); return; }
+    setPreviewing(true);
     try {
-      await reportAPI.updateTemplate(id, buildTemplatePayload(state)); // ensure latest is persisted
-      const res = await reportAPI.generate(id);
+      const { scope, blocks } = buildTemplatePayload(state);
+      const res = await reportAPI.preview({ scope, blocks });
       setPreviewBlocks(res.data?.data?.blocks || []);
-      setShareSlug(res.data?.data?.publicSlug || null);
-      setToast({ severity: 'success', msg: 'Here is the report with today\'s numbers.' });
     } catch (err) {
-      setToast({ severity: 'error', msg: serverReason(err, 'We could not make the report. Try again.') });
+      setToast({ severity: 'error', msg: serverReason(err, 'We could not get the numbers. Check your internet and try again.') });
     } finally {
-      setGenerating(false);
+      setPreviewing(false);
     }
   };
 
-  // Canvas shows resolved data when a preview exists, else the design-time blocks (no data).
-  // Snapshot blocks from the backend don't carry `kind`, so derive it from the catalog by type —
-  // the renderer needs `kind` to pick kpi/chart/table vs layout. (Phase 2's public page has no
-  // catalog, so the snapshot generator should attach `kind` server-side there.)
+  const handleCreateNow = async () => {
+    if (state.blocks.length === 0) { setToast({ severity: 'info', msg: 'Add something to the report first.' }); return; }
+    const saved = await save({}, { quiet: true });
+    if (!saved?.id) return;
+    setCreating(true);
+    try {
+      const report = await createReportNow(saved.id);
+      if (report?._id) {
+        navigate(`/reports/generated/${report._id}/review`, { state: { justCreated: true } });
+        return;
+      }
+      setToast({ severity: 'warning', msg: 'The report was created, but we could not open it. Look for it under Past reports.' });
+    } catch (err) {
+      setToast({ severity: 'error', msg: serverReason(err, 'We could not create the report. Check your internet and try again.') });
+    }
+    setCreating(false);
+  };
+
+  const handleScheduleSave = async (next) => {
+    dispatch(actions.setSchedule(next.schedule));
+    dispatch(actions.setDelivery(next.delivery));
+    dispatch(actions.setAccess(next.access));
+    const saved = await save(next, { quiet: true });
+    if (!saved) return;
+    setScheduleOpen(false);
+    const nextRun = saved.template?.schedule?.enabled ? saved.template?.schedule?.nextRunAt : null;
+    setToast({
+      severity: 'success',
+      msg: nextRun ? `Schedule saved. The next report will be created on ${formatDateTime(nextRun)}.` : 'Saved.',
+    });
+    if (!isEdit && saved.id) navigate(`/reports/templates/${saved.id}/edit?build=self`, { replace: true });
+  };
+
+  const switchToDescribe = () => navigate(isEdit ? `/reports/templates/${id}/edit` : '/reports/templates/new');
+
+  // Shows real numbers when we have them, else the sections with no numbers yet.
   const canvasBlocks = (previewBlocks || state.blocks).map((b) => ({
     ...b,
-    kind: b.kind || catalog.find((c) => c.type === b.type)?.kind,
+    kind: kindForBlock(b, catalog),
     data: previewBlocks ? b.data : {},
   }));
+
+  const scheduleWords = scheduleToWords(state.schedule);
+  const people = (state.delivery?.recipients || []).filter((r) => r && r.email).length;
+  const working = saving || creating || loading;
+  const customPeriod = state.scope?.period?.preset === 'custom';
 
   return (
     <Box>
       <PageHeader
-        title={isEdit ? 'Change report' : 'New report'}
+        title="Build it yourself"
+        subtitle="Add what the report should show, then create it"
         loading={loading}
         actions={
-          <Stack direction="row" spacing={1}>
+          <Stack direction="row" spacing={1} sx={{ flexWrap: 'wrap', rowGap: 1 }}>
             <Button startIcon={<ArrowBack />} onClick={() => navigate('/reports')}>Back</Button>
-            <Button variant="outlined" startIcon={<PlayArrow />} onClick={handleGenerate} disabled={generating || loading}>
-              {generating ? 'Making…' : 'See it with numbers'}
-            </Button>
-            <Button startIcon={<Schedule />} onClick={() => setScheduleOpen(true)}>Schedule and send</Button>
-            <Button variant="contained" startIcon={<Save />} onClick={handleSave} disabled={saving || loading}>
+            <Button startIcon={<Schedule />} onClick={() => setScheduleOpen(true)} disabled={working}>Schedule and send</Button>
+            <Button variant="outlined" startIcon={<Save />} onClick={handleSave} disabled={working}>
               {saving ? 'Saving…' : 'Save'}
+            </Button>
+            <Button variant="contained" startIcon={<PlayArrow />} onClick={handleCreateNow} disabled={working}>
+              {creating ? 'Creating…' : 'Create report now'}
             </Button>
           </Stack>
         }
       />
 
-      <TextField
-        fullWidth size="small" label="Report name" sx={{ mb: 2 }}
-        value={state.name} onChange={(e) => dispatch(actions.setField('name', e.target.value))}
-      />
+      <Alert severity="info" icon={<AutoAwesome fontSize="inherit" />} sx={{ mb: 2 }}
+        action={<Button color="inherit" size="small" onClick={switchToDescribe}>Describe it instead</Button>}>
+        Easier: describe the report you want in your own words and it is put together for you.
+        {' '}Save first, or what you changed here is lost.
+      </Alert>
 
-      {shareSlug && (
-        <Alert
-          severity="success"
-          sx={{ mb: 2 }}
-          action={
-            <Button color="inherit" size="small" onClick={() => navigator.clipboard?.writeText(reportShareUrl(shareSlug))}>
-              Copy link
-            </Button>
-          }
-        >
-          Link to share: <a href={reportShareUrl(shareSlug)} target="_blank" rel="noreferrer">{reportShareUrl(shareSlug)}</a>
-        </Alert>
-      )}
+      <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mb: 1 }}>
+        <TextField
+          fullWidth size="small" label="Report name"
+          value={state.name} onChange={(e) => dispatch(actions.setField('name', e.target.value))}
+        />
+        {customPeriod ? (
+          <TextField size="small" label="Covers" value={periodLabel(state.scope)} sx={{ minWidth: 240 }} InputProps={{ readOnly: true }} />
+        ) : (
+          <TextField select size="small" label="Covers" sx={{ minWidth: 200 }}
+            value={periodChoiceFor(state.scope?.period?.preset)}
+            onChange={(e) => {
+              setPreviewBlocks(null);
+              dispatch(actions.setField('scope', { ...state.scope, period: { ...(state.scope?.period || {}), preset: e.target.value } }));
+            }}>
+            {PERIOD_CHOICES.map((c) => <MenuItem key={c.value} value={c.value}>{c.label}</MenuItem>)}
+          </TextField>
+        )}
+      </Stack>
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 2 }}>
+        {projectsLabel(state.scope)}. The days are counted back from the day the report is created.
+        {' '}{scheduleWords
+          ? `${scheduleWords}${people ? `, emailed to ${peopleCount(people)}` : ''}.`
+          : 'Not sent regularly.'}
+      </Typography>
 
       <Grid container spacing={2}>
         <Grid item xs={12} md={3}>
@@ -158,6 +229,18 @@ const ReportTemplateBuilder = () => {
         </Grid>
         <Grid item xs={12} md={6}>
           <Paper variant="outlined" sx={{ borderRadius: 2, height: '70vh', overflow: 'auto', bgcolor: 'background.default' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 2, pt: 1.5 }}>
+              <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
+                {previewBlocks
+                  ? 'Showing today’s numbers.'
+                  : (state.blocks.length ? 'Numbers are not filled in yet.' : '')}
+              </Typography>
+              {state.blocks.length > 0 && (
+                <Button size="small" startIcon={<Visibility />} onClick={handlePreview} disabled={previewing || loading}>
+                  {previewing ? 'Getting numbers…' : (previewBlocks ? 'Get numbers again' : 'See it with numbers')}
+                </Button>
+              )}
+            </Box>
             <BuilderCanvas
               blocks={canvasBlocks}
               images={state.imageSlots}
@@ -170,23 +253,33 @@ const ReportTemplateBuilder = () => {
         </Grid>
         <Grid item xs={12} md={3}>
           <Paper variant="outlined" sx={{ borderRadius: 2, height: '70vh', overflow: 'auto' }}>
-            <ThemePicker theme={state.theme} onChange={(patch) => dispatch(actions.setTheme(patch))} />
-            <ImageUploader
-              imageSlots={state.imageSlots}
-              makeId={makeId}
-              onAdd={(slot) => dispatch(actions.addImageSlot(slot))}
-              onRemove={(slotId) => dispatch(actions.removeImageSlot(slotId))}
-            />
             <BlockConfigPanel
+              key={state.selectedBlockId || 'none'}
               block={selectedBlock}
               imageSlots={state.imageSlots}
               onChange={(patch) => editAndClearPreview(actions.updateBlock(state.selectedBlockId, patch))}
             />
+            <Divider />
+            <Box sx={{ px: 1, py: 0.5 }}>
+              <Button size="small" color="inherit" onClick={() => setLookOpen((v) => !v)}
+                endIcon={lookOpen ? <ExpandLess /> : <ExpandMore />} sx={{ color: 'text.secondary' }}>
+                More options: look and pictures
+              </Button>
+            </Box>
+            <Collapse in={lookOpen}>
+              <ThemePicker theme={state.theme} onChange={(patch) => dispatch(actions.setTheme(patch))} />
+              <ImageUploader
+                imageSlots={state.imageSlots}
+                makeId={makeId}
+                onAdd={(slot) => dispatch(actions.addImageSlot(slot))}
+                onRemove={(slotId) => dispatch(actions.removeImageSlot(slotId))}
+              />
+            </Collapse>
           </Paper>
         </Grid>
       </Grid>
 
-      <Snackbar open={!!toast} autoHideDuration={4000} onClose={() => setToast(null)}
+      <Snackbar open={!!toast} autoHideDuration={5000} onClose={() => setToast(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
         {toast ? <Alert severity={toast.severity} onClose={() => setToast(null)}>{toast.msg}</Alert> : undefined}
       </Snackbar>
@@ -196,9 +289,9 @@ const ReportTemplateBuilder = () => {
         schedule={state.schedule}
         delivery={state.delivery}
         access={state.access}
-        onScheduleChange={(patch) => dispatch(actions.setSchedule(patch))}
-        onDeliveryChange={(patch) => dispatch(actions.setDelivery(patch))}
-        onAccessChange={(patch) => dispatch(actions.setAccess(patch))}
+        myEmail={user?.email || ''}
+        saving={saving}
+        onSave={handleScheduleSave}
         onClose={() => setScheduleOpen(false)}
       />
     </Box>

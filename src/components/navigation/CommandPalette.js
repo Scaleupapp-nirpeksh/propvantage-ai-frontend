@@ -22,24 +22,21 @@ import { useAuth } from '../../context/AuthContext';
 // guards in App.js): a page is only listed for people who can open it. Pages
 // with no `access` are open to everyone who is signed in.
 const PAGES = [
-  { label: 'Home', path: '/dashboard', icon: Dashboard, section: 'Pages' },
+  { label: 'Dashboard', path: '/dashboard', icon: Dashboard, section: 'Pages' },
   { label: 'All projects', path: '/projects', icon: Business, section: 'Pages', access: (c) => c.viewAllProjects() },
   { label: 'All leads', path: '/leads', icon: People, section: 'Pages', access: (c) => c.leadManagement() },
-  { label: 'Lead stages', path: '/leads/pipeline', icon: TrendingUp, section: 'Pages', access: (c) => c.leadManagement() },
+  { label: 'Lead pipeline', path: '/leads/pipeline', icon: TrendingUp, section: 'Pages', access: (c) => c.leadManagement() },
   { label: 'All bookings', path: '/sales', icon: AttachMoney, section: 'Pages', access: (c) => c.salesPipeline() },
-  { label: 'Booking stages', path: '/sales/pipeline', icon: TrendingUp, section: 'Pages', access: (c) => c.salesPipeline() },
+  { label: 'Sales pipeline', path: '/sales/pipeline', icon: TrendingUp, section: 'Pages', access: (c) => c.salesPipeline() },
   { label: 'Sales reports', path: '/sales/reports', icon: Assessment, section: 'Pages', access: (c) => c.salesPipeline() && c.salesReports() },
   { label: 'Invoices', path: '/sales/invoices', icon: Receipt, section: 'Pages', access: (c) => c.salesPipeline() && c.salesReports() },
-  { label: 'Commission list', path: '/channel-partners/commission-records', icon: Handshake, section: 'Pages', access: (c) => c.channelPartners() },
+  { label: 'Commission', path: '/channel-partners/commission-records', icon: Handshake, section: 'Pages', access: (c) => c.channelPartners() },
   { label: 'Payments overview', path: '/payments/dashboard', icon: Payment, section: 'Pages', access: (c) => c.salesPipeline() },
-  { label: 'Payments due today', path: '/payments/due-today', icon: Payment, section: 'Pages', access: (c) => c.salesPipeline() },
-  { label: 'Late payments', path: '/payments/overdue', icon: Payment, section: 'Pages', access: (c) => c.salesPipeline() },
-  { label: 'Reports overview', path: '/analytics', icon: Analytics, section: 'Pages', access: (c) => c.salesReports() && c.projectManagement() },
-  { label: 'Sales report', path: '/analytics/sales', icon: TrendingUp, section: 'Pages', access: (c) => c.salesReports() },
-  { label: 'Revenue report', path: '/analytics/revenue', icon: AttachMoney, section: 'Pages', access: (c) => c.salesReports() && c.viewFinancials() },
-  { label: 'Budget planning', path: '/analytics/budget-variance', icon: Assessment, section: 'Pages', access: (c) => c.salesReports() && c.viewFinancials() },
-  { label: 'Forecast', path: '/analytics/predictions', icon: Analytics, section: 'Pages', access: (c) => c.salesReports() && c.projectManagement() },
-  { label: 'Leadership', path: '/analytics/leadership', icon: Leaderboard, section: 'Pages', access: (c) => c.projectManagement() },
+  { label: 'Outstanding dues', path: '/payments/overdue', icon: Payment, section: 'Pages', access: (c) => c.salesPipeline() },
+  { label: 'Sales analytics', path: '/analytics/sales', icon: TrendingUp, section: 'Pages', access: (c) => c.salesReports() },
+  { label: 'Leads & channel partner analytics', path: '/analytics/leads', icon: TrendingUp, section: 'Pages', access: (c) => c.leadManagement() },
+  { label: 'Collections & budget', path: '/analytics/financial', icon: AttachMoney, section: 'Pages', access: (c) => c.viewFinancials() },
+  { label: 'Management summary', path: '/analytics/leadership', icon: Leaderboard, section: 'Pages', access: (c) => c.projectManagement() },
   { label: 'Price suggestions', path: '/pricing/dynamic', icon: MonetizationOn, section: 'Pages', access: (c) => c.editPricing() },
   { label: 'People', path: '/settings/users', icon: Settings, section: 'Pages', access: (c) => c.userManagement() },
   { label: 'My details', path: '/profile', icon: Settings, section: 'Pages' },
@@ -71,7 +68,7 @@ const ENTITY_ICONS = {
 const ENTITY_GROUPS = [
   { key: 'leads', label: 'Leads' },
   { key: 'projects', label: 'Projects' },
-  { key: 'units', label: 'Flats' },
+  { key: 'units', label: 'Units' },
   { key: 'people', label: 'People' },
 ];
 
@@ -292,7 +289,7 @@ const CommandPalette = ({ open, onClose }) => {
         <TextField
           inputRef={inputRef}
           fullWidth
-          placeholder="Find a lead, flat, project or person"
+          placeholder="Find a lead, unit, project or person"
           value={query}
           onChange={(e) => { setQuery(e.target.value); setSelectedIndex(0); }}
           onKeyDown={handleKeyDown}
@@ -325,7 +322,7 @@ const CommandPalette = ({ open, onClose }) => {
           ) : flatRows.length === 0 ? (
             <Box sx={{ py: 4, textAlign: 'center' }}>
               <Typography variant="body2" color="text.secondary">
-                {searching ? 'Searching…' : 'Type a name, phone number or flat no.'}
+                {searching ? 'Searching…' : 'Type a name, phone number or unit no.'}
               </Typography>
             </Box>
           ) : (

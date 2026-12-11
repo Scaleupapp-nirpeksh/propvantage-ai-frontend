@@ -92,24 +92,24 @@ const callOrOpen = (lead) => {
 
 // Lead source in plain words.
 const SOURCE_WORDS = {
-  channel_partner: 'Brokers',
-  broker: 'Brokers',
-  direct: 'Came directly',
-  walk_in: 'Walked in at site',
-  referral: 'Referred by someone',
+  channel_partner: 'Channel partners',
+  broker: 'Channel partners',
+  direct: 'Direct',
+  walk_in: 'Walk-in',
+  referral: 'Referral',
   marketing: 'Marketing',
-  cold_calling: 'Cold calls',
-  management: 'Through management',
+  cold_calling: 'Cold calling',
+  management: 'Management',
   website: 'Website',
   social_media: 'Social media',
   advertisement: 'Advertisements',
-  property_portal: 'Property websites',
+  property_portal: 'Property portals',
 };
 const sourceKey = (source) => String(source || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_');
 const sourceLabel = (source) => SOURCE_WORDS[sourceKey(source)] || String(source || '').trim();
-// "from a broker" style ending for a sentence; null when we have no good words for it.
+// "from a channel partner" style ending for a sentence; null when we have no good words for it.
 const SOURCE_FROM = {
-  channel_partner: 'from a broker',
+  channel_partner: 'from a channel partner',
   direct: 'directly',
   referral: 'through a referral',
   marketing: 'from marketing',
@@ -180,7 +180,7 @@ const FOLLOW_UP_WORDS = {
 // ═════════════════════════════════════════════════════════════════════════════
 
 // Feeds from: POST /workspace/preview (my leads with status New, newest first; full
-// lead so budget and flat type are available) and GET /leads?assignedTo=me sorted by
+// lead so budget and unit type are available) and GET /leads?assignedTo=me sorted by
 // follow-up date (follow-ups and site visits due today).
 export const CallFirst = () => {
   const { user, checkPerm } = useAuth();
@@ -232,7 +232,7 @@ export const CallFirst = () => {
       const note = schedule.notes ? ` Note: ${shorten(schedule.notes)}` : '';
       add({
         id: idOf(lead), call: true, title: fullName(lead) || 'Lead', sub: `${words} ${when}.${note}`,
-        tag: when === 'today' ? null : { label: 'Late', tone: 'late' }, action: callOrOpen(lead), primary: true,
+        tag: when === 'today' ? null : { label: 'Overdue', tone: 'late' }, action: callOrOpen(lead), primary: true,
       });
     });
 
@@ -429,9 +429,9 @@ export const TeamNeedsYou = () => {
       <TodayCard>
         {unassigned && (
           <TodayRow
-            title={unassigned.count === 1 ? '1 new lead has no owner' : `${unassigned.count} new leads have no owner`}
+            title={unassigned.count === 1 ? '1 new lead is not assigned' : `${unassigned.count} new leads are not assigned`}
             sub={unassignedSub}
-            action={{ label: 'Give out', to: '/leads?status=New&sortBy=createdAt&sortOrder=asc' }}
+            action={{ label: 'Assign', to: '/leads?status=New&sortBy=createdAt&sortOrder=asc' }}
           />
         )}
         {waiting && (
@@ -632,10 +632,10 @@ export const BookingsByProject = () => {
   );
 };
 
-// Feeds from: GET /leadership/project-comparison?period=30 (flats by status and
-// bookings in the last 30 days, per project). The server has no cheap per-flat-type
+// Feeds from: GET /leadership/project-comparison?period=30 (units by status and
+// bookings in the last 30 days, per project). The server has no cheap per-unit-type
 // breakdown, so this is per project. A project is listed when, at the last 30 days'
-// pace, its unsold flats would take more than a year to sell.
+// pace, its unsold units would take more than a year to sell.
 export const NotSelling = () => {
   const { user } = useAuth();
   const userId = idOf(user);
@@ -659,18 +659,18 @@ export const NotSelling = () => {
       .slice(0, 2);
   }, [userId]);
 
-  if (loading) return <TodayLoading title="Not selling" rows={1} />;
+  if (loading) return <TodayLoading title="Slow-moving inventory" rows={1} />;
   if (error || !data || data.length === 0) return null;
 
   return (
-    <TodaySection title="Not selling">
+    <TodaySection title="Slow-moving inventory">
       <TodayCard>
         {data.map((p) => (
           <TodayRow
             key={p.id}
             title={p.name}
-            sub={`${p.unsold} unsold. ${p.sold === 0 ? 'None' : `Only ${p.sold}`} sold in 30 days.`}
-            action={{ label: 'See flats', to: `/projects/${p.id}` }}
+            sub={`${plural(p.unsold, 'unit')} unsold. ${p.sold === 0 ? 'None' : `Only ${p.sold}`} sold in 30 days.`}
+            action={{ label: 'See units', to: `/projects/${p.id}` }}
             primary={false}
           />
         ))}
@@ -714,11 +714,11 @@ export const LeadSources = () => {
     return [...bySource.values()].sort((a, b) => b.count - a.count).slice(0, 5);
   }, [userId]);
 
-  if (loading) return <TodayLoading title="Where leads came from this week" rows={3} />;
+  if (loading) return <TodayLoading title="Lead sources this week" rows={3} />;
   if (error || !data || data.length === 0) return null;
 
   return (
-    <TodaySection title="Where leads came from this week">
+    <TodaySection title="Lead sources this week">
       <TodayCard>
         {data.map((s) => {
           const weak = s.count >= 20 && s.visited / s.count < 0.1;
@@ -740,7 +740,7 @@ export const LeadSources = () => {
   );
 };
 
-// Feeds from: GET /channel-partners?status=active (the broker firms) and
+// Feeds from: GET /channel-partners?status=active (the channel partner firms) and
 // GET /analytics/channel-partners/volume for the last 30 days (firms that sent leads).
 export const MarketingAttention = () => {
   const { user } = useAuth();
@@ -775,7 +775,7 @@ export const MarketingAttention = () => {
     <TodaySection title="Needs attention">
       <TodayCard>
         <TodayRow
-          title={`${plural(data.quiet, 'broker')} sent nothing`}
+          title={`${plural(data.quiet, 'channel partner')} sent no leads`}
           sub="No lead from them in the last 30 days."
           action={{ label: 'See', to: '/channel-partners' }}
           primary={false}

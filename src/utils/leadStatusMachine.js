@@ -1,7 +1,7 @@
 // File: src/utils/leadStatusMachine.js
 // Frontend mirror of backend utils/leadStatusMachine.js — drives the quick
 // status-change menu so users only see valid next transitions. Stage VALUES
-// stay as the server has them; statusLabel gives the plain name to show.
+// stay as the server has them; statusLabel gives the stage name to show.
 
 import { leadStageLabel } from '../constants/statusConfig';
 
@@ -21,13 +21,13 @@ export function allowedNextStatuses(from) {
   return LEAD_STATUS_TRANSITIONS[from] || [];
 }
 
-// Plain name shown to people for a stage value. The values above never change.
+// Name shown to people for a stage value. The values above never change.
 export function statusLabel(status) {
   if (!status) return status;
   return leadStageLabel(status);
 }
 
-// One rule for every place that changes a stage (board, dialog, edit page).
+// One rule for every place that changes a stage (pipeline, dialog, edit page).
 export function canMoveLeadStage(from, to) {
   return allowedNextStatuses(from).includes(to);
 }

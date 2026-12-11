@@ -25,7 +25,7 @@ const TaskCard = ({ task, onClick, onStatusChange, compact = false, showAssignee
 
   const getDueDateText = () => {
     if (!task.dueDate) return null;
-    if (isOverdue) return task.overdueDays > 0 ? `${task.overdueDays} ${task.overdueDays === 1 ? 'day' : 'days'} late` : 'Late';
+    if (isOverdue) return task.overdueDays > 0 ? `${task.overdueDays} ${task.overdueDays === 1 ? 'day' : 'days'} overdue` : 'Overdue';
     if (isDueToday) return 'Due today';
     if (task.daysUntilDue != null && task.daysUntilDue <= 7) return `${task.daysUntilDue} ${task.daysUntilDue === 1 ? 'day' : 'days'} left`;
     return formatRelativeTime(task.dueDate);

@@ -36,7 +36,8 @@ const MEMBER_RESPONSE = {
         interactionsLogged: 15,
       },
       attainment: {
-        salesValue: { actual: 2500000, target: 3000000, pct: 83 },
+        // The server sends pct as a fraction: 0.83 = 83% of target
+        salesValue: { actual: 2500000, target: 3000000, pct: 0.83 },
       },
       flags: {},
       flagCount: 0,
@@ -80,6 +81,30 @@ describe('MemberDetailDrawer', () => {
     await screen.findAllByText('Rina Kapoor');
     // salesValue 2500000 → ₹25.00 L
     expect(screen.getAllByText(/₹25\.00 lakh/).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('shows target vs achievement as the server worked it out', async () => {
+    render(
+      <Wrapper>
+        <MemberDetailDrawer open userId="u99" range="this_month" onClose={jest.fn()} />
+      </Wrapper>
+    );
+    await screen.findAllByText('Rina Kapoor');
+    expect(screen.getByText('83% of monthly target (₹30.00 lakh)')).toBeInTheDocument();
+  });
+
+  it('does not show the words of a weekly note that was not sent', async () => {
+    peopleAPI.memberReflections.mockResolvedValue({
+      data: { data: [{ _id: 'r1', isoWeek: '2026-W24', status: 'draft', answers: { wins: 'Half written thought' } }] },
+    });
+    render(
+      <Wrapper>
+        <MemberDetailDrawer open userId="u99" range="this_month" onClose={jest.fn()} />
+      </Wrapper>
+    );
+    await screen.findAllByText('Rina Kapoor');
+    expect(await screen.findByText('8 to 14 Jun 2026')).toBeInTheDocument();
+    expect(screen.queryByText('Half written thought')).not.toBeInTheDocument();
   });
 
   it('renders the member role', async () => {

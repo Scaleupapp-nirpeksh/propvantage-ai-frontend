@@ -205,7 +205,7 @@ const TaskAnalyticsPage = () => {
                 <Tooltip />
                 <Legend />
                 <Line type="monotone" dataKey="created" name="Added" stroke={theme.palette.info.main} strokeWidth={2} />
-                <Line type="monotone" dataKey="completed" name="Done" stroke={theme.palette.success.main} strokeWidth={2} />
+                <Line type="monotone" dataKey="completed" name="Completed" stroke={theme.palette.success.main} strokeWidth={2} />
               </LineChart>
             </ResponsiveContainer>
           </ChartCard>
@@ -223,7 +223,7 @@ const TaskAnalyticsPage = () => {
                   <Tooltip />
                   <Legend />
                   <Bar dataKey="total" fill={CHART_COLORS[0]} name="Total tasks" radius={[0, 4, 4, 0]} />
-                  <Bar dataKey="overdue" fill="#e53935" name="Late" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="overdue" fill="#e53935" name="Overdue" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </ChartCard>
@@ -233,7 +233,7 @@ const TaskAnalyticsPage = () => {
         {/* Overdue Aging */}
         {overdueAging.length > 0 && (
           <Grid item xs={12} md={6}>
-            <ChartCard title="How late the tasks are">
+            <ChartCard title="Overdue tasks by age">
               <ResponsiveContainer width="100%" height={280}>
                 <BarChart data={overdueAging.map((d) => ({
                   bucket: d._id === 0 ? '0-7 days' : d._id === 7 ? '7-14 days' : d._id === 14 ? '14-30 days' : '30+ days',
@@ -243,7 +243,7 @@ const TaskAnalyticsPage = () => {
                   <XAxis dataKey="bucket" />
                   <YAxis />
                   <Tooltip />
-                  <Bar dataKey="count" fill="#e53935" radius={[4, 4, 0, 0]} name="Late tasks" />
+                  <Bar dataKey="count" fill="#e53935" radius={[4, 4, 0, 0]} name="Overdue tasks" />
                 </BarChart>
               </ResponsiveContainer>
             </ChartCard>

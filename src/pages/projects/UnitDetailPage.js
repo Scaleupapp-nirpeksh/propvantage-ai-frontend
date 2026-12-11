@@ -156,7 +156,7 @@ const UnitBreadcrumbs = ({ project, tower, unit }) => {
       )}
       <Typography color="text.primary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
         <Home fontSize="small" />
-        {unit?.unitNumber || 'Flat'}
+        {unit?.unitNumber || 'Unit'}
       </Typography>
     </Breadcrumbs>
   );
@@ -181,7 +181,7 @@ const UnitHeader = ({ project, tower, unit, onEdit, onRefresh, isLoading }) => {
             </Avatar>
             <Box>
               <Typography variant="h4" sx={{ fontWeight: 700, mb: 0.5 }}>
-                {unit?.unitNumber || 'Flat'}
+                {unit?.unitNumber || 'Unit'}
               </Typography>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                 <Chip 
@@ -191,7 +191,7 @@ const UnitHeader = ({ project, tower, unit, onEdit, onRefresh, isLoading }) => {
                   size="small"
                 />
                 <Chip 
-                  label={unit?.type || 'Flat type'} 
+                  label={unit?.type || 'Unit type'} 
                   color="info" 
                   size="small"
                 />
@@ -203,7 +203,7 @@ const UnitHeader = ({ project, tower, unit, onEdit, onRefresh, isLoading }) => {
                 />
                 {unit?.features?.isCornerUnit && (
                   <Chip 
-                    label="Corner flat" 
+                    label="Corner unit" 
                     color="warning" 
                     size="small"
                     icon={<Star />}
@@ -304,7 +304,7 @@ const UnitHeader = ({ project, tower, unit, onEdit, onRefresh, isLoading }) => {
               onClick={onEdit}
               sx={{ mr: 1 }}
             >
-              Edit flat
+              Edit unit
             </Button>
           )}
         </Box>
@@ -333,13 +333,13 @@ const UnitOverview = ({ unit }) => {
             </Typography>
             <Stack spacing={2}>
               <Box>
-                <Typography variant="body2" color="text.secondary">Flat no.</Typography>
+                <Typography variant="body2" color="text.secondary">Unit no.</Typography>
                 <Typography variant="body1" sx={{ fontWeight: 500 }}>
                   {unit?.unitNumber || 'Not set'}
                 </Typography>
               </Box>
               <Box>
-                <Typography variant="body2" color="text.secondary">Flat type</Typography>
+                <Typography variant="body2" color="text.secondary">Unit type</Typography>
                 <Typography variant="body1" sx={{ fontWeight: 500 }}>
                   {unit?.type || 'Not set'}
                 </Typography>
@@ -503,7 +503,7 @@ const UnitOverview = ({ unit }) => {
             <Grid container spacing={1}>
               <Grid item xs={12}>
                 <Typography variant="subtitle2" color="primary" gutterBottom>
-                  Inside the flat
+                  Inside the unit
                 </Typography>
                 <Stack direction="row" spacing={1} flexWrap="wrap">
                   <Chip 
@@ -543,7 +543,7 @@ const UnitOverview = ({ unit }) => {
                 <Stack direction="row" spacing={1} flexWrap="wrap">
                   <Chip 
                     icon={<Star />}
-                    label="Corner flat" 
+                    label="Corner unit" 
                     size="small" 
                     color={unit?.features?.isCornerUnit ? 'warning' : 'default'}
                     variant={unit?.features?.isCornerUnit ? 'filled' : 'outlined'}
@@ -619,7 +619,7 @@ const UnitOverview = ({ unit }) => {
           <CardContent>
             <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
               <VerifiedUser color="primary" />
-              Handover
+              Possession
             </Typography>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
               <Chip 
@@ -630,7 +630,7 @@ const UnitOverview = ({ unit }) => {
               />
             </Box>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-              Has this flat been handed over to the buyer?
+              Has this unit been handed over to the customer?
             </Typography>
           </CardContent>
         </Card>
@@ -870,7 +870,7 @@ const UnitDetailPage = () => {
 
     } catch (error) {
       console.error('❌ Error fetching unit data:', error);
-      setError('We could not open this flat. Check your internet and try again.');
+      setError('We could not open this unit. Check your internet and try again.');
     } finally {
       setLoading(false);
     }
@@ -914,7 +914,7 @@ const UnitDetailPage = () => {
   if (!unit) {
     return (
       <Alert severity="warning">
-        We could not find this flat.
+        We could not find this unit.
       </Alert>
     );
   }
@@ -980,7 +980,7 @@ const UnitDetailPage = () => {
                 </Typography>
                 <Stack spacing={2}>
                   <Box>
-                    <Typography variant="body2" color="text.secondary">Flat no.</Typography>
+                    <Typography variant="body2" color="text.secondary">Unit no.</Typography>
                     <Typography variant="body1" fontWeight={600}>{unit?.unitNumber}</Typography>
                   </Box>
                   <Box>

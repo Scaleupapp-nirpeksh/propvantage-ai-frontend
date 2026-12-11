@@ -42,7 +42,7 @@ beforeEach(() => {
   leadAPI.changeStatus.mockResolvedValue({ data: { success: true } });
 });
 
-describe('Lead stages board', () => {
+describe('Leads pipeline', () => {
   it('loads each stage on its own, a few leads at a time', async () => {
     render(<MemoryRouter><LeadsPipelinePage /></MemoryRouter>);
     expect(await screen.findByText('Asha Rao')).toBeInTheDocument();
@@ -55,11 +55,11 @@ describe('Lead stages board', () => {
     render(<MemoryRouter><LeadsPipelinePage /></MemoryRouter>);
     await screen.findByText('Asha Rao');
 
-    drop('Has booked a flat', 'l1', 'New');
+    drop('Has booked a unit', 'l1', 'New');
 
     expect(leadAPI.changeStatus).not.toHaveBeenCalled();
     expect(mockSnackbar).toHaveBeenCalledWith(
-      'A lead in "New" can only move to Interested or Lost.',
+      'A lead in "New" can only move to Qualified or Lost.',
       { variant: 'warning' }
     );
   });
@@ -71,6 +71,6 @@ describe('Lead stages board', () => {
     drop('Wants to buy', 'l1', 'New');
 
     await waitFor(() => expect(leadAPI.changeStatus).toHaveBeenCalledWith('l1', 'Qualified'));
-    await waitFor(() => expect(mockSnackbar).toHaveBeenCalledWith('Lead moved to "Interested".', expect.any(Object)));
+    await waitFor(() => expect(mockSnackbar).toHaveBeenCalledWith('Lead moved to "Qualified".', expect.any(Object)));
   });
 });

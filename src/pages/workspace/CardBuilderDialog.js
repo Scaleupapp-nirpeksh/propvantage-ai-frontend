@@ -20,7 +20,7 @@ const MODULES = [
   { value: 'sales', label: 'Bookings' },
   { value: 'payments', label: 'Payments' },
   { value: 'tasks', label: 'Tasks' },
-  { value: 'channelPartners', label: 'Brokers' },
+  { value: 'channelPartners', label: 'Channel partners' },
   { value: 'projects', label: 'Projects' },
   { value: 'supportTickets', label: 'Support tickets' },
 ];

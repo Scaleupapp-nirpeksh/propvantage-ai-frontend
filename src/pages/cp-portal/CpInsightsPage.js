@@ -1,71 +1,53 @@
 // File: src/pages/cp-portal/CpInsightsPage.js
-// Description: SP5 — /partner/insights. Weekly / Monthly / Custom tabs.
-//   Each tab renders a full-width <AIInsightCard /> for the corresponding
-//   digest surface; pre-cron the AIInsightCard auto-shows the scheduled
-//   placeholder. The Custom tab lets the user trigger an on-demand
-//   monthly digest with their own range.
+// /partner/insights — written summaries of the firm's own numbers, one topic
+// at a time. The weekly and monthly summaries are prepared on a schedule; the
+// others are written when asked for. All of them come from
+// GET /cp/insights/:surface and count towards the firm's daily limit.
 
 import React, { useState } from 'react';
 import {
-  Box, Card, CardContent, Typography, Stack, Tabs, Tab,
-  ToggleButtonGroup, ToggleButton,
+  Box, Typography, Stack, TextField, MenuItem,
 } from '@mui/material';
-import { AutoAwesome } from '@mui/icons-material';
+import { useAuth } from '../../context/AuthContext';
 import AIInsightCard from '../../components/ai/AIInsightCard';
 import AIQuotaIndicator from '../../components/ai/AIQuotaIndicator';
 
-const RANGES = ['7d', '30d', '90d', '6m', '12m', 'ytd'];
-const RANGE_LABEL = { '7d': '7 days', '30d': '30 days', '90d': '90 days', '6m': '6 months', '12m': '12 months', ytd: 'This year' };
+// value = the summary name the server knows.
+const TOPICS = [
+  { value: 'weekly_digest', label: 'This week' },
+  { value: 'monthly_digest', label: 'This month' },
+  { value: 'pipeline_health', label: 'Prospects' },
+  { value: 'commission_overview', label: 'Commission' },
+  { value: 'commission_reconciliation', label: 'Reconciliation' },
+  { value: 'developer_performance', label: 'Developers' },
+  { value: 'agent_performance', label: 'Team', teamOnly: true },
+];
 
 const CpInsightsPage = () => {
-  const [tab, setTab] = useState(0); // 0 = This week, 1 = This month, 2 = Custom
-  const [customRange, setCustomRange] = useState('30d');
-  const [, setUsage] = useState(null);
+  const { checkPerm } = useAuth();
+  const canViewTeam = typeof checkPerm === 'function' && checkPerm('cp_analytics:view_team');
+  const topics = TOPICS.filter((t) => !t.teamOnly || canViewTeam);
+  const [topic, setTopic] = useState('weekly_digest');
 
   return (
-    <Box>
-      <Stack direction="row" alignItems="center" sx={{ mb: 3 }}>
-        <AutoAwesome sx={{ mr: 1, color: 'primary.main' }} />
+    <Box sx={{ maxWidth: 860 }}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }} sx={{ mb: 2 }}>
         <Box sx={{ flexGrow: 1 }}>
           <Typography variant="h5" sx={{ fontWeight: 700 }}>Summaries</Typography>
           <Typography variant="body2" color="text.secondary">
-            A weekly summary every Sunday night and a monthly one on the 1st. You can also ask for one any time.
+            A short written summary of your own numbers. The weekly one is prepared every Sunday night
+            and the monthly one on the 1st.
           </Typography>
         </Box>
-        <AIQuotaIndicator onUsageChange={setUsage} />
+        <AIQuotaIndicator />
       </Stack>
 
-      <Card variant="outlined">
-        <CardContent>
-          <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2, borderBottom: '1px solid', borderColor: 'divider' }}>
-            <Tab label="This week" />
-            <Tab label="This month" />
-            <Tab label="Other dates" />
-          </Tabs>
+      <TextField select size="small" label="Summary of" value={topic}
+        onChange={(e) => setTopic(e.target.value)} sx={{ mb: 2, minWidth: 220 }} fullWidth={false}>
+        {topics.map((t) => <MenuItem key={t.value} value={t.value}>{t.label}</MenuItem>)}
+      </TextField>
 
-          {tab === 0 && <AIInsightCard surface="weekly_digest" compact={false} />}
-          {tab === 1 && <AIInsightCard surface="monthly_digest" compact={false} />}
-          {tab === 2 && (
-            <Box>
-              <Stack direction="row" alignItems="center" spacing={2} sx={{ mb: 2 }}>
-                <Typography variant="body2" color="text.secondary">Show:</Typography>
-                <ToggleButtonGroup size="small" value={customRange} exclusive onChange={(_, v) => v && setCustomRange(v)}>
-                  {RANGES.map((r) => <ToggleButton key={r} value={r} sx={{ textTransform: 'none' }}>{RANGE_LABEL[r] || r}</ToggleButton>)}
-                </ToggleButtonGroup>
-                <Typography variant="caption" color="text.secondary">
-                  Each summary you ask for here counts towards today's limit.
-                </Typography>
-              </Stack>
-              <AIInsightCard
-                key={`monthly_${customRange}`}
-                surface="monthly_digest"
-                range={customRange}
-                compact={false}
-              />
-            </Box>
-          )}
-        </CardContent>
-      </Card>
+      <AIInsightCard key={topic} surface={topic} compact={false} />
     </Box>
   );
 };

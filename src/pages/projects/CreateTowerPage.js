@@ -242,7 +242,7 @@ const CreateTowerPage = () => {
     
     for (const field of requiredFields) {
       if (!formData[field]) {
-        setError('Fill in the tower name, tower code, total floors and flats per floor.');
+        setError('Fill in the tower name, tower code, total floors and units per floor.');
         return false;
       }
     }
@@ -253,7 +253,7 @@ const CreateTowerPage = () => {
     }
 
     if (formData.unitsPerFloor < 1 || formData.unitsPerFloor > 20) {
-      setError('Flats per floor must be between 1 and 20.');
+      setError('Units per floor must be between 1 and 20.');
       return false;
     }
 
@@ -418,12 +418,12 @@ const CreateTowerPage = () => {
                     <TextField
                       fullWidth
                       type="number"
-                      label="Flats per floor *"
+                      label="Units per floor *"
                       value={formData.unitsPerFloor}
                       onChange={(e) => handleInputChange('unitsPerFloor', parseInt(e.target.value) || '')}
                       placeholder="e.g., 4"
                       inputProps={{ min: 1, max: 20 }}
-                      helperText="How many flats on each floor"
+                      helperText="How many units on each floor"
                     />
                   </Grid>
                   
@@ -449,10 +449,10 @@ const CreateTowerPage = () => {
               {/* Unit Configuration */}
               <Grid item xs={12}>
                 <Typography variant="h6" sx={{ fontWeight: 600, mb: 3 }}>
-                  Flat types
+                  Unit types
                 </Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-                  How many flats of each type are in this tower?
+                  How many units of each type are in this tower?
                 </Typography>
                 
                 {Object.entries(formData.configuration).map(([unitType, count]) => (
@@ -477,7 +477,7 @@ const CreateTowerPage = () => {
                 ))}
                 
                 <FormControl sx={{ minWidth: 200, mr: 2 }}>
-                  <InputLabel>Add flat type</InputLabel>
+                  <InputLabel>Add unit type</InputLabel>
                   <Select
                     value=""
                     onChange={(e) => {
@@ -485,7 +485,7 @@ const CreateTowerPage = () => {
                         handleConfigurationChange(e.target.value, 1);
                       }
                     }}
-                    label="Add flat type"
+                    label="Add unit type"
                   >
                     {UNIT_TYPES
                       .filter(type => !formData.configuration[type])
@@ -601,7 +601,7 @@ const CreateTowerPage = () => {
                         <TextField
                           fullWidth
                           type="number"
-                          label="Corner flat"
+                          label="Corner unit"
                           value={formData.pricingConfiguration.plcCharges.cornerUnit}
                           onChange={(e) => handleInputChange('pricingConfiguration.plcCharges.cornerUnit', e.target.value)}
                           InputProps={{

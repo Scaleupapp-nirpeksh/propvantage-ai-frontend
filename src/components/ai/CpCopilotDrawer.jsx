@@ -16,10 +16,10 @@ import { cpCopilotAPI } from '../../services/api';
 import { serverReason } from '../../utils/plainError';
 
 const STARTER_PROMPTS = [
-  'How are my leads doing this month?',
+  'How is my pipeline this month?',
   'Which developer should I send more leads to?',
   'How much of my commission have I received this quarter?',
-  'Show me leads to follow up today.',
+  'Show me prospects to follow up today.',
 ];
 
 const CpCopilotDrawer = () => {
@@ -106,7 +106,7 @@ const CpCopilotDrawer = () => {
           {messages.length === 0 && (
             <Box>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                Ask about your leads, commission, developers or team.
+                Ask about your pipeline, commission, developers or team.
                 Each answer links to where the numbers come from.
               </Typography>
               <Stack spacing={1}>

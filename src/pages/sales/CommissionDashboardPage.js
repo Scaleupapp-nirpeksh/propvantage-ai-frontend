@@ -1,6 +1,6 @@
 // File: src/pages/sales/CommissionDashboardPage.js
 // Description: Old commission page. Its server side (/api/commissions) was
-//   switched off when broker commission moved to the Brokers area, so this
+//   switched off when channel partner commission moved to the Channel partners area, so this
 //   page had no data. It now shows the one Commission screen instead.
 //   Not routed in App.js; kept so any old import keeps working.
 

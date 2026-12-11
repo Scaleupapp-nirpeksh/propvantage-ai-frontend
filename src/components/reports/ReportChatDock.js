@@ -3,13 +3,15 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Box, Paper, TextField, IconButton, Typography, CircularProgress, Stack, Chip } from '@mui/material';
 import { AutoAwesome, Send } from '@mui/icons-material';
 
+// Examples to start from. The server counts a report's period as the last 30, 90 or 365 days.
 const STARTERS = [
-  'Three-month review of all projects: bookings, money collected and leads.',
-  'Monthly report of money collected for one project.',
-  'Compare my projects on bookings and money collected.',
+  'Sales and collections MIS for the last 30 days, all projects.',
+  'Collections, outstanding and overdue for the last 30 days.',
+  'Last 90 days review: bookings, collections, leads and inventory.',
+  'Compare my projects on sales and collections.',
 ];
 
-const ReportChatDock = ({ messages = [], isLoading = false, onSend }) => {
+const ReportChatDock = ({ messages = [], isLoading = false, hasReport = false, onSend }) => {
   const [input, setInput] = useState('');
   const endRef = useRef(null);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages, isLoading]);
@@ -32,13 +34,13 @@ const ReportChatDock = ({ messages = [], isLoading = false, onSend }) => {
           ))}
           {isLoading && (
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', color: 'text.secondary' }}>
-              <CircularProgress size={14} /> <Typography variant="caption">Working…</Typography>
+              <CircularProgress size={14} /> <Typography variant="caption">Working on it. This can take up to a minute.</Typography>
             </Box>
           )}
           <div ref={endRef} />
         </Box>
       )}
-      {messages.length === 0 && (
+      {messages.length === 0 && !hasReport && (
         <Stack direction="row" spacing={1} sx={{ mb: 1, flexWrap: 'wrap', gap: 1 }}>
           {STARTERS.map((s) => (
             <Chip key={s} label={s} variant="outlined" size="small" onClick={() => submit(s)} sx={{ height: 'auto', py: 0.5, '& .MuiChip-label': { whiteSpace: 'normal' } }} />
@@ -46,7 +48,9 @@ const ReportChatDock = ({ messages = [], isLoading = false, onSend }) => {
         </Stack>
       )}
       <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-end' }}>
-        <TextField fullWidth multiline maxRows={4} size="small" placeholder="Say what the report should show, or what to change…"
+        <TextField fullWidth multiline maxRows={4} size="small" placeholder={hasReport || messages.length > 0
+            ? 'Say what to add, remove or change. For example: add overdue, or show the last 90 days'
+            : 'Describe the report you want. For example: sales and collections MIS for the last 30 days'}
           value={input} onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } }} disabled={isLoading} />
         <IconButton color="primary" aria-label="Send" onClick={() => submit()} disabled={isLoading || !input.trim()}><Send /></IconButton>

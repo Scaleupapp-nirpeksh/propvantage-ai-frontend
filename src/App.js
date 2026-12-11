@@ -317,7 +317,7 @@ const ProtectedRoute = ({ children, requiredPermission, fallback = <Unauthorized
   const { isAuthenticated, isLoading, hasPermission, canAccess, checkPerm } = useAuth();
 
   if (isLoading) {
-    return <LoadingFallback message="Authenticating..." />;
+    return <LoadingFallback message="Signing you in..." />;
   }
 
   if (!isAuthenticated) {
@@ -355,7 +355,7 @@ const ProtectedRoute = ({ children, requiredPermission, fallback = <Unauthorized
 // A CP-only route wrapper: authenticated AND org type is channel_partner.
 const ChannelPartnerRoute = ({ children }) => {
   const { isAuthenticated, isLoading, isChannelPartnerOrg } = useAuth();
-  if (isLoading) return <LoadingFallback message="Authenticating..." />;
+  if (isLoading) return <LoadingFallback message="Signing you in..." />;
   if (!isAuthenticated) return <Navigate to="/login" replace />;
   if (!isChannelPartnerOrg) return <Navigate to="/workspace" replace />;
   return children;
@@ -372,7 +372,7 @@ const PublicRoute = ({ children }) => {
   const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
-    return <LoadingFallback message="Checking authentication..." />;
+    return <LoadingFallback message="Signing you in..." />;
   }
 
   if (isAuthenticated) {
@@ -952,7 +952,7 @@ const AppRoutes = () => {
       <Route path="/sales/:saleId/edit" element={
         <ProtectedRoute requiredPermission={(canAccess) => canAccess.salesPipeline()}>
           <DashboardLayout>
-            <Suspense fallback={<LoadingFallback message="Loading sale editor..." />}>
+            <Suspense fallback={<LoadingFallback message="Loading booking..." />}>
               <EditSalePage />
             </Suspense>
           </DashboardLayout>

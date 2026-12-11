@@ -94,7 +94,7 @@ const MatchDialog = ({ row, providerName, onClose, onDone }) => {
             <TextField
               autoFocus fullWidth size="small" label="Search buyers by name" value={search}
               onChange={(e) => setSearch(e.target.value)}
-              helperText="Only buyers with a running payment plan are shown."
+              helperText="Only buyers with an active payment plan are shown."
               InputProps={{ endAdornment: searching ? <CircularProgress size={16} /> : null }}
             />
             <List dense sx={{ maxHeight: 240, overflow: 'auto' }}>
@@ -104,7 +104,7 @@ const MatchDialog = ({ row, providerName, onClose, onDone }) => {
                 </ListItemButton>
               ))}
               {search.trim().length >= 2 && !searching && results.length === 0 && (
-                <Typography variant="body2" color="text.secondary" sx={{ p: 1 }}>No buyer with a running payment plan matches.</Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ p: 1 }}>No buyer with an active payment plan matches.</Typography>
               )}
             </List>
           </>
@@ -113,7 +113,7 @@ const MatchDialog = ({ row, providerName, onClose, onDone }) => {
             <Stack direction="row" spacing={1} alignItems="center">
               <Chip label={buyer.name} onDelete={busy ? undefined : () => { setBuyer(null); setMessage(''); setNeedsConfirm(false); }} />
             </Stack>
-            {plans.length === 0 && <Alert severity="warning">This buyer has no running payment plan. Make the payment plan first.</Alert>}
+            {plans.length === 0 && <Alert severity="warning">This buyer has no active payment plan. Create the payment plan first.</Alert>}
             {plans.length > 1 && (
               <TextField select fullWidth size="small" label="Payment plan" value={planId} onChange={(e) => setPlanId(e.target.value)}>
                 {plans.map((p) => <MenuItem key={p.id} value={p.id}>{p.label}</MenuItem>)}

@@ -115,7 +115,7 @@ const PIPELINE_STAGES = [
     title: statusLabel('Booked'),
     color: '#4CAF50',
     icon: <Star />,
-    description: 'Has booked a flat',
+    description: 'Has booked a unit',
   },
   {
     id: 'Lost',
@@ -691,7 +691,7 @@ const LeadsPipelinePage = () => {
       setBoard(next);
     } catch (err) {
       if (thisRequest !== requestId.current) return;
-      console.error('Error fetching leads for the stages board:', err);
+      console.error('Error fetching leads for the pipeline:', err);
       setError('We could not load leads. Check your internet and try again.');
       setBoard(emptyBoard());
     } finally {
@@ -849,7 +849,7 @@ const LeadsPipelinePage = () => {
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 1.5, mb: 2 }}>
           <Box>
             <Typography variant="h4" sx={{ fontWeight: 700, mb: 1 }}>
-              Lead stages
+              Pipeline
             </Typography>
             <Typography variant="body1" color="text.secondary">
               {isMobile

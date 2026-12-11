@@ -67,7 +67,7 @@ const BatchReport = ({ batch }) => {
         <Grid container spacing={1.5} sx={{ mb: 2 }}>
           {[
             { l: 'Project', v: sm.project || '—', s: (sm.towers || []).map((t) => `${t.code} ${t.units}`).join(' · ') },
-            { l: 'Flats', v: sum(Object.entries(sm.unitsByStatus || {}).map(([, n]) => ({ n })), 'n').toLocaleString('en-IN'), s: Object.entries(sm.unitsByStatus || {}).map(([k, n]) => `${n} ${k}`).join(' · ') },
+            { l: 'Units', v: sum(Object.entries(sm.unitsByStatus || {}).map(([, n]) => ({ n })), 'n').toLocaleString('en-IN'), s: Object.entries(sm.unitsByStatus || {}).map(([k, n]) => `${n} ${k}`).join(' · ') },
             { l: 'Booked value', v: fmtCr(sm.bookedValue), s: Object.entries(sm.bookingsByStatus || {}).map(([k, n]) => `${n} ${k}`).join(' · ') },
             { l: 'On hold (EOI or blocked)', v: fmtCr(sm.holdValue), s: Object.entries(sm.holdsByType || {}).map(([k, n]) => `${n} ${k}`).join(' · ') },
           ].map((t) => (
@@ -236,7 +236,7 @@ const ImportDataPage = () => {
   if (!canImport) {
     return (
       <Box>
-        <PageHeader title="Bring in data" subtitle="Load leads, flats and bookings from Excel." icon={CloudUpload} />
+        <PageHeader title="Bring in data" subtitle="Load leads, units and bookings from Excel." icon={CloudUpload} />
         <Alert severity="info" icon={<Lock />}>Only the owner, or a role allowed to bring in data, can use this page.</Alert>
       </Box>
     );
@@ -250,7 +250,7 @@ const ImportDataPage = () => {
     <Box>
       <PageHeader
         title="Bring in data"
-        subtitle="Load leads, flats and bookings from Excel. First check the files, then bring them in."
+        subtitle="Load leads, units and bookings from Excel. First check the files, then bring them in."
         icon={CloudUpload}
       />
 
@@ -311,7 +311,7 @@ const ImportDataPage = () => {
               )}
               <Divider />
               <FormControlLabel control={<Switch checked={opts.applyNewBookings} onChange={(e) => setOpts((o) => ({ ...o, applyNewBookings: e.target.checked }))} disabled={!!busy} />}
-                label={<Box><Typography variant="body2">Mark flats already in PropVantage as booked</Typography><Typography variant="caption" color="text.secondary">Normally off. When on, a new booking in the files changes an available flat here to booked or sold. This is the only time existing data is changed.</Typography></Box>} />
+                label={<Box><Typography variant="body2">Mark units already in PropVantage as booked</Typography><Typography variant="caption" color="text.secondary">Normally off. When on, a new booking in the files changes an available unit here to booked or sold. This is the only time existing data is changed.</Typography></Box>} />
             </Stack>
           </Paper>
         </Grid>

@@ -60,8 +60,8 @@ const APPROVAL_TYPE_CONFIG = {
 };
 
 const STATUS_COLORS = { pending: 'warning', approved: 'success', rejected: 'error', cancelled: 'default', expired: 'default' };
-const STATUS_LABELS = { pending: 'Waiting', approved: 'Approved', rejected: 'Rejected', cancelled: 'Cancelled', expired: 'Timed out' };
-const ENTITY_LABELS = { Sale: 'booking', Invoice: 'invoice', Unit: 'flat' };
+const STATUS_LABELS = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected', cancelled: 'Cancelled', expired: 'Expired' };
+const ENTITY_LABELS = { Sale: 'booking', Invoice: 'invoice', Unit: 'unit' };
 const PRIORITY_COLORS = { Critical: 'error', High: 'warning', Medium: 'info', Low: 'default' };
 
 const getUserName = (u) => {
@@ -255,7 +255,7 @@ const ApprovalDetailPage = () => {
   const SlaDisplay = () => {
     if (approval.status !== 'pending') return null;
     if (approval.isOverdue) {
-      return <Chip label="Late" color="error" size="small" sx={{ fontWeight: 700 }} />;
+      return <Chip label="Overdue" color="error" size="small" sx={{ fontWeight: 700 }} />;
     }
     if (approval.hoursUntilDeadline != null) {
       const hours = Math.floor(approval.hoursUntilDeadline);

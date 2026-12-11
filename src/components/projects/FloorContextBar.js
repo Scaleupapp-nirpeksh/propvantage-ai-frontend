@@ -90,10 +90,10 @@ const FloorContextBar = ({
               key={unitId}
               arrow
               title={
-                isCurrent ? 'This flat' : (
+                isCurrent ? 'This unit' : (
                   <Box sx={{ p: 0.25 }}>
                     <Typography sx={{ fontSize: '0.688rem', fontWeight: 600 }}>
-                      Flat {unit.unitNumber}
+                      Unit {unit.unitNumber}
                     </Typography>
                     <Typography sx={{ fontSize: '0.625rem' }}>
                       {getStatusConfig('unit', unit.status?.toLowerCase()).label} &middot; {unit.unitType || unit.type || ''}
@@ -179,7 +179,7 @@ const FloorContextBar = ({
           flexShrink: 0,
         }}
       >
-        {sorted.length} {sorted.length === 1 ? 'flat' : 'flats'}
+        {sorted.length} {sorted.length === 1 ? 'unit' : 'units'}
       </Typography>
     </Box>
   );

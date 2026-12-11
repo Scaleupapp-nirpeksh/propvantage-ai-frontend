@@ -1,12 +1,12 @@
 // File: src/pages/sales/bookingStatus.js
 // The one list of booking statuses, in order. Values match the server
 // (models/salesModel.js `status`); only the labels are ours.
-// Used by the bookings list, the edit page and the stages page.
+// Used by the bookings list, the edit page and the sales pipeline page.
 
 export const BOOKING_STATUSES = [
-  { value: 'Pending Approval', label: 'Waiting for approval', color: 'warning' },
+  { value: 'Pending Approval', label: 'Pending Approval', color: 'warning' },
   { value: 'Booked', label: 'Booked', color: 'info' },
-  { value: 'Agreement Signed', label: 'Agreement signed', color: 'primary' },
+  { value: 'Agreement Signed', label: 'Agreement Signed', color: 'primary' },
   { value: 'Registered', label: 'Registered', color: 'secondary' },
   { value: 'Completed', label: 'Completed', color: 'success' },
   { value: 'Cancelled', label: 'Cancelled', color: 'error' },

@@ -11,18 +11,6 @@ import ReflectionHistory from './ReflectionHistory';
 import TargetEditorDialog from './TargetEditorDialog';
 
 /**
- * Normalise attainment from { key: { actual, target, pct } } to fractions (0-1)
- * that Scorecard expects (it multiplies by 100 internally).
- */
-const normaliseAttainment = (attainment = {}) =>
-  Object.fromEntries(
-    Object.entries(attainment).map(([k, v]) => [
-      k,
-      typeof v === 'object' && v !== null && 'pct' in v ? v.pct / 100 : v,
-    ])
-  );
-
-/**
  * MemberDetailDrawer — right-side MUI Drawer showing a member's full dashboard.
  *
  * Props:
@@ -30,9 +18,12 @@ const normaliseAttainment = (attainment = {}) =>
  *   range   {string}       — time range passed to the member endpoint
  *   open    {boolean}
  *   onClose {function}
- *   allowSetTargets {boolean} — when true, show "Set target" button (heads only)
+ *   allowSetTargets {boolean} — when true, show the "Set targets" button (heads only)
+ *   onTargetsSaved {function} — called after new targets are saved
+ *   allowAck {boolean} — when true, the viewer can mark this person's weekly notes as read
+ *                        (the server allows this only for the person's own managers)
  */
-const MemberDetailDrawer = ({ userId, range = 'this_month', open, onClose, allowSetTargets = false }) => {
+const MemberDetailDrawer = ({ userId, range = 'this_month', open, onClose, allowSetTargets = false, allowAck = false, onTargetsSaved }) => {
   const theme = useTheme();
   const [memberData, setMemberData] = useState(null);
   const [reflections, setReflections] = useState([]);
@@ -78,7 +69,6 @@ const MemberDetailDrawer = ({ userId, range = 'this_month', open, onClose, allow
 
   const user = memberData?.user;
   const flags = memberData?.flags || {};
-  const normAttainment = normaliseAttainment(memberData?.attainment || {});
   const userName = user
     ? `${user.firstName || ''} ${user.lastName || ''}`.trim()
     : null;
@@ -144,24 +134,27 @@ const MemberDetailDrawer = ({ userId, range = 'this_month', open, onClose, allow
 
         {!loading && !error && memberData && (
           <>
-            {/* Scorecard (metrics + attainment) */}
+            {/* Target vs achievement. The team comparison is left out here:
+                the server works it out for a whole month only. */}
             <Box sx={{ mb: 3 }}>
               <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1.5 }}>
-                Numbers
+                Target vs achievement
               </Typography>
               <Scorecard
                 user={user}
                 metrics={memberData.metrics || {}}
-                attainment={normAttainment}
+                attainment={memberData.attainment || {}}
+                trend={memberData.trend || {}}
+                vsTeamMedian={range === 'this_month' ? (memberData.vsTeamMedian || {}) : {}}
               />
             </Box>
 
             <Divider sx={{ mb: 3 }} />
 
-            {/* Red Flags */}
+            {/* What needs attention */}
             <Box sx={{ mb: 3 }}>
               <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1.5 }}>
-                Warnings
+                Needs attention
                 {memberData.flagCount > 0 && (
                   <Chip
                     label={memberData.flagCount}
@@ -176,12 +169,12 @@ const MemberDetailDrawer = ({ userId, range = 'this_month', open, onClose, allow
 
             <Divider sx={{ mb: 3 }} />
 
-            {/* Reflection History */}
+            {/* Weekly notes. Notes not sent yet are listed without their words. */}
             <Box>
               <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1.5 }}>
                 Weekly notes
               </Typography>
-              <ReflectionHistory reflections={reflections} />
+              <ReflectionHistory reflections={reflections} ownNotes={false} allowAck={allowAck} />
             </Box>
           </>
         )}
@@ -200,6 +193,7 @@ const MemberDetailDrawer = ({ userId, range = 'this_month', open, onClose, allow
           onSaved={() => {
             setTargetDialogOpen(false);
             load();
+            onTargetsSaved?.();
           }}
         />
       )}

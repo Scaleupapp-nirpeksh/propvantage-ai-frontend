@@ -174,7 +174,7 @@ const EditSalePage = () => {
         <Box>
           <Typography variant="h5" component="h1" fontWeight="bold">Edit booking</Typography>
           <Typography variant="body2" color="text.secondary">
-            {[sale.saleNumber, sale.unit?.unitNumber && `Flat ${sale.unit.unitNumber}`, buyerName].filter(Boolean).join(' - ')}
+            {[sale.saleNumber, sale.unit?.unitNumber && `Unit ${sale.unit.unitNumber}`, buyerName].filter(Boolean).join(' - ')}
           </Typography>
         </Box>
       </Box>
@@ -197,7 +197,7 @@ const EditSalePage = () => {
                 <TextField
                   select
                   fullWidth
-                  label="Stage"
+                  label="Status"
                   value={status}
                   onChange={(e) => setStatus(e.target.value)}
                   disabled={!canEdit || saving}
@@ -208,12 +208,12 @@ const EditSalePage = () => {
                 </TextField>
               ) : (
                 <Box>
-                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>Stage</Typography>
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>Status</Typography>
                   <Chip label={bookingStatusLabel(sale.status)} color={bookingStatusColor(sale.status)} size="small" />
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
                     {sale.status === 'Pending Approval'
-                      ? 'The stage changes when the discount is approved or refused.'
-                      : 'The stage of this booking cannot be changed.'}
+                      ? 'The status changes when the discount is approved or rejected.'
+                      : 'The status of this booking cannot be changed.'}
                   </Typography>
                 </Box>
               )}
@@ -243,7 +243,7 @@ const EditSalePage = () => {
           <CardContent>
             <Typography variant="h6" sx={{ mb: 0.5 }}>Price</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-              The price was fixed when the flat was booked. It cannot be changed here.
+              The price was fixed when the unit was booked. It cannot be changed here.
             </Typography>
             <Table size="small">
               <TableBody>
@@ -290,7 +290,7 @@ const EditSalePage = () => {
       <ConfirmDialog
         open={cancelOpen}
         title="Cancel booking"
-        message="Cancel this booking? The flat becomes free to book again. You cannot undo this."
+        message="Cancel this booking? The unit becomes available again. You cannot undo this."
         confirmLabel="Cancel booking"
         cancelLabel="Keep booking"
         variant="danger"

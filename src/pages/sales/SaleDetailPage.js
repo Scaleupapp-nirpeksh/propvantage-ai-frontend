@@ -130,7 +130,7 @@ const safeString = (value) => {
 };
 
 const getCustomerName = (sale) => {
-  if (!sale?.lead) return 'Unknown buyer';
+  if (!sale?.lead) return 'Unknown customer';
   
   if (typeof sale.lead === 'object') {
     const { firstName, lastName, email, phone } = sale.lead;
@@ -141,7 +141,7 @@ const getCustomerName = (sale) => {
     if (phone) return phone;
   }
   
-  return typeof sale.lead === 'string' ? sale.lead : 'Unknown buyer';
+  return typeof sale.lead === 'string' ? sale.lead : 'Unknown customer';
 };
 
 const getProjectName = (sale) => {
@@ -153,11 +153,11 @@ const getProjectName = (sale) => {
 };
 
 const getUnitDisplayName = (sale) => {
-  if (!sale?.unit) return 'Flat not set';
+  if (!sale?.unit) return 'Unit not set';
   if (typeof sale.unit === 'object') {
-    return sale.unit.unitNumber || sale.unit.fullAddress || sale.unit.name || 'Flat not set';
+    return sale.unit.unitNumber || sale.unit.fullAddress || sale.unit.name || 'Unit not set';
   }
-  return typeof sale.unit === 'string' ? sale.unit : 'Flat not set';
+  return typeof sale.unit === 'string' ? sale.unit : 'Unit not set';
 };
 
 const getSalespersonName = (sale) => {
@@ -330,7 +330,7 @@ const SaleOverviewCard = ({ sale, onEdit, onCancel, canEdit }) => {
                 {getCustomerName(sale)}
               </Typography>
               <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.8)' }}>
-                Buyer
+                Customer
               </Typography>
             </Box>
           </Grid>
@@ -379,7 +379,7 @@ const CustomerInfoCard = ({ sale }) => {
   return (
     <Card>
       <CardHeader
-        title="Buyer"
+        title="Customer"
         avatar={
           <Avatar sx={{ bgcolor: 'primary.main', width: 56, height: 56, fontSize: '1.5rem' }}>
             {customerName?.[0] || 'C'}
@@ -388,14 +388,14 @@ const CustomerInfoCard = ({ sale }) => {
         action={
           <Box sx={{ display: 'flex', gap: 1 }}>
             {leadData.phone && (
-              <Tooltip title="Call buyer">
+              <Tooltip title="Call customer">
                 <IconButton color="primary" href={`tel:${leadData.phone}`}>
                   <Phone />
                 </IconButton>
               </Tooltip>
             )}
             {leadData.email && (
-              <Tooltip title="Email buyer">
+              <Tooltip title="Email customer">
                 <IconButton color="primary" href={`mailto:${leadData.email}`}>
                   <Email />
                 </IconButton>
@@ -484,7 +484,7 @@ const CustomerInfoCard = ({ sale }) => {
               
               <Box>
                 <Typography variant="body2" color="textSecondary" gutterBottom>
-                  Flat type wanted
+                  Unit type required
                 </Typography>
                 <Typography variant="body1" fontWeight="medium">
                   {safeString(requirements.unitType)}
@@ -527,7 +527,7 @@ const PropertyDetailsCard = ({ sale }) => {
   return (
     <Card>
       <CardHeader
-        title="Flat and project"
+        title="Unit and project"
         avatar={
           <Avatar sx={{ bgcolor: 'info.main', width: 56, height: 56 }}>
             <Home />
@@ -550,7 +550,7 @@ const PropertyDetailsCard = ({ sale }) => {
               
               <Box>
                 <Typography variant="body2" color="textSecondary" gutterBottom>
-                  Flat no.
+                  Unit no.
                 </Typography>
                 <Typography variant="body1" fontWeight="medium">
                   {getUnitDisplayName(sale)}
@@ -827,7 +827,7 @@ const CustomerPaymentProgressCard = ({ sale, saleId, onRefresh }) => {
   return (
     <Card>
       <CardHeader
-        title="Payments from buyer"
+        title="Payments from customer"
         avatar={
           <Avatar sx={{ bgcolor: 'info.main', width: 56, height: 56 }}>
             <PaymentIcon />
@@ -861,7 +861,7 @@ const CustomerPaymentProgressCard = ({ sale, saleId, onRefresh }) => {
                   {paidPct.toFixed(1)}% paid
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
-                  {(100 - paidPct).toFixed(1)}% left to pay
+                  {(100 - paidPct).toFixed(1)}% outstanding
                 </Typography>
               </Box>
             </Box>
@@ -874,22 +874,22 @@ const CustomerPaymentProgressCard = ({ sale, saleId, onRefresh }) => {
               >
                 {triggerCrossed ? (
                   <>
-                    <strong>Broker commission bill is ready.</strong> The buyer crossed
+                    <strong>Channel partner commission invoice is ready.</strong> The customer crossed
                     20% paid on{' '}
                     {sale?.commissionInvoiceTriggered?.at
                       ? formatDate(sale.commissionInvoiceTriggered.at)
                       : 'a recent date'}.{' '}
-                    A draft commission bill has been made for the broker.
+                    A draft commission invoice has been made for the channel partner.
                   </>
                 ) : paidPct >= 15 ? (
                   <>
-                    <strong>Close to 20% paid.</strong> When the buyer pays {(20 - paidPct).toFixed(1)}%
-                    more, a draft commission bill is made for the broker.
+                    <strong>Close to 20% paid.</strong> When the customer pays {(20 - paidPct).toFixed(1)}%
+                    more, a draft commission invoice is made for the channel partner.
                   </>
                 ) : (
                   <>
-                    <strong>Broker commission starts at 20% paid.</strong> A draft commission
-                    bill is made for the broker when the buyer has paid 20% of the
+                    <strong>Channel partner commission starts at 20% paid.</strong> A draft commission
+                    invoice is made for the channel partner when the customer has paid 20% of the
                     price.
                   </>
                 )}
@@ -940,8 +940,8 @@ const SaleTimeline = ({ sale }) => {
     },
     {
       date: sale.bookingDate || sale.createdAt,
-      title: 'Flat booked',
-      description: 'The buyer confirmed the booking',
+      title: 'Unit booked',
+      description: 'The customer confirmed the booking',
       color: 'success',
       icon: CheckCircle,
     },
@@ -955,14 +955,14 @@ const SaleTimeline = ({ sale }) => {
     sale.agreementDate && {
       date: sale.agreementDate,
       title: 'Agreement signed',
-      description: 'The buyer signed the agreement',
+      description: 'The customer signed the agreement',
       color: 'info',
       icon: Assignment,
     },
     sale.registrationDate && {
       date: sale.registrationDate,
       title: 'Registration done',
-      description: 'The flat was registered',
+      description: 'The unit was registered',
       color: 'success',
       icon: CheckCircle,
     },
@@ -1337,7 +1337,7 @@ const SaleDetailPage = () => {
             <SalesPersonCard sale={sale} />
 
             <Card>
-              <CardHeader title="Broker" />
+              <CardHeader title="Channel partner" />
               <CardContent>
                 <ChannelPartnerAttributionSummary attribution={sale.channelPartnerAttribution} />
                 {/* 2026-05-24 lifecycle-repair (F17, F18): upstream Lead +
@@ -1383,7 +1383,7 @@ const SaleDetailPage = () => {
                     fullWidth
                     onClick={() => navigate(`/payments/record?saleId=${saleId}`)}
                   >
-                    Enter payment
+                    Record payment
                   </Button>
 
                   <Button
@@ -1409,7 +1409,7 @@ const SaleDetailPage = () => {
                     href={`mailto:${sale.lead?.email || ''}`}
                     disabled={!sale.lead?.email}
                   >
-                    Email buyer
+                    Email customer
                   </Button>
                   {/*}
                   <Button
@@ -1486,7 +1486,7 @@ const SaleDetailPage = () => {
             Cancel this booking? You cannot undo this.
             <br /><br />
             <strong>Booking:</strong> #{sale.saleNumber || sale._id?.slice(-6)?.toUpperCase()}<br />
-            <strong>Buyer:</strong> {getCustomerName(sale)}<br />
+            <strong>Customer:</strong> {getCustomerName(sale)}<br />
             <strong>Amount:</strong> {formatCurrency(sale.salePrice || 0)}
           </DialogContentText>
         </DialogContent>

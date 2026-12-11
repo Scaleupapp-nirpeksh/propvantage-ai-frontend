@@ -42,7 +42,7 @@ export const TODAY_PAGES = {
     side: ['MarketingWeek'],
     menu: [
       { label: 'Leads', path: '/leads', icon: 'leads' },
-      { label: 'Brokers', path: '/channel-partners', icon: 'team' },
+      { label: 'Channel partners', path: '/channel-partners', icon: 'team' },
       { label: 'Reports', path: '/reports', icon: 'reports' },
     ],
   },
@@ -50,7 +50,7 @@ export const TODAY_PAGES = {
     main: ['DueToday', 'LatePayments'],
     side: ['PaymentsToEnter', 'EnterPaymentButton', 'CollectedThisMonth'],
     menu: [
-      { label: 'Who owes', path: '/payments/overdue', icon: 'money' },
+      { label: 'Overdue', path: '/payments/overdue', icon: 'money' },
       { label: 'Payments', path: '/payments/dashboard', icon: 'payments' },
       { label: 'Bookings', path: '/sales', icon: 'bookings' },
     ],
@@ -59,7 +59,7 @@ export const TODAY_PAGES = {
     main: ['CollectedThisMonth', 'LateByAge', 'Decisions'],
     side: ['AccountsMismatch'],
     menu: [
-      { label: 'Who owes', path: '/payments/overdue', icon: 'money' },
+      { label: 'Overdue', path: '/payments/overdue', icon: 'money' },
       { label: 'Approvals', path: '/approvals', icon: 'approvals' },
       { label: 'Reports', path: '/reports', icon: 'reports' },
     ],
@@ -78,7 +78,7 @@ export const TODAY_PAGES = {
     side: [],
     menu: [
       { label: 'Sales', path: '/sales', icon: 'bookings' },
-      { label: 'Money', path: '/payments/dashboard', icon: 'money' },
+      { label: 'Collections', path: '/payments/dashboard', icon: 'money' },
       { label: 'Projects', path: '/projects', icon: 'projects' },
       { label: 'Approvals', path: '/approvals', icon: 'approvals' },
     ],
@@ -88,7 +88,7 @@ export const TODAY_PAGES = {
     side: [],
     menu: [
       { label: 'Sales', path: '/sales', icon: 'bookings' },
-      { label: 'Money', path: '/payments/dashboard', icon: 'money' },
+      { label: 'Collections', path: '/payments/dashboard', icon: 'money' },
       { label: 'Projects', path: '/projects', icon: 'projects' },
       { label: 'Approvals', path: '/approvals', icon: 'approvals' },
     ],

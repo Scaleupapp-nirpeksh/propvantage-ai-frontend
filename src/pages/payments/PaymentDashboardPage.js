@@ -101,7 +101,7 @@ const PaymentDashboardPage = () => {
         .getPaymentStatistics({ period: PERIOD_DAYS })
         .then((res) => ({ ok: true, denied: false, data: res.data?.data || null }))
         .catch((err) => {
-          console.error('Error loading money received:', err);
+          console.error('Error loading collections:', err);
           return { ok: false, denied: err?.response?.status === 403, data: null };
         }),
       loadWhoOwes(),
@@ -144,11 +144,11 @@ const PaymentDashboardPage = () => {
     <Box sx={{ width: '100%', p: { xs: 2, md: 3 } }}>
       <PageHeader
         title="Payments overview"
-        subtitle="Money that came in, money that is late and money due today"
+        subtitle="Collections, overdue amounts and amounts due today"
         actions={
           canEnterPayment ? (
             <Button variant="contained" startIcon={<Add />} onClick={() => navigate('/payments/record')}>
-              Enter payment
+              Record payment
             </Button>
           ) : undefined
         }
@@ -167,7 +167,7 @@ const PaymentDashboardPage = () => {
       <Grid container spacing={2}>
         <Grid item xs={12} md={4}>
           <Tile
-            title={`Came in, last ${PERIOD_DAYS} days`}
+            title={`Collections, last ${PERIOD_DAYS} days`}
             loading={loading}
             problem={!loading && !received.ok ? problemText(received.denied) : ''}
             amount={Number(payments?.totalAmount) || 0}
@@ -179,13 +179,13 @@ const PaymentDashboardPage = () => {
         </Grid>
         <Grid item xs={12} md={4}>
           <Tile
-            title="Late"
+            title="Overdue"
             loading={loading}
             problem={!loading && late && !late.ok ? problemText(late.denied) : ''}
             amount={late ? totalOf(late.rows) : 0}
-            detail={late && late.rows.length > 0 ? `From ${plural(late.rows.length, 'buyer', 'buyers')}` : 'No late payments'}
+            detail={late && late.rows.length > 0 ? `From ${plural(late.rows.length, 'customer', 'customers')}` : 'No overdue payments'}
             color={late && late.rows.length > 0 ? 'error.main' : 'text.primary'}
-            linkLabel="See who is late"
+            linkLabel="See overdue payments"
             onOpen={() => navigate('/payments/overdue')}
           />
         </Grid>
@@ -195,9 +195,9 @@ const PaymentDashboardPage = () => {
             loading={loading}
             problem={!loading && today && !today.ok ? problemText(today.denied) : ''}
             amount={today ? totalOf(today.rows) : 0}
-            detail={today && today.rows.length > 0 ? `From ${plural(today.rows.length, 'buyer', 'buyers')}` : 'Nothing is due today'}
+            detail={today && today.rows.length > 0 ? `From ${plural(today.rows.length, 'customer', 'customers')}` : 'Nothing is due today'}
             color="text.primary"
-            linkLabel="See who is due today"
+            linkLabel="See payments due today"
             onOpen={() => navigate('/payments/due-today')}
           />
         </Grid>

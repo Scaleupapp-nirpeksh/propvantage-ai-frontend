@@ -43,7 +43,7 @@ const NLInput = ({ module, onPlan }) => {
       <TextField
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder="For example: leads where the broker has not followed up in 15 days"
+        placeholder="For example: leads where the channel partner has not followed up in 15 days"
         fullWidth
         multiline
         minRows={2}

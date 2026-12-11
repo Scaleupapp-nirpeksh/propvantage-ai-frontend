@@ -34,7 +34,13 @@ const useReportAgent = (initialDefinition) => {
       setMessages((m) => [...m, { role: 'assistant', content: data.reply || '' }]);
     } catch (err) {
       setError(err.response?.data?.message || 'Something went wrong.');
-      setMessages((m) => [...m, { role: 'assistant', content: 'Sorry, something went wrong. Please try again.' }]);
+      const status = err.response?.status;
+      let reply = 'We could not do that just now. Check your internet and try again.';
+      // 503 = describing a report in words is not set up on the server.
+      if (status === 503) reply = 'Describing a report in words is not switched on for your company yet. Use “Build it yourself” under More options instead.';
+      else if (status === 403) reply = 'You do not have permission to set up reports. Ask your admin.';
+      else if (!err.response) reply = 'This is taking too long or the internet dropped. Wait a moment and send it again.';
+      setMessages((m) => [...m, { role: 'assistant', content: reply }]);
     } finally {
       setIsLoading(false);
     }

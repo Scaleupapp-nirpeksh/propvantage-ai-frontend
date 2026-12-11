@@ -57,7 +57,7 @@ const FLOWS = {
       {
         target: '[data-coach="kpi-cards"]',
         title: 'Lead numbers',
-        description: 'See all leads, high-score leads, late follow-ups and leads added today.',
+        description: 'See all leads, high-score leads, overdue follow-ups and leads added today.',
         placement: 'bottom',
       },
     ],
@@ -83,7 +83,7 @@ const FLOWS = {
       {
         target: '[data-coach="data-table"]',
         title: 'Booking list',
-        description: 'Each row shows the buyer, project, amount and status. Use the three dots to open, change, or see the payment plan.',
+        description: 'Each row shows the customer, project, amount and status. Use the three dots to open, change, or see the payment plan.',
         placement: 'top',
       },
     ],
@@ -92,7 +92,7 @@ const FLOWS = {
   // Analytics flow
   analytics: {
     id: 'analytics',
-    name: 'Reports tour',
+    name: 'Analytics tour',
     steps: [
       {
         target: '[data-coach="period-selector"]',

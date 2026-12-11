@@ -52,14 +52,14 @@ export const BuyerProfileCard = ({ lead }) => {
           <Field label="Other phone" value={lead.alternatePhone} />
           <Field label="PAN" value={lead.kyc?.pan ? <Pan value={lead.kyc.pan} /> : null} />
           <Field label="Aadhaar" value={lead.kyc?.aadhaarLast4 ? `•••• •••• ${lead.kyc.aadhaarLast4}` : null} />
-          <Field label="ID papers" value={lead.kyc?.status ? <Chip size="small" label={lead.kyc.status} color={/complete/i.test(lead.kyc.status) ? 'success' : 'default'} variant="outlined" /> : null} />
+          <Field label="KYC" value={lead.kyc?.status ? <Chip size="small" label={lead.kyc.status} color={/complete/i.test(lead.kyc.status) ? 'success' : 'default'} variant="outlined" /> : null} />
           <Field label="Address" value={lead.address} md={12} />
           <Field label="Why the lead was lost" value={lead.lostReason} md={12} />
         </Grid>
         {co.length > 0 && (
           <>
             <Divider sx={{ my: 2 }} />
-            <Typography variant="subtitle2" sx={{ mb: 1 }}>Joint buyers</Typography>
+            <Typography variant="subtitle2" sx={{ mb: 1 }}>Co-applicants</Typography>
             <Stack spacing={1.5}>
               {co.map((c, i) => (
                 <Grid container spacing={2} key={`${c.name}${i}`}>
@@ -90,11 +90,11 @@ export const UnitSourceDetailCard = ({ unit }) => {
   return (
     <Card>
       <CardContent>
-        <Title icon={SquareFoot}>More about this flat</Title>
-        {unit.pricing?.estimated && <Alert severity="warning" sx={{ mb: 2 }}>No rate was given for this flat, so its price is a guess based on other flats sold in this tower. Change it when you have the real rate.</Alert>}
+        <Title icon={SquareFoot}>More about this unit</Title>
+        {unit.pricing?.estimated && <Alert severity="warning" sx={{ mb: 2 }}>No rate was given for this unit, so its price is an estimate based on other units sold in this tower. Change it when you have the real rate.</Alert>}
         <Grid container spacing={2}>
-          <Field label="Floor people live on" value={unit.habitableFloor} />
-          <Field label="Flat type" value={unit.isRefuge ? 'Refuge floor' : unit.typology} />
+          <Field label="Habitable floor" value={unit.habitableFloor} />
+          <Field label="Configuration" value={unit.isRefuge ? 'Refuge floor' : unit.typology} />
           <Field label="Floor height" value={unit.heightMeters ? `${unit.heightMeters} m` : null} />
           <Field label="Total area" value={sqm(a.totalSqm)} />
           <Field label="RERA carpet" value={sqm(a.reraCarpetSqm)} />
@@ -103,8 +103,8 @@ export const UnitSourceDetailCard = ({ unit }) => {
           <Field label="Servant room" value={sqm(a.servantSqm)} />
           <Field label="Drying area" value={sqm(a.dryingSqm)} />
           <Field label="Parking" value={has(unit.parkingSplit) ? [unit.parkingSplit.single ? `${unit.parkingSplit.single} single` : null, unit.parkingSplit.tandem ? `${unit.parkingSplit.tandem} tandem` : null].filter(Boolean).join(' · ') : null} />
-          <Field label="Agreement rate" value={unit.pricing?.agreementPsf ? `${fmtINR(unit.pricing.agreementPsf)} per sq ft${unit.pricing.estimated ? ' (guess)' : ''}` : null} />
-          <Field label="Rate with all charges" value={unit.pricing?.allInPsf ? `${fmtINR(unit.pricing.allInPsf)} per sq ft` : null} />
+          <Field label="Agreement rate" value={unit.pricing?.agreementPsf ? `${fmtINR(unit.pricing.agreementPsf)} per sq ft${unit.pricing.estimated ? ' (est.)' : ''}` : null} />
+          <Field label="All-in rate" value={unit.pricing?.allInPsf ? `${fmtINR(unit.pricing.allInPsf)} per sq ft` : null} />
           <Field label="Notes" value={unit.remarks} md={12} />
         </Grid>
         {hold.type && (
@@ -115,8 +115,8 @@ export const UnitSourceDetailCard = ({ unit }) => {
               <Field label="Held for" value={hold.clientName || (hold.lead?.firstName ? `${hold.lead.firstName} ${hold.lead.lastName || ''}` : null)} />
               <Field label="Since" value={fmtDate(hold.since)} />
               <Field label="Token received" value={fmtINR(hold.tokenAmount)} />
-              <Field label="Price agreed" value={fmtCr(hold.agreedValue)} />
-              <Field label="Handled by" value={hold.closingManagerName} />
+              <Field label="Agreed value" value={fmtCr(hold.agreedValue)} />
+              <Field label="Closing manager" value={hold.closingManagerName} />
               <Field label="Notes" value={hold.remarks} md={12} />
             </Grid>
           </>
@@ -124,7 +124,7 @@ export const UnitSourceDetailCard = ({ unit }) => {
         {wait.length > 0 && (
           <>
             <Divider sx={{ my: 2 }} />
-            <Typography variant="subtitle2" sx={{ mb: 1 }}>Others waiting for this flat</Typography>
+            <Typography variant="subtitle2" sx={{ mb: 1 }}>Waitlist</Typography>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>{wait.map((w, i) => <Chip key={i} size="small" variant="outlined" label={[w.name, w.note].filter(Boolean).join(' — ')} />)}</Box>
           </>
         )}
@@ -135,8 +135,8 @@ export const UnitSourceDetailCard = ({ unit }) => {
 
 /* ── Booking: desk checklist, deal detail, sales-vs-audit status ────────────── */
 const STEPS = [
-  ['costSheet', 'Cost sheet'], ['bookingForm', 'Booking form'], ['kyc', 'ID papers'], ['token', 'Token money'], ['gstOnToken', 'GST on token'], ['bookingAmount', 'Booking amount'],
-  ['gstOnBookingAmount', 'GST on booking amount'], ['reversePayment', 'Money returned'], ['registration', 'Registration'], ['erpUpload', 'Entered in accounts software'],
+  ['costSheet', 'Cost sheet'], ['bookingForm', 'Booking form'], ['kyc', 'KYC'], ['token', 'Token money'], ['gstOnToken', 'GST on token'], ['bookingAmount', 'Booking amount'],
+  ['gstOnBookingAmount', 'GST on booking amount'], ['reversePayment', 'Reverse payment'], ['registration', 'Registration'], ['erpUpload', 'Entered in accounts software'],
 ];
 const stepColor = (v) => (/^y/i.test(v) ? 'success' : /^n\/?a/i.test(v) ? 'default' : /^n/i.test(v) ? 'warning' : 'default');
 
@@ -155,15 +155,15 @@ export const BookingTrackerCard = ({ sale }) => {
         <Grid container spacing={2}>
           <Field label="In the system" value={t.systemLive} />
           <Field label="Waiting on" value={t.dependency} />
-          <Field label="Came from" value={[sale.sourceType, sale.sourceName].filter(Boolean).join(' · ')} />
-          <Field label="Booking handled by" value={sale.closingManagerName} />
-          <Field label="Lead brought by" value={sale.sourcingManagerName} />
+          <Field label="Source" value={[sale.sourceType, sale.sourceName].filter(Boolean).join(' · ')} />
+          <Field label="Closing manager" value={sale.closingManagerName} />
+          <Field label="Sourcing manager" value={sale.sourcingManagerName} />
           <Field label="Token amount" value={fmtINR(sale.tokenAmount)} />
-          <Field label="Value with all charges" value={fmtCr(sale.allInValue)} />
+          <Field label="All-in value" value={fmtCr(sale.allInValue)} />
           <Field label="Stamp duty" value={fmtINR(sale.stampDuty)} />
           <Field label="Agreement rate" value={sale.agreementValuePsf ? `${fmtINR(sale.agreementValuePsf)} per sq ft` : null} />
           <Field label="Sales team notes" value={t.salesRemarks} md={6} />
-          <Field label="Buyer care team notes" value={t.crmRemarks} md={6} />
+          <Field label="CRM team notes" value={t.crmRemarks} md={6} />
         </Grid>
         {(ext.sales || ext.audit) && (
           <>

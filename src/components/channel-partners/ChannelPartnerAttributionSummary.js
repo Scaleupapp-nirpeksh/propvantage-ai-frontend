@@ -12,7 +12,7 @@ const ChannelPartnerAttributionSummary = ({ attribution }) => {
   if (!a.viaChannelPartner || partners.length === 0) {
     return (
       <Typography variant="body2" color="text.secondary">
-        Came directly. No broker.
+        Came directly. No channel partner.
       </Typography>
     );
   }
@@ -21,7 +21,7 @@ const ChannelPartnerAttributionSummary = ({ attribution }) => {
     <Stack spacing={1.5}>
       {partners.map((p, i) => {
         const firm =
-          (p.channelPartner && p.channelPartner.firmName) || 'Broker';
+          (p.channelPartner && p.channelPartner.firmName) || 'Channel partner';
         const agent = p.agent && p.agent.name;
         return (
           <Box

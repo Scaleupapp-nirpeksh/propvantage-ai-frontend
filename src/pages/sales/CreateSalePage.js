@@ -1,9 +1,9 @@
 /**
  * File: src/pages/sales/CreateSalePage.js
- * New booking in three steps: Flat -> Buyer -> Price and payment plan.
+ * New booking in three steps: Unit -> Customer -> Cost sheet and payment plan.
  *
  * Prices are never made up here. The cost sheet comes from the server
- * (POST /api/pricing/cost-sheet/:unitId — flat price, floor rise, location
+ * (POST /api/pricing/cost-sheet/:unitId — unit price, floor rise, location
  * charges, the project's extra charges and its GST rate). Anything the server
  * does not define is left out; the person can add a charge by name and amount.
  */
@@ -57,7 +57,7 @@ import { serverReason } from '../../utils/plainError';
 // HELPERS
 // ============================================================================
 
-const STEPS = ['Flat', 'Buyer', 'Price and payment plan'];
+const STEPS = ['Unit', 'Customer', 'Cost sheet and payment plan'];
 const FLATS_SHOWN = 50;
 
 const idOf = (x) => (x && typeof x === 'object' ? x._id || x.id : x) || '';
@@ -84,10 +84,10 @@ const flatLabel = (unit) => {
 
 // Names the server uses for its own cost sheet lines -> the words we show.
 const SERVER_LINE_NAMES = {
-  'Base Price': 'Flat price',
+  'Base Price': 'Base price',
   'Floor Rise Charges': 'Floor rise charges',
-  'PLC (Park Facing)': 'Park-facing charge',
-  'PLC (Corner Unit)': 'Corner flat charge',
+  'PLC (Park Facing)': 'PLC (park facing)',
+  'PLC (Corner Unit)': 'PLC (corner unit)',
 };
 
 /**
@@ -203,7 +203,7 @@ const FlatStep = ({ projects, projectId, onProjectChange, units, unitsLoading, u
   return (
     <Card>
       <CardContent>
-        <Typography variant="h6" sx={{ mb: 2 }}>Choose the flat</Typography>
+        <Typography variant="h6" sx={{ mb: 2 }}>Choose the unit</Typography>
 
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ mb: 2 }}>
           <TextField
@@ -236,7 +236,7 @@ const FlatStep = ({ projects, projectId, onProjectChange, units, unitsLoading, u
           <TextField
             fullWidth
             size="small"
-            label="Flat no."
+            label="Unit no."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             disabled={!projectId}
@@ -250,7 +250,7 @@ const FlatStep = ({ projects, projectId, onProjectChange, units, unitsLoading, u
 
         {!projectId && (
           <Typography variant="body2" color="text.secondary">
-            {projects.length === 0 ? 'No projects yet. Add a project first.' : 'Choose a project to see its flats.'}
+            {projects.length === 0 ? 'No projects yet. Add a project first.' : 'Choose a project to see its units.'}
           </Typography>
         )}
 
@@ -259,14 +259,14 @@ const FlatStep = ({ projects, projectId, onProjectChange, units, unitsLoading, u
         )}
 
         {projectId && !unitsLoading && unitsFailed && (
-          <Alert severity="error">We could not get the flats. Check your internet and choose the project again.</Alert>
+          <Alert severity="error">We could not get the units. Check your internet and choose the project again.</Alert>
         )}
 
         {projectId && !unitsLoading && !unitsFailed && matching.length === 0 && (
           <Typography variant="body2" color="text.secondary">
             {units.length === 0
-              ? 'No flats are free to book in this project.'
-              : 'No flat matches. Check the flat no. or the tower.'}
+              ? 'No units are available in this project.'
+              : 'No unit matches. Check the unit no. or the tower.'}
           </Typography>
         )}
 
@@ -277,7 +277,7 @@ const FlatStep = ({ projects, projectId, onProjectChange, units, unitsLoading, u
                 <TableHead>
                   <TableRow>
                     <TableCell padding="checkbox" />
-                    <TableCell>Flat no.</TableCell>
+                    <TableCell>Unit no.</TableCell>
                     <TableCell>Tower</TableCell>
                     <TableCell>Floor</TableCell>
                     <TableCell>Type</TableCell>
@@ -297,7 +297,7 @@ const FlatStep = ({ projects, projectId, onProjectChange, units, unitsLoading, u
                         sx={{ cursor: 'pointer' }}
                       >
                         <TableCell padding="checkbox">
-                          <Radio checked={!!chosen} size="small" inputProps={{ 'aria-label': `Choose flat ${u.unitNumber}` }} />
+                          <Radio checked={!!chosen} size="small" inputProps={{ 'aria-label': `Choose unit ${u.unitNumber}` }} />
                         </TableCell>
                         <TableCell sx={{ fontWeight: 600 }}>{u.unitNumber}</TableCell>
                         <TableCell>{u.tower?.towerName || '-'}</TableCell>
@@ -313,7 +313,7 @@ const FlatStep = ({ projects, projectId, onProjectChange, units, unitsLoading, u
             </TableContainer>
             {matching.length > FLATS_SHOWN && (
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
-                Showing {FLATS_SHOWN} of {matching.length} flats. Type the flat no. to find one.
+                Showing {FLATS_SHOWN} of {matching.length} units. Type the unit no. to find one.
               </Typography>
             )}
           </>
@@ -386,7 +386,7 @@ const AddBuyerDialog = ({ open, onClose, projectId, assignedTo, onCreated }) => 
       onCreated(created);
     } catch (error) {
       console.error('Error adding buyer:', error);
-      setFailure(serverReason(error, 'We could not add this buyer. Check your internet and try again.'));
+      setFailure(serverReason(error, 'We could not add this customer. Check your internet and try again.'));
     } finally {
       setSaving(false);
     }
@@ -394,7 +394,7 @@ const AddBuyerDialog = ({ open, onClose, projectId, assignedTo, onCreated }) => 
 
   return (
     <Dialog open={open} onClose={saving ? undefined : onClose} maxWidth="xs" fullWidth>
-      <DialogTitle>Add a new buyer</DialogTitle>
+      <DialogTitle>Add a new customer</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ mt: 1 }}>
           {failure && <Alert severity="error">{failure}</Alert>}
@@ -436,7 +436,7 @@ const AddBuyerDialog = ({ open, onClose, projectId, assignedTo, onCreated }) => 
           <Button onClick={() => save(true)} disabled={saving}>Add as a new lead anyway</Button>
         ) : (
           <Button variant="contained" onClick={() => save(false)} disabled={saving}>
-            {saving ? 'Adding...' : 'Add buyer'}
+            {saving ? 'Adding...' : 'Add customer'}
           </Button>
         )}
       </DialogActions>
@@ -483,7 +483,7 @@ const BuyerStep = ({ buyer, onChoose, projectId, assignedTo, broker, onBrokerCha
     <Stack spacing={2}>
       <Card>
         <CardContent>
-          <Typography variant="h6" sx={{ mb: 2 }}>Choose the buyer</Typography>
+          <Typography variant="h6" sx={{ mb: 2 }}>Choose the customer</Typography>
 
           {buyer && (
             <Alert severity="success" sx={{ mb: 2 }} action={
@@ -517,7 +517,7 @@ const BuyerStep = ({ buyer, onChoose, projectId, assignedTo, broker, onBrokerCha
                   disabled={!projectId}
                   sx={{ whiteSpace: 'nowrap', flexShrink: 0 }}
                 >
-                  Add a new buyer
+                  Add a new customer
                 </Button>
               </Stack>
 
@@ -527,7 +527,7 @@ const BuyerStep = ({ buyer, onChoose, projectId, assignedTo, broker, onBrokerCha
 
               {!searchFailed && !searching && results.length === 0 && (
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-                  {query.trim() ? 'No lead matches. Check the spelling, or add a new buyer.' : 'No leads yet. Add a new buyer.'}
+                  {query.trim() ? 'No lead matches. Check the spelling, or add a new customer.' : 'No leads yet. Add a new customer.'}
                 </Typography>
               )}
 
@@ -547,12 +547,12 @@ const BuyerStep = ({ buyer, onChoose, projectId, assignedTo, broker, onBrokerCha
 
       <Accordion defaultExpanded={broker.viaChannelPartner} disableGutters>
         <AccordionSummary expandIcon={<ExpandMore />}>
-          <Typography variant="subtitle2">More details: broker</Typography>
+          <Typography variant="subtitle2">More details: channel partner</Typography>
         </AccordionSummary>
         <AccordionDetails>
           {leadHasBroker && (
             <Alert severity="info" sx={{ mb: 2 }}>
-              The broker is filled in from the lead. Untick only if this booking did not come through a broker.
+              The channel partner is filled in from the lead. Untick only if this booking did not come through a channel partner.
             </Alert>
           )}
           <ChannelPartnerAttributionFields value={broker} onChange={onBrokerChange} />
@@ -614,7 +614,7 @@ const CostSheetCard = ({
 
         {!cost.fromServer && (
           <Alert severity="warning" sx={{ mb: 2 }}>
-            We could not get this project's charges and tax. Only the flat price is shown. Add the other charges and the tax yourself.
+            We could not get this project's charges and tax. Only the base price is shown. Add the other charges and the tax yourself.
           </Alert>
         )}
 
@@ -631,7 +631,7 @@ const CostSheetCard = ({
                   Discount
                   {totals.discount > 0 && totals.flatPrice > 0 && (
                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-                      {((totals.discount / totals.flatPrice) * 100).toFixed(2)}% of the flat price. A discount may need approval.
+                      {((totals.discount / totals.flatPrice) * 100).toFixed(2)}% of the base price. A discount may need approval.
                     </Typography>
                   )}
                 </TableCell>
@@ -928,7 +928,7 @@ const CreateSalePage = () => {
   const topRef = useRef(null);
 
   // Query params other screens use: ?leadId= (from the lead page), ?project=,
-  // and ?unitId= for a flat that is already chosen.
+  // and ?unitId= for a unit that is already chosen.
   const leadIdParam = searchParams.get('leadId');
   const projectParam = searchParams.get('project');
   const unitIdParam = searchParams.get('unitId');
@@ -937,7 +937,7 @@ const CreateSalePage = () => {
   const [error, setError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
-  // Flat
+  // Unit
   const [projects, setProjects] = useState([]);
   const [projectsLoading, setProjectsLoading] = useState(true);
   const [projectId, setProjectId] = useState('');
@@ -946,7 +946,7 @@ const CreateSalePage = () => {
   const [unitsFailed, setUnitsFailed] = useState(false);
   const [unit, setUnit] = useState(null);
 
-  // Buyer
+  // Customer
   const [buyer, setBuyer] = useState(null);
   const [broker, setBroker] = useState({ viaChannelPartner: false, partners: [] });
   const [prefillDone, setPrefillDone] = useState(!leadIdParam && !unitIdParam);
@@ -999,7 +999,7 @@ const CreateSalePage = () => {
     return () => { cancelled = true; };
   }, [projectParam]);
 
-  // ---- Flats free to book in the chosen project -----------------------------
+  // ---- Units free to book in the chosen project -----------------------------
   useEffect(() => {
     if (!projectId) {
       setUnits([]);
@@ -1014,7 +1014,7 @@ const CreateSalePage = () => {
         const list = res.data?.data || [];
         if (!cancelled) setUnits(Array.isArray(list) ? list : []);
       } catch (loadError) {
-        console.error('Error loading flats:', loadError);
+        console.error('Error loading units:', loadError);
         if (!cancelled) {
           setUnits([]);
           setUnitsFailed(true);
@@ -1026,7 +1026,7 @@ const CreateSalePage = () => {
     return () => { cancelled = true; };
   }, [projectId]);
 
-  // ---- Arriving with a lead or a flat already chosen ------------------------
+  // ---- Arriving with a lead or a unit already chosen ------------------------
   useEffect(() => {
     if (!leadIdParam && !unitIdParam) return undefined;
     let cancelled = false;
@@ -1057,10 +1057,10 @@ const CreateSalePage = () => {
             setUnit(found);
             setProjectId(idOf(found.project));
           } else if (!cancelled && found?._id) {
-            setError('That flat is not free to book. Choose another flat.');
+            setError('That unit is not available. Choose another unit.');
           }
         } catch (loadError) {
-          console.warn('[CreateSale] could not load the flat', loadError?.message);
+          console.warn('[CreateSale] could not load the unit', loadError?.message);
         }
       }
 
@@ -1096,9 +1096,9 @@ const CreateSalePage = () => {
         console.error('Error loading cost sheet:', loadError);
       }
       if (!next) {
-        // Only what we know for sure: the price saved on the flat.
+        // Only what we know for sure: the price saved on the unit.
         next = {
-          lines: [{ name: 'Flat price', amount: Number(unitPrice) || 0, category: 'base_price' }],
+          lines: [{ name: 'Base price', amount: Number(unitPrice) || 0, category: 'base_price' }],
           gstRate: null,
           fromServer: false,
         };
@@ -1111,7 +1111,7 @@ const CreateSalePage = () => {
     return () => { cancelled = true; };
   }, [unitId, unitPrice]);
 
-  // ---- Payment plans of the flat's project ----------------------------------
+  // ---- Payment plans of the unit's project ----------------------------------
   const loadPlans = useCallback(async () => {
     if (!unitProjectId) return [];
     let list = [];
@@ -1212,14 +1212,14 @@ const CreateSalePage = () => {
     if (totals.discountTooBig) { setError('The discount is more than the price. Lower the discount.'); return; }
     if (totals.gstRateBad) { setError('The GST rate must be a number from 0 to 100.'); return; }
     if (totals.extrasBad) { setError('Give each added charge a name and an amount, or remove it.'); return; }
-    if (totals.total <= 0) { setError('This flat has no price. Set the price on the flat first.'); return; }
+    if (totals.total <= 0) { setError('This unit has no price. Set the price on the unit first.'); return; }
     if (!plan) { setError('Choose a payment plan.'); return; }
 
     const brokerPartners = (broker.partners || []).filter((p) => p.channelPartner && Number(p.sharePct) > 0);
     if (broker.viaChannelPartner) {
       const shareSum = brokerPartners.reduce((sum, p) => sum + Number(p.sharePct), 0);
       if (brokerPartners.length === 0 || Math.abs(shareSum - 100) > 0.01) {
-        setError('The broker commission shares must add up to 100%. Open the Buyer step to fix them.');
+        setError('The channel partner commission shares must add up to 100%. Open the Customer step to fix them.');
         return;
       }
     }
@@ -1309,7 +1309,7 @@ const CreateSalePage = () => {
       navigate(`/sales/${createdSale._id}`, { state: { message: 'Booking saved' } });
     } catch (saveError) {
       console.error('Error creating sale:', saveError);
-      setError(serverReason(saveError, 'We could not save this booking. The flat may have just been booked by someone else. Check and try again.'));
+      setError(serverReason(saveError, 'We could not save this booking. The unit may have just been booked by someone else. Check and try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -1412,8 +1412,8 @@ const CreateSalePage = () => {
                     <Typography variant="h6" sx={{ mb: 1 }}>Check before you save</Typography>
                     <Table size="small">
                       <TableBody>
-                        <MoneyRow label="Flat" value={`${flatLabel(unit)}${unitProject?.name ? `, ${unitProject.name}` : ''}`} />
-                        <MoneyRow label="Buyer" value={`${leadName(buyer)}${buyer?.phone ? ` - ${buyer.phone}` : ''}`} />
+                        <MoneyRow label="Unit" value={`${flatLabel(unit)}${unitProject?.name ? `, ${unitProject.name}` : ''}`} />
+                        <MoneyRow label="Customer" value={`${leadName(buyer)}${buyer?.phone ? ` - ${buyer.phone}` : ''}`} />
                         {totals.discount > 0 && <MoneyRow label="Discount" value={`- ${formatCurrency(totals.discount)}`} />}
                         <MoneyRow label="Payment plan" value={plan ? plan.name : 'Not chosen'} />
                         <MoneyRow label="Total price" value={formatCurrency(totals.total)} bold />

@@ -71,7 +71,7 @@ const getRequestAmount = (row) => {
   return { label, text: formatCurrency(value) };
 };
 
-const STATUS_LABELS = { pending: 'Waiting', approved: 'Approved', rejected: 'Rejected', cancelled: 'Cancelled', expired: 'Timed out' };
+const STATUS_LABELS = { pending: 'Pending', approved: 'Approved', rejected: 'Rejected', cancelled: 'Cancelled', expired: 'Expired' };
 
 const PRIORITY_COLORS = {
   Critical: 'error',
@@ -85,7 +85,7 @@ const SlaCountdown = ({ isOverdue, hoursUntilDeadline }) => {
   if (isOverdue) {
     return (
       <Chip
-        label="Late"
+        label="Overdue"
         size="small"
         color="error"
         sx={{ fontWeight: 700, animation: 'pulse 1.5s ease-in-out infinite', '@keyframes pulse': { '0%, 100%': { opacity: 1 }, '50%': { opacity: 0.6 } } }}
@@ -348,7 +348,7 @@ const ApprovalsDashboardPage = () => {
   const allFilterConfig = [
     { key: 'status', type: 'select', label: 'Status', options: [
       { value: '', label: 'All' },
-      { value: 'pending', label: 'Waiting' },
+      { value: 'pending', label: 'Pending' },
       { value: 'approved', label: 'Approved' },
       { value: 'rejected', label: 'Rejected' },
       { value: 'cancelled', label: 'Cancelled' },

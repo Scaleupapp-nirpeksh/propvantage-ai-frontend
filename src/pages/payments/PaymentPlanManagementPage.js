@@ -161,14 +161,14 @@ const validateProjectForTemplates = (project) => {
 
 const PLAN_TYPES = [
   { value: 'construction_linked', label: 'Construction linked' },
-  { value: 'time_based', label: 'By date' },
-  { value: 'milestone_based', label: 'By project stage' },
+  { value: 'time_based', label: 'Time based' },
+  { value: 'milestone_based', label: 'Milestone based' },
   { value: 'custom', label: 'Custom' },
 ];
 
 const MILESTONE_TYPES = [
   { value: 'booking', label: 'Booking' },
-  { value: 'time_based', label: 'By date' },
+  { value: 'time_based', label: 'Time based' },
   { value: 'construction', label: 'Construction' },
   { value: 'possession', label: 'Possession' },
   { value: 'custom', label: 'Custom' },
@@ -211,7 +211,7 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
     'Choose project',        // NEW: Step 0
     'Name and type',     // Step 1
     'Instalments',      // Step 2 
-    'Late fee rules',    // Step 3
+    'Grace period and interest',    // Step 3
     'Check and save'         // Step 4
   ];
 
@@ -330,10 +330,10 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
         
       case 3: // Terms & Conditions
         if ((formData.gracePeriodDays || 0) < 0) {
-          newErrors.gracePeriodDays = 'Extra days cannot be less than 0';
+          newErrors.gracePeriodDays = 'Grace period cannot be less than 0';
         }
         if ((formData.lateFeeRate || 0) < 0) {
-          newErrors.lateFeeRate = 'Late fee cannot be less than 0';
+          newErrors.lateFeeRate = 'Interest cannot be less than 0';
         }
         break;
       default:
@@ -660,7 +660,7 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
               rows={3}
               value={formData.description}
               onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-              placeholder="When the buyer has to pay"
+              placeholder="When the customer has to pay"
             />
             
             <FormControl fullWidth error={!!errors.planType}>
@@ -756,10 +756,10 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
                       
                       <Grid item xs={2}>
                         <FormControl fullWidth size="small">
-                          <InputLabel>Stage</InputLabel>
+                          <InputLabel>Milestone</InputLabel>
                           <Select
                             value={installment.milestoneType}
-                            label="Stage"
+                            label="Milestone"
                             onChange={(e) => updateInstallment(index, 'milestoneType', e.target.value)}
                           >
                             {MILESTONE_TYPES.map(type => (
@@ -792,25 +792,25 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
             <Grid item xs={12} md={6}>
               <TextField
                 fullWidth
-                label="Extra days to pay"
+                label="Grace period (days)"
                 type="number"
                 value={formData.gracePeriodDays}
                 onChange={(e) => setFormData(prev => ({ ...prev, gracePeriodDays: parseInt(e.target.value) || 0 }))}
                 error={!!errors.gracePeriodDays}
-                helperText={errors.gracePeriodDays || 'Days after the due date before a late fee starts'}
+                helperText={errors.gracePeriodDays || 'Days after the due date before interest is charged'}
               />
             </Grid>
             
             <Grid item xs={12} md={6}>
               <TextField
                 fullWidth
-                label="Late fee (% per month)"
+                label="Interest on delayed payment (% per month)"
                 type="number"
                 inputProps={{ step: 0.1 }}
                 value={formData.lateFeeRate}
                 onChange={(e) => setFormData(prev => ({ ...prev, lateFeeRate: parseFloat(e.target.value) || 0 }))}
                 error={!!errors.lateFeeRate}
-                helperText={errors.lateFeeRate || 'Charged each month on late money'}
+                helperText={errors.lateFeeRate || 'Charged each month on the overdue amount'}
                 InputProps={{ endAdornment: '%' }}
               />
             </Grid>
@@ -872,7 +872,7 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
                   <TableRow>
                     <TableCell>#</TableCell>
                     <TableCell>Description</TableCell>
-                    <TableCell>Stage</TableCell>
+                    <TableCell>Milestone</TableCell>
                     <TableCell align="right">Share</TableCell>
                     <TableCell align="right">Due after</TableCell>
                   </TableRow>
@@ -903,8 +903,8 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
             </TableContainer>
             
             <Box sx={{ display: 'flex', gap: 2 }}>
-              <Chip label={`Extra days to pay: ${formData.gracePeriodDays}`} variant="outlined" />
-              <Chip label={`Late fee: ${formatPercentage(formData.lateFeeRate)} per month`} variant="outlined" />
+              <Chip label={`Grace period: ${formData.gracePeriodDays} days`} variant="outlined" />
+              <Chip label={`Interest: ${formatPercentage(formData.lateFeeRate)} per month`} variant="outlined" />
             </Box>
           </Stack>
         );
@@ -1020,14 +1020,14 @@ const TemplatePreviewDialog = ({ open, onClose, template }) => {
       <DialogContent>
         <Stack spacing={3}>
           <TextField
-            label="Sample flat price"
+            label="Sample unit price"
             type="number"
             value={sampleAmount}
             onChange={(e) => setSampleAmount(parseFloat(e.target.value) || 0)}
             InputProps={{
               startAdornment: '₹',
             }}
-            helperText="Type a flat price to see each instalment in rupees"
+            helperText="Type a unit price to see each instalment in rupees"
             sx={{ maxWidth: 300 }}
           />
           
@@ -1079,11 +1079,11 @@ const TemplatePreviewDialog = ({ open, onClose, template }) => {
                     <Typography>{template.installments?.length || 0}</Typography>
                   </Grid>
                   <Grid item xs={6}>
-                    <Typography variant="body2" color="textSecondary">Extra days to pay</Typography>
+                    <Typography variant="body2" color="textSecondary">Grace period</Typography>
                     <Typography>{template.gracePeriodDays || 0} days</Typography>
                   </Grid>
                   <Grid item xs={6}>
-                    <Typography variant="body2" color="textSecondary">Late fee</Typography>
+                    <Typography variant="body2" color="textSecondary">Interest on delayed payment</Typography>
                     <Typography>{formatPercentage(template.lateFeeRate)} per month</Typography>
                   </Grid>
                 </Grid>
@@ -1194,13 +1194,13 @@ const TemplateCard = ({ template, onEdit, onDelete, onPreview }) => {
             variant="outlined"
           />
           <Chip 
-            label={`${gracePeriodDays} extra days to pay`} 
+            label={`${gracePeriodDays} days grace period`} 
             size="small" 
             variant="outlined"
           />
           {lateFeeRate > 0 && (
             <Chip 
-              label={`${formatPercentage(lateFeeRate)} late fee`} 
+              label={`${formatPercentage(lateFeeRate)} interest`} 
               size="small" 
               variant="outlined"
               color="warning"

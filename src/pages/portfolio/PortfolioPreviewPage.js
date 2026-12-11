@@ -35,7 +35,7 @@ const PortfolioPreviewPage = () => {
   return (
     <Box>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        This is how brokers see your company and projects.
+        This is how channel partners see your company and projects.
       </Typography>
 
       <Card variant="outlined" sx={{ mb: 3 }}>
@@ -55,7 +55,7 @@ const PortfolioPreviewPage = () => {
       </Card>
 
       {projects.length === 0 ? (
-        <Alert severity="info">No projects shown to brokers yet. Publish a project to show it here.</Alert>
+        <Alert severity="info">No projects shown to channel partners yet. Publish a project to show it here.</Alert>
       ) : (
         <Grid container spacing={2}>
           {projects.map((p) => (
@@ -93,7 +93,7 @@ const PortfolioPreviewPage = () => {
                     <Box sx={{ mt: 1 }}>
                       <Divider sx={{ mb: 1 }} />
                       {p.configurationSummary.length === 0 ? (
-                        <Typography variant="caption" color="text.secondary">No flats free right now</Typography>
+                        <Typography variant="caption" color="text.secondary">No units available right now</Typography>
                       ) : p.configurationSummary.map((c) => (
                         <Typography variant="body2" key={c.type}>
                           {c.type}: {c.availableCount} free · {c.sizeRange?.min ?? '—'}–{c.sizeRange?.max ?? '—'} sq ft · {fmt(c.priceRange?.min)}–{fmt(c.priceRange?.max)}

@@ -48,10 +48,10 @@ const personName = (person) => {
 
 const positive = (n) => (Number.isFinite(Number(n)) && Number(n) > 0 ? Number(n) : null);
 
-const lateTag = (days) => ({ label: days >= 1 ? plural(days, 'day late', 'days late') : 'Late', tone: 'late' });
+const lateTag = (days) => ({ label: days >= 1 ? plural(days, 'day overdue', 'days overdue') : 'Overdue', tone: 'late' });
 
 // ── 1. Decisions ─────────────────────────────────────────────────────────────
-// The flat number is only stored inside the request title for these two types
+// The unit number is only stored inside the request title for these two types
 // ("Discount 5.0% on A-101", "Price override on A-101").
 const flatFromTitle = (approval) => {
   if (!['DISCOUNT_APPROVAL', 'PRICE_OVERRIDE'].includes(approval.approvalType)) return null;
@@ -71,13 +71,13 @@ const decisionTitle = (approval) => {
     case 'SALE_CANCELLATION':
       return withAmount('Cancel a booking', d.salePriceAtCancellation);
     case 'PRICE_OVERRIDE':
-      return flat ? `Price change: flat ${flat}` : 'Price change';
+      return flat ? `Price change: unit ${flat}` : 'Price change';
     case 'REFUND_APPROVAL':
       return withAmount('Refund', d.refundAmount);
     case 'INSTALLMENT_MODIFICATION':
       return 'Change to a payment schedule';
     case 'COMMISSION_PAYOUT':
-      return withAmount('Broker commission', d.commissionAmount);
+      return withAmount('Channel partner commission', d.commissionAmount);
     case 'INVOICE_APPROVAL':
       return withAmount('Invoice to send', d.invoiceAmount);
     default:
@@ -89,7 +89,7 @@ const decisionSub = (approval) => {
   const d = approval.requestData || {};
   const parts = [];
   const flat = flatFromTitle(approval);
-  if (flat && approval.approvalType !== 'PRICE_OVERRIDE') parts.push(`Flat ${flat}`);
+  if (flat && approval.approvalType !== 'PRICE_OVERRIDE') parts.push(`Unit ${flat}`);
   if (approval.approvalType === 'PRICE_OVERRIDE' && positive(d.currentPrice) && positive(d.proposedPrice)) {
     parts.push(`${rupeesShort(d.currentPrice)} to ${rupeesShort(d.proposedPrice)}`);
   }
@@ -195,7 +195,7 @@ export const SiteWork = () => {
   }, []);
 
   const lateCount = data?.late?.length || 0;
-  useTodayReport('site', lateCount, 'site job running late', 'site jobs running late');
+  useTodayReport('site', lateCount, 'construction milestone overdue', 'construction milestones overdue');
 
   if (loading) return <TodayLoading title="Site work" />;
   if (error || !data) return null;
@@ -241,7 +241,7 @@ export const SiteWork = () => {
 // Feeds from GET /api/construction/milestones?status=Completed (construction:view),
 // asked twice with a small limit: newest by completionDetails.completedAt and
 // newest by actualEndDate, because either field may hold the finish date.
-// Milestones are not linked to buyers' instalments on the server, so this never
+// Milestones are not linked to customers' instalments on the server, so this never
 // says anything about billing.
 export const FinishedThisWeek = () => {
   const { loading, data, error } = useTodayFetch(async () => {
@@ -311,11 +311,11 @@ export const MoneySpent = () => {
       .slice(0, 2);
   }, []);
 
-  if (loading) return <TodayLoading title="Money spent" />;
+  if (loading) return <TodayLoading title="Budget spent" />;
   if (error || !data || data.length === 0) return null;
 
   return (
-    <TodaySection title="Money spent">
+    <TodaySection title="Budget spent">
       <TodayCard>
         {data.map((p) => {
           const over = p.spentPct >= 100;
@@ -408,9 +408,9 @@ export const MonthThreeNumbers = () => {
   if (error || !data) return null;
 
   const items = [];
-  if (data.soldCount != null) items.push({ value: String(data.soldCount), label: data.soldCount === 1 ? 'flat sold' : 'flats sold' });
-  if (data.collected != null) items.push({ value: rupeesShort(data.collected), label: 'money in' });
-  if (data.late != null) items.push({ value: rupeesShort(data.late), label: 'money late', tone: data.late > 0 ? 'late' : undefined });
+  if (data.soldCount != null) items.push({ value: String(data.soldCount), label: data.soldCount === 1 ? 'unit sold' : 'units sold' });
+  if (data.collected != null) items.push({ value: rupeesShort(data.collected), label: 'collected' });
+  if (data.late != null) items.push({ value: rupeesShort(data.late), label: 'overdue', tone: data.late > 0 ? 'late' : undefined });
   if (items.length === 0) return null;
 
   return (
@@ -430,12 +430,12 @@ export const OwnerMonth = () => {
 
   const rows = [];
   if (data.collected != null) {
-    rows.push({ key: 'in', title: 'Money that came in', amount: rupeesShort(data.collected) });
+    rows.push({ key: 'in', title: 'Collections', amount: rupeesShort(data.collected) });
   }
   if (data.soldCount != null) {
     rows.push({
       key: 'sold',
-      title: 'Flats sold',
+      title: 'Units sold',
       amount: String(data.soldCount),
       sub: data.soldCount > 0 && positive(data.soldValue) ? `Worth ${rupeesShort(data.soldValue)}.` : null,
     });
@@ -443,18 +443,18 @@ export const OwnerMonth = () => {
   if (data.late != null) {
     rows.push({
       key: 'late',
-      title: 'Money that is late',
+      title: 'Overdue',
       amount: rupeesShort(data.late),
       amountTone: data.late > 0 ? 'late' : undefined,
       sub: data.late > 0 && positive(data.latePayments)
-        ? `${plural(data.latePayments, 'payment is late', 'payments are late')}.`
+        ? `${plural(data.latePayments, 'instalment is overdue', 'instalments are overdue')}.`
         : null,
     });
   }
   if (data.unsoldCount != null) {
     rows.push({
       key: 'unsold',
-      title: 'Flats still unsold',
+      title: 'Unsold units',
       amount: String(data.unsoldCount),
       sub: data.unsoldCount > 0 && data.unsoldValue != null ? `Worth about ${rupeesShort(data.unsoldValue)}.` : null,
     });
@@ -500,7 +500,7 @@ export const KeepAnEyeOn = () => {
             title={`${p.projectName} site work`}
             tag={lateTag(p.worst.daysLate)}
             sub={p.others > 0
-              ? `${p.worst.name}, and ${plural(p.others, 'other late job', 'other late jobs')}.`
+              ? `${p.worst.name}, and ${plural(p.others, 'other overdue milestone', 'other overdue milestones')}.`
               : p.worst.name}
             action={{ label: 'Open', to: `/projects/${p.projectId}` }}
             primary={false}

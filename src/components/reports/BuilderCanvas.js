@@ -9,7 +9,7 @@ import SortableBlockItem from './SortableBlockItem';
 import ReportBlockRenderer from './ReportBlockRenderer';
 
 /**
- * Center canvas: live preview of blocks, drag-to-reorder.
+ * Middle of "Build it yourself": the report as it will look. Drag a section to move it.
  * @param {{ blocks, images, selectedBlockId, onSelect, onRemove, onReorder }} props
  *   onReorder(fromIndex, toIndex)
  */
@@ -27,7 +27,8 @@ const BuilderCanvas = ({ blocks = [], images = [], selectedBlockId, onSelect, on
   if (blocks.length === 0) {
     return (
       <Box sx={{ p: 6, textAlign: 'center', color: 'text.secondary' }}>
-        <Typography variant="body1">Add sections from the left to start your report.</Typography>
+        <Typography variant="body1" sx={{ fontWeight: 600, color: 'text.primary' }}>Your report is empty</Typography>
+        <Typography variant="body2">Click anything on the left to add it here. Drag to change the order.</Typography>
       </Box>
     );
   }

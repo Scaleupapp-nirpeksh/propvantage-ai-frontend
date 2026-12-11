@@ -75,15 +75,15 @@ import { formatCurrency, formatPercentage } from '../../utils/formatters';
 const PERFORMANCE_METRICS = [
   {
     id: 'collection_rate',
-    label: 'Share received',
-    description: 'Money received out of the money that became due in this period',
+    label: 'Collection rate',
+    description: 'Amount collected out of the amount that became due in this period',
     icon: Speed,
     format: 'percentage',
     color: 'primary',
   },
   {
     id: 'avg_collection_time',
-    label: 'Average days to pay',
+    label: 'Average collection time',
     description: 'Average days from due date to payment',
     icon: Schedule,
     format: 'days',
@@ -91,8 +91,8 @@ const PERFORMANCE_METRICS = [
   },
   {
     id: 'overdue_ratio',
-    label: 'Share paid late',
-    description: 'Share of instalments paid late or still not paid',
+    label: 'Overdue ratio',
+    description: 'Share of instalments paid after the due date or still outstanding',
     icon: Warning,
     format: 'percentage',
     color: 'warning',
@@ -198,12 +198,12 @@ const PerformanceOverview = ({ performanceData, loading }) => {
               Instalments that became due in this period
             </Typography>
             <Typography variant="h5" fontWeight="bold">
-              {formatCurrency(totals.collectedAmount || 0)} received of {formatCurrency(totals.dueAmount || 0)} due
+              {formatCurrency(totals.collectedAmount || 0)} collected of {formatCurrency(totals.dueAmount || 0)} due
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-              {formatCurrency(totals.outstandingAmount || 0)} still to come.
+              {formatCurrency(totals.outstandingAmount || 0)} outstanding.
               {typeof totals.installmentsDue === 'number'
-                ? ` ${totals.installmentsLateOrUnpaid || 0} of ${totals.installmentsDue} instalments were paid late or are not paid yet.`
+                ? ` ${totals.installmentsLateOrUnpaid || 0} of ${totals.installmentsDue} instalments were paid after the due date or are still outstanding.`
                 : ''}
             </Typography>
           </CardContent>
@@ -316,10 +316,10 @@ const TeamPerformanceLeaderboard = ({ teamData, loading }) => {
                 secondary={
                   <Box component="span" sx={{ display: 'block' }}>
                     <Typography variant="caption" color="text.secondary" component="span" sx={{ display: 'block' }}>
-                      {member.role ? `${member.role} • ` : ''}Received {formatCurrency(member.collectedAmount || 0)} of {formatCurrency(member.dueAmount || 0)} due
+                      {member.role ? `${member.role} • ` : ''}Collected {formatCurrency(member.collectedAmount || 0)} of {formatCurrency(member.dueAmount || 0)} due
                     </Typography>
                     <Typography variant="caption" component="span" sx={{ display: 'block' }}>
-                      Average days to pay: {typeof member.avgCollectionTime === 'number' ? `${member.avgCollectionTime} days` : '—'}
+                      Average collection time: {typeof member.avgCollectionTime === 'number' ? `${member.avgCollectionTime} days` : '—'}
                     </Typography>
                   </Box>
                 }
@@ -331,7 +331,7 @@ const TeamPerformanceLeaderboard = ({ teamData, loading }) => {
                     {typeof member.collectionRate === 'number' ? formatPercentage(member.collectionRate) : '—'}
                   </Typography>
                   <Typography variant="caption" color="text.secondary">
-                    received
+                    collected
                   </Typography>
                 </Box>
               </ListItemSecondaryAction>
@@ -356,7 +356,7 @@ const ProjectPerformanceAnalysis = ({ projectData, loading }) => {
   if (loading) {
     return (
       <Card>
-        <CardHeader title="Money received by project" />
+        <CardHeader title="Collections by project" />
         <CardContent sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
           <CircularProgress size={40} />
         </CardContent>
@@ -368,8 +368,8 @@ const ProjectPerformanceAnalysis = ({ projectData, loading }) => {
     return (
       <Card>
         <CardHeader
-          title="Money received by project"
-          subheader="For each project: booking value, money received, still to pay and late"
+          title="Collections by project"
+          subheader="For each project: booking value, collected, outstanding and overdue"
           avatar={<Business color="primary" />}
         />
         <CardContent sx={{ textAlign: 'center', py: 6 }}>
@@ -384,8 +384,8 @@ const ProjectPerformanceAnalysis = ({ projectData, loading }) => {
   return (
     <Card>
       <CardHeader
-        title="Money received by project"
-        subheader="For each project: booking value, money received, still to pay and late"
+        title="Collections by project"
+        subheader="For each project: booking value, collected, outstanding and overdue"
         avatar={<Business color="primary" />}
       />
       <CardContent>
@@ -395,10 +395,10 @@ const ProjectPerformanceAnalysis = ({ projectData, loading }) => {
               <TableRow>
                 <TableCell>Project</TableCell>
                 <TableCell align="right">Booking value</TableCell>
-                <TableCell align="right">Received</TableCell>
-                <TableCell align="right">Share received</TableCell>
-                <TableCell align="right">Still to pay</TableCell>
-                <TableCell align="right">Late</TableCell>
+                <TableCell align="right">Collected</TableCell>
+                <TableCell align="right">Collection rate</TableCell>
+                <TableCell align="right">Outstanding</TableCell>
+                <TableCell align="right">Overdue</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -410,7 +410,7 @@ const ProjectPerformanceAnalysis = ({ projectData, loading }) => {
                         {project.name}
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
-                        {project.soldUnits || 0}/{project.totalUnits || 0} flats booked
+                        {project.soldUnits || 0}/{project.totalUnits || 0} units booked
                       </Typography>
                     </Box>
                   </TableCell>
@@ -734,10 +734,10 @@ const CollectionPerformancePage = () => {
       <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <Box>
           <Typography variant="h4" fontWeight="bold" gutterBottom>
-            Money received
+            Collections
           </Typography>
           <Typography variant="body1" color="text.secondary">
-            How much of the money due has come in, by team and by project
+            Collections against dues, by team and by project
           </Typography>
         </Box>
         <Stack direction="row" spacing={2} alignItems="center">

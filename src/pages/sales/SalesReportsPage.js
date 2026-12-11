@@ -77,9 +77,9 @@ const aggregateByPeriod = (data, periodDays) => {
 
 const getCustomerName = (sale) => {
   const l = sale?.lead;
-  if (!l) return 'Unknown buyer';
+  if (!l) return 'Unknown customer';
   if (l.firstName && l.lastName) return `${l.firstName} ${l.lastName}`;
-  return l.firstName || l.lastName || l.email || l.phone || 'Unknown buyer';
+  return l.firstName || l.lastName || l.email || l.phone || 'Unknown customer';
 };
 
 // ---------------------------------------------------------------------------
@@ -87,7 +87,7 @@ const getCustomerName = (sale) => {
 // ---------------------------------------------------------------------------
 
 const exportToCSV = (salesData) => {
-  const headers = ['Buyer', 'Project', 'Flat', 'Price', 'Status', 'Booking date', 'Salesperson'];
+  const headers = ['Customer', 'Project', 'Unit', 'Price', 'Status', 'Booking date', 'Salesperson'];
   const rows = salesData.map(s => [
     getCustomerName(s),
     s.project?.name || 'Not set',
@@ -381,9 +381,9 @@ const DetailsTab = ({ salesData, loading, onSaleClick }) => {
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>Buyer</TableCell>
+              <TableCell>Customer</TableCell>
               <TableCell>Project</TableCell>
-              <TableCell>Flat</TableCell>
+              <TableCell>Unit</TableCell>
               <TableCell align="right">Price</TableCell>
               <TableCell>Status</TableCell>
               <TableCell>Date</TableCell>

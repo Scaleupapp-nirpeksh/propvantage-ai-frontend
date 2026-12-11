@@ -3,8 +3,12 @@ import { Box, TextField, Button, Typography, CircularProgress } from '@mui/mater
 import { CheckCircle } from '@mui/icons-material';
 import { useSnackbar } from 'notistack';
 import { peopleAPI } from '../../services/api';
-import { serverReason } from '../../utils/plainError';
 
+// The server keeps at most this many letters of the manager's note.
+const NOTE_MAX = 2000;
+
+// Lets a manager tell a team member "I have read your weekly note",
+// with a short reply if they want.
 const ManagerAck = ({ reflectionId, existingAck, onAcked }) => {
   const { enqueueSnackbar } = useSnackbar();
   const [note, setNote] = useState(existingAck?.note || '');
@@ -18,8 +22,8 @@ const ManagerAck = ({ reflectionId, existingAck, onAcked }) => {
       setDone(true);
       enqueueSnackbar('Marked as read.', { variant: 'success' });
       onAcked?.();
-    } catch (e) {
-      enqueueSnackbar(serverReason(e, 'We could not save this. Try again.'), { variant: 'error' });
+    } catch {
+      enqueueSnackbar('We could not mark this as read. Check your internet and try again.', { variant: 'error' });
     } finally {
       setSaving(false);
     }
@@ -27,25 +31,35 @@ const ManagerAck = ({ reflectionId, existingAck, onAcked }) => {
 
   if (done) {
     return (
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 1.5, bgcolor: 'success.50', borderRadius: 1 }}>
-        <CheckCircle sx={{ color: 'success.main', fontSize: 18 }} />
-        <Typography variant="body2" color="success.main">You have read this weekly note.</Typography>
-        {note && <Typography variant="caption" color="text.secondary">Note: {note}</Typography>}
+      <Box sx={{ mt: 1.5, p: 1.5, bgcolor: 'action.hover', borderRadius: 1 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <CheckCircle sx={{ color: 'success.main', fontSize: 18 }} />
+          <Typography variant="body2" color="success.main">Marked as read.</Typography>
+        </Box>
+        {note.trim() && (
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, whiteSpace: 'pre-wrap' }}>
+            Manager's note: {note.trim()}
+          </Typography>
+        )}
       </Box>
     );
   }
 
   return (
     <Box sx={{ mt: 2 }}>
-      <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>Tell them you have read it</Typography>
+      <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Tell them you have read it</Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+        They will see that you read it, and your note if you write one.
+      </Typography>
       <TextField
         multiline
         minRows={2}
         fullWidth
         size="small"
-        label="Note for them (optional)"
+        label="Your reply (optional)"
         value={note}
         onChange={e => setNote(e.target.value)}
+        inputProps={{ maxLength: NOTE_MAX }}
         sx={{ mb: 1 }}
       />
       <Button
@@ -54,6 +68,7 @@ const ManagerAck = ({ reflectionId, existingAck, onAcked }) => {
         startIcon={saving ? <CircularProgress size={14} /> : <CheckCircle />}
         disabled={saving}
         onClick={handleAck}
+        sx={{ textTransform: 'none' }}
       >
         {saving ? 'Saving…' : 'Mark as read'}
       </Button>

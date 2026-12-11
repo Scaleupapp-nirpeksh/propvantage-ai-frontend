@@ -32,7 +32,7 @@ const PAYMENT_METHODS = ['bank_transfer', 'cheque', 'cash', 'upi', 'other'];
 
 // Plain words for values the server uses.
 const STATUS_LABELS = {
-  draft: 'Not sent yet', submitted: 'Waiting for approval', approved: 'Approved, not paid',
+  draft: 'Draft', submitted: 'Pending approval', approved: 'Approved',
   rejected: 'Rejected', paid: 'Paid', cancelled: 'Cancelled',
 };
 const METHOD_LABELS = {
@@ -133,7 +133,7 @@ const DevCommissionInvoiceCard = ({ leadId, onChanged }) => {
       <CardContent>
         <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
           <Receipt color="primary" />
-          Commission invoices from brokers
+          Commission invoices from channel partners
         </Typography>
 
         {loading ? (
@@ -157,7 +157,7 @@ const DevCommissionInvoiceCard = ({ leadId, onChanged }) => {
                     <TableCell>
                       <Typography variant="body2"><strong>{inv.invoiceNumber || 'No number yet'}</strong></Typography>
                       <Typography variant="caption" color="text.secondary">
-                        {inv.cpOrg?.name || 'Broker'}
+                        {inv.cpOrg?.name || 'Channel partner'}
                       </Typography>
                     </TableCell>
                     <TableCell>
@@ -255,7 +255,7 @@ const DevCommissionInvoiceCard = ({ leadId, onChanged }) => {
             <Typography variant="body2">
               {decideTarget?.action === 'approve'
                 ? `Approve this invoice? You will pay ${fmtMoney(decideTarget?.invoice?.netPayable, decideTarget?.invoice?.currency)}.`
-                : 'Reject this invoice? The broker will see your reason.'}
+                : 'Reject this invoice? The channel partner will see your reason.'}
             </Typography>
             <TextField
               label={decideTarget?.action === 'approve' ? 'Note (optional)' : 'Why are you rejecting it?'}

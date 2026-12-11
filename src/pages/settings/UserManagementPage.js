@@ -144,7 +144,7 @@ const USER_MANAGEMENT_CONFIG = {
       label: 'CRM Head',
       color: 'info',
       icon: <People />,
-      description: 'Looks after buyers after booking',
+      description: 'Looks after customers after booking',
       priority: 5,
     },
     'Sales Manager': {
@@ -165,7 +165,7 @@ const USER_MANAGEMENT_CONFIG = {
       label: 'Channel Partner Manager',
       color: 'info',
       icon: <BusinessCenter />,
-      description: 'Looks after brokers',
+      description: 'Looks after channel partners',
       priority: 8,
     },
     'Sales Executive': {
@@ -179,14 +179,14 @@ const USER_MANAGEMENT_CONFIG = {
       label: 'Channel Partner Admin',
       color: 'secondary',
       icon: <Settings />,
-      description: 'Admin at a broker firm',
+      description: 'Admin at a channel partner firm',
       priority: 10,
     },
     'Channel Partner Agent': {
       label: 'Channel Partner Agent',
       color: 'default',
       icon: <PersonOutline />,
-      description: 'Salesperson at a broker firm',
+      description: 'Salesperson at a channel partner firm',
       priority: 11,
     },
   },
@@ -2080,7 +2080,7 @@ const UserManagementPage = () => {
                             <MenuItem key="mgmt" value="Management">Management</MenuItem>,
                             <MenuItem key="sales" value="Sales">Sales</MenuItem>,
                             <MenuItem key="finance" value="Finance">Finance</MenuItem>,
-                            <MenuItem key="partners" value="Partners">Brokers</MenuItem>,
+                            <MenuItem key="partners" value="Partners">Channel partners</MenuItem>,
                           ]
                         )}
                       </Select>

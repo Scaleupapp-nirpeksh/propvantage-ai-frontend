@@ -14,7 +14,7 @@ import {
 import { AutoAwesome } from '@mui/icons-material';
 import { getReportTheme } from '../../utils/reportThemes';
 
-const formatValue = (value, unit) => {
+export const formatValue = (value, unit) => {
   const n = Number(value) || 0;
   if (unit === 'percent') return `${(n * 100).toFixed(1)}%`;
   if (unit === 'currency') {

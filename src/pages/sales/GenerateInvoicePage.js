@@ -71,43 +71,43 @@ import { serverReason } from '../../utils/plainError';
 const INVOICE_TYPES = [
   {
     value: 'booking_invoice',
-    label: 'Booking bill',
-    description: 'First bill when the flat is booked',
+    label: 'Booking invoice',
+    description: 'First invoice when the unit is booked',
     color: 'primary'
   },
   {
     value: 'milestone_invoice',
-    label: 'Instalment bill',
-    description: 'Bill for an instalment that is due',
+    label: 'Milestone invoice',
+    description: 'Invoice for a milestone or instalment that is due',
     color: 'info'
   },
   {
     value: 'final_invoice',
-    label: 'Final bill',
-    description: 'Last bill before handover',
+    label: 'Final invoice',
+    description: 'Last invoice before handover',
     color: 'success'
   },
   {
     value: 'adjustment_invoice',
-    label: 'Adjustment bill',
+    label: 'Adjustment invoice',
     description: 'To correct or change a price',
     color: 'warning'
   },
   {
     value: 'additional_charges',
     label: 'Other charges',
-    description: 'Bill for extra charges',
+    description: 'Invoice for extra charges',
     color: 'secondary'
   }
 ];
 
-// The server makes every bill in one layout, so there is no layout to choose.
+// The server makes every invoice in one layout, so there is no layout to choose.
 
 // Generation steps
 const GENERATION_STEPS = [
   'Check booking',
-  'Bill details',
-  'Check and make bill'
+  'Invoice details',
+  'Check and make invoice'
 ];
 
 // ============================================================================
@@ -123,14 +123,14 @@ const calculateDueDate = (invoiceDate, paymentTerms = 30) => {
 
 // Get customer display name
 const getCustomerName = (customer) => {
-  if (!customer) return 'Unknown buyer';
+  if (!customer) return 'Unknown customer';
   const { firstName, lastName, email, phone } = customer;
   if (firstName && lastName) return `${firstName} ${lastName}`;
   if (firstName) return firstName;
   if (lastName) return lastName;
   if (email) return email;
   if (phone) return phone;
-  return 'Unknown buyer';
+  return 'Unknown customer';
 };
 
 // ============================================================================
@@ -266,7 +266,7 @@ const GenerateInvoicePage = () => {
         
         setSnackbar({
           open: true,
-          message: `Bill ${invoice.invoiceNumber} is ready`,
+          message: `Invoice ${invoice.invoiceNumber} is ready`,
           severity: 'success'
         });
 
@@ -281,7 +281,7 @@ const GenerateInvoicePage = () => {
       console.error('Error generating invoice:', error);
       setSnackbar({
         open: true,
-        message: serverReason(error, 'We could not make the bill. Check the details and try again.'),
+        message: serverReason(error, 'We could not make the invoice. Check the details and try again.'),
         severity: 'error'
       });
     } finally {
@@ -309,7 +309,7 @@ const GenerateInvoicePage = () => {
         Check the booking
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        Make sure these details are right before you make the bill.
+        Make sure these details are right before you make the invoice.
       </Typography>
 
       {/* Sale Overview Card */}
@@ -357,7 +357,7 @@ const GenerateInvoicePage = () => {
                     {sale?.project?.name}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    Flat: {sale?.unit?.unitNumber}
+                    Unit: {sale?.unit?.unitNumber}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
                     {sale?.unit?.area} sq ft
@@ -468,21 +468,21 @@ const GenerateInvoicePage = () => {
   const renderConfigurationStep = () => (
     <Box>
       <Typography variant="h6" gutterBottom>
-        Bill details
+        Invoice details
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        Choose the type of bill and when it is due.
+        Choose the type of invoice and when it is due.
       </Typography>
 
       <Grid container spacing={3}>
         {/* Invoice Type */}
         <Grid item xs={12} md={6}>
           <FormControl fullWidth>
-            <InputLabel>Type of bill</InputLabel>
+            <InputLabel>Type of invoice</InputLabel>
             <Select
               value={invoiceConfig.type}
               onChange={(e) => handleConfigChange('type', e.target.value)}
-              label="Type of bill"
+              label="Type of invoice"
             >
               {INVOICE_TYPES.map((type) => (
                 <MenuItem key={type.value} value={type.value}>
@@ -519,7 +519,7 @@ const GenerateInvoicePage = () => {
         {/* Invoice Date */}
         <Grid item xs={12} md={6}>
           <DatePicker
-            label="Bill date"
+            label="Invoice date"
             value={invoiceConfig.invoiceDate}
             onChange={(date) => handleConfigChange('invoiceDate', date)}
             renderInput={(params) => <TextField {...params} fullWidth />}
@@ -542,10 +542,10 @@ const GenerateInvoicePage = () => {
             fullWidth
             multiline
             rows={3}
-            label="Notes for the buyer"
+            label="Notes for the customer"
             value={invoiceConfig.customerNotes}
             onChange={(e) => handleConfigChange('customerNotes', e.target.value)}
-            placeholder="Add a message for the buyer"
+            placeholder="Add a message for the customer"
           />
         </Grid>
 
@@ -558,7 +558,7 @@ const GenerateInvoicePage = () => {
             label="How to pay"
             value={invoiceConfig.paymentInstructions}
             onChange={(e) => handleConfigChange('paymentInstructions', e.target.value)}
-            placeholder="Bank details or how the buyer should pay"
+            placeholder="Bank details or how the customer should pay"
           />
         </Grid>
 
@@ -595,25 +595,25 @@ const GenerateInvoicePage = () => {
   const renderReviewStep = () => (
     <Box>
       <Typography variant="h6" gutterBottom>
-        Check and make bill
+        Check and make invoice
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        Check everything before you make the bill.
+        Check everything before you make the invoice.
       </Typography>
 
       {/* Invoice Summary */}
       <Card sx={{ mb: 3 }}>
-        <CardHeader title="Bill summary" />
+        <CardHeader title="Invoice summary" />
         <CardContent>
           <Grid container spacing={2}>
             <Grid item xs={12} sm={6}>
-              <Typography variant="body2" color="text.secondary">Type of bill</Typography>
+              <Typography variant="body2" color="text.secondary">Type of invoice</Typography>
               <Typography variant="body1" fontWeight="bold">
                 {INVOICE_TYPES.find(t => t.value === invoiceConfig.type)?.label}
               </Typography>
             </Grid>
             <Grid item xs={12} sm={6}>
-              <Typography variant="body2" color="text.secondary">Bill date</Typography>
+              <Typography variant="body2" color="text.secondary">Invoice date</Typography>
               <Typography variant="body1" fontWeight="bold">
                 {formatDate(invoiceConfig.invoiceDate)}
               </Typography>
@@ -647,10 +647,10 @@ const GenerateInvoicePage = () => {
           {generating ? (
             <>
               <CircularProgress size={20} sx={{ mr: 1 }} />
-              Making bill...
+              Making invoice...
             </>
           ) : (
-            'Make bill'
+            'Make invoice'
           )}
         </Button>
       </Box>
@@ -693,10 +693,10 @@ const GenerateInvoicePage = () => {
           </IconButton>
           <Box sx={{ flex: 1 }}>
             <Typography variant="h4" component="h1" gutterBottom>
-              Make bill
+              Make invoice
             </Typography>
             <Typography variant="body1" color="textSecondary">
-              Bill for {getCustomerName(sale?.lead)}
+              Invoice for {getCustomerName(sale?.lead)}
             </Typography>
           </Box>
         </Box>

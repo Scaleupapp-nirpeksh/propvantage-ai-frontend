@@ -64,12 +64,10 @@ import {
   Today,
   Warning,
   NoteAdd,
-  PieChart,
-  TrendingFlat,
-  CompareArrows,
+
   AutoGraph,
   PsychologyAlt,
-  QueryStats,
+
   PersonAdd,
   Search,
   AdminPanelSettings,
@@ -166,7 +164,7 @@ const getNavigationItems = (userRole, canAccess, isOwner, checkPerm) => {
           requiredAccess: () => canAccess.leadManagement(),
           children: [
             { id: 'leads-list', title: 'All leads', icon: PersonPin, path: '/leads' },
-            { id: 'leads-pipeline', title: 'Stages', icon: TrendingUp, path: '/leads/pipeline' },
+            { id: 'leads-pipeline', title: 'Pipeline', icon: TrendingUp, path: '/leads/pipeline' },
             { id: 'leads-create', title: 'Add lead', icon: PersonAdd, path: '/leads/create' },
           ],
         },
@@ -179,7 +177,7 @@ const getNavigationItems = (userRole, canAccess, isOwner, checkPerm) => {
           children: [
             { id: 'sales-list', title: 'All bookings', icon: Assignment, path: '/sales' },
             { id: 'sales-create', title: 'New booking', icon: NoteAdd, path: '/sales/create' },
-            { id: 'sales-pipeline', title: 'Stages', icon: Timeline, path: '/sales/pipeline', requiredAccess: () => canAccess.salesPipeline() },
+            { id: 'sales-pipeline', title: 'Pipeline', icon: Timeline, path: '/sales/pipeline', requiredAccess: () => canAccess.salesPipeline() },
             { id: 'sales-reports', title: 'Sales reports', icon: BarChart, path: '/sales/reports', requiredAccess: () => canAccess.salesReports() },
             { id: 'invoices', title: 'Invoices', icon: Receipt, path: '/sales/invoices', requiredAccess: () => canAccess.salesReports() },
           ],
@@ -192,7 +190,7 @@ const getNavigationItems = (userRole, canAccess, isOwner, checkPerm) => {
           requiredAccess: () => canAccess.salesPipeline(),
           children: [
             { id: 'payment-dashboard', title: 'Overview', icon: MonetizationOn, path: '/payments/dashboard' },
-            { id: 'who-owes', title: 'Who owes', icon: Warning, path: '/payments/overdue' },
+            { id: 'who-owes', title: 'Outstanding dues', icon: Warning, path: '/payments/overdue' },
             { id: 'payment-reports', title: 'Reports', icon: Assessment, path: '/payments/reports', requiredAccess: () => canAccess.salesReports() },
             { id: 'payment-plans', title: 'Payment plans', icon: AccountBalanceWallet, path: '/sales/payment-plans', requiredAccess: () => canAccess.salesPipeline() },
           ],
@@ -227,12 +225,12 @@ const getNavigationItems = (userRole, canAccess, isOwner, checkPerm) => {
         },
         {
           id: 'channel-partners',
-          title: 'Brokers',
+          title: 'Channel partners',
           icon: Handshake,
           path: '/channel-partners',
           requiredAccess: () => canAccess.channelPartners(),
           children: [
-            { id: 'cp-list', title: 'Brokers', icon: People, path: '/channel-partners' },
+            { id: 'cp-list', title: 'Channel partners', icon: People, path: '/channel-partners' },
             { id: 'cp-records', title: 'Commission', icon: Receipt, path: '/channel-partners/commission-records' },
           ],
         },
@@ -262,31 +260,21 @@ const getNavigationItems = (userRole, canAccess, isOwner, checkPerm) => {
         },
         {
           id: 'leadership',
-          title: 'Leadership',
+          title: 'Management summary',
           icon: Leaderboard,
           path: '/analytics/leadership',
           requiredAccess: () => canAccess.projectManagement(),
         },
         {
           id: 'analytics',
-          title: 'Reports and numbers',
+          title: 'Analytics',
           icon: Analytics,
-          path: '/analytics',
+          path: canAccess.salesReports() ? '/analytics/sales' : '/analytics/intelligence',
           requiredAccess: () => canAccess.salesReports(),
           children: [
-            { id: 'analytics-dashboard', title: 'Overview', icon: PieChart, path: '/analytics', requiredAccess: () => canAccess.projectManagement() },
-            { id: 'analytics-intelligence', title: 'Lead scores and trends', icon: Insights, path: '/analytics/intelligence' },
-            { id: 'analytics-sales', title: 'Sales', icon: TrendingUp, path: '/analytics/sales' },
-            { id: 'analytics-revenue', title: 'Revenue', icon: AttachMoney, path: '/analytics/revenue', requiredAccess: () => canAccess.viewFinancials() },
-            { id: 'analytics-leads', title: 'Leads', icon: People, path: '/analytics/leads', requiredAccess: () => canAccess.leadManagement() },
-            { id: 'budget-variance', title: 'Budget planning', icon: QueryStats, path: '/analytics/budget-variance', requiredAccess: () => canAccess.viewFinancials() },
-            { id: 'budget-vs-actual', title: 'Budget vs actual', icon: CompareArrows, path: '/analytics/budget', requiredAccess: () => canAccess.viewFinancials() },
-            { id: 'financial-realtime', title: 'Money today', icon: TrendingFlat, path: '/analytics/financial', requiredAccess: () => canAccess.viewFinancials() },
-            { id: 'predictive', title: 'Forecast', icon: PsychologyAlt, path: '/analytics/predictions', requiredAccess: () => canAccess.projectManagement() },
-            // SP5 — dev-side channel-partner analytics
-            { id: 'analytics-cp-scorecard',  title: 'Brokers',   icon: People,      path: '/analytics/channel-partners' },
-            { id: 'analytics-cp-payouts',    title: 'Commission paid', icon: AttachMoney, path: '/analytics/commission-payouts' },
-            { id: 'analytics-lead-quality',  title: 'Lead quality',       icon: TrendingUp,  path: '/analytics/lead-quality' },
+            { id: 'analytics-sales', title: 'Sales', icon: TrendingUp, path: canAccess.salesReports() ? '/analytics/sales' : canAccess.viewFinancials() ? '/analytics/revenue' : '/analytics/intelligence' },
+            { id: 'analytics-leads', title: 'Leads & channel partners', icon: People, path: canAccess.leadManagement() ? '/analytics/leads' : '/analytics/channel-partners' },
+            { id: 'analytics-collections', title: 'Collections & budget', icon: AttachMoney, path: canAccess.viewFinancials() ? '/analytics/financial' : '/analytics/commission-payouts' },
           ],
         },
         {
@@ -519,26 +507,26 @@ const DashboardBreadcrumbs = () => {
 
   const labelMap = {
     'projects': 'Projects', 'leads': 'Leads', 'sales': 'Bookings',
-    'analytics': 'Reports and numbers', 'settings': 'Settings', 'create': 'New',
-    'pipeline': 'Stages', 'reports': 'Reports', 'edit': 'Edit',
+    'analytics': 'Analytics', 'settings': 'Settings', 'create': 'New',
+    'pipeline': 'Pipeline', 'reports': 'Reports', 'edit': 'Edit',
     'commissions': 'Commissions', 'list': 'All', 'structures': 'Structures',
     'payments': 'Payments', 'dashboard': 'Overview',
-    'due-today': 'Due today', 'overdue': 'Late',
-    'record': 'Enter payment', 'plans': 'Plans',
-    'invoices': 'Bills', 'generate': 'Make bill',
-    'budget': 'Target vs actual', 'financial': 'Financial',
-    'revenue': 'Revenue', 'budget-variance': 'Budget Planning',
+    'due-today': 'Due today', 'overdue': 'Outstanding dues',
+    'record': 'Record payment', 'plans': 'Plans',
+    'invoices': 'Invoices', 'generate': 'Generate invoice',
+    'budget': 'Budget vs actual', 'financial': 'Financial',
+    'revenue': 'Revenue', 'budget-variance': 'Budget planning',
     'predictions': 'Predictions', 'pricing': 'Pricing',
     'dynamic': 'Pricing', 'cost-sheet': 'Cost sheet',
     'users': 'People', 'profile': 'Profile', 'roles': 'Roles', 'org-hierarchy': 'Company structure',
-    'payment-plans': 'Payment plans', 'collections': 'Money received',
+    'payment-plans': 'Payment plans', 'collections': 'Collections',
     'tasks': 'Tasks', 'kanban': 'Tasks', 'team': 'Team',
     'templates': 'Templates', 'all': 'Tasks',
     'notifications': 'Alerts',
-    'leadership': 'Leadership',
+    'leadership': 'Management summary',
     'chat': 'Chat',
     'competitive-analysis': 'Competitors',
-    'channel-partners': 'Brokers',
+    'channel-partners': 'Channel partners',
     'commission-rules': 'Commission rules',
     'competitors': 'Competitors',
     'market': 'Market',
@@ -793,7 +781,7 @@ const DashboardLayout = ({ children }) => {
           >
             <Search sx={{ fontSize: 16, color: 'text.disabled' }} />
             <Typography variant="body2" sx={{ color: 'text.disabled', flex: 1, fontSize: '0.75rem' }}>
-              Find a person, flat or page
+              Find a person, unit or page
             </Typography>
           </Box>
         </Box>

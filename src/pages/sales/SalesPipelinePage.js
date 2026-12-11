@@ -56,14 +56,14 @@ const TIME_PERIODS = [
 // ---------------------------------------------------------------------------
 
 const getCustomerName = (sale) => {
-  if (!sale?.lead) return 'Unknown buyer';
+  if (!sale?.lead) return 'Unknown customer';
   const { firstName, lastName, email, phone } = sale.lead;
   if (firstName && lastName) return `${firstName} ${lastName}`;
-  return firstName || lastName || email || phone || 'Unknown buyer';
+  return firstName || lastName || email || phone || 'Unknown customer';
 };
 
 const getProjectName = (sale) => sale?.project?.name || sale?.project?.title || 'Project not set';
-const getUnitName = (sale) => sale?.unit?.unitNumber || sale?.unit?.fullAddress || 'Flat not set';
+const getUnitName = (sale) => sale?.unit?.unitNumber || sale?.unit?.fullAddress || 'Unit not set';
 
 // ---------------------------------------------------------------------------
 // Sale Card
@@ -573,7 +573,7 @@ const SalesPipelinePage = () => {
   if (!canViewPipeline) {
     return (
       <Box sx={{ p: 3 }}>
-        <Alert severity="error">You do not have access to booking stages. Ask your admin.</Alert>
+        <Alert severity="error">You do not have access to the sales pipeline. Ask your admin.</Alert>
       </Box>
     );
   }
@@ -586,7 +586,7 @@ const SalesPipelinePage = () => {
     <Box>
       {/* Header */}
       <PageHeader
-        title="Booking stages"
+        title="Sales pipeline"
         subtitle="See where each booking stands"
         icon={TimelineIcon}
         actions={

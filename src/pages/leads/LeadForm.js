@@ -26,10 +26,11 @@ import {
   splitName, joinName, phoneDigits, leadHasMoreDetails,
 } from '../../utils/leadForm';
 import { serverReason } from '../../utils/plainError';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
 
 // Saved values stay exactly as the server has them; only the labels are ours.
 const LEAD_SOURCES = ['Channel Partner', 'Management', 'Direct', 'Referral', 'Marketing', 'Cold Calling'];
-const SOURCE_LABELS = { 'Channel Partner': 'Broker', 'Cold Calling': 'Cold call' };
+const SOURCE_LABELS = { 'Channel Partner': 'Channel partner', 'Cold Calling': 'Cold calling' };
 
 const FLAT_TYPES = [
   '1 BHK', '2 BHK', '3 BHK', '4 BHK', '5+ BHK', 'Studio', 'Penthouse', 'Villa',
@@ -57,7 +58,7 @@ const FACING_DIRECTIONS = [
 ];
 
 const BUDGET_SOURCES = [
-  { value: 'self_funded', label: 'Own money' },
+  { value: 'self_funded', label: 'Self-funded' },
   { value: 'bank_loan', label: 'Bank loan' },
 ];
 
@@ -172,6 +173,7 @@ const LeadForm = ({ lead = null, onSaved }) => {
   const [form, setForm] = useState(() => buildInitialForm(lead, currentUserId));
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const [duplicateLead, setDuplicateLead] = useState(null);
   const [moreOpen, setMoreOpen] = useState(() => leadHasMoreDetails(lead));
   const [projects, setProjects] = useState([]);
   const [loadingProjects, setLoadingProjects] = useState(true);
@@ -310,7 +312,7 @@ const LeadForm = ({ lead = null, onSaved }) => {
     }
 
     if (!form.project) next.project = 'Choose a project';
-    if (!form.source) next.source = 'Choose how this lead came to you';
+    if (!form.source) next.source = 'Choose the lead source';
 
     // A saved broker lead whose brokers were not touched here is left as it is.
     const brokersUntouched = isEdit && lead.source === 'Channel Partner' &&
@@ -319,7 +321,7 @@ const LeadForm = ({ lead = null, onSaved }) => {
       const rows = validBrokerRows(form.channelPartnerAttribution);
       const sum = rows.reduce((a, p) => a + Number(p.sharePct), 0);
       if (rows.length === 0 || Math.abs(sum - 100) > 0.01) {
-        next.channelPartner = 'Choose at least one broker. The shares must add up to 100%.';
+        next.channelPartner = 'Choose at least one channel partner. The shares must add up to 100%.';
       }
     }
 
@@ -457,8 +459,8 @@ const LeadForm = ({ lead = null, onSaved }) => {
     return payload;
   };
 
-  const handleSubmit = async (event) => {
-    if (event) event.preventDefault();
+  const handleSubmit = async (event, allowDuplicate = false) => {
+    if (event && event.preventDefault) event.preventDefault();
     if (saving) return;
 
     const found = validate();
@@ -477,12 +479,17 @@ const LeadForm = ({ lead = null, onSaved }) => {
         enqueueSnackbar('Lead saved', { variant: 'success' });
         onSaved(lead._id);
       } else {
-        const response = await leadAPI.createLead(payload);
+        const response = await leadAPI.createLead(allowDuplicate ? { ...payload, allowDuplicate: true } : payload);
         const created = response.data?.data || response.data;
         enqueueSnackbar('Lead added', { variant: 'success' });
         onSaved(created?._id || created?.id);
       }
     } catch (error) {
+      // The server found another lead with this phone number: ask before adding a second one.
+      if (error?.response?.status === 409 && error.response.data?.code === 'DUPLICATE_PHONE') {
+        setDuplicateLead(error.response.data.existingLead || {});
+        return;
+      }
       console.error('Error saving lead:', error);
       enqueueSnackbar(
         serverReason(error, 'We could not save this lead. Check the details and try again.'),
@@ -569,11 +576,11 @@ const LeadForm = ({ lead = null, onSaved }) => {
         />
 
         <FormControl fullWidth>
-          <InputLabel id="lead-flat-type-label">What they want (optional)</InputLabel>
+          <InputLabel id="lead-flat-type-label">Unit type (optional)</InputLabel>
           <Select
             labelId="lead-flat-type-label"
             value={form.unitType}
-            label="What they want (optional)"
+            label="Unit type (optional)"
             onChange={(e) => setField('unitType', e.target.value)}
             disabled={saving}
           >
@@ -602,11 +609,11 @@ const LeadForm = ({ lead = null, onSaved }) => {
         </FormControl>
 
         <FormControl fullWidth error={!!errors.source}>
-          <InputLabel id="lead-source-label">How they came</InputLabel>
+          <InputLabel id="lead-source-label">Source</InputLabel>
           <Select
             labelId="lead-source-label"
             value={form.source}
-            label="How they came"
+            label="Source"
             onChange={(e) => {
               setField('source', e.target.value);
               setErrors((prev) => (prev.channelPartner ? { ...prev, channelPartner: '' } : prev));
@@ -622,7 +629,7 @@ const LeadForm = ({ lead = null, onSaved }) => {
 
         {form.source === 'Channel Partner' && (
           <Box>
-            <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>Broker</Typography>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>Channel partner</Typography>
             <ChannelPartnerAttributionFields
               hideToggle
               value={form.channelPartnerAttribution}
@@ -684,11 +691,11 @@ const LeadForm = ({ lead = null, onSaved }) => {
 
               <Grid item xs={12} sm={6}>
                 <FormControl fullWidth>
-                  <InputLabel id="lead-timeline-label">When they want to move in</InputLabel>
+                  <InputLabel id="lead-timeline-label">When they plan to buy</InputLabel>
                   <Select
                     labelId="lead-timeline-label"
                     value={form.timeline}
-                    label="When they want to move in"
+                    label="When they plan to buy"
                     onChange={(e) => setField('timeline', e.target.value)}
                     disabled={saving}
                   >
@@ -697,7 +704,7 @@ const LeadForm = ({ lead = null, onSaved }) => {
                       <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
                     ))}
                   </Select>
-                  <FormHelperText>The sooner they want to move in, the higher the priority.</FormHelperText>
+                  <FormHelperText>The sooner they plan to buy, the higher the priority.</FormHelperText>
                 </FormControl>
               </Grid>
 
@@ -813,7 +820,7 @@ const LeadForm = ({ lead = null, onSaved }) => {
                 <Grid item xs={12}>
                   <TextField
                     fullWidth
-                    label="More about how they came"
+                    label="Source details"
                     value={form.sourceText}
                     onChange={(e) => setField('sourceText', e.target.value)}
                     disabled={saving}
@@ -967,6 +974,16 @@ const LeadForm = ({ lead = null, onSaved }) => {
           </Button>
         </Box>
       </Stack>
+      <ConfirmDialog
+        open={!!duplicateLead}
+        variant="warning"
+        title="This phone number is already on a lead"
+        message={`${[duplicateLead?.firstName, duplicateLead?.lastName].filter(Boolean).join(' ') || 'Another lead'} already has this phone number. Add this lead anyway?`}
+        confirmLabel="Add anyway"
+        cancelLabel="Go back"
+        onConfirm={() => { setDuplicateLead(null); handleSubmit(null, true); }}
+        onCancel={() => setDuplicateLead(null)}
+      />
     </Box>
   );
 };

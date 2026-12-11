@@ -92,4 +92,4 @@ export const leadHasMoreDetails = (lead) => {
 // (propvantage-ai-backend services/leadScoringService.js) from: how soon they
 // want to move in, budget fit, calls and meetings, the source, and how new the lead is.
 export const LEAD_SCORE_HELP =
-  'Score out of 100. Higher means more likely to buy. It looks at how soon they want to move in, their budget, your calls and meetings, how they came, and how new the lead is.';
+  'Score out of 100. Higher means more likely to buy. It looks at how soon they plan to buy, their budget, your calls and meetings, the lead source, and how new the lead is.';

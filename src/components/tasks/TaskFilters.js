@@ -33,9 +33,9 @@ const TaskFilters = ({
     filters.push({
       key: 'isOverdue',
       type: 'select',
-      label: 'Late',
+      label: 'Overdue',
       options: [
-        { value: 'true', label: 'Late tasks only' },
+        { value: 'true', label: 'Overdue tasks only' },
       ],
     });
   }

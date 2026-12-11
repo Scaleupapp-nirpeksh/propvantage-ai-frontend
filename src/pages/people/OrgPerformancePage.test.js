@@ -40,32 +40,33 @@ const NEW_SHAPE_RESPONSE = {
           metrics: {
             leadsWorked:          40,
             leadsConverted:       12,
-            conversionRate:       30,
+            conversionRate:       0.3,
             salesCount:           12,
             salesValue:           4500000,
             tasksCompleted:       55,
             tasksOverdue:         3,
-            taskSlaRate:          85,
+            taskSlaRate:          0.85,
             ticketsResolved:      8,
             ticketAvgResolutionHrs: 6,
             interactionsLogged:   22,
           },
           attainment: {
-            salesValue:        { actual: 4500000, target: 5000000, pct: 90 },
-            leadsWorked:       { actual: 40, target: 50, pct: 80 },
-            tasksCompleted:    { actual: 55, target: 60, pct: 91.7 },
-            interactionsLogged:{ actual: 22, target: 20, pct: 110 },
+            salesCount:  { actual: 12, target: 5, pct: 2.4 },
+            salesValue:  { actual: 4500000, target: 5000000, pct: 0.9 },
+            leadsWorked: { actual: 40, target: 50, pct: 0.8 },
+            conversions: { actual: 12, target: 5, pct: 2.4 },
+            taskSlaRate: { actual: 0.85, target: 0.9, pct: 0.944 },
           },
           teamSize: 8,
           teamRollup: {
             leadsWorked:       120,
             leadsConverted:    36,
-            conversionRate:    30,
+            conversionRate:    0.3,
             salesCount:        36,
             salesValue:        13500000,
             tasksCompleted:    165,
             tasksOverdue:      9,
-            taskSlaRate:       83,
+            taskSlaRate:       0.83,
             ticketsResolved:   24,
             ticketAvgResolutionHrs: 7,
             interactionsLogged: 66,
@@ -76,12 +77,12 @@ const NEW_SHAPE_RESPONSE = {
       orgRollup: {
         leadsWorked:       120,
         leadsConverted:    36,
-        conversionRate:    30,
+        conversionRate:    0.3,
         salesCount:        36,
         salesValue:        13500000,
         tasksCompleted:    165,
         tasksOverdue:      9,
-        taskSlaRate:       83,
+        taskSlaRate:       0.83,
         ticketsResolved:   24,
         ticketAvgResolutionHrs: 7,
         interactionsLogged: 66,
@@ -123,7 +124,20 @@ describe('OrgPerformancePage', () => {
   it('renders the org rollup section', async () => {
     render(<Wrapper><OrgPerformancePage /></Wrapper>);
     await screen.findByText('Priya Sharma');
-    expect(screen.getByText('Whole company')).toBeInTheDocument();
+    expect(screen.getByText('All teams together')).toBeInTheDocument();
+  });
+
+  it('shows target vs achievement for a head exactly as the server worked it out', async () => {
+    render(<Wrapper><OrgPerformancePage /></Wrapper>);
+    await screen.findByText('Priya Sharma');
+    // salesValue pct 0.9 from the server → 90% of the ₹50 lakh monthly target
+    expect(screen.getByText('90% of monthly target (₹50.00 lakh)')).toBeInTheDocument();
+  });
+
+  it('says so when the numbers could not be loaded', async () => {
+    peopleAPI.org.mockRejectedValue(new Error('network'));
+    render(<Wrapper><OrgPerformancePage /></Wrapper>);
+    expect(await screen.findByText(/could not load the company's numbers/i)).toBeInTheDocument();
   });
 
   it('shows "No department heads yet" when heads array is empty', async () => {

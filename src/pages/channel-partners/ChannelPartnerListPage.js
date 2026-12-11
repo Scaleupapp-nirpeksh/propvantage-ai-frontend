@@ -19,7 +19,7 @@ import PageHeader from '../../components/common/PageHeader';
 import { inr } from './commissionText';
 
 const STATUS_COLOR = { active: 'success', suspended: 'warning', blacklisted: 'error' };
-const STATUS_LABEL = { active: 'Active', suspended: 'On hold', blacklisted: 'Blocked' };
+const STATUS_LABEL = { active: 'Active', suspended: 'Suspended', blacklisted: 'Blacklisted' };
 
 const SORTS = [
   { value: 'name', label: 'Name' },
@@ -50,7 +50,7 @@ const ChannelPartnerListPage = ({ initialSort = 'name' }) => {
       const res = await channelPartnerAPI.getChannelPartners(params);
       setPartners(res.data.data || []);
     } catch (e) {
-      setError('We could not load brokers. Check your internet and try again.');
+      setError('We could not load channel partners. Check your internet and try again.');
     } finally {
       setLoading(false);
     }
@@ -89,22 +89,22 @@ const ChannelPartnerListPage = ({ initialSort = 'name' }) => {
   return (
     <Box sx={{ p: 3 }}>
       <PageHeader
-        title="Brokers"
+        title="Channel partners"
         subtitle="Everyone who brings you leads and bookings."
         actions={
           <Button variant="contained" startIcon={<Add />} onClick={() => navigate('/channel-partners/create')}>
-            Add broker
+            Add channel partner
           </Button>
         }
       />
 
       <Stack direction="row" spacing={1} sx={{ mb: 2, flexWrap: 'wrap' }} useFlexGap>
         <Button size="small" variant="outlined" onClick={() => navigate('/channel-partners/requests')}>
-          Broker requests and invites
+          Channel partner requests and invites
         </Button>
         {checkPerm('leads:view') && (
           <Button size="small" variant="outlined" onClick={() => navigate('/leads/registrations')}>
-            Leads from brokers
+            Leads from channel partners
           </Button>
         )}
         <Button size="small" variant="outlined" onClick={() => navigate('/channel-partners/commission-records')}>
@@ -114,7 +114,7 @@ const ChannelPartnerListPage = ({ initialSort = 'name' }) => {
 
       {totals && (
         <Typography variant="body2" sx={{ mb: 2 }}>
-          All brokers together: <strong>{totals.leadsTagged ?? 0}</strong> leads sent ·{' '}
+          All channel partners together: <strong>{totals.leadsTagged ?? 0}</strong> leads sent ·{' '}
           <strong>{totals.bookings ?? 0}</strong> bookings ·{' '}
           <strong>{inr(totals.commissionPending)}</strong> commission due.
         </Typography>
@@ -135,10 +135,10 @@ const ChannelPartnerListPage = ({ initialSort = 'name' }) => {
           onChange={(e) => setStatusFilter(e.target.value)}
           sx={{ minWidth: 160 }}
         >
-          <MenuItem value="">All brokers</MenuItem>
+          <MenuItem value="">All channel partners</MenuItem>
           <MenuItem value="active">Active</MenuItem>
-          <MenuItem value="suspended">On hold</MenuItem>
-          <MenuItem value="blacklisted">Blocked</MenuItem>
+          <MenuItem value="suspended">Suspended</MenuItem>
+          <MenuItem value="blacklisted">Blacklisted</MenuItem>
         </TextField>
         <TextField
           size="small"
@@ -163,15 +163,15 @@ const ChannelPartnerListPage = ({ initialSort = 'name' }) => {
       ) : error ? null : rows.length === 0 ? (
         <Alert severity="info">
           {search.trim() || statusFilter
-            ? 'No brokers match. Change the search or show all brokers.'
-            : 'No brokers yet. Add your first broker.'}
+            ? 'No channel partners match. Change the search or show all channel partners.'
+            : 'No channel partners yet. Add your first channel partner.'}
         </Alert>
       ) : (
         <TableContainer>
           <Table size="small">
             <TableHead>
               <TableRow>
-                <TableCell>Broker</TableCell>
+                <TableCell>Channel partner</TableCell>
                 <TableCell>Phone</TableCell>
                 <TableCell align="right">Leads sent</TableCell>
                 <TableCell align="right">Bookings</TableCell>

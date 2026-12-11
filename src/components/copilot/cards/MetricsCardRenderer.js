@@ -36,7 +36,7 @@ const formatValue = (value, unit) => {
     const num = coerceNumber(value);
     return Number.isFinite(num) ? `${num}%` : String(value);
   }
-  if (unit === 'units') return `${value} flats`;
+  if (unit === 'units') return `${value} units`;
   return String(value);
 };
 

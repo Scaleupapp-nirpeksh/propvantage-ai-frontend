@@ -1,209 +1,248 @@
-import React, { useMemo, useCallback } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Box,
   Typography,
   Checkbox,
   FormControlLabel,
-  Chip,
+  Button,
+  Collapse,
+  MenuItem,
+  Select,
+  Grid,
   alpha,
   useTheme,
-  Accordion,
-  AccordionSummary,
-  AccordionDetails,
 } from '@mui/material';
-import { ExpandMore, CheckCircle } from '@mui/icons-material';
+import { ExpandMore, ExpandLess, Check } from '@mui/icons-material';
 import { permissionAreaLabel, permissionLabel } from '../../utils/permissions';
+import {
+  LEVELS,
+  LEVEL_LABELS,
+  buildAreas,
+  areaLevel,
+  applyLevel,
+  levelsForArea,
+  levelText,
+  togglePermission,
+  unknownPermissions,
+} from './roleAccess';
 
 /**
- * Grouped checkbox grid for selecting permissions.
+ * What a role can do, one row per area of work.
+ *
+ * Each row has one access choice (No access / Can view / Can view and change /
+ * Full control). Opening a row shows the single permissions behind it for
+ * fine-tuning. With `readOnly` the rows only show what the role has.
  *
  * @param {object} props
- * @param {{ module: string, label: string, permissions: { key: string, action: string, label: string }[] }[]} props.catalog
- * @param {string[]} props.selectedPermissions - currently selected permission keys
- * @param {(newPermissions: string[]) => void} props.onChange
+ * @param {{ module: string, label: string, permissions: { key: string }[] }[]} props.catalog - from the server
+ * @param {string[]} props.selectedPermissions - the role's permission strings
+ * @param {(newPermissions: string[]) => void} [props.onChange]
  * @param {boolean} [props.disabled]
+ * @param {boolean} [props.readOnly]
  */
 const PermissionCatalogGrid = ({
   catalog = [],
   selectedPermissions = [],
   onChange,
   disabled = false,
+  readOnly = false,
 }) => {
   const theme = useTheme();
+  const [openAreas, setOpenAreas] = useState({});
 
-  // Build a Set for O(1) lookups
-  const selectedSet = useMemo(
-    () => new Set(selectedPermissions),
-    [selectedPermissions],
+  const areas = useMemo(() => buildAreas(catalog), [catalog]);
+  const selectedSet = useMemo(() => new Set(selectedPermissions), [selectedPermissions]);
+  const unknown = useMemo(
+    () => unknownPermissions(areas, selectedPermissions),
+    [areas, selectedPermissions],
   );
 
-  // Totals for the summary line
-  const totalPermissions = useMemo(
-    () => catalog.reduce((sum, g) => sum + g.permissions.length, 0),
-    [catalog],
-  );
+  const canEdit = !readOnly && !disabled && typeof onChange === 'function';
 
-  const togglePermission = useCallback(
-    (key) => {
-      if (disabled) return;
-      const next = selectedSet.has(key)
-        ? selectedPermissions.filter((k) => k !== key)
-        : [...selectedPermissions, key];
-      onChange(next);
-    },
-    [disabled, selectedSet, selectedPermissions, onChange],
-  );
+  const toggleOpen = (id) => setOpenAreas((prev) => ({ ...prev, [id]: !prev[id] }));
 
-  const toggleModule = useCallback(
-    (group) => {
-      if (disabled) return;
-      const keys = group.permissions.map((p) => p.key);
-      const allSelected = keys.every((k) => selectedSet.has(k));
+  const handleLevel = (area, level) => {
+    if (!canEdit || level === LEVELS.CUSTOM) return;
+    onChange(applyLevel(area, level, selectedPermissions));
+  };
 
-      let next;
-      if (allSelected) {
-        // Deselect every permission in this module
-        const removeSet = new Set(keys);
-        next = selectedPermissions.filter((k) => !removeSet.has(k));
-      } else {
-        // Select every permission in this module
-        const addSet = new Set(selectedPermissions);
-        keys.forEach((k) => addSet.add(k));
-        next = Array.from(addSet);
-      }
-      onChange(next);
-    },
-    [disabled, selectedSet, selectedPermissions, onChange],
-  );
+  const handleTick = (key) => {
+    if (!canEdit) return;
+    onChange(togglePermission(key, selectedPermissions));
+  };
 
   return (
     <Box>
-      {/* Summary */}
+      {!readOnly && (
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+          Choose one level for each area. "Can view" is looking only. "Can view and change" adds
+          everyday adding and updating. "Full control" also allows deleting, cancelling, approving
+          and set-up.
+        </Typography>
+      )}
+
       <Box
         sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 1,
-          mb: 1.5,
-          px: 0.5,
+          border: `1px solid ${theme.palette.divider}`,
+          borderRadius: 2,
+          overflow: 'hidden',
         }}
       >
-        <CheckCircle
-          sx={{
-            fontSize: 18,
-            color:
-              selectedPermissions.length === totalPermissions
-                ? theme.palette.success.main
-                : theme.palette.text.disabled,
-          }}
-        />
-        <Typography variant="body2" color="text.secondary">
-          {selectedPermissions.length} of {totalPermissions} ticked
-        </Typography>
-      </Box>
+        {areas.map((area, index) => {
+          const state = areaLevel(area, selectedSet);
+          const isOpen = Boolean(openAreas[area.id]);
+          const hasAccess = state.level !== LEVELS.NONE;
+          const covers = area.groups.map((g) => permissionAreaLabel(g.module)).join(', ');
+          const showCovers = area.groups.length > 1;
+          const panelId = `role-area-${area.id}`;
 
-      {/* Module groups */}
-      {catalog.map((group) => {
-        const keys = group.permissions.map((p) => p.key);
-        const selectedCount = keys.filter((k) => selectedSet.has(k)).length;
-        const allSelected = selectedCount === keys.length && keys.length > 0;
-        const someSelected = selectedCount > 0 && !allSelected;
-
-        return (
-          <Accordion
-            key={group.module}
-            defaultExpanded
-            disableGutters
-            elevation={0}
-            sx={{
-              border: `1px solid ${theme.palette.divider}`,
-              borderRadius: '8px !important',
-              mb: 1,
-              '&:before': { display: 'none' },
-              overflow: 'hidden',
-            }}
-          >
-            <AccordionSummary
-              expandIcon={<ExpandMore />}
-              sx={{
-                minHeight: 48,
-                px: 2,
-                backgroundColor: alpha(theme.palette.primary.main, 0.04),
-                '& .MuiAccordionSummary-content': {
-                  alignItems: 'center',
-                  gap: 1,
-                  my: 0.5,
-                },
-              }}
+          return (
+            <Box
+              key={area.id}
+              sx={{ borderTop: index === 0 ? 'none' : `1px solid ${theme.palette.divider}` }}
             >
-              <Checkbox
-                size="small"
-                checked={allSelected}
-                indeterminate={someSelected}
-                disabled={disabled}
-                inputProps={{ 'aria-label': `Tick everything under ${permissionAreaLabel(group.module || group.label)}` }}
-                onClick={(e) => e.stopPropagation()}
-                onChange={() => toggleModule(group)}
-                sx={{ p: 0.5 }}
-              />
-              <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                {permissionAreaLabel(group.module || group.label)}
-              </Typography>
-              <Chip
-                label={`${selectedCount}/${keys.length}`}
-                size="small"
-                sx={{
-                  height: 22,
-                  fontSize: '0.688rem',
-                  fontWeight: 600,
-                  backgroundColor: allSelected
-                    ? alpha(theme.palette.success.main, 0.1)
-                    : alpha(theme.palette.text.primary, 0.08),
-                  color: allSelected
-                    ? theme.palette.success.dark
-                    : theme.palette.text.secondary,
-                }}
-              />
-            </AccordionSummary>
-
-            <AccordionDetails sx={{ px: 2, pt: 1, pb: 1.5 }}>
+              {/* Row: area name, level, open/close */}
               <Box
                 sx={{
                   display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: 0.5,
+                  alignItems: { xs: 'stretch', sm: 'center' },
+                  flexDirection: { xs: 'column', sm: 'row' },
+                  gap: { xs: 1, sm: 2 },
+                  px: 2,
+                  py: 1.25,
+                  backgroundColor: isOpen ? alpha(theme.palette.primary.main, 0.04) : 'transparent',
                 }}
               >
-                {group.permissions.map((perm) => (
-                  <FormControlLabel
-                    key={perm.key}
-                    control={
-                      <Checkbox
-                        size="small"
-                        checked={selectedSet.has(perm.key)}
-                        disabled={disabled}
-                        onChange={() => togglePermission(perm.key)}
-                        sx={{ p: 0.5 }}
-                      />
-                    }
-                    label={
-                      <Typography variant="body2" sx={{ fontSize: '0.813rem' }}>
-                        {permissionLabel(perm.key)}
-                      </Typography>
-                    }
-                    sx={{
-                      mr: 2,
-                      ml: 0,
-                      minWidth: 220,
-                      '& .MuiFormControlLabel-label': { userSelect: 'none' },
-                    }}
-                  />
-                ))}
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                    {area.label}
+                  </Typography>
+                  {showCovers && (
+                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                      {covers}
+                    </Typography>
+                  )}
+                </Box>
+
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
+                  {readOnly ? (
+                    <Typography
+                      variant="body2"
+                      sx={{
+                        fontWeight: 600,
+                        minWidth: { sm: 170 },
+                        textAlign: { sm: 'right' },
+                        color: hasAccess ? 'text.primary' : 'text.disabled',
+                      }}
+                    >
+                      {levelText(state)}
+                    </Typography>
+                  ) : (
+                    <Select
+                      size="small"
+                      value={state.level}
+                      onChange={(e) => handleLevel(area, e.target.value)}
+                      disabled={!canEdit}
+                      inputProps={{ 'aria-label': `Access to ${area.label}` }}
+                      sx={{ width: { xs: '100%', sm: 220 }, fontSize: '0.875rem' }}
+                    >
+                      {levelsForArea(area).map((level) => (
+                        <MenuItem key={level} value={level}>
+                          {LEVEL_LABELS[level]}
+                        </MenuItem>
+                      ))}
+                      {state.level === LEVELS.CUSTOM && (
+                        <MenuItem value={LEVELS.CUSTOM} disabled>
+                          {levelText(state)}
+                        </MenuItem>
+                      )}
+                    </Select>
+                  )}
+
+                  {(!readOnly || hasAccess) && (
+                    <Button
+                      size="small"
+                      onClick={() => toggleOpen(area.id)}
+                      endIcon={isOpen ? <ExpandLess /> : <ExpandMore />}
+                      aria-expanded={isOpen}
+                      aria-controls={panelId}
+                      sx={{ textTransform: 'none', whiteSpace: 'nowrap', flexShrink: 0 }}
+                    >
+                      {isOpen ? 'Hide details' : readOnly ? 'Show details' : 'Fine-tune'}
+                    </Button>
+                  )}
+                </Box>
               </Box>
-            </AccordionDetails>
-          </Accordion>
-        );
-      })}
+
+              {/* Single permissions */}
+              <Collapse in={isOpen} unmountOnExit>
+                <Box id={panelId} sx={{ px: 2, pt: 0.5, pb: 2 }}>
+                  {area.groups.map((group) => {
+                    const shown = readOnly
+                      ? group.permissions.filter((key) => selectedSet.has(key))
+                      : group.permissions;
+                    if (shown.length === 0) return null;
+                    return (
+                      <Box key={group.module} sx={{ mt: 1 }}>
+                        {showCovers && (
+                          <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            sx={{ fontWeight: 600, display: 'block', mb: 0.25 }}
+                          >
+                            {permissionAreaLabel(group.module)}
+                          </Typography>
+                        )}
+                        <Grid container columnSpacing={2}>
+                          {shown.map((key) => (
+                            <Grid item xs={12} sm={6} md={4} key={key}>
+                              {readOnly ? (
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, py: 0.25 }}>
+                                  <Check sx={{ fontSize: 16, color: 'primary.main', flexShrink: 0 }} />
+                                  <Typography variant="body2" sx={{ fontSize: '0.813rem' }}>
+                                    {permissionLabel(key)}
+                                  </Typography>
+                                </Box>
+                              ) : (
+                                <FormControlLabel
+                                  control={
+                                    <Checkbox
+                                      size="small"
+                                      checked={selectedSet.has(key)}
+                                      disabled={!canEdit}
+                                      onChange={() => handleTick(key)}
+                                      sx={{ p: 0.5 }}
+                                    />
+                                  }
+                                  label={
+                                    <Typography variant="body2" sx={{ fontSize: '0.813rem' }}>
+                                      {permissionLabel(key)}
+                                    </Typography>
+                                  }
+                                  sx={{ ml: 0, mr: 0, '& .MuiFormControlLabel-label': { userSelect: 'none' } }}
+                                />
+                              )}
+                            </Grid>
+                          ))}
+                        </Grid>
+                      </Box>
+                    );
+                  })}
+                </Box>
+              </Collapse>
+            </Box>
+          );
+        })}
+      </Box>
+
+      {unknown.length > 0 && (
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
+          {unknown.length === 1
+            ? 'This role also has 1 permission that is not on this list. '
+            : `This role also has ${unknown.length} permissions that are not on this list. `}
+          {readOnly ? '' : 'Nothing on this screen changes or removes them.'}
+        </Typography>
+      )}
     </Box>
   );
 };

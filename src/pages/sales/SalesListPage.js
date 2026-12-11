@@ -26,18 +26,18 @@ import { BOOKING_STATUSES, bookingStatusLabel, bookingStatusColor } from './book
 
 // Helpers
 const getCustomerName = (sale) => {
-  if (!sale.lead) return 'Unknown buyer';
+  if (!sale.lead) return 'Unknown customer';
   if (typeof sale.lead === 'object') {
     const { firstName, lastName, email, phone } = sale.lead;
     if (firstName && lastName) return `${firstName} ${lastName}`;
-    return firstName || lastName || email || phone || 'Unknown buyer';
+    return firstName || lastName || email || phone || 'Unknown customer';
   }
-  return 'Unknown buyer';
+  return 'Unknown customer';
 };
 
 const getUnitName = (sale) => {
-  if (typeof sale.unit === 'object') return sale.unit.unitNumber || sale.unit.fullAddress || 'Flat not set';
-  return 'Flat not set';
+  if (typeof sale.unit === 'object') return sale.unit.unitNumber || sale.unit.fullAddress || 'Unit not set';
+  return 'Unit not set';
 };
 
 const getProjectName = (sale) => {
@@ -110,11 +110,11 @@ const SaleActionMenu = ({ sale, anchorEl, onClose, onAction }) => (
     <Divider />
     <MenuItem onClick={() => { onAction('contact', sale); onClose(); }}>
       <ListItemIcon><Phone fontSize="small" /></ListItemIcon>
-      <ListItemText>Call buyer</ListItemText>
+      <ListItemText>Call customer</ListItemText>
     </MenuItem>
     <MenuItem onClick={() => { onAction('email', sale); onClose(); }}>
       <ListItemIcon><Email fontSize="small" /></ListItemIcon>
-      <ListItemText>Email buyer</ListItemText>
+      <ListItemText>Email customer</ListItemText>
     </MenuItem>
     <Divider />
     <MenuItem onClick={() => { onAction('cancel', sale); onClose(); }} sx={{ color: 'error.main' }}>
@@ -308,17 +308,17 @@ const SalesListPage = () => {
       const columns = [
         { header: 'Booking no.', value: s => s.saleNumber || s._id?.slice(-6)?.toUpperCase() },
         { header: 'Booking date', value: s => isoDate(s.bookingDate || s.createdAt) },
-        { header: 'Buyer', value: getCustomerName },
+        { header: 'Customer', value: getCustomerName },
         { header: 'Phone', value: s => s.lead?.phone },
         { header: 'Email', value: s => s.lead?.email },
         { header: 'Project', value: getProjectName },
-        { header: 'Flat', value: getUnitName },
+        { header: 'Unit', value: getUnitName },
         { header: 'Price (INR)', value: s => s.salePrice ?? 0 },
         { header: 'Discount (INR)', value: s => s.discountAmount ?? 0 },
         { header: 'Status', value: s => bookingStatusLabel(s.status) },
         { header: 'Salesperson', value: getSalespersonName },
         {
-          header: 'Broker',
+          header: 'Channel partner',
           value: s => (s.channelPartnerAttribution?.viaChannelPartner ? s.channelPartnerAttribution.partners || [] : [])
             .map(p => p?.channelPartner?.firmName).filter(Boolean).join('; '),
         },
@@ -363,17 +363,17 @@ const SalesListPage = () => {
 
   // Filter config
   const filterConfig = [
-    { key: 'search', type: 'search', label: 'Bookings', placeholder: 'Search buyer, booking no. or flat' },
+    { key: 'search', type: 'search', label: 'Bookings', placeholder: 'Search customer, booking no. or unit' },
     { key: 'status', type: 'select', label: 'Status', options: BOOKING_STATUSES.map(s => ({ value: s.value, label: s.label })) },
     { key: 'project', type: 'select', label: 'Project', options: projects.map(p => ({ value: p._id, label: p.name })) },
     { key: 'salesperson', type: 'select', label: 'Salesperson', options: users.filter(u => u.role?.includes('Sales')).map(u => ({ value: u._id, label: `${u.firstName} ${u.lastName}` })) },
-    { key: 'channelPartner', type: 'select', label: 'Broker', options: channelPartners.map(cp => ({ value: cp._id, label: cp.firmName })) },
+    { key: 'channelPartner', type: 'select', label: 'Channel partner', options: channelPartners.map(cp => ({ value: cp._id, label: cp.firmName })) },
   ];
 
   // Table columns
   const columns = [
     {
-      id: 'customer', label: 'Booking / Buyer', sortable: true,
+      id: 'customer', label: 'Booking / Customer', sortable: true,
       render: (_, sale) => (
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
@@ -386,7 +386,7 @@ const SalesListPage = () => {
       ),
     },
     {
-      id: 'project', label: 'Project / Flat', sortable: false, hideOnMobile: true,
+      id: 'project', label: 'Project / Unit', sortable: false, hideOnMobile: true,
       render: (_, sale) => (
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="body2" sx={{ fontWeight: 500 }} noWrap>{getProjectName(sale)}</Typography>
@@ -427,13 +427,13 @@ const SalesListPage = () => {
       },
     },
     {
-      id: 'channelPartner', label: 'Broker', sortable: false, hideOnMobile: true,
+      id: 'channelPartner', label: 'Channel partner', sortable: false, hideOnMobile: true,
       render: (_, row) => {
         const a = row.channelPartnerAttribution;
         if (!a || !a.viaChannelPartner || !(a.partners || []).length) {
           return <Typography variant="body2" color="text.secondary">—</Typography>;
         }
-        const first = (a.partners[0]?.channelPartner?.firmName) || 'Broker';
+        const first = (a.partners[0]?.channelPartner?.firmName) || 'Channel partner';
         const extra = a.partners.length > 1 ? ` +${a.partners.length - 1}` : '';
         return <Chip size="small" label={`${first}${extra}`} />;
       },
@@ -462,7 +462,7 @@ const SalesListPage = () => {
         {/* Header */}
         <PageHeader
           title="Bookings"
-          subtitle="All flats booked by buyers"
+          subtitle="All units booked by customers"
           icon={AttachMoney}
           actions={
             <>
@@ -568,7 +568,7 @@ const SalesListPage = () => {
                 <>
                   <br /><br />
                   <strong>Booking:</strong> #{cancelDialog.sale.saleNumber || cancelDialog.sale._id?.slice(-6)?.toUpperCase()}<br />
-                  <strong>Buyer:</strong> {getCustomerName(cancelDialog.sale)}<br />
+                  <strong>Customer:</strong> {getCustomerName(cancelDialog.sale)}<br />
                   <strong>Amount:</strong> {formatCurrency(cancelDialog.sale.salePrice || 0)}
                 </>
               )}

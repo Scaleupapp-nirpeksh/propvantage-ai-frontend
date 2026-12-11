@@ -21,7 +21,7 @@ const emptyForm = {
   agreementNotes: '',
 };
 
-const AGENT_STATUS_LABEL = { active: 'Active', inactive: 'Not active', suspended: 'On hold', blacklisted: 'Blocked' };
+const AGENT_STATUS_LABEL = { active: 'Active', inactive: 'Inactive', suspended: 'Suspended', blacklisted: 'Blacklisted' };
 
 const ChannelPartnerFormPage = () => {
   const { id } = useParams();
@@ -59,7 +59,7 @@ const ChannelPartnerFormPage = () => {
       });
       setAgents(d.agents || []);
     } catch (e) {
-      setError('We could not load this broker. Check your internet and try again.');
+      setError('We could not load this channel partner. Check your internet and try again.');
     } finally {
       setLoading(false);
     }
@@ -96,7 +96,7 @@ const ChannelPartnerFormPage = () => {
         navigate(created?._id ? `/channel-partners/${created._id}` : '/channel-partners');
       }
     } catch (e) {
-      setError(serverReason(e, 'We could not save this broker. Check the details and try again.'));
+      setError(serverReason(e, 'We could not save this channel partner. Check the details and try again.'));
     } finally {
       setSaving(false);
     }
@@ -125,7 +125,7 @@ const ChannelPartnerFormPage = () => {
   return (
     <Box sx={{ p: 3 }}>
       <Typography variant="h4" sx={{ fontWeight: 700, mb: 3 }}>
-        {isEdit ? 'Edit broker' : 'Add broker'}
+        {isEdit ? 'Edit channel partner' : 'Add channel partner'}
       </Typography>
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
@@ -174,20 +174,20 @@ const ChannelPartnerFormPage = () => {
               <Grid item xs={12} sm={6}>
                 <TextField fullWidth select label="Status" value={form.status}
                   onChange={(e) => setField('status', e.target.value)}
-                  helperText="Only an active broker can be chosen on a new lead or booking. On hold and Blocked both stop that.">
+                  helperText="Only an active channel partner can be chosen on a new lead or booking. Suspended and Blacklisted both stop that.">
                   <MenuItem value="active">Active</MenuItem>
-                  <MenuItem value="suspended">On hold</MenuItem>
-                  <MenuItem value="blacklisted">Blocked</MenuItem>
+                  <MenuItem value="suspended">Suspended</MenuItem>
+                  <MenuItem value="blacklisted">Blacklisted</MenuItem>
                 </TextField>
               </Grid>
               <Grid item xs={12} sm={6}>
-                <TextField fullWidth select label="Type of broker" value={form.category}
+                <TextField fullWidth select label="Type of channel partner" value={form.category}
                   onChange={(e) => setField('category', e.target.value)}
-                  helperText="Only used to group brokers in reports.">
+                  helperText="Only used to group channel partners in reports.">
                   <MenuItem value="broker_firm">Broker firm</MenuItem>
-                  <MenuItem value="individual_agent">Single agent</MenuItem>
-                  <MenuItem value="corporate">Company</MenuItem>
-                  <MenuItem value="digital_aggregator">Property website</MenuItem>
+                  <MenuItem value="individual_agent">Individual agent</MenuItem>
+                  <MenuItem value="corporate">Corporate</MenuItem>
+                  <MenuItem value="digital_aggregator">Digital aggregator</MenuItem>
                 </TextField>
               </Grid>
               <Grid item xs={12} sm={6}>
@@ -238,10 +238,10 @@ const ChannelPartnerFormPage = () => {
 
           <Stack direction="row" spacing={2} sx={{ mt: 3 }}>
             <Button variant="contained" onClick={save} disabled={saving}>
-              {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Add broker'}
+              {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Add channel partner'}
             </Button>
             <Button onClick={() => navigate('/channel-partners')} disabled={saving}>
-              {isEdit ? 'Back to brokers' : 'Cancel'}
+              {isEdit ? 'Back to channel partners' : 'Cancel'}
             </Button>
             {isEdit && (
               <Button onClick={() => navigate(`/channel-partners/commission-records?broker=${id}`)} disabled={saving}>

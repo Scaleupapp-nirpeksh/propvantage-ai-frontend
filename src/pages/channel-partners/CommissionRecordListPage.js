@@ -32,7 +32,7 @@ const bookingLines = (record, buyerBySale) => {
   const saleId = sale._id || record.sale;
   const buyer = personName(sale.lead) || buyerBySale[String(saleId)] || '';
   const flat = sale.unit?.unitNumber || '';
-  const first = [buyer, flat ? `Flat ${flat}` : '', sale.project?.name].filter(Boolean).join(' · ');
+  const first = [buyer, flat ? `Unit ${flat}` : '', sale.project?.name].filter(Boolean).join(' · ');
   const second = [
     sale.bookingDate ? `Booked ${fmtDate(sale.bookingDate)}` : '',
     sale.salePrice ? `Price ${inr(sale.salePrice)}` : '',
@@ -129,7 +129,7 @@ const CommissionRecordListPage = ({ initialTab = 'topay' }) => {
     const map = {};
     records.forEach((r) => {
       const id = r.channelPartner?._id;
-      if (id) map[id] = r.channelPartner.firmName || 'Broker';
+      if (id) map[id] = r.channelPartner.firmName || 'Channel partner';
     });
     return Object.entries(map).sort((a, b) => a[1].localeCompare(b[1]));
   }, [records]);
@@ -215,7 +215,7 @@ const CommissionRecordListPage = ({ initialTab = 'topay' }) => {
       await loadAll(false);
       setEditSale(null);
     } catch (e) {
-      setEditError(serverReason(e, 'We could not save the brokers for this booking. Try again.'));
+      setEditError(serverReason(e, 'We could not save the channel partners for this booking. Try again.'));
     } finally {
       setSavingEdit(false);
     }
@@ -224,7 +224,7 @@ const CommissionRecordListPage = ({ initialTab = 'topay' }) => {
   const brokerCell = (record) => (
     <TableCell>
       <Typography variant="body2" sx={{ fontWeight: 600 }}>
-        {record.channelPartner?.firmName || 'Broker not set'}
+        {record.channelPartner?.firmName || 'Channel partner not set'}
       </Typography>
       {(record.agent?.name || Number(record.sharePct) < 100) && (
         <Typography variant="caption" color="text.secondary">
@@ -261,14 +261,14 @@ const CommissionRecordListPage = ({ initialTab = 'topay' }) => {
     <TextField
       size="small"
       select
-      label="Broker"
+      label="Channel partner"
       value={brokerFilter}
       onChange={(e) => setBrokerFilter(e.target.value)}
       sx={{ minWidth: 220, mb: 2 }}
     >
-      <MenuItem value="">All brokers</MenuItem>
+      <MenuItem value="">All channel partners</MenuItem>
       {brokerFilter && !filterKnown && (
-        <MenuItem value={brokerFilter}>Chosen broker (no commission yet)</MenuItem>
+        <MenuItem value={brokerFilter}>Chosen channel partner (no commission yet)</MenuItem>
       )}
       {brokerOptions.map(([id, name]) => (
         <MenuItem key={id} value={id}>{name}</MenuItem>
@@ -282,26 +282,26 @@ const CommissionRecordListPage = ({ initialTab = 'topay' }) => {
       {noAmountCount > 0 && (
         <Alert severity="warning" sx={{ mb: 2 }}>
           {noAmountCount === 1 ? '1 payment shows' : `${noAmountCount} payments show`} ₹0 because
-          no commission rule matched the booking. Add a rule in Rules. Then choose Change brokers
+          no commission rule matched the booking. Add a rule in Rules. Then choose Change channel partners
           on the booking and save, and the amount is worked out again.
         </Alert>
       )}
       {toPay.length === 0 ? (
         <Alert severity="info">
-          Nothing to pay. Commission shows here when a booking has a broker.
+          Nothing to pay. Commission shows here when a booking has a channel partner.
         </Alert>
       ) : (
         <>
           <Typography variant="body2" sx={{ mb: 1 }}>
             <strong>{inr(sum(toPay))}</strong> to pay in {toPay.length}{' '}
             {toPay.length === 1 ? 'payment' : 'payments'}
-            {brokerFilter ? ' for this broker' : ', all brokers'}. Amounts are after TDS.
+            {brokerFilter ? ' for this channel partner' : ', all channel partners'}. Amounts are after TDS.
           </Typography>
           <TableContainer>
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  <TableCell>Broker</TableCell>
+                  <TableCell>Channel partner</TableCell>
                   <TableCell>Booking</TableCell>
                   <TableCell>Pay</TableCell>
                   <TableCell align="right">Amount</TableCell>
@@ -320,20 +320,20 @@ const CommissionRecordListPage = ({ initialTab = 'topay' }) => {
                         <Typography variant="body2" sx={{ fontWeight: 600 }}>{inr(payout.amount)}</Typography>
                         {billed && (
                           <Typography variant="caption" color="text.secondary">
-                            Broker sent a bill
+                            Channel partner sent an invoice
                           </Typography>
                         )}
                       </TableCell>
                       <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                         {canChangeBrokers && (
                           <Button size="small" onClick={() => openEditDialog(record)}>
-                            Change brokers
+                            Change channel partners
                           </Button>
                         )}
                         {canPay && (
                           billed ? (
                             <Button size="small" variant="outlined" sx={{ ml: 1 }} onClick={() => setTab('bills')}>
-                              See bill
+                              See invoice
                             </Button>
                           ) : (
                             <Button
@@ -368,13 +368,13 @@ const CommissionRecordListPage = ({ initialTab = 'topay' }) => {
           <Typography variant="body2" sx={{ mb: 1 }}>
             <strong>{inr(sum(paid))}</strong> paid in {paid.length}{' '}
             {paid.length === 1 ? 'payment' : 'payments'}
-            {brokerFilter ? ' for this broker' : ', all brokers'}. Amounts are after TDS.
+            {brokerFilter ? ' for this channel partner' : ', all channel partners'}. Amounts are after TDS.
           </Typography>
           <TableContainer>
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  <TableCell>Broker</TableCell>
+                  <TableCell>Channel partner</TableCell>
                   <TableCell>Booking</TableCell>
                   <TableCell>Paid for</TableCell>
                   <TableCell>Paid on</TableCell>
@@ -403,12 +403,12 @@ const CommissionRecordListPage = ({ initialTab = 'topay' }) => {
 
   return (
     <Box sx={{ p: 3 }}>
-      <PageHeader title="Commission" subtitle="What you owe brokers, what you have paid, and the rules." />
+      <PageHeader title="Commission" subtitle="What you owe channel partners, what you have paid, and the rules." />
 
       <Tabs value={tab} onChange={(e, v) => setTab(v)} sx={{ mb: 2 }} variant="scrollable" scrollButtons="auto">
         <Tab value="topay" label={toPay.length ? `To pay (${toPay.length})` : 'To pay'} />
         <Tab value="paid" label="Paid" />
-        {showBills && <Tab value="bills" label="Bills from brokers" />}
+        {showBills && <Tab value="bills" label="Invoices" />}
         <Tab value="rules" label="Rules" />
       </Tabs>
 
@@ -444,7 +444,7 @@ const CommissionRecordListPage = ({ initialTab = 'topay' }) => {
       />
 
       <Dialog open={Boolean(editSale)} onClose={() => !savingEdit && setEditSale(null)} fullWidth maxWidth="sm">
-        <DialogTitle>Change brokers{editSale?.title ? ` — ${editSale.title}` : ''}</DialogTitle>
+        <DialogTitle>Change channel partners{editSale?.title ? ` — ${editSale.title}` : ''}</DialogTitle>
         <DialogContent>
           <Stack spacing={1} sx={{ mt: 1 }}>
             {editError && <Alert severity="error">{editError}</Alert>}
@@ -457,7 +457,7 @@ const CommissionRecordListPage = ({ initialTab = 'topay' }) => {
         <DialogActions>
           <Button onClick={() => setEditSale(null)} disabled={savingEdit}>Cancel</Button>
           <Button variant="contained" onClick={saveEdit} disabled={savingEdit}>
-            {savingEdit ? 'Saving…' : 'Save brokers'}
+            {savingEdit ? 'Saving…' : 'Save channel partners'}
           </Button>
         </DialogActions>
       </Dialog>

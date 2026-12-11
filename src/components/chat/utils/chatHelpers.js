@@ -195,7 +195,7 @@ export const ENTITY_TYPE_LABELS = {
   Sale: 'Booking',
   Project: 'Project',
   Invoice: 'Invoice',
-  ConstructionMilestone: 'Building work',
+  ConstructionMilestone: 'Construction milestone',
   PaymentTransaction: 'Payment',
   Task: 'Task',
 };

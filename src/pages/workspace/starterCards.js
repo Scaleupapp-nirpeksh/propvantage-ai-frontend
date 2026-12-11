@@ -65,7 +65,7 @@ const SUGGESTED = [
     ],
   ),
   listCard(
-    'Broker leads with no follow-up for 20 days',
+    'CP leads with no follow-up for 20 days',
     'leads',
     [
       { field: 'channelPartner', op: 'isNotEmpty', value: null },
@@ -74,7 +74,7 @@ const SUGGESTED = [
     { field: 'daysSinceLastCPFollowUp', dir: 'desc' },
   ),
   listCard(
-    'Late tasks',
+    'Overdue tasks',
     'tasks',
     [{ field: 'daysOverdue', op: 'gt', value: 0 }],
     { field: 'daysOverdue', dir: 'desc' },
@@ -114,7 +114,7 @@ const GENERIC = [
 export const STARTER_CARDS = {
   'Sales Manager': [
     listCard(
-      'Broker leads with no follow-up for 15 days',
+      'CP leads with no follow-up for 15 days',
       'leads',
       [
         { field: 'source', op: 'is', value: 'Channel Partner' },
@@ -123,7 +123,7 @@ export const STARTER_CARDS = {
       { field: 'daysSinceLastCPFollowUp', dir: 'desc' },
     ),
     listCard(
-      'Bookings waiting for approval',
+      'Bookings pending approval',
       'sales',
       [{ field: 'status', op: 'is', value: 'Pending Approval' }],
       { field: 'daysInCurrentStatus', dir: 'desc' },
@@ -143,7 +143,7 @@ export const STARTER_CARDS = {
       { field: 'status', op: 'notIn', value: ['Booked', 'Lost'] },
     ]),
     listCard(
-      'Bookings waiting for approval',
+      'Bookings pending approval',
       'sales',
       [{ field: 'status', op: 'is', value: 'Pending Approval' }],
       { field: 'daysInCurrentStatus', dir: 'desc' },
@@ -151,7 +151,7 @@ export const STARTER_CARDS = {
   ],
   'Finance Head': [
     listCard(
-      'Late payments',
+      'Overdue payments',
       'payments',
       [{ field: 'daysOverdue', op: 'gt', value: 0 }],
       { field: 'daysOverdue', dir: 'desc' },
@@ -165,17 +165,17 @@ export const STARTER_CARDS = {
   ],
   'Finance Manager': [
     listCard(
-      'Late payments',
+      'Overdue payments',
       'payments',
       [{ field: 'daysOverdue', op: 'gt', value: 0 }],
       { field: 'daysOverdue', dir: 'desc' },
     ),
   ],
   'Business Head': [
-    metricCard('Bookings waiting for approval', 'sales', [
+    metricCard('Bookings pending approval', 'sales', [
       { field: 'status', op: 'is', value: 'Pending Approval' },
     ]),
-    metricCard('Late payments', 'payments', [
+    metricCard('Overdue payments', 'payments', [
       { field: 'daysOverdue', op: 'gt', value: 0 },
     ]),
   ],
@@ -184,7 +184,7 @@ export const STARTER_CARDS = {
       { field: 'status', op: 'notIn', value: ['Booked', 'Lost'] },
     ]),
     listCard(
-      'Bookings waiting for approval',
+      'Bookings pending approval',
       'sales',
       [{ field: 'status', op: 'is', value: 'Pending Approval' }],
       { field: 'daysInCurrentStatus', dir: 'desc' },

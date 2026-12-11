@@ -1,9 +1,9 @@
 /**
  * File: src/pages/payments/RecordPaymentPage.js
- * "Enter payment" page: one short form (PaymentEntryForm).
+ * "Record payment" page: one short form (PaymentEntryForm).
  * Routes: /payments/record, /payments/record?saleId=<id>,
  *         /payments/plans/:saleId/record-payment
- * When the booking is known from the address, the buyer step is skipped.
+ * When the booking is known from the address, the customer step is skipped.
  */
 
 import React from 'react';
@@ -37,8 +37,8 @@ const RecordPaymentPage = () => {
   return (
     <Box sx={{ width: '100%', p: { xs: 2, md: 3 } }}>
       <PageHeader
-        title="Enter payment"
-        subtitle="Money a buyer has paid"
+        title="Record payment"
+        subtitle="Record a payment received from a customer"
         actions={
           <Button variant="outlined" startIcon={<ArrowBack />} onClick={() => navigate(-1)}>
             Back
@@ -49,7 +49,7 @@ const RecordPaymentPage = () => {
       <Card sx={{ maxWidth: 640 }}>
         <CardContent>
           <PaymentEntryForm
-            key={saleId || 'choose-buyer'}
+            key={saleId || 'choose-customer'}
             saleId={saleId}
             onSaved={(result, savedSaleId) =>
               navigate(`/payments/plans/${savedSaleId}`, { state: { message: 'Payment saved' } })

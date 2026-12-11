@@ -166,7 +166,7 @@ const ProjectKPICard = ({ title, value, subtitle, change, icon: Icon, color = 'p
                   sx={{ height: 6, borderRadius: 3 }}
                 />
                 <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
-                  {formatPercentage(progress)} built
+                  {formatPercentage(progress)} complete
                 </Typography>
               </Box>
             )}
@@ -185,7 +185,7 @@ const ProjectStatusChart = ({ projects, isLoading }) => {
   if (isLoading) {
     return (
       <Card>
-        <CardHeader title="Projects by stage" />
+        <CardHeader title="Projects by status" />
         <CardContent>
           <Box sx={{ height: 300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <CircularProgress />
@@ -211,7 +211,7 @@ const ProjectStatusChart = ({ projects, isLoading }) => {
   return (
     <Card>
       <CardHeader 
-        title="Projects by stage"
+        title="Projects by status"
         titleTypographyProps={{ variant: 'h6', fontWeight: 600 }}
       />
       <CardContent>
@@ -287,9 +287,9 @@ const ProjectListTable = ({ projects, isLoading, navigate }) => {
             <TableHead>
               <TableRow>
                 <TableCell>Project</TableCell>
-                <TableCell>Stage</TableCell>
-                <TableCell>Building work</TableCell>
-                <TableCell>Flats booked</TableCell>
+                <TableCell>Status</TableCell>
+                <TableCell>Construction progress</TableCell>
+                <TableCell>Units booked</TableCell>
                 <TableCell>Booking value</TableCell>
                 <TableCell>Open</TableCell>
               </TableRow>
@@ -606,7 +606,7 @@ const ProjectDirectorDashboard = () => {
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
             <Box>
               <Typography variant="h4" sx={{ fontWeight: 700, mb: 1 }}>
-                Projects overview
+                Projects dashboard
               </Typography>
               <Typography variant="body1" color="text.secondary">
                 All projects at {getOrganizationDisplayName()}.
@@ -671,7 +671,7 @@ const ProjectDirectorDashboard = () => {
         </Grid>
         <Grid item xs={12} sm={6} md={4}>
           <ProjectKPICard
-            title="Building work done"
+            title="Construction progress"
             value={formatPercentage(dashboardData.kpis.averageProgress)}
             subtitle="Average of all projects"
             progress={dashboardData.kpis.averageProgress}
@@ -682,7 +682,7 @@ const ProjectDirectorDashboard = () => {
         </Grid>
         <Grid item xs={12} sm={6} md={4}>
           <ProjectKPICard
-            title="Total flats"
+            title="Total units"
             value={formatNumber(dashboardData.kpis.totalUnits)}
             subtitle="All projects"
             icon={Apartment}
@@ -711,7 +711,7 @@ const ProjectDirectorDashboard = () => {
               {derivedMetrics.onTimeProjects}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              Projects over 80% built
+              Projects over 80% complete
             </Typography>
           </Paper>
         </Grid>
@@ -721,7 +721,7 @@ const ProjectDirectorDashboard = () => {
               {derivedMetrics.delayedProjects}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              Active projects under 50% built
+              Active projects under 50% complete
             </Typography>
           </Paper>
         </Grid>

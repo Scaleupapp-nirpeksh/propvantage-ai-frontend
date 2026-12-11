@@ -1,6 +1,19 @@
 import React from 'react';
 import { Box, Typography, LinearProgress, alpha, useTheme } from '@mui/material';
 import { TrendingUp, TrendingDown, TrendingFlat } from '@mui/icons-material';
+import attainmentPct from './attainmentPct';
+
+// One name for each number, used on every performance screen.
+// The keys are the server's field names.
+const METRIC_LABELS = {
+  salesValue:         'Booking value',
+  salesCount:         'Bookings',
+  leadsWorked:        'Leads worked',
+  conversionRate:     'Conversion',
+  taskSlaRate:        'Tasks done on time',
+  tasksCompleted:     'Tasks done',
+  interactionsLogged: 'Calls, visits and notes',
+};
 
 const coerceNumber = (v) => {
   if (typeof v === 'number') return v;
@@ -32,15 +45,46 @@ const formatValue = (value, unit) => {
   return String(value);
 };
 
-const TREND_ICONS = {
-  up:   { Icon: TrendingUp,   color: 'success.main' },
-  down: { Icon: TrendingDown, color: 'error.main'   },
-  flat: { Icon: TrendingFlat, color: 'text.disabled'},
+// The server sends the change from the period before as a fraction
+// (0.25 = 25% more), or nothing when there is no earlier number to compare.
+const readTrend = (trend) => {
+  if (typeof trend !== 'number' || !Number.isFinite(trend)) return null;
+  const pct = Math.round(Math.abs(trend) * 100);
+  if (pct === 0) return { Icon: TrendingFlat, color: 'text.secondary', text: 'Same as the period before' };
+  return trend > 0
+    ? { Icon: TrendingUp, color: 'success.main', text: `${pct}% more than the period before` }
+    : { Icon: TrendingDown, color: 'error.main', text: `${pct}% less than the period before` };
 };
 
-const MetricTile = ({ label, value, unit, trend, changePercent, vsMedian, pctTarget }) => {
+// Also a fraction: how far this person is from the middle of their team.
+const readVsTeam = (vsMedian) => {
+  if (typeof vsMedian !== 'number' || !Number.isFinite(vsMedian)) return null;
+  const pct = Math.round(Math.abs(vsMedian) * 100);
+  if (pct === 0) return 'Same as the middle of the team';
+  return `${pct}% ${vsMedian > 0 ? 'above' : 'below'} the middle of the team`;
+};
+
+/**
+ * One number with its name.
+ *
+ * Props:
+ *   label, value, unit ('currency' | 'percent' | 'number')
+ *   trend        change from the period before, as the server sends it
+ *   vsMedian     difference from the team's middle value, as the server sends it
+ *   achievement  target vs achievement for this number, as the server sends it:
+ *                { actual, target, pct }. Shown only when a target is set.
+ *
+ * Nothing is made up: a part with no data from the server is left out, and a
+ * missing value reads "No data".
+ */
+const MetricTile = ({ label, value, unit, trend, vsMedian, achievement }) => {
   const theme = useTheme();
-  const trendCfg = TREND_ICONS[trend] || null;
+  const trendInfo = readTrend(trend);
+  const vsTeam = readVsTeam(vsMedian);
+  const fraction = attainmentPct(achievement);
+  const achieved = typeof fraction === 'number' && Number.isFinite(fraction) ? Math.round(fraction * 100) : null;
+  const target = achievement && typeof achievement === 'object' ? achievement.target : null;
+  const hasValue = !(value == null || value === '');
 
   return (
     <Box
@@ -49,45 +93,52 @@ const MetricTile = ({ label, value, unit, trend, changePercent, vsMedian, pctTar
         borderRadius: 2,
         border: `1px solid ${theme.palette.divider}`,
         bgcolor: alpha(theme.palette.primary.main, 0.03),
+        height: '100%',
       }}
     >
-      <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.688rem', display: 'block' }}>
-        {label}
-      </Typography>
-      <Typography sx={{ fontWeight: 700, fontSize: '1rem', color: 'text.primary', lineHeight: 1.3, mt: 0.25 }}>
-        {formatValue(value, unit)}
-      </Typography>
-      {trendCfg && (
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25, mt: 0.5 }}>
-          <trendCfg.Icon sx={{ fontSize: 14, color: trendCfg.color }} />
-          {changePercent != null && (
-            <Typography variant="caption" sx={{ color: trendCfg.color, fontWeight: 600, fontSize: '0.688rem' }}>
-              {changePercent > 0 ? '+' : ''}{changePercent}%
-            </Typography>
-          )}
-        </Box>
-      )}
-      {vsMedian != null && (
-        <Typography variant="caption" sx={{ color: 'text.disabled', fontSize: '0.625rem', display: 'block', mt: 0.25 }}>
-          Against the team: {vsMedian > 0 ? '+' : ''}{vsMedian}%
+      {label && (
+        <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.75rem', display: 'block' }}>
+          {label}
         </Typography>
       )}
-      {pctTarget != null && (
+      {hasValue ? (
+        <Typography sx={{ fontWeight: 700, fontSize: '1rem', color: 'text.primary', lineHeight: 1.3, mt: 0.25 }}>
+          {formatValue(value, unit)}
+        </Typography>
+      ) : (
+        <Typography sx={{ fontSize: '0.875rem', color: 'text.secondary', lineHeight: 1.3, mt: 0.25 }}>
+          No data
+        </Typography>
+      )}
+      {achieved != null && (
         <Box sx={{ mt: 0.75 }}>
           <LinearProgress
             variant="determinate"
-            value={Math.min(pctTarget, 100)}
+            value={Math.max(0, Math.min(achieved, 100))}
             sx={{ height: 4, borderRadius: 2 }}
-            color={pctTarget >= 100 ? 'success' : pctTarget >= 75 ? 'primary' : 'warning'}
+            color={achieved >= 100 ? 'success' : achieved >= 75 ? 'primary' : 'warning'}
           />
-          <Typography variant="caption" sx={{ fontSize: '0.625rem', color: 'text.secondary' }}>
-            {pctTarget}% of target
+          <Typography variant="caption" sx={{ fontSize: '0.688rem', color: 'text.secondary', display: 'block', mt: 0.25 }}>
+            {achieved}% of monthly target{target != null ? ` (${formatValue(target, unit)})` : ''}
           </Typography>
         </Box>
+      )}
+      {trendInfo && (
+        <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 0.5, mt: 0.5 }}>
+          <trendInfo.Icon sx={{ fontSize: 14, color: trendInfo.color, mt: '1px' }} />
+          <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.688rem', lineHeight: 1.3 }}>
+            {trendInfo.text}
+          </Typography>
+        </Box>
+      )}
+      {vsTeam && (
+        <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.688rem', display: 'block', mt: 0.25, lineHeight: 1.3 }}>
+          {vsTeam}
+        </Typography>
       )}
     </Box>
   );
 };
 
 export default MetricTile;
-export { formatValue, coerceNumber };
+export { formatValue, coerceNumber, METRIC_LABELS };

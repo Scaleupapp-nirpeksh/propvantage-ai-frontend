@@ -41,7 +41,10 @@ const ImageUploader = ({ imageSlots = [], onAdd, onRemove, makeId }) => {
           {uploading ? 'Adding…' : 'Add picture'}
         </Button>
       </Box>
-      {error && <Typography variant="caption" color="error">{error}</Typography>}
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+        For the cover or a pictures section. Up to 10 MB each.
+      </Typography>
+      {error && <Typography variant="caption" color="error" sx={{ display: 'block' }}>{error}</Typography>}
       {imageSlots.length > 0 && (
         <ImageList cols={2} gap={8} sx={{ mt: 1 }}>
           {imageSlots.map((s) => (

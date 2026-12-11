@@ -355,7 +355,7 @@ const ProjectMetrics = ({
       icon: AttachMoney,
     },
     {
-      title: 'Flats sold',
+      title: 'Units sold',
       value: `${soldUnits}/${totalUnits}`,
       subtitle: `${salesPercentage}% sold`,
       progress: salesPercentage,
@@ -363,7 +363,7 @@ const ProjectMetrics = ({
       icon: CheckCircle,
     },
     {
-      title: 'Flats left',
+      title: 'Units remaining',
       value: remainingUnits,
       subtitle: `${blockedUnits} blocked`,
       color: 'warning',
@@ -610,7 +610,7 @@ const TowerCard = ({ tower, projectId }) => {
             <Grid container spacing={2} sx={{ mb: 2 }}>
               <Grid item xs={4}>
                 <Typography variant="h6" sx={{ fontWeight: 700 }}>{totalUnits}</Typography>
-                <Typography variant="caption" color="text.secondary">Flats</Typography>
+                <Typography variant="caption" color="text.secondary">Units</Typography>
               </Grid>
               <Grid item xs={4}>
                 <Typography variant="h6" sx={{ fontWeight: 700, color: 'success.main' }}>{soldUnits}</Typography>
@@ -624,7 +624,7 @@ const TowerCard = ({ tower, projectId }) => {
 
             <Box>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                <Typography variant="caption" color="text.secondary">Flats sold</Typography>
+                <Typography variant="caption" color="text.secondary">Units sold</Typography>
                 <Typography variant="caption" sx={{ fontWeight: 500 }}>{salesPercentage}%</Typography>
               </Box>
               <LinearProgress
@@ -734,7 +734,7 @@ const TowersSection = ({ towers, isLoading, onAddTower, projectId }) => {
             Towers ({towers.length})
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Open a tower to see its flats
+            Open a tower to see its units
           </Typography>
         </Box>
         
@@ -1199,18 +1199,18 @@ const PortfolioCard = ({ project }) => {
           <Button size="small" component={RouterLink} to="/portfolio/preview">Preview portfolio</Button>
         </Box>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-          Choose if brokers can see this project in your portfolio.
+          Choose if channel partners can see this project in your portfolio.
         </Typography>
         <FormControlLabel
           control={<Switch checked={settings.isPublished} onChange={toggle('isPublished')} disabled={saving} />}
-          label="Show this project to brokers" />
+          label="Show this project to channel partners" />
         <Box sx={{ pl: 2 }}>
           <FormControlLabel
             control={<Switch checked={settings.showPriceRange} onChange={toggle('showPriceRange')} disabled={saving || !settings.isPublished} />}
             label="Show price range" />
           <FormControlLabel
             control={<Switch checked={settings.showConfigurations} onChange={toggle('showConfigurations')} disabled={saving || !settings.isPublished} />}
-            label="Show flat types available" />
+            label="Show unit types available" />
         </Box>
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', mt: 1 }}>
           <TextField size="small" fullWidth label="Link to cover photo"

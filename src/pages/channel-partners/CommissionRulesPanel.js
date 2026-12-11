@@ -82,7 +82,7 @@ const CommissionRulesPanel = () => {
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 2, mb: 2 }}>
         <Typography variant="body2" color="text.secondary">
-          A rule says how much commission a broker gets on a booking. A rule for one project is
+          A rule says how much commission a channel partner gets on a booking. A rule for one project is
           used before the rule for all projects. Rules apply to new bookings.
         </Typography>
         {canEdit && (

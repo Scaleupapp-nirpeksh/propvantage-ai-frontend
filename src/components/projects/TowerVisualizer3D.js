@@ -132,7 +132,7 @@ const TowerStatsOverlay = ({ units, tower }) => {
           {sold} of {total} sold ({soldPct}%)
         </Typography>
         <Typography sx={{ fontSize: '0.625rem', color: 'success.main' }}>
-          {available} free
+          {available} available
         </Typography>
       </Box>
     </Box>
@@ -216,7 +216,7 @@ const UnitTooltipContent = ({ unit }) => {
     >
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
         <Typography sx={{ fontSize: '0.813rem', fontWeight: 600 }}>
-          Flat {unit.unitNumber}
+          Unit {unit.unitNumber}
         </Typography>
         <Chip
           label={getStatusConfig('unit', unit.status?.toLowerCase()).label}
@@ -288,7 +288,7 @@ const FlattenedTowerView = ({ floors, units, onUnitClick, selectedUnitId }) => {
                 return (
                   <Tooltip
                     key={unit._id || unit.id}
-                    title={`Flat ${unit.unitNumber} · ${getStatusConfig('unit', unit.status?.toLowerCase()).label}`}
+                    title={`Unit ${unit.unitNumber} · ${getStatusConfig('unit', unit.status?.toLowerCase()).label}`}
                     arrow
                   >
                     <Box

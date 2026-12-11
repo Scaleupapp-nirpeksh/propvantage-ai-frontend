@@ -89,10 +89,10 @@ const PAYMENT_METHODS = [
 ];
 
 const INSTALLMENT_STATUSES = [
-  { value: 'pending', label: 'Not due yet', color: 'default' },
+  { value: 'pending', label: 'Pending', color: 'default' },
   { value: 'due', label: 'Due', color: 'warning' },
-  { value: 'overdue', label: 'Late', color: 'error' },
-  { value: 'partially_paid', label: 'Part paid', color: 'info' },
+  { value: 'overdue', label: 'Overdue', color: 'error' },
+  { value: 'partially_paid', label: 'Partially Paid', color: 'info' },
   { value: 'paid', label: 'Paid', color: 'success' },
   { value: 'waived', label: 'Waived', color: 'secondary' },
 ];
@@ -104,21 +104,21 @@ const TRANSACTION_STATUS_LABELS = {
 };
 
 const PLAN_STATUS_LABELS = {
-  active: 'Active', completed: 'Fully paid', cancelled: 'Cancelled', suspended: 'On hold', defaulted: 'Not paying',
+  active: 'Active', completed: 'Fully paid', cancelled: 'Cancelled', suspended: 'On hold', defaulted: 'Defaulted',
 };
 
 const MILESTONE_LABELS = {
-  booking: 'Booking', time_based: 'By date', construction: 'Construction', possession: 'Possession', custom: 'Custom',
+  booking: 'Booking', time_based: 'Time based', construction: 'Construction', possession: 'Possession', custom: 'Custom',
 };
 const milestoneLabel = (type) => MILESTONE_LABELS[type] || type?.replace('_', ' ');
 
 const planTypeLabel = (type) => PLAN_TYPES.find(t => t.value === type)?.label || type?.replace('_', ' ');
 
 const PLAN_TYPES = [
-  { value: 'construction_linked', label: 'Construction linked', description: 'Pay as the building work reaches each stage' },
-  { value: 'time_based', label: 'By date', description: 'Pay on fixed dates' },
-  { value: 'milestone_based', label: 'By project stage', description: 'Pay as the project reaches each stage' },
-  { value: 'custom', label: 'Custom', description: 'A plan made for this buyer' },
+  { value: 'construction_linked', label: 'Construction linked', description: 'Instalments fall due as construction milestones are reached' },
+  { value: 'time_based', label: 'Time based', description: 'Instalments fall due on fixed dates' },
+  { value: 'milestone_based', label: 'Milestone based', description: 'Instalments fall due as project milestones are reached' },
+  { value: 'custom', label: 'Custom', description: 'A plan made for this customer' },
 ];
 
 // ============================================================================
@@ -164,7 +164,7 @@ const CreatePaymentPlan = ({
       const projectId = sale.project?._id || sale.project;
       
       if (!projectId) {
-        throw new Error('Project information not found for this sale');
+        throw new Error('Project information not found for this booking');
       }
       
       // FIXED: Use the correct API method that matches your CreateSalePage.js
@@ -337,7 +337,7 @@ const CreatePaymentPlan = ({
                         variant="outlined"
                       />
                       <Chip 
-                        label={`${template.gracePeriodDays || 0} extra days to pay`} 
+                        label={`${template.gracePeriodDays || 0} days grace period`} 
                         size="small" 
                         variant="outlined"
                       />
@@ -392,7 +392,7 @@ const CreatePaymentPlan = ({
                   <TableRow>
                     <TableCell>#</TableCell>
                     <TableCell>Description</TableCell>
-                    <TableCell>Stage</TableCell>
+                    <TableCell>Milestone</TableCell>
                     <TableCell align="right">Share</TableCell>
                     <TableCell align="right">Amount</TableCell>
                     <TableCell>Due date</TableCell>
@@ -458,10 +458,10 @@ const CreatePaymentPlan = ({
                       Booking no.: {sale.saleNumber || '—'}
                     </Typography>
                     <Typography variant="body2">
-                      Buyer: {sale.lead?.firstName} {sale.lead?.lastName}
+                      Customer: {sale.lead?.firstName} {sale.lead?.lastName}
                     </Typography>
                     <Typography variant="body2">
-                      Flat: {sale.unit?.unitNumber}
+                      Unit: {sale.unit?.unitNumber}
                     </Typography>
                     <Typography variant="body2">
                       Booking amount: {formatCurrency(sale.salePrice || 0)}
@@ -486,7 +486,7 @@ const CreatePaymentPlan = ({
                       Instalments: {paymentSchedule.length}
                     </Typography>
                     <Typography variant="body2">
-                      Extra days to pay: {selectedTemplate?.gracePeriodDays || 0} days
+                      Grace period: {selectedTemplate?.gracePeriodDays || 0} days
                     </Typography>
                   </CardContent>
                 </Card>
@@ -645,7 +645,7 @@ const PaymentPlanOverview = ({ paymentPlan, sale, onRefresh, financialSummary, i
   const figures = [
     { label: 'Total to pay', value: totalAmount, color: 'text.primary' },
     { label: 'Paid so far', value: totalPaid, color: 'success.main' },
-    { label: 'Still to pay', value: totalOutstanding, color: totalOutstanding > 0 ? 'warning.main' : 'text.primary' },
+    { label: 'Outstanding', value: totalOutstanding, color: totalOutstanding > 0 ? 'warning.main' : 'text.primary' },
   ];
 
   return (
@@ -670,7 +670,7 @@ const PaymentPlanOverview = ({ paymentPlan, sale, onRefresh, financialSummary, i
         <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>
           {formatPercentage(completionPercentage)} paid.{' '}
           {nextUnpaid
-            ? `${nextIsLate ? 'Late' : 'Next'}: instalment ${nextUnpaid.installmentNumber}, ${formatCurrency(nextLeft)}, due ${formatDate(nextUnpaid.currentDueDate)}.`
+            ? `${nextIsLate ? 'Overdue' : 'Next'}: instalment ${nextUnpaid.installmentNumber}, ${formatCurrency(nextLeft)}, due ${formatDate(nextUnpaid.currentDueDate)}.`
             : 'All instalments are paid.'}
         </Typography>
 
@@ -684,8 +684,8 @@ const PaymentPlanOverview = ({ paymentPlan, sale, onRefresh, financialSummary, i
                 { label: 'Plan type', value: PLAN_TYPES.find(t => t.value === paymentPlan.planType)?.label || planTypeLabel(paymentPlan.planType) || 'Not set' },
                 { label: 'Template', value: paymentPlan.templateUsed || 'Custom plan' },
                 { label: 'Status', value: PLAN_STATUS_LABELS[paymentPlan.status] || 'Active' },
-                { label: 'Extra days to pay', value: `${paymentPlan.paymentTerms?.gracePeriodDays || 0} days` },
-                { label: 'Late fee', value: `${formatPercentage(paymentPlan.paymentTerms?.lateFeeRate || 0)} per month` },
+                { label: 'Grace period', value: `${paymentPlan.paymentTerms?.gracePeriodDays || 0} days` },
+                { label: 'Interest on delayed payment', value: `${formatPercentage(paymentPlan.paymentTerms?.lateFeeRate || 0)} per month` },
                 { label: 'Added on', value: formatDate(paymentPlan.createdAt) },
               ].map((detail) => (
                 <Grid item xs={6} sm={4} key={detail.label}>
@@ -785,7 +785,7 @@ const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }
                   <TableCell>Type</TableCell>
                   <TableCell align="right">Amount</TableCell>
                   <TableCell align="right">Paid</TableCell>
-                  <TableCell align="right">Still to pay</TableCell>
+                  <TableCell align="right">Outstanding</TableCell>
                   <TableCell>Due date</TableCell>
                   <TableCell>Status</TableCell>
                   <TableCell>Actions</TableCell>
@@ -847,7 +847,7 @@ const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }
                         </Typography>
                         {installment.isOverdue && (
                           <Typography variant="caption" color="error">
-                            {installment.daysOverdue} days late
+                            {installment.daysOverdue} days overdue
                           </Typography>
                         )}
                       </TableCell>
@@ -938,7 +938,7 @@ const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }
         <DialogTitle>Waive instalment</DialogTitle>
         <DialogContent>
           <DialogContentText sx={{ mb: 2 }}>
-            Waive this instalment? The buyer will not have to pay it. You cannot undo this.
+            Waive this instalment? The customer will not have to pay it. You cannot undo this.
           </DialogContentText>
           <TextField
             fullWidth
@@ -1112,7 +1112,7 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, onR
                           onClick={onRecordPayment}
                           sx={{ mt: 2 }}
                         >
-                          Enter payment
+                          Record payment
                         </Button>
                       )}
                     </TableCell>
@@ -1270,7 +1270,7 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, onR
                   bankStatementMatched: e.target.value === 'verified',
                 }))}
               >
-                <MenuItem value="verified">Matches. Money received, mark as cleared</MenuItem>
+                <MenuItem value="verified">Matches. Payment received, mark as cleared</MenuItem>
                 <MenuItem value="discrepancy">Does not match the bank statement</MenuItem>
               </Select>
             </FormControl>
@@ -1463,7 +1463,7 @@ const PaymentPlanPage = () => {
               Payment plan
             </Typography>
             <Typography variant="body1" color="textSecondary">
-              {[`${sale.lead?.firstName || ''} ${sale.lead?.lastName || ''}`.trim(), sale.project?.name, sale.unit?.unitNumber ? `Flat ${sale.unit.unitNumber}` : ''].filter(Boolean).join(' · ')}
+              {[`${sale.lead?.firstName || ''} ${sale.lead?.lastName || ''}`.trim(), sale.project?.name, sale.unit?.unitNumber ? `Unit ${sale.unit.unitNumber}` : ''].filter(Boolean).join(' · ')}
             </Typography>
           </Box>
         </Box>
@@ -1491,7 +1491,7 @@ const PaymentPlanPage = () => {
               startIcon={<Add />}
               onClick={handleRecordPayment}
             >
-              Enter payment
+              Record payment
             </Button>
           )}
         </Box>
@@ -1543,7 +1543,7 @@ const PaymentPlanPage = () => {
         </Stack>
       )}
 
-      {/* The one payment form, shared with the Enter payment page */}
+      {/* The one payment form, shared with the Record payment page */}
       <Dialog
         open={openRecordPayment}
         onClose={() => setOpenRecordPayment(false)}
@@ -1551,7 +1551,7 @@ const PaymentPlanPage = () => {
         fullWidth
         fullScreen={isMobile}
       >
-        <DialogTitle>Enter payment</DialogTitle>
+        <DialogTitle>Record payment</DialogTitle>
         <DialogContent>
           <Box sx={{ pt: 1 }}>
             {openRecordPayment && (

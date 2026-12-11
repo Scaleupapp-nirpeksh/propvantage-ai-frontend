@@ -62,7 +62,7 @@ const SupportSettingsPage = () => {
 
   return (
     <Box>
-      <PageHeader title="Help requests" subtitle="The email address buyers write to for help" icon={SupportAgent} />
+      <PageHeader title="Help requests" subtitle="The email address customers write to for help" icon={SupportAgent} />
 
       <Paper variant="outlined" sx={{ p: { xs: 2.5, sm: 4 }, borderRadius: 2, maxWidth: 760 }}>
         <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 1 }}>
@@ -70,8 +70,8 @@ const SupportSettingsPage = () => {
           <Typography variant="h6" fontWeight={700}>Your help address</Typography>
         </Stack>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
-          Give this address to your buyers. Every email they send here becomes
-          a help request. The buyer gets a reply at once with a link to follow it,
+          Give this address to your customers. Every email they send here becomes
+          a help request. The customer gets a reply at once with a link to follow it,
           and the request goes to the right department head.
         </Typography>
 
@@ -103,7 +103,7 @@ const SupportSettingsPage = () => {
               Who gets each request
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-              Ask buyers to start the email subject with one of these words.
+              Ask customers to start the email subject with one of these words.
               The request then goes to the head of that department:
             </Typography>
             <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>

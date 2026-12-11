@@ -241,7 +241,7 @@ const ProjectCard = ({ project, onCardClick, onMenuAction }) => {
                 sx={{ fontSize: '0.7rem', height: 20 }}
               />
               <Typography variant="caption" color="text.secondary">
-                {project.totalUnits || 0} flats
+                {project.totalUnits || 0} units
               </Typography>
             </Box>
           </Box>
@@ -285,7 +285,7 @@ const ProjectCard = ({ project, onCardClick, onMenuAction }) => {
           <Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
               <Typography variant="caption" color="text.secondary">
-                Flats sold
+                Units sold
               </Typography>
               <Typography variant="caption" sx={{ fontWeight: 500 }}>
                 {project.unitsSold || 0} / {project.totalUnits || 0} ({salesPercentage}%)
@@ -393,7 +393,7 @@ const ProjectFilters = ({ filters, onFilterChange, onSearch }) => {
   ];
 
   const statusOptions = [
-    { value: '', label: 'All stages' },
+    { value: '', label: 'All statuses' },
     { value: 'planning', label: 'Planning' },
     { value: 'ongoing', label: 'Ongoing' },
     { value: 'completed', label: 'Completed' },
@@ -458,10 +458,10 @@ const ProjectFilters = ({ filters, onFilterChange, onSearch }) => {
         {/* Status */}
         <Grid item xs={12} sm={6} md={2}>
           <FormControl fullWidth size="small">
-            <InputLabel>Stage</InputLabel>
+            <InputLabel>Status</InputLabel>
             <Select
               value={filters.status}
-              label="Stage"
+              label="Status"
               onChange={(e) => onFilterChange('status', e.target.value)}
             >
               {statusOptions.map((status) => (
@@ -523,13 +523,13 @@ const ProjectSummary = ({ projects, isLoading }) => {
       color: 'primary',
     },
     {
-      label: 'Flats',
+      label: 'Units',
       value: totalUnits.toLocaleString(),
       icon: Home,
       color: 'info',
     },
     {
-      label: 'Flats sold',
+      label: 'Units sold',
       value: `${totalSold.toLocaleString()} (${avgSalesRate}%)`,
       icon: CheckCircle,
       color: 'success',

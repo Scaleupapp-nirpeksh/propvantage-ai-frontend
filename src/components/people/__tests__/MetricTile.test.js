@@ -35,8 +35,23 @@ describe('MetricTile', () => {
     expect(screen.getByText('33%')).toBeInTheDocument();
   });
 
-  it('renders — for null value', () => {
+  it('says "No data" when the server sent no value', () => {
     render(<Wrapper><MetricTile label="Metric" value={null} unit="number" /></Wrapper>);
-    expect(screen.getByText('—')).toBeInTheDocument();
+    expect(screen.getByText('No data')).toBeInTheDocument();
+  });
+
+  it('shows the change from the period before, which the server sends as a fraction', () => {
+    render(<Wrapper><MetricTile label="Bookings" value={5} unit="number" trend={0.25} /></Wrapper>);
+    expect(screen.getByText('25% more than the period before')).toBeInTheDocument();
+  });
+
+  it('shows the team comparison as a percentage, not the raw fraction', () => {
+    render(<Wrapper><MetricTile label="Bookings" value={5} unit="number" vsMedian={-0.2} /></Wrapper>);
+    expect(screen.getByText('20% below the middle of the team')).toBeInTheDocument();
+  });
+
+  it('shows no target line when no target is set', () => {
+    render(<Wrapper><MetricTile label="Bookings" value={5} unit="number" achievement={{ actual: 5, target: 0, pct: null }} /></Wrapper>);
+    expect(screen.queryByText(/of monthly target/)).toBeNull();
   });
 });

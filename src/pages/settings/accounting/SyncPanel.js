@@ -26,9 +26,9 @@ const LOG_TABS = [
   { value: 'synced', label: 'Sent' },
 ];
 const SIMULATIONS = [
-  { action: 'payment_known', label: 'Enter a payment from a known buyer' },
+  { action: 'payment_known', label: 'Record a payment from a known buyer' },
   { action: 'payment_duplicate', label: 'Type in a payment PropVantage already has' },
-  { action: 'payment_unknown', label: 'Enter a payment from an unknown customer' },
+  { action: 'payment_unknown', label: 'Record a payment from an unknown customer' },
   { action: 'edit', label: 'Change the latest payment' },
   { action: 'void', label: 'Cancel the latest payment' },
   { action: 'delete', label: 'Delete the latest payment' },

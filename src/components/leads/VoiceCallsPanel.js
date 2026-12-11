@@ -29,7 +29,7 @@ const fmtWhen = (iso) => {
 };
 
 const ACTION_LABELS = {
-  get_available_units: 'Checked which flats are free',
+  get_available_units: 'Checked which units are available',
   update_lead_qualification: 'Saved what the lead wants',
   schedule_site_visit: 'Booked a site visit',
   set_follow_up: 'Set a follow-up',
@@ -186,7 +186,7 @@ const VoiceCallsPanel = ({ lead, onLeadChanged }) => {
           </Menu>
         </Stack>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-          The computer calls the lead from your number, asks what they want, tells them which flats are free, and books a site visit. What it learns is saved on this lead.
+          The computer calls the lead from your number, asks what they want, tells them which units are available, and books a site visit. What it learns is saved on this lead.
         </Typography>
         <Divider />
         {loading ? (

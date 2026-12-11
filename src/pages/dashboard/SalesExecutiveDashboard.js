@@ -79,7 +79,7 @@ const MyHotLeads = ({ leads, isLoading }) => {
                       <Typography variant="caption" color="text.secondary" noWrap>
                         {lead.project?.name} · Score {lead.score}
                         {lead.followUpSchedule?.isOverdue && (
-                          <Chip label={`${lead.followUpSchedule.overdueBy} days late`} size="small" color="error" sx={{ ml: 0.5, height: 16, fontSize: '0.6rem' }} />
+                          <Chip label={`${lead.followUpSchedule.overdueBy} days overdue`} size="small" color="error" sx={{ ml: 0.5, height: 16, fontSize: '0.6rem' }} />
                         )}
                       </Typography>
                     }
@@ -119,7 +119,7 @@ const TodaysActivities = ({ leads, isLoading }) => {
       title: `${lead.followUpSchedule.followUpType}: ${lead.firstName} ${lead.lastName}`,
       type: lead.followUpSchedule.followUpType || 'call',
       time: lead.followUpSchedule.isOverdue
-        ? `${lead.followUpSchedule.overdueBy} days late`
+        ? `${lead.followUpSchedule.overdueBy} days overdue`
         : new Date(lead.followUpSchedule.nextFollowUpDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       isOverdue: lead.followUpSchedule.isOverdue,
       notes: lead.followUpSchedule.notes,
@@ -253,7 +253,7 @@ const PersonalPipelineChart = ({ leads, isLoading }) => {
   }
 
   return (
-    <ChartCard title="My leads by stage" loading={isLoading} height={{ xs: 220, sm: 260, md: 300 }}>
+    <ChartCard title="My pipeline" loading={isLoading} height={{ xs: 220, sm: 260, md: 300 }}>
       {pipelineData.length > 0 ? (
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
@@ -385,7 +385,7 @@ const SalesExecutiveDashboard = () => {
           <KPICard
             title="All my leads"
             value={myLeads.length}
-            subtitle="Given to me"
+            subtitle="Assigned to me"
             icon={Assignment} color="info"
             loading={loading.leads}
             onClick={() => navigate('/leads')}
@@ -393,7 +393,7 @@ const SalesExecutiveDashboard = () => {
         </Grid>
         <Grid item xs={6} sm={6} md={3}>
           <KPICard
-            title="Late follow-ups"
+            title="Overdue follow-ups"
             value={personalMetrics.overdueFollowUps}
             subtitle="Call these first"
             icon={Warning} color="warning"

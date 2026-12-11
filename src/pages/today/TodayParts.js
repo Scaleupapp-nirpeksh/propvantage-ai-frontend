@@ -30,7 +30,7 @@ export const rupeesShort = (amount) => {
   return rupees(n);
 };
 
-// "1 buyer" / "3 buyers"
+// "1 customer" / "3 customers"
 export const plural = (count, one, many) => `${count} ${count === 1 ? one : (many || `${one}s`)}`;
 
 // Whole days between a past date and now (0 = today).

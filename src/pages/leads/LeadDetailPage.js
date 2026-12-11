@@ -95,7 +95,7 @@ import { serverReason } from '../../utils/plainError';
 // =============================================================================
 
 // Plain names shown for saved values (the saved values stay as they are).
-const SOURCE_LABELS = { 'Channel Partner': 'Broker', 'Cold Calling': 'Cold call' };
+const SOURCE_LABELS = { 'Channel Partner': 'Channel partner', 'Cold Calling': 'Cold calling' };
 const PRIORITY_LABELS = { High: 'High', Medium: 'Medium', Low: 'Low', 'Very Low': 'Very low' };
 const DIRECTION_LABELS = { Outbound: 'Outgoing', Inbound: 'Incoming' };
 const FOLLOW_UP_LABELS = { call: 'Call', email: 'Email', meeting: 'Meeting', text: 'Message' };
@@ -413,7 +413,7 @@ const LeadHeader = ({ lead, onRefresh, isLoading }) => {
 
         {/* "New booking": only for people who can make a booking, and only
             while the lead is still open. /sales/create?leadId= fills in the
-            buyer and the broker from this lead. */}
+            customer and the channel partner from this lead. */}
         {canAccess.salesPipeline() && lead?.status &&
           !['pending', 'Booked', 'Lost'].includes(lead.status) && (
           <Button
@@ -564,7 +564,7 @@ const LeadOverview = ({ lead }) => {
                     </Typography>
                   </Box>
                 ) : (
-                  <Typography variant="body1" color="text.secondary">No one yet</Typography>
+                  <Typography variant="body1" color="text.secondary">Unassigned</Typography>
                 )}
               </Box>
               <Box>
@@ -580,7 +580,7 @@ const LeadOverview = ({ lead }) => {
                 </Typography>
               </Box>
               <Box>
-                <Typography variant="body2" color="text.secondary">How they came</Typography>
+                <Typography variant="body2" color="text.secondary">Source</Typography>
                 <Typography variant="body1" sx={{ fontWeight: 500 }}>
                   {SOURCE_LABELS[lead?.source] || lead?.source || 'Not set'}
                 </Typography>
@@ -604,7 +604,7 @@ const LeadOverview = ({ lead }) => {
               sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}
             >
               <Handshake color="primary" />
-              Broker
+              Channel partner
             </Typography>
             <ChannelPartnerAttributionSummary attribution={lead?.channelPartnerAttribution} />
           </CardContent>
@@ -671,7 +671,7 @@ const PropertyRequirements = ({ lead }) => {
           <CardContent>
             <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
               <Home color="primary" />
-              What they want
+              Requirements
             </Typography>
             <Grid container spacing={3}>
               <Grid item xs={12} md={4}>
@@ -691,7 +691,7 @@ const PropertyRequirements = ({ lead }) => {
               </Grid>
               <Grid item xs={12} md={4}>
                 <Typography variant="body2" color="text.secondary" gutterBottom>
-                  Flat type
+                  Unit type
                 </Typography>
                 <Typography variant="body1" sx={{ fontWeight: 500 }}>
                   {r.unitType || 'Not set'}
@@ -707,7 +707,7 @@ const PropertyRequirements = ({ lead }) => {
               </Grid>
               <Grid item xs={12} md={4}>
                 <Typography variant="body2" color="text.secondary" gutterBottom>
-                  Wants to move in
+                  Plans to buy
                 </Typography>
                 <Typography variant="body1" sx={{ fontWeight: 500 }}>
                   {r.timeline ? (TIMELINE_LABELS[r.timeline] || r.timeline) : 'Not set'}
@@ -1046,7 +1046,7 @@ const FollowUpManagement = ({ lead, onRefresh, openScheduleOnLoad = false }) => 
                 sx={{ mb: 2 }}
               >
                 <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                  {lead.followUpSchedule.isOverdue ? 'Follow-up is late' : 'Next follow-up'}
+                  {lead.followUpSchedule.isOverdue ? 'Follow-up overdue' : 'Next follow-up'}
                 </Typography>
                 <Typography variant="body2">
                   {FOLLOW_UP_LABELS[lead.followUpSchedule.followUpType] || lead.followUpSchedule.followUpType} on {formatDate(lead.followUpSchedule.nextFollowUpDate)}
@@ -1295,7 +1295,7 @@ const LeadDetailPage = () => {
                 ? `${agent.firstName || ''} ${agent.lastName || ''}`.trim() || agent.email
                 : 'An agent';
               const cpOrg = (partner?.channelPartner && typeof partner.channelPartner === 'object'
-                ? partner.channelPartner.firmName : null) || lead.cpOrgName || 'a broker';
+                ? partner.channelPartner.firmName : null) || lead.cpOrgName || 'a channel partner';
               return (
                 <Typography variant="body2" sx={{ mb: 1 }}>
                   <strong>{agentName}</strong> from <strong>{cpOrg}</strong> wants to move this lead to <strong>{statusLabel(lead.proposedStatusChange.status)}</strong>.
@@ -1362,7 +1362,7 @@ const LeadDetailPage = () => {
         >
           <Tab label="Follow-up and notes" />
           <Tab label="About" />
-          <Tab label="What they want" />
+          <Tab label="Requirements" />
           <Tab label="Research and AI calls" />
         </Tabs>
       </Paper>

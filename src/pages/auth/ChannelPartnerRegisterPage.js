@@ -96,10 +96,10 @@ const ChannelPartnerRegisterPage = () => {
     <Box component="form" onSubmit={submit}>
       <Box sx={{ textAlign: 'center', mb: 4 }}>
         <Typography sx={{ fontSize: '1.7rem', fontWeight: 800, letterSpacing: '-0.01em', color: '#fff', mb: 0.75 }}>
-          Sign up as a broker
+          Sign up as a channel partner
         </Typography>
         <Typography sx={{ fontSize: '0.95rem', color: 'rgba(255,255,255,0.74)' }}>
-          Create your broker account in one step.
+          Create your channel partner account in one step.
         </Typography>
       </Box>
 
@@ -114,7 +114,7 @@ const ChannelPartnerRegisterPage = () => {
       {inviteInfo && (
         <Alert severity="info" sx={{ mb: 2 }}>
           You&apos;ve been invited by {inviteInfo.developerName} to join PropVantage
-          as their broker.
+          as their channel partner.
         </Alert>
       )}
       {inviteWarning && (
@@ -157,7 +157,7 @@ const ChannelPartnerRegisterPage = () => {
       <Button type="submit" fullWidth variant="contained" size="large" disabled={loading}
         startIcon={loading ? <CircularProgress size={20} color="inherit" /> : null}
         sx={{ mt: 3, py: 1.3, fontWeight: 700, borderRadius: '11px' }}>
-        {loading ? 'Creating account…' : 'Create broker account'}
+        {loading ? 'Creating account…' : 'Create channel partner account'}
       </Button>
 
       <Divider sx={{ my: 3 }}>

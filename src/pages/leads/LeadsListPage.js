@@ -23,7 +23,7 @@ const LEAD_SOURCES = [
 ];
 const PRIORITIES = ['High', 'Medium', 'Low', 'Very Low'];
 // Plain names shown for lead sources (the saved values stay as they are).
-const SOURCE_LABELS = { 'Channel Partner': 'Broker', 'Cold Calling': 'Cold call' };
+const SOURCE_LABELS = { 'Channel Partner': 'Channel partner', 'Cold Calling': 'Cold calling' };
 const FOLLOW_UP_LABELS = { call: 'Call', email: 'Email', meeting: 'Meeting', text: 'Message', whatsapp: 'WhatsApp', site_visit: 'Site visit' };
 // The filters that are always on show, and the ones behind "More filters".
 const MAIN_FILTERS = ['search', 'status'];
@@ -119,7 +119,7 @@ const LeadMobileCard = ({ lead, onAction }) => {
 
       {lead.followUpSchedule?.isOverdue && (
         <Chip
-          label={`Late by ${lead.followUpSchedule.overdueBy} days`}
+          label={`Overdue by ${lead.followUpSchedule.overdueBy} days`}
           color="error"
           size="small"
           icon={<Warning sx={{ fontSize: 14 }} />}
@@ -247,7 +247,7 @@ const LeadsListPage = () => {
     { key: 'priority', type: 'select', label: 'Priority', options: PRIORITIES.map(p => ({ value: p, label: p })) },
     { key: 'source', type: 'select', label: 'Source', options: LEAD_SOURCES.map(s => ({ value: s, label: SOURCE_LABELS[s] || s })) },
     { key: 'project', type: 'select', label: 'Project', options: projects.map(p => ({ value: p._id, label: p.name })) },
-    { key: 'channelPartner', type: 'select', label: 'Broker', options: channelPartners.map(cp => ({ value: cp._id, label: cp.firmName })) },
+    { key: 'channelPartner', type: 'select', label: 'Channel partner', options: channelPartners.map(cp => ({ value: cp._id, label: cp.firmName })) },
   ];
 
   // DataTable columns
@@ -335,13 +335,13 @@ const LeadsListPage = () => {
       ),
     },
     {
-      id: 'channelPartner', label: 'Broker', sortable: false, hideOnMobile: true,
+      id: 'channelPartner', label: 'Channel partner', sortable: false, hideOnMobile: true,
       render: (_, row) => {
         const a = row.channelPartnerAttribution;
         if (!a || !a.viaChannelPartner || !(a.partners || []).length) {
           return <Typography variant="body2" color="text.secondary">—</Typography>;
         }
-        const first = (a.partners[0]?.channelPartner?.firmName) || 'Broker';
+        const first = (a.partners[0]?.channelPartner?.firmName) || 'Channel partner';
         const extra = a.partners.length > 1 ? ` +${a.partners.length - 1}` : '';
         return <Chip size="small" label={`${first}${extra}`} />;
       },
@@ -358,7 +358,7 @@ const LeadsListPage = () => {
           </Typography>
         </Box>
       ) : (
-        <Typography variant="body2" color="text.secondary">No one yet</Typography>
+        <Typography variant="body2" color="text.secondary">Unassigned</Typography>
       ),
     },
     {
@@ -370,7 +370,7 @@ const LeadsListPage = () => {
         if (lead.followUpSchedule.isOverdue) {
           return (
             <Chip
-              label={`Late by ${lead.followUpSchedule.overdueBy} days`}
+              label={`Overdue by ${lead.followUpSchedule.overdueBy} days`}
               color="error" size="small" icon={<Warning sx={{ fontSize: 14 }} />}
               sx={{ height: 22, fontSize: '0.688rem' }}
             />

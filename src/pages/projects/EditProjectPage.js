@@ -143,9 +143,9 @@ const DeleteConfirmationDialog = ({ open, onClose, onConfirm, project, loading }
         </DialogContentText>
         
         <Box sx={{ ml: 2, mb: 2 }}>
-          <Typography variant="body2" component="li">All towers and flats</Typography>
+          <Typography variant="body2" component="li">All towers and units</Typography>
           <Typography variant="body2" component="li">All leads and bookings</Typography>
-          <Typography variant="body2" component="li">All payments and money details</Typography>
+          <Typography variant="body2" component="li">All payments and financial details</Typography>
           <Typography variant="body2" component="li">All documents and photos</Typography>
         </Box>
 
@@ -565,11 +565,11 @@ const EditProjectPage = () => {
                 
                 <Grid item xs={12} md={6}>
                   <FormControl fullWidth>
-                    <InputLabel>Project stage</InputLabel>
+                    <InputLabel>Project status</InputLabel>
                     <Select
                       value={formData.status}
                       onChange={(e) => handleInputChange('status', e.target.value)}
-                      label="Project stage"
+                      label="Project status"
                     >
                       {PROJECT_STATUSES.map((status) => (
                         <MenuItem key={status.value} value={status.value}>
@@ -674,7 +674,7 @@ const EditProjectPage = () => {
             <AccordionSummary expandIcon={<ExpandMore />}>
               <Typography variant="h6" sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
                 <AttachMoney color="primary" />
-                Money
+                Financials
               </Typography>
             </AccordionSummary>
             <AccordionDetails>

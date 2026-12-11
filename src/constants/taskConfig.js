@@ -12,11 +12,11 @@ export const STATUS_TRANSITIONS = {
 
 // What the person sees for each status. The VALUES above go to the server unchanged.
 export const TASK_STATUS_LABELS = {
-  'Open': 'To do',
-  'In Progress': 'In progress',
-  'Under Review': 'Being checked',
-  'On Hold': 'On hold',
-  'Completed': 'Done',
+  'Open': 'Open',
+  'In Progress': 'In Progress',
+  'Under Review': 'Under Review',
+  'On Hold': 'On Hold',
+  'Completed': 'Completed',
   'Cancelled': 'Cancelled',
 };
 export const taskStatusLabel = (status) => TASK_STATUS_LABELS[status] || status || '-';
@@ -38,12 +38,12 @@ export const TASK_CATEGORIES = [
 ];
 
 export const TASK_CATEGORY_LABELS = {
-  'Lead & Sales': 'Leads and bookings',
-  'Payment & Collection': 'Payments',
-  'Construction': 'Building work',
-  'Document & Compliance': 'Documents',
-  'Customer Service': 'Buyer help',
-  'Approval': 'Approvals',
+  'Lead & Sales': 'Lead & Sales',
+  'Payment & Collection': 'Payment & Collection',
+  'Construction': 'Construction',
+  'Document & Compliance': 'Document & Compliance',
+  'Customer Service': 'Customer Service',
+  'Approval': 'Approval',
   'General': 'General',
 };
 export const taskCategoryLabel = (category) => TASK_CATEGORY_LABELS[category] || category || '-';
@@ -52,7 +52,7 @@ export const taskCategoryLabel = (category) => TASK_CATEGORY_LABELS[category] ||
 export const TASK_PRIORITIES = ['Critical', 'High', 'Medium', 'Low'];
 
 export const TASK_PRIORITY_LABELS = {
-  Critical: 'Urgent',
+  Critical: 'Critical',
   High: 'High',
   Medium: 'Medium',
   Low: 'Low',
@@ -67,8 +67,8 @@ export const LINKED_ENTITY_TYPES = [
 
 export const LINKED_ENTITY_LABELS = {
   Lead: 'Lead', Sale: 'Booking', PaymentPlan: 'Payment plan', PaymentTransaction: 'Payment',
-  Installment: 'Instalment', Invoice: 'Invoice', ConstructionMilestone: 'Building stage',
-  Project: 'Project', Unit: 'Flat', Contractor: 'Contractor', User: 'Team member', File: 'File',
+  Installment: 'Instalment', Invoice: 'Invoice', ConstructionMilestone: 'Construction milestone',
+  Project: 'Project', Unit: 'Unit', Contractor: 'Contractor', User: 'Team member', File: 'File',
   ApprovalRequest: 'Approval request', SupportTicket: 'Help request',
 };
 
@@ -76,8 +76,8 @@ export const LINKED_ENTITY_LABELS = {
 // (Other kinds are linked by the app itself and have no search.)
 export const LINKABLE_ENTITY_TYPES = [
   { value: 'Lead', label: 'Lead', searchHint: 'Type a name or phone number' },
-  { value: 'Sale', label: 'Booking', searchHint: 'Type the buyer name, phone or flat no.' },
-  { value: 'Unit', label: 'Flat', searchHint: 'Type the flat no.' },
+  { value: 'Sale', label: 'Booking', searchHint: 'Type the customer name, phone or unit no.' },
+  { value: 'Unit', label: 'Unit', searchHint: 'Type the unit no.' },
   { value: 'Project', label: 'Project', searchHint: 'Type the project name' },
 ];
 
@@ -128,9 +128,9 @@ export const recurrenceLabel = (pattern) =>
 
 // Why the app added a task by itself (server trigger codes → plain words)
 export const TASK_TRIGGER_LABELS = {
-  overdue_payment: 'Late payment',
+  overdue_payment: 'Overdue payment',
   missed_follow_up: 'Missed follow-up',
-  delayed_milestone: 'Building work running late',
+  delayed_milestone: 'Construction milestone delayed',
   pending_approval: 'Approval waiting',
   new_sale_onboarding: 'New booking',
   recurring_schedule: 'Repeating task',

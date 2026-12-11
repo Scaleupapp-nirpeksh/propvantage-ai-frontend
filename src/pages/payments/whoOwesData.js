@@ -1,5 +1,5 @@
 // File: src/pages/payments/whoOwesData.js
-// Late instalments and instalments due today, turned into one row per buyer
+// Late instalments and instalments due today, turned into one row per customer
 // booking. Used by the Who owes screen and the Payments overview.
 //
 // GET /payments/reports/overdue    -> data: { totalOverdueAmount, totalOverdueCustomers,
@@ -43,7 +43,7 @@ export const daysLate = (dueDate) => {
 };
 
 /**
- * One row per buyer booking.
+ * One row per customer booking.
  * @param {object[]} installments
  */
 export const groupByBooking = (installments) => {

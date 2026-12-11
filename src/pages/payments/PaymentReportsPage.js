@@ -7,8 +7,8 @@
  *   methodBreakdown [{ _id: method, count, amount }]    the same payments, by how they were paid
  *   position        { totalScheduled, totalCollected, totalOutstanding,
  *                     overdueOutstanding, collectionRate }   all time
- * The server has no list of every payment across buyers, so this page does not
- * show one. Each buyer's payments are on their payment plan.
+ * The server has no list of every payment across customers, so this page does not
+ * show one. Each customer's payments are on their payment plan.
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -171,7 +171,7 @@ const PaymentReportsPage = () => {
     <Box sx={{ width: '100%', p: { xs: 2, md: 3 } }}>
       <PageHeader
         title="Payments report"
-        subtitle="Payments received from buyers"
+        subtitle="Payments received from customers"
         actions={
           <>
             <TextField
@@ -220,7 +220,7 @@ const PaymentReportsPage = () => {
               />
               <CardContent sx={{ pt: 0 }}>
                 <Figure
-                  label="Money received"
+                  label="Amount collected"
                   value={formatCurrency(receivedAmount)}
                   note={receivedCount > 0 ? plural(receivedCount, 'payment', 'payments') : undefined}
                   color="success.main"
@@ -232,7 +232,7 @@ const PaymentReportsPage = () => {
                   size="small"
                   title="No payments in this time"
                   description="Choose a longer period, or enter a payment."
-                  action={{ label: 'Enter payment', onClick: () => navigate('/payments/record') }}
+                  action={{ label: 'Record payment', onClick: () => navigate('/payments/record') }}
                 />
               ) : (
                 <TableContainer>
@@ -307,9 +307,9 @@ const PaymentReportsPage = () => {
 
           <Grid item xs={12}>
             <Typography variant="body2" color="text.secondary">
-              To see each payment from a buyer, open the buyer's payment plan.{' '}
+              To see each payment from a customer, open the customer's payment plan.{' '}
               <Link component="button" type="button" variant="body2" onClick={() => navigate('/payments/overdue')}>
-                See who owes
+                See outstanding dues
               </Link>
             </Typography>
           </Grid>

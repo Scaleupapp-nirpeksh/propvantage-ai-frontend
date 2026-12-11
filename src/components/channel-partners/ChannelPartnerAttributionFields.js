@@ -72,7 +72,7 @@ const ChannelPartnerAttributionFields = ({ value, onChange, hideToggle = false }
               }
             />
           }
-          label="Came through a broker"
+          label="Sourced via a channel partner"
         />
       )}
 
@@ -88,7 +88,7 @@ const ChannelPartnerAttributionFields = ({ value, onChange, hideToggle = false }
                 isOptionEqualToValue={(o, val) => val != null && o._id === val._id}
                 onChange={(e, val) => setRow(i, 'channelPartner', val?._id || '')}
                 renderInput={(params) => (
-                  <TextField {...params} size="small" label="Broker" />
+                  <TextField {...params} size="small" label="Channel partner" />
                 )}
               />
               <TextField
@@ -100,14 +100,14 @@ const ChannelPartnerAttributionFields = ({ value, onChange, hideToggle = false }
                 inputProps={{ min: 0, max: 100, step: 0.01 }}
                 onChange={(e) => setRow(i, 'sharePct', e.target.value)}
               />
-              <IconButton onClick={() => removeRow(i)} aria-label={`Remove broker ${i + 1}`}>
+              <IconButton onClick={() => removeRow(i)} aria-label={`Remove channel partner ${i + 1}`}>
                 <Delete />
               </IconButton>
             </Stack>
           ))}
           <Box>
             <Button size="small" startIcon={<Add />} onClick={addRow}>
-              Add another broker
+              Add another channel partner
             </Button>
           </Box>
           {(v.partners || []).length > 0 && Math.abs(sum - 100) > 0.01 && (
@@ -116,7 +116,7 @@ const ChannelPartnerAttributionFields = ({ value, onChange, hideToggle = false }
             </Alert>
           )}
           <Typography variant="caption" color="text.secondary">
-            When the flat is booked, each broker gets commission by their share.
+            When the unit is booked, each channel partner gets commission by their share.
           </Typography>
         </Stack>
       )}

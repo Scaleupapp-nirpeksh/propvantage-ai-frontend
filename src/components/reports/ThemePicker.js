@@ -2,16 +2,17 @@
 import React from 'react';
 import { Box, Typography, ToggleButton, ToggleButtonGroup } from '@mui/material';
 
+// `key` is what the server stores (theme.preset).
 const PRESETS = [
-  { key: 'clean', label: 'Clean' },
-  { key: 'midnight', label: 'Midnight' },
+  { key: 'clean', label: 'Light' },
+  { key: 'midnight', label: 'Dark' },
   { key: 'warm', label: 'Warm' },
 ];
 
 /** @param {{ theme, onChange }} props  onChange(partialTheme) */
 const ThemePicker = ({ theme = {}, onChange }) => (
   <Box sx={{ p: 2 }}>
-    <Typography variant="overline" color="text.secondary">Look</Typography>
+    <Typography variant="overline" color="text.secondary">Colours</Typography>
     <Box sx={{ mt: 1 }}>
       <ToggleButtonGroup
         exclusive size="small" value={theme.preset || 'clean'}

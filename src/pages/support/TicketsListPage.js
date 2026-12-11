@@ -11,10 +11,10 @@ import { PageHeader, DataTable } from '../../components/common';
 
 const STATUS_OPTIONS = [
   { value: 'new', label: 'New', color: 'info' },
-  { value: 'assigned', label: 'Given to someone', color: 'primary' },
-  { value: 'in_progress', label: 'In progress', color: 'warning' },
-  { value: 'waiting_on_client', label: 'Waiting for buyer', color: 'secondary' },
-  { value: 'resolved', label: 'Solved', color: 'success' },
+  { value: 'assigned', label: 'Assigned', color: 'primary' },
+  { value: 'in_progress', label: 'In Progress', color: 'warning' },
+  { value: 'waiting_on_client', label: 'Waiting on Client', color: 'secondary' },
+  { value: 'resolved', label: 'Resolved', color: 'success' },
   { value: 'closed', label: 'Closed', color: 'default' },
 ];
 
@@ -125,7 +125,7 @@ const TicketsListPage = () => {
     <Box>
       <PageHeader
         title="Support tickets"
-        subtitle="Requests buyers sent by email"
+        subtitle="Requests customers sent by email"
         icon={SupportAgent}
         actions={
           <Button

@@ -1,5 +1,5 @@
 // File: src/pages/payments/PaymentEntryForm.js
-// The one form for entering money a buyer has paid. Used by the "Enter payment"
+// The one form for entering money a customer has paid. Used by the "Record payment"
 // page (/payments/record) and by the payment plan page.
 //
 // Saves with POST /payments/transactions:
@@ -71,7 +71,7 @@ const buyerName = (lead) =>
 const flatOf = (sale) => sale?.unit?.unitNumber || '';
 
 const bookingLine = (sale) =>
-  [buyerName(sale?.lead), sale?.project?.name, flatOf(sale) ? `Flat ${flatOf(sale)}` : '']
+  [buyerName(sale?.lead), sale?.project?.name, flatOf(sale) ? `Unit ${flatOf(sale)}` : '']
     .filter(Boolean)
     .join(' · ');
 
@@ -159,7 +159,7 @@ const PaymentEntryForm = ({
 
   const saleId = knownSaleId || booking?._id || null;
 
-  // Known booking, not handed in: load it so the buyer's name can be shown.
+  // Known booking, not handed in: load it so the customer's name can be shown.
   useEffect(() => {
     if (!knownSaleId || knownSale) return undefined;
     let cancelled = false;
@@ -230,7 +230,7 @@ const PaymentEntryForm = ({
     };
   }, [saleId, knownInstallments]);
 
-  // ── Buyer search (the server matches name, phone, flat and project) ────────
+  // ── Customer search (the server matches name, phone, unit and project) ────────
   const runSearch = (text) => {
     const mine = ++searchCount.current;
     setSearching(true);
@@ -377,10 +377,10 @@ const PaymentEntryForm = ({
   return (
     <LocalizationProvider dateAdapter={AdapterDateFns}>
       <Stack spacing={2.5}>
-        {/* Buyer */}
+        {/* Customer */}
         {knownSaleId ? (
           <Box>
-            <Typography variant="caption" color="text.secondary">Buyer</Typography>
+            <Typography variant="caption" color="text.secondary">Customer</Typography>
             <Typography variant="subtitle1" fontWeight={600}>{bookingLine(booking)}</Typography>
           </Box>
         ) : (
@@ -401,7 +401,7 @@ const PaymentEntryForm = ({
                 <Box>
                   <Typography variant="body2" fontWeight={600}>{buyerName(sale.lead)}</Typography>
                   <Typography variant="caption" color="text.secondary">
-                    {[sale.project?.name, flatOf(sale) ? `Flat ${flatOf(sale)}` : '', sale.lead?.phone]
+                    {[sale.project?.name, flatOf(sale) ? `Unit ${flatOf(sale)}` : '', sale.lead?.phone]
                       .filter(Boolean)
                       .join(' · ')}
                   </Typography>
@@ -411,8 +411,8 @@ const PaymentEntryForm = ({
             renderInput={(params) => (
               <TextField
                 {...params}
-                label="Buyer"
-                placeholder="Type a name, phone or flat no."
+                label="Customer"
+                placeholder="Type a name, phone or unit no."
                 autoFocus
                 InputProps={{
                   ...params.InputProps,
@@ -428,7 +428,7 @@ const PaymentEntryForm = ({
           />
         )}
 
-        {/* State of the buyer's payment plan */}
+        {/* State of the customer's payment plan */}
         {saleId && planState === 'loading' && (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <CircularProgress size={16} />
@@ -455,7 +455,7 @@ const PaymentEntryForm = ({
         {saleId && planState === 'ready' && (
           <Typography variant="body2" color="text.secondary">
             {unpaid.length > 0
-              ? `Still to pay: ${formatCurrency(totalOwed)} in ${unpaid.length} ${unpaid.length === 1 ? 'instalment' : 'instalments'}.`
+              ? `Outstanding: ${formatCurrency(totalOwed)} in ${unpaid.length} ${unpaid.length === 1 ? 'instalment' : 'instalments'}.`
               : 'All instalments are paid.'}
           </Typography>
         )}
@@ -530,7 +530,7 @@ const PaymentEntryForm = ({
                 ? coverageSentence(autoSplit.parts)
                 : 'All instalments are already paid.'}
               {autoSplit.extra > 0 &&
-                ` This is ${formatCurrency(autoSplit.extra)} more than the buyer still owes. Check the amount.`}
+                ` This is ${formatCurrency(autoSplit.extra)} more than the outstanding amount. Check the amount.`}
             </Typography>
             {unpaid.length > 1 && (
               <Link component="button" type="button" variant="body2" onClick={startManual} sx={{ mt: 0.5 }}>
@@ -554,7 +554,7 @@ const PaymentEntryForm = ({
                   <TableRow>
                     <TableCell>Instalment</TableCell>
                     <TableCell>Due date</TableCell>
-                    <TableCell align="right">Still to pay</TableCell>
+                    <TableCell align="right">Outstanding</TableCell>
                     <TableCell align="right">From this payment</TableCell>
                   </TableRow>
                 </TableHead>
@@ -578,7 +578,7 @@ const PaymentEntryForm = ({
                             value={manualAmounts[inst._id] ?? ''}
                             onChange={(e) => setManualAmounts((prev) => ({ ...prev, [inst._id]: e.target.value }))}
                             error={over}
-                            helperText={over ? 'More than is owed' : undefined}
+                            helperText={over ? 'More than the outstanding amount' : undefined}
                             inputProps={{ min: 0, step: 'any', 'aria-label': `Amount for instalment ${inst.installmentNumber}` }}
                             InputProps={{ startAdornment: <InputAdornment position="start">₹</InputAdornment> }}
                           />
@@ -592,7 +592,7 @@ const PaymentEntryForm = ({
             {amount > 0 && manualLeft > 0.005 && (
               <Typography variant="body2" color={manualAllFull ? 'text.secondary' : 'warning.main'} sx={{ mt: 1 }}>
                 {manualAllFull
-                  ? `${formatCurrency(manualLeft)} is more than the buyer still owes. Check the amount.`
+                  ? `${formatCurrency(manualLeft)} is more than the outstanding amount. Check the amount.`
                   : `${formatCurrency(manualLeft)} is not given to any instalment yet.`}
               </Typography>
             )}

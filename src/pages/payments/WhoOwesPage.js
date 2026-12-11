@@ -1,7 +1,7 @@
 /**
  * File: src/pages/payments/WhoOwesPage.js
- * "Who owes": one screen for buyers with late payments and payments due today.
- * Rendered by /payments/overdue (Late tab) and /payments/due-today (Due today tab).
+ * "Outstanding dues": one screen for overdue instalments and instalments due today.
+ * Rendered by /payments/overdue (Overdue tab) and /payments/due-today (Due today tab).
  */
 
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -51,7 +51,7 @@ const fileStamp = () => {
 const OwedRow = ({ row, tab, canEnterPayment }) => {
   const tel = telHref(row.phone);
   const count = row.installments.length;
-  const where = [row.project, row.flat ? `Flat ${row.flat}` : ''].filter(Boolean).join(' · ');
+  const where = [row.project, row.flat ? `Unit ${row.flat}` : ''].filter(Boolean).join(' · ');
   const single = count === 1 ? row.installments[0] : null;
   const what = single
     ? [single.installmentNumber ? `Instalment ${single.installmentNumber}` : '', single.description].filter(Boolean).join(': ')
@@ -92,7 +92,7 @@ const OwedRow = ({ row, tab, canEnterPayment }) => {
         <Typography variant="subtitle1" fontWeight={700}>{formatCurrency(row.amount)}</Typography>
         {tab === 'late' ? (
           <Typography variant="body2" color="error.main">
-            {row.daysLate > 0 ? `${plural(row.daysLate, 'day', 'days')} late` : 'Late'}
+            {row.daysLate > 0 ? `${plural(row.daysLate, 'day', 'days')} overdue` : 'Overdue'}
           </Typography>
         ) : (
           <Typography variant="body2" color="text.secondary">Due today</Typography>
@@ -119,7 +119,7 @@ const OwedRow = ({ row, tab, canEnterPayment }) => {
             variant="outlined"
             size="small"
           >
-            Enter payment
+            Record payment
           </Button>
         )}
       </Box>
@@ -192,18 +192,18 @@ const WhoOwesPage = ({ tab: wantedTab }) => {
     if (!rows.length) return;
     const lines = rows.flatMap((row) => row.installments.map((inst) => ({ row, inst })));
     const columns = [
-      { header: 'Buyer', value: (line) => line.row.name },
+      { header: 'Customer', value: (line) => line.row.name },
       { header: 'Phone', value: (line) => line.row.phone },
       { header: 'Email', value: (line) => line.row.email },
       { header: 'Project', value: (line) => line.row.project },
       { header: 'Instalment no.', value: (line) => line.inst.installmentNumber ?? '' },
       { header: 'Instalment', value: (line) => line.inst.description || '' },
-      { header: tab === 'late' ? 'Amount late (Rs)' : 'Amount due (Rs)', value: (line) => amountLeft(line.inst) },
+      { header: tab === 'late' ? 'Amount overdue (Rs)' : 'Amount due (Rs)', value: (line) => amountLeft(line.inst) },
       { header: 'Due date', value: (line) => (line.inst.currentDueDate ? formatDate(line.inst.currentDueDate) : '') },
     ];
-    if (tab === 'late') columns.push({ header: 'Days late', value: (line) => daysLate(line.inst.currentDueDate) });
+    if (tab === 'late') columns.push({ header: 'Days overdue', value: (line) => daysLate(line.inst.currentDueDate) });
     try {
-      downloadCsv(`${tab === 'late' ? 'late-payments' : 'payments-due-today'}-${fileStamp()}.csv`, columns, lines);
+      downloadCsv(`${tab === 'late' ? 'overdue-payments' : 'payments-due-today'}-${fileStamp()}.csv`, columns, lines);
       setMessage(`Saved ${plural(lines.length, 'instalment', 'instalments')} to a file. Check your Downloads folder.`);
     } catch (err) {
       console.error('Error saving the file:', err);
@@ -220,13 +220,13 @@ const WhoOwesPage = ({ tab: wantedTab }) => {
   }
 
   const tabLabel = (id) =>
-    id === 'late' ? `Late${data ? ` (${lateCount})` : ''}` : `Due today${data ? ` (${todayCount})` : ''}`;
+    id === 'late' ? `Overdue${data ? ` (${lateCount})` : ''}` : `Due today${data ? ` (${todayCount})` : ''}`;
 
   return (
     <Box sx={{ width: '100%', p: { xs: 2, md: 3 } }}>
       <PageHeader
-        title="Who owes"
-        subtitle="Buyers with late payments and payments due today"
+        title="Outstanding dues"
+        subtitle="Overdue instalments and instalments due today"
         actions={
           <>
             <Button
@@ -238,7 +238,7 @@ const WhoOwesPage = ({ tab: wantedTab }) => {
               Download
             </Button>
             <Button variant="contained" startIcon={<Add />} onClick={() => navigate('/payments/record')}>
-              Enter payment
+              Record payment
             </Button>
           </>
         }
@@ -268,33 +268,33 @@ const WhoOwesPage = ({ tab: wantedTab }) => {
                 }
               >
                 {section.denied
-                  ? `You are not allowed to see ${tab === 'late' ? 'late payments' : 'payments due today'}. Ask your admin.`
-                  : `We could not load ${tab === 'late' ? 'the late payments' : 'the payments due today'}. Check your internet and try again.`}
+                  ? `You are not allowed to see ${tab === 'late' ? 'overdue payments' : 'payments due today'}. Ask your admin.`
+                  : `We could not load ${tab === 'late' ? 'the overdue payments' : 'the payments due today'}. Check your internet and try again.`}
               </Alert>
             </Box>
           ) : section.rows.length === 0 ? (
             <EmptyState
               icon={CheckCircleOutline}
-              title={tab === 'late' ? 'No late payments' : 'Nothing is due today'}
-              description={tab === 'late' ? 'Every buyer has paid what was due.' : 'No instalment falls due today.'}
+              title={tab === 'late' ? 'No overdue payments' : 'Nothing is due today'}
+              description={tab === 'late' ? 'Every customer has paid what was due.' : 'No instalment falls due today.'}
             />
           ) : (
             <>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2, px: 2, py: 1.5 }}>
                 <Typography variant="body1" sx={{ flex: '1 1 240px' }}>
                   <strong>{formatCurrency(totalOf(section.rows))}</strong>
-                  {tab === 'late' ? ' late from ' : ' due today from '}
-                  {plural(section.rows.length, 'buyer', 'buyers')}.
+                  {tab === 'late' ? ' overdue from ' : ' due today from '}
+                  {plural(section.rows.length, 'customer', 'customers')}.
                 </Typography>
                 <TextField
                   size="small"
-                  placeholder="Find a buyer or project"
+                  placeholder="Find a customer or project"
                   value={search}
                   onChange={(e) => {
                     setSearch(e.target.value);
                     setShown(PAGE_SIZE);
                   }}
-                  inputProps={{ 'aria-label': 'Find a buyer or project' }}
+                  inputProps={{ 'aria-label': 'Find a customer or project' }}
                   InputProps={{
                     startAdornment: (
                       <InputAdornment position="start">
@@ -309,7 +309,7 @@ const WhoOwesPage = ({ tab: wantedTab }) => {
 
               {rows.length === 0 ? (
                 <Box sx={{ p: 3 }}>
-                  <Typography color="text.secondary">No buyer matches. Check the spelling.</Typography>
+                  <Typography color="text.secondary">No customer matches. Check the spelling.</Typography>
                 </Box>
               ) : (
                 rows.slice(0, shown).map((row, index) => (
@@ -325,7 +325,7 @@ const WhoOwesPage = ({ tab: wantedTab }) => {
                   <Divider />
                   <Box sx={{ p: 1.5, textAlign: 'center' }}>
                     <Button onClick={() => setShown((count) => count + PAGE_SIZE)}>
-                      {`Show more (${rows.length - shown} left)`}
+                      {`Show more (${rows.length - shown} more)`}
                     </Button>
                   </Box>
                 </>

@@ -1,11 +1,14 @@
 import React, { useState, useRef } from 'react';
-import { Box, IconButton, Typography, CircularProgress, Tooltip } from '@mui/material';
+import { Box, Button, IconButton, Typography, CircularProgress, Tooltip } from '@mui/material';
 import { Mic, Stop } from '@mui/icons-material';
 import { useSnackbar } from 'notistack';
 import { peopleAPI } from '../../services/api';
 import { serverReason } from '../../utils/plainError';
 
-const VoiceRecorder = ({ onTranscript, disabled }) => {
+// Records the person speaking and hands back the words as text.
+// With a `label` it shows a full button ("Speak your answer"); without one,
+// a small mic icon.
+const VoiceRecorder = ({ onTranscript, disabled, label }) => {
   const { enqueueSnackbar } = useSnackbar();
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
@@ -13,6 +16,10 @@ const VoiceRecorder = ({ onTranscript, disabled }) => {
   const chunksRef = useRef([]);
 
   const startRecording = async () => {
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+      enqueueSnackbar('This browser cannot record your voice. Please type your answer.', { variant: 'warning' });
+      return;
+    }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const mr = new MediaRecorder(stream);
@@ -20,7 +27,7 @@ const VoiceRecorder = ({ onTranscript, disabled }) => {
       mr.ondataavailable = (e) => { if (e.data.size > 0) chunksRef.current.push(e.data); };
       mr.onstop = async () => {
         stream.getTracks().forEach(t => t.stop());
-        const blob = new Blob(chunksRef.current, { type: 'audio/webm' });
+        const blob = new Blob(chunksRef.current, { type: mr.mimeType || 'audio/webm' });
         setTranscribing(true);
         try {
           const res = await peopleAPI.transcribe(blob);
@@ -48,9 +55,32 @@ const VoiceRecorder = ({ onTranscript, disabled }) => {
 
   if (transcribing) {
     return (
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, minHeight: label ? 42 : undefined }}>
         <CircularProgress size={18} />
-        <Typography variant="caption" color="text.secondary">Writing what you said…</Typography>
+        <Typography variant={label ? 'body2' : 'caption'} color="text.secondary">Writing what you said…</Typography>
+      </Box>
+    );
+  }
+
+  if (label) {
+    return (
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+        <Button
+          variant={recording ? 'contained' : 'outlined'}
+          color={recording ? 'error' : 'primary'}
+          size="large"
+          disabled={disabled}
+          startIcon={recording ? <Stop /> : <Mic />}
+          onClick={recording ? stopRecording : startRecording}
+          sx={{ textTransform: 'none', fontWeight: 600 }}
+        >
+          {recording ? 'Stop' : label}
+        </Button>
+        {recording && (
+          <Typography variant="body2" color="text.secondary">
+            Listening. Tap Stop when you finish.
+          </Typography>
+        )}
       </Box>
     );
   }
@@ -62,6 +92,7 @@ const VoiceRecorder = ({ onTranscript, disabled }) => {
           size="small"
           color={recording ? 'error' : 'primary'}
           disabled={disabled}
+          aria-label={recording ? 'Stop' : 'Speak instead of typing'}
           onClick={recording ? stopRecording : startRecording}
           sx={{ border: '1px solid', borderColor: recording ? 'error.main' : 'primary.main' }}
         >

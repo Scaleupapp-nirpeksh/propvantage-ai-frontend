@@ -204,18 +204,18 @@ const DeleteConfirmationDialog = ({ open, onClose, onConfirm, tower, unitCount, 
         {hasUnits ? (
           <Alert severity="error" sx={{ mb: 2 }}>
             <Typography variant="subtitle2" gutterBottom>
-              This tower still has flats
+              This tower still has units
             </Typography>
             <Typography variant="body2">
-              This tower has <strong>{unitCount} flats</strong>. Delete or move all the flats first, then delete the tower.
+              This tower has <strong>{unitCount} units</strong>. Delete or move all the units first, then delete the tower.
             </Typography>
             <Typography variant="body2" sx={{ mt: 1 }}>
               What would be lost:
             </Typography>
             <Box sx={{ ml: 2, mt: 1 }}>
-              <Typography variant="body2" component="li">• {unitCount} flats and their bookings</Typography>
+              <Typography variant="body2" component="li">• {unitCount} units and their bookings</Typography>
               <Typography variant="body2" component="li">• All bookings and payments</Typography>
-              <Typography variant="body2" component="li">• Documents and photos of each flat</Typography>
+              <Typography variant="body2" component="li">• Documents and photos of each unit</Typography>
             </Box>
           </Alert>
         ) : (
@@ -585,7 +585,7 @@ const EditTowerPage = () => {
     
     for (const field of requiredFields) {
       if (!formData[field]) {
-        setError('Fill in the tower name, tower code, total floors and flats per floor.');
+        setError('Fill in the tower name, tower code, total floors and units per floor.');
         return false;
       }
     }
@@ -596,7 +596,7 @@ const EditTowerPage = () => {
     }
 
     if (formData.unitsPerFloor < 1 || formData.unitsPerFloor > 20) {
-      setError('Flats per floor must be between 1 and 20.');
+      setError('Units per floor must be between 1 and 20.');
       return false;
     }
 
@@ -605,7 +605,7 @@ const EditTowerPage = () => {
     const existingUnitsCount = units.length;
     
     if (existingUnitsCount > currentTotalUnits) {
-      setError(`This tower already has ${existingUnitsCount} flats. Floors x flats per floor now gives only ${currentTotalUnits}. Make it ${existingUnitsCount} or more.`);
+      setError(`This tower already has ${existingUnitsCount} units. Floors x units per floor now gives only ${currentTotalUnits}. Make it ${existingUnitsCount} or more.`);
       return false;
     }
 
@@ -761,7 +761,7 @@ const EditTowerPage = () => {
               )}
               {units.length > 0 && (
                 <Chip 
-                  label={`${units.length} flats`} 
+                  label={`${units.length} units`} 
                   color="info" 
                   size="small"
                   variant="outlined"
@@ -796,11 +796,11 @@ const EditTowerPage = () => {
         <Alert severity="info" sx={{ mb: 3 }}>
           <Typography variant="subtitle2" gutterBottom>
             <Home sx={{ mr: 1, verticalAlign: 'middle' }} />
-            This tower already has {units.length} flats
+            This tower already has {units.length} units
           </Typography>
           <Typography variant="body2">
-            Take care when you change the floors or flats per floor.
-            The tower cannot hold fewer flats than it already has.
+            Take care when you change the floors or units per floor.
+            The tower cannot hold fewer units than it already has.
           </Typography>
         </Alert>
       )}
@@ -900,12 +900,12 @@ const EditTowerPage = () => {
                   <TextField
                     fullWidth
                     type="number"
-                    label="Flats per floor"
+                    label="Units per floor"
                     value={formData.unitsPerFloor}
                     onChange={(e) => handleInputChange('unitsPerFloor', parseInt(e.target.value) || '')}
                     required
                     error={!formData.unitsPerFloor}
-                    helperText={!formData.unitsPerFloor ? 'Enter the flats per floor' : `Now: ${tower.unitsPerFloor || 'Not set'}`}
+                    helperText={!formData.unitsPerFloor ? 'Enter the units per floor' : `Now: ${tower.unitsPerFloor || 'Not set'}`}
                     inputProps={{ min: 1, max: 20 }}
                   />
                 </Grid>
@@ -1061,7 +1061,7 @@ const EditTowerPage = () => {
             <AccordionSummary expandIcon={<ExpandMore />}>
               <Typography variant="h6" sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
                 <AccountBalance color="primary" />
-                Money
+                Financials
               </Typography>
             </AccordionSummary>
             <AccordionDetails>
@@ -1226,10 +1226,10 @@ const EditTowerPage = () => {
                 {/* Quick Stats */}
                 <Alert severity="info" sx={{ fontSize: '0.875rem' }}>
                   <Typography variant="subtitle2" gutterBottom>
-                    Flats in this tower
+                    Units in this tower
                   </Typography>
                   <Typography variant="body2">
-                    • Tower can hold: {formData.totalFloors * formData.unitsPerFloor || 0} flats
+                    • Tower can hold: {formData.totalFloors * formData.unitsPerFloor || 0} units
                     <br />• Already added: {units.length}
                     <br />• Still to add: {Math.max(0, (formData.totalFloors * formData.unitsPerFloor) - units.length)}
                   </Typography>
@@ -1241,7 +1241,7 @@ const EditTowerPage = () => {
                     Good to know
                   </Typography>
                   <Typography variant="body2">
-                    • The tower cannot hold fewer flats than it already has
+                    • The tower cannot hold fewer units than it already has
                     • Press "Save changes" to keep your edits
                     
                   </Typography>

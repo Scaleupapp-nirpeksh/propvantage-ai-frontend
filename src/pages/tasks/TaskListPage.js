@@ -504,7 +504,7 @@ const TaskListPage = ({ defaultWho = 'everyone', defaultView = 'list' }) => {
         const isLate = row.isOverdue || row.overdueDays > 0;
         return (
           <Box sx={{ color: isLate ? 'error.main' : 'text.secondary', fontWeight: isLate ? 600 : 400 }}>
-            {formatDate(row.dueDate, { format: 'medium' })}{isLate ? ' · late' : ''}
+            {formatDate(row.dueDate, { format: 'medium' })}{isLate ? ' · overdue' : ''}
           </Box>
         );
       },
@@ -712,7 +712,7 @@ const TaskListPage = ({ defaultWho = 'everyone', defaultView = 'list' }) => {
                   <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
                     <Chip label={`${p.open} open`} size="small" sx={{ height: 20, fontSize: '0.688rem' }} />
                     {p.late > 0 && (
-                      <Chip label={`${p.late} late`} size="small" sx={{ height: 20, fontSize: '0.688rem', bgcolor: alpha(theme.palette.error.main, 0.1), color: 'error.main' }} />
+                      <Chip label={`${p.late} overdue`} size="small" sx={{ height: 20, fontSize: '0.688rem', bgcolor: alpha(theme.palette.error.main, 0.1), color: 'error.main' }} />
                     )}
                   </Box>
                 </Paper>

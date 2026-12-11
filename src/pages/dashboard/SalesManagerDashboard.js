@@ -269,7 +269,7 @@ const TeamPerformanceTable = ({ teamData, isLoading, navigate }) => {
                 <TableCell>Salesperson</TableCell>
                 <TableCell align="right">Bookings</TableCell>
                 <TableCell align="right">Booking value</TableCell>
-                <TableCell align="right">Leads booked</TableCell>
+                <TableCell align="right">Conversion</TableCell>
                 <TableCell align="center">Of target</TableCell>
               </TableRow>
             </TableHead>
@@ -377,7 +377,7 @@ const SalesPipelineChart = ({ pipelineData, isLoading }) => {
   if (isLoading) {
     return (
       <Card>
-        <CardHeader title="Leads by stage" />
+        <CardHeader title="Pipeline" />
         <CardContent>
           <Box sx={{ height: 300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <CircularProgress />
@@ -390,7 +390,7 @@ const SalesPipelineChart = ({ pipelineData, isLoading }) => {
   return (
     <Card>
       <CardHeader 
-        title="Leads by stage"
+        title="Pipeline"
         titleTypographyProps={{ variant: 'h6', fontWeight: 600 }}
       />
       <CardContent>
@@ -445,7 +445,7 @@ const QuickActionsCard = ({ navigate }) => (
             startIcon={<Timeline />}
             onClick={() => navigate('/leads/pipeline')}
           >
-            Lead stages
+            Pipeline
           </Button>
         </Grid>
         <Grid item xs={6}>
@@ -480,7 +480,7 @@ const TeamAlertsCard = ({ alerts, isLoading }) => (
       title={
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <Typography variant="h6" sx={{ fontWeight: 600 }}>
-            Team warnings
+            Team alerts
           </Typography>
           {alerts.length > 0 && (
             <Badge badgeContent={alerts.length} color="error">
@@ -967,8 +967,8 @@ const SalesManagerDashboard = () => {
         // Low conversion rate alert
         if (conversionRate > 0 && conversionRate < 20 && leadData.totalLeads >= 5) {
           realAlerts.push({
-            title: `${name}: few leads booked`,
-            description: `Only ${conversionRate.toFixed(1)}% of leads booked this month`,
+            title: `${name}: low conversion`,
+            description: `Conversion is ${conversionRate.toFixed(1)}% this month`,
             severity: 'warning',
             member: name.split(' ')[0] + ' ' + (name.split(' ')[1] || '').charAt(0) + '.'
           });
@@ -987,7 +987,7 @@ const SalesManagerDashboard = () => {
         // Overdue follow-ups alert
         if (leadData.overdueLeads > 0) {
           realAlerts.push({
-            title: `${name}: late follow-ups`,
+            title: `${name}: overdue follow-ups`,
             description: `${leadData.overdueLeads} leads not contacted for over 7 days`,
             severity: 'error',
             member: name.split(' ')[0] + ' ' + (name.split(' ')[1] || '').charAt(0) + '.'
@@ -1174,7 +1174,7 @@ const SalesManagerDashboard = () => {
         </Grid>
         <Grid item xs={12} sm={6} md={4}>
           <SalesKPICard
-            title="Leads that booked"
+            title="Conversion"
             value={formatPercentage(dashboardData.kpis.averageConversion)}
             subtitle={`Out of ${dashboardData.kpis.activeLeads} leads`}
             icon={Timeline}

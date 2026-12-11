@@ -1,12 +1,29 @@
 // File: src/pages/reports/ReportInstanceAnalyticsPage.js
+// Who opened one report. Every number here comes straight from the server
+// (GET /reports/instances/:id/analytics → stats, recipients, views).
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Box, Grid, Button, Chip, Alert, Link as MuiLink } from '@mui/material';
-import { ArrowBack, OpenInNew, People, Visibility, MarkEmailRead, ForwardToInbox } from '@mui/icons-material';
-import { PageHeader, KPICard, DataTable, EmptyState } from '../../components/common';
+import { Box, Button, Chip, Alert, Paper, Typography, Link as MuiLink } from '@mui/material';
+import { ArrowBack, Visibility, ContentCopy } from '@mui/icons-material';
+import { PageHeader, DataTable, EmptyState } from '../../components/common';
 import { reportAPI } from '../../services/api';
 import { reportShareUrl } from '../../utils/reportShare';
 import { serverReason } from '../../utils/plainError';
+import { peopleCount } from '../../components/reports/scheduleWords';
+import { formatDateTime } from '../../components/reports/reportWords';
+
+const columns = [
+  { id: 'email', label: 'Email' },
+  {
+    id: 'status', label: 'On the email list',
+    render: (_v, r) => (
+      <Chip size="small" variant="outlined" color={r.matchedRecipient ? 'success' : 'default'}
+        label={r.matchedRecipient ? 'Yes' : 'No, the link was passed on'} />
+    ),
+  },
+  { id: 'viewCount', label: 'Times opened', render: (_v, r) => r.viewCount ?? 0 },
+  { id: 'lastViewedAt', label: 'Last opened', render: (_v, r) => formatDateTime(r.lastViewedAt) || '—' },
+];
 
 const ReportInstanceAnalyticsPage = () => {
   const { id } = useParams();
@@ -14,6 +31,7 @@ const ReportInstanceAnalyticsPage = () => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [copied, setCopied] = useState(false);
 
   const fetchAnalytics = useCallback(async () => {
     setLoading(true);
@@ -30,49 +48,69 @@ const ReportInstanceAnalyticsPage = () => {
   useEffect(() => { fetchAnalytics(); }, [fetchAnalytics]);
 
   const stats = data?.stats || {};
+  const views = data?.views || [];
+  const recipients = data?.recipients || [];
   const shareUrl = reportShareUrl(data?.publicSlug);
 
-  const columns = [
-    { id: 'email', label: 'Email' },
-    { id: 'status', label: 'Who', render: (_v, r) => <Chip size="small" variant="outlined"
-        color={r.matchedRecipient ? 'success' : 'default'} label={r.matchedRecipient ? 'On your list' : 'Not on your list'} /> },
-    { id: 'viewCount', label: 'Times opened', render: (_v, r) => r.viewCount ?? 0 },
-    { id: 'lastViewedAt', label: 'Last opened', render: (_v, r) => (r.lastViewedAt ? new Date(r.lastViewedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—') },
-  ];
+  const emailed = recipients.filter((r) => r.emailStatus === 'sent').length;
+  const notDelivered = recipients.filter((r) => r.emailStatus === 'failed' || r.emailStatus === 'bounced');
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setCopied(true);
+    } catch (_e) {
+      setCopied(false);
+    }
+  };
 
   return (
     <Box>
       <PageHeader
-        title={data?.title || 'Who opened this report'}
-        subtitle="Who opened this report, and how often"
+        title={data?.title || 'Report'}
+        subtitle="Who opened this report"
         loading={loading}
-        actions={
-          <>
-            <Button startIcon={<ArrowBack />} onClick={() => navigate('/reports/generated')}>Back</Button>
-            {shareUrl && <Button startIcon={<OpenInNew />} href={shareUrl} target="_blank" rel="noreferrer">Open the report</Button>}
-          </>
-        }
+        actions={<Button startIcon={<ArrowBack />} onClick={() => navigate(`/reports/generated/${id}/review`)}>Back to the report</Button>}
       />
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-      {shareUrl && (
-        <Alert severity="info" sx={{ mb: 2 }}
-          action={<Button color="inherit" size="small" onClick={() => navigator.clipboard?.writeText(shareUrl)}>Copy</Button>}>
-          Link to share: <MuiLink href={shareUrl} target="_blank" rel="noreferrer">{shareUrl}</MuiLink>
-        </Alert>
+
+      {!loading && data && (
+        <Paper variant="outlined" sx={{ p: 2, mb: 2, borderRadius: 2 }}>
+          <Typography variant="body1" sx={{ fontWeight: 600 }}>
+            {(stats.uniqueViewers ?? 0) > 0
+              ? `${peopleCount(stats.uniqueViewers)} opened it, ${stats.totalViews ?? 0} ${stats.totalViews === 1 ? 'time' : 'times'} in all.`
+              : 'Nobody has opened it yet.'}
+          </Typography>
+          {stats.lastOpenAt && (
+            <Typography variant="body2" color="text.secondary">Last opened {formatDateTime(stats.lastOpenAt)}.</Typography>
+          )}
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+            {recipients.length === 0
+              ? 'It has not been emailed to anyone.'
+              : `Emailed to ${peopleCount(emailed)}.`}
+          </Typography>
+          {notDelivered.length > 0 && (
+            <Alert severity="warning" sx={{ mt: 1.5 }}>
+              The email did not reach: {notDelivered.map((r) => r.email).join(', ')}. Check the address, or share the link below.
+            </Alert>
+          )}
+          {shareUrl && (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mt: 1.5 }}>
+              <Typography variant="body2">Link to share:</Typography>
+              <MuiLink href={shareUrl} target="_blank" rel="noreferrer" variant="body2" sx={{ wordBreak: 'break-all' }}>{shareUrl}</MuiLink>
+              <Button size="small" startIcon={<ContentCopy />} onClick={copyLink}>{copied ? 'Copied' : 'Copy link'}</Button>
+            </Box>
+          )}
+        </Paper>
       )}
 
-      <Grid container spacing={2} sx={{ mb: 1 }}>
-        <Grid item xs={6} md={3}><KPICard title="People who opened" value={stats.uniqueViewers ?? 0} icon={People} color="primary" loading={loading} /></Grid>
-        <Grid item xs={6} md={3}><KPICard title="Times opened" value={stats.totalViews ?? 0} icon={Visibility} color="info" loading={loading} /></Grid>
-        <Grid item xs={6} md={3}><KPICard title="On your list, opened" value={stats.recipientsOpened ?? 0} icon={MarkEmailRead} color="success" loading={loading} /></Grid>
-        <Grid item xs={6} md={3}><KPICard title="Not on your list, opened" value={stats.forwardedOpens ?? 0} icon={ForwardToInbox} color="warning" loading={loading} /></Grid>
-      </Grid>
-
-      {!loading && (data?.views || []).length === 0 ? (
-        <EmptyState icon={Visibility} title="Nobody has opened it yet"
-          description="Share the link above. Each person who types their email to open it will show here." />
+      {!loading && views.length === 0 ? (
+        !error && (
+          <EmptyState icon={Visibility} title="Nobody has opened it yet"
+            description="Each person who opens the link will show here, with the email they typed." />
+        )
       ) : (
-        <DataTable columns={columns} rows={data?.views || []} loading={loading} rowKey="email" />
+        <DataTable columns={columns} rows={views} loading={loading} rowKey="email" />
       )}
     </Box>
   );

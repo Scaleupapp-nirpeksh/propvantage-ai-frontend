@@ -65,7 +65,7 @@ const STEPS = [
   },
   {
     label: 'Size and dates',
-    description: 'Flats, area, prices and dates',
+    description: 'Units, area, prices and dates',
     icon: <Settings />,
   },
   {
@@ -339,7 +339,7 @@ const CreateProjectPage = () => {
           value={formData.name}
           onChange={(e) => handleInputChange('name', e.target.value)}
           placeholder="e.g., Skyline Towers"
-          helperText="The name buyers know this project by"
+          helperText="The name customers know this project by"
         />
       </Grid>
       
@@ -362,11 +362,11 @@ const CreateProjectPage = () => {
       
       <Grid item xs={12} md={6}>
         <FormControl fullWidth>
-          <InputLabel>Project stage</InputLabel>
+          <InputLabel>Project status</InputLabel>
           <Select
             value={formData.status}
             onChange={(e) => handleInputChange('status', e.target.value)}
-            label="Project stage"
+            label="Project status"
           >
             {PROJECT_STATUSES.map(status => (
               <MenuItem key={status.value} value={status.value}>
@@ -473,11 +473,11 @@ const CreateProjectPage = () => {
         <TextField
           fullWidth
           type="number"
-          label="Total flats *"
+          label="Total units *"
           value={formData.totalUnits}
           onChange={(e) => handleInputChange('totalUnits', parseInt(e.target.value) || '')}
           placeholder="e.g., 480"
-          helperText="How many flats in the whole project"
+          helperText="How many units in the whole project"
         />
       </Grid>
       
@@ -511,7 +511,7 @@ const CreateProjectPage = () => {
             startAdornment: <InputAdornment position="start">₹</InputAdornment>,
           }}
           placeholder="e.g., 5000000"
-          helperText="Price of the cheapest flat"
+          helperText="Price of the cheapest unit"
         />
       </Grid>
       
@@ -526,7 +526,7 @@ const CreateProjectPage = () => {
             startAdornment: <InputAdornment position="start">₹</InputAdornment>,
           }}
           placeholder="e.g., 50000000"
-          helperText="Price of the costliest flat"
+          helperText="Price of the costliest unit"
         />
       </Grid>
       
@@ -704,7 +704,7 @@ const CreateProjectPage = () => {
                 <TextField
                   fullWidth
                   type="number"
-                  label="Corner flat"
+                  label="Corner unit"
                   value={formData.pricingRules.plcCharges.cornerUnit}
                   onChange={(e) => handleInputChange('pricingRules.plcCharges.cornerUnit', parseInt(e.target.value) || 0)}
                   InputProps={{
@@ -841,7 +841,7 @@ const CreateProjectPage = () => {
                   </Typography>
                 </Grid>
                 <Grid item xs={6}>
-                  <Typography variant="subtitle2">Total flats</Typography>
+                  <Typography variant="subtitle2">Total units</Typography>
                   <Typography variant="body2">{formData.totalUnits}</Typography>
                 </Grid>
                 <Grid item xs={6}>

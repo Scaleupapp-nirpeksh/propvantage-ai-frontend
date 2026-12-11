@@ -18,11 +18,11 @@ import AIScheduledPlaceholder from './AIScheduledPlaceholder';
 
 // Surface → display name for the header.
 const SURFACE_TITLE = {
-  pipeline_health:           'About your leads',
+  pipeline_health:           'About your pipeline',
   commission_overview:       'About your commission',
   agent_performance:         'About your team',
   developer_performance:     'About your developers',
-  commission_reconciliation: 'About commission owed and paid',
+  commission_reconciliation: 'About commission due and paid',
   weekly_digest:             'Weekly summary',
   monthly_digest:            'Monthly summary',
 };

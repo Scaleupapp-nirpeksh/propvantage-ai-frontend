@@ -28,7 +28,7 @@ const NAV_SECTIONS = [
   {
     section: 'Insights',
     items: [
-      { label: 'AI Insights',           icon: AutoAwesome,  path: '/partner/insights' },
+      { label: 'Summaries',             icon: AutoAwesome,  path: '/partner/insights' },
       { label: 'Developer Performance', icon: InsightsIcon, path: '/partner/developers/performance' },
     ],
   },

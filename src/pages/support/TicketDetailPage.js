@@ -16,10 +16,10 @@ import { serverReason } from '../../utils/plainError';
 
 const STATUS_META = {
   new: { label: 'New', color: 'info' },
-  assigned: { label: 'Given to someone', color: 'primary' },
-  in_progress: { label: 'In progress', color: 'warning' },
-  waiting_on_client: { label: 'Waiting for buyer', color: 'secondary' },
-  resolved: { label: 'Solved', color: 'success' },
+  assigned: { label: 'Assigned', color: 'primary' },
+  in_progress: { label: 'In Progress', color: 'warning' },
+  waiting_on_client: { label: 'Waiting on Client', color: 'secondary' },
+  resolved: { label: 'Resolved', color: 'success' },
   closed: { label: 'Closed', color: 'default' },
 };
 
@@ -37,7 +37,7 @@ const formatTime = (date) => {
 };
 
 const authorName = (msg, clientEmail) => {
-  if (msg.direction === 'inbound') return msg.from || clientEmail || 'Buyer';
+  if (msg.direction === 'inbound') return msg.from || clientEmail || 'Customer';
   if (msg.authorUser) {
     return [msg.authorUser.firstName, msg.authorUser.lastName].filter(Boolean).join(' ') || 'Support team';
   }
@@ -130,7 +130,7 @@ const TicketDetailPage = () => {
     try {
       const res = await supportAPI.updateStatus(id, newStatus);
       setTicket(res.data?.data || ticket);
-      enqueueSnackbar(`Status changed to “${statusMeta(newStatus).label}”. We told the buyer.`, { variant: 'success' });
+      enqueueSnackbar(`Status changed to “${statusMeta(newStatus).label}”. We told the customer.`, { variant: 'success' });
       loadTicket();
     } catch (err) {
       enqueueSnackbar(serverReason(err, 'We could not change the status. Try again.'), { variant: 'error' });
@@ -153,7 +153,7 @@ const TicketDetailPage = () => {
       setTicket(res.data?.data || ticket);
       setComposer('');
       enqueueSnackbar(
-        kind === 'reply' ? 'Reply sent to the buyer.' : 'Team note added.',
+        kind === 'reply' ? 'Reply sent to the customer.' : 'Team note added.',
         { variant: 'success' },
       );
       loadTicket();
@@ -180,7 +180,7 @@ const TicketDetailPage = () => {
   if (!ticket) return null;
 
   const m = statusMeta(ticket.status);
-  const clientName = ticket.client?.name || ticket.client?.email || 'Buyer';
+  const clientName = ticket.client?.name || ticket.client?.email || 'Customer';
   const messages = (ticket.messages || []).slice().sort(
     (a, b) => new Date(a.at).getTime() - new Date(b.at).getTime(),
   );
@@ -225,7 +225,7 @@ const TicketDetailPage = () => {
 
           <Stack spacing={0.5} sx={{ mb: 1.5 }}>
             <Typography variant="body2">
-              <strong>Buyer:</strong> {clientName}
+              <strong>Customer:</strong> {clientName}
               {ticket.client?.email && ticket.client?.name ? ` <${ticket.client.email}>` : ''}
             </Typography>
             <Typography variant="body2">
@@ -255,7 +255,7 @@ const TicketDetailPage = () => {
           {publicUrl && (
             <Box>
               <Typography variant="caption" color="text.secondary">
-                Link for the buyer. They can see the ticket status without signing in.
+                Link for the customer. They can see the ticket status without signing in.
               </Typography>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
                 <TextField
@@ -266,7 +266,7 @@ const TicketDetailPage = () => {
                 <Tooltip title="Copy link">
                   <IconButton size="small" onClick={handleCopyLink}><ContentCopy fontSize="small" /></IconButton>
                 </Tooltip>
-                <Tooltip title="Open the buyer page">
+                <Tooltip title="Open the customer page">
                   <IconButton size="small" component="a" href={publicUrl} target="_blank" rel="noopener noreferrer">
                     <OpenInNew fontSize="small" />
                   </IconButton>
@@ -308,7 +308,7 @@ const TicketDetailPage = () => {
               variant="contained" startIcon={<Reply />}
               onClick={() => handleSend('reply')} disabled={submitting}
             >
-              Reply to buyer
+              Reply to customer
             </Button>
             <Button
               variant="outlined" startIcon={<NoteAdd />}
@@ -317,7 +317,7 @@ const TicketDetailPage = () => {
               Add team note
             </Button>
             <Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>
-              “Reply to buyer” sends an email to the buyer. Only your team sees team notes.
+              “Reply to customer” sends an email to the customer. Only your team sees team notes.
             </Typography>
           </Box>
         </CardContent>

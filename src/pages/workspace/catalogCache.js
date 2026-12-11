@@ -34,7 +34,7 @@ const MODULE_LABELS = {
   sales: 'Bookings',
   payments: 'Payments',
   tasks: 'Tasks',
-  channelPartners: 'Brokers',
+  channelPartners: 'Channel partners',
   projects: 'Projects',
   supportTickets: 'Support tickets',
 };

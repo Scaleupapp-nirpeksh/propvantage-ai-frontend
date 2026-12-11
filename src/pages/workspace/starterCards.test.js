@@ -16,7 +16,7 @@ describe('starterCards', () => {
   it('maps a known role to its starter set', () => {
     const cards = getStarterCardsForRole('Sales Manager');
     expect(cards.length).toBeGreaterThan(0);
-    expect(cards.map((c) => c.title)).toContain('Broker leads with no follow-up for 15 days');
+    expect(cards.map((c) => c.title)).toContain('CP leads with no follow-up for 15 days');
   });
 
   it('falls back to a generic set for an unknown role', () => {

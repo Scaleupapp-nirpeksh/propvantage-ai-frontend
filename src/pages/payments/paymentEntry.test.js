@@ -46,7 +46,7 @@ describe('filling instalments oldest first', () => {
   });
 });
 
-describe('who owes rows', () => {
+describe('outstanding dues rows', () => {
   test('one row per booking with the total still to pay', () => {
     const customer = { firstName: 'Asha', lastName: 'Rao', phone: '9876543210' };
     const rows = groupByBooking([

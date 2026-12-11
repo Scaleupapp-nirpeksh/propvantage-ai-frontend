@@ -31,7 +31,7 @@ import CardRenderer from './cards/CardRenderer';
 const STARTER_QUESTIONS = [
   'How is business this month?',
   'Show me high priority leads',
-  'How much money came in this month?',
+  'What are the collections this month?',
   'What should I do first today?',
 ];
 

@@ -337,7 +337,7 @@ const TowerHeader = ({ project, tower, onEdit, onRefresh, isLoading }) => {
                 {tower?.unitsPerFloor || 0}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Flats per floor
+                Units per floor
               </Typography>
             </Grid>
             <Grid item xs={3}>
@@ -345,7 +345,7 @@ const TowerHeader = ({ project, tower, onEdit, onRefresh, isLoading }) => {
                 {tower?.totalUnits || 0}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Flats
+                Units
               </Typography>
             </Grid>
             <Grid item xs={3}>
@@ -476,14 +476,14 @@ const TowerMetrics = ({ tower, units, isLoading }) => {
 
   const metrics = [
     {
-      title: 'Flats',
+      title: 'Units',
       value: totalUnits,
       subtitle: `${availableUnits} available`,
       color: 'primary',
       icon: Home || Domain,
     },
     {
-      title: 'Flats sold',
+      title: 'Units sold',
       value: `${soldUnits} (${salesPercentage}%)`,
       subtitle: `${blockedUnits} blocked`,
       color: 'success',
@@ -497,7 +497,7 @@ const TowerMetrics = ({ tower, units, isLoading }) => {
       icon: AttachMoney || Domain,
     },
     {
-      title: 'Average flat price',
+      title: 'Average unit price',
       value: formatCurrency(averagePrice),
       subtitle: 'At current prices',
       color: 'info',
@@ -625,13 +625,13 @@ const TowerConfiguration = ({ tower }) => {
                   </Typography>
                 </Box>
                 <Box>
-                  <Typography variant="body2" color="text.secondary">Flats per floor</Typography>
+                  <Typography variant="body2" color="text.secondary">Units per floor</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 500 }}>
                     {tower?.unitsPerFloor || 'Not set'}
                   </Typography>
                 </Box>
                 <Box>
-                  <Typography variant="body2" color="text.secondary">Flats</Typography>
+                  <Typography variant="body2" color="text.secondary">Units</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 500 }}>
                     {tower?.totalUnits || 'Not set'}
                   </Typography>
@@ -839,7 +839,7 @@ const TowerConfiguration = ({ tower }) => {
             <CardContent>
               <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
                 <AccountBalance color="primary" />
-                Money
+                Financials
               </Typography>
               <Stack spacing={2}>
                 <Box>
@@ -1069,7 +1069,7 @@ const TowerConfiguration = ({ tower }) => {
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
                 <Box>
-                  <Typography variant="body2" color="text.secondary">Extra for corner flat</Typography>
+                  <Typography variant="body2" color="text.secondary">Extra for corner unit</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 500 }}>
                     {pricingConfiguration.cornerUnitPremium?.percentage ? 
                       `${pricingConfiguration.cornerUnitPremium.percentage}%` : 
@@ -1146,7 +1146,7 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
           <CardContent sx={{ p: 1.5, height: '100%', display: 'flex', flexDirection: 'column' }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
               <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                {unit?.unitNumber || 'Flat'}
+                {unit?.unitNumber || 'Unit'}
               </Typography>
               <Chip 
                 icon={<StatusIcon sx={{ fontSize: 12 }} />}
@@ -1195,7 +1195,7 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
               <Box>
                 <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                  {unit?.unitNumber || 'Flat'}
+                  {unit?.unitNumber || 'Unit'}
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
                   {unit?.type || 'Type'} • Floor {unit?.floor || '-'}
@@ -1331,7 +1331,7 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
           {/* Header */}
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
             <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-              {unit?.unitNumber || 'Flat'}
+              {unit?.unitNumber || 'Unit'}
             </Typography>
             <Chip 
               icon={<StatusIcon sx={{ fontSize: 14 }} />}
@@ -1417,7 +1417,7 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
         <Box>
           <Typography variant="h6" sx={{ fontWeight: 600 }}>
-            Flats ({safeUnits.length})
+            Units ({safeUnits.length})
           </Typography>
           <Typography variant="body2" color="text.secondary">
             {viewMode === 'floor' ? 'Shown floor by floor' : 'Shown as a grid'}
@@ -1445,7 +1445,7 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
               startIcon={<Add />}
               onClick={onAddUnit}
             >
-              Add flat
+              Add unit
             </Button>
           )}
         </Box>
@@ -1543,7 +1543,7 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
                         Floor {floor}
                       </Typography>
                       <Typography variant="body2" color="text.secondary">
-                        {floorUnits.length} flats • {floorUnits.filter(u => u.status === 'available').length} available
+                        {floorUnits.length} units • {floorUnits.filter(u => u.status === 'available').length} available
                       </Typography>
                     </Box>
                   </Box>
@@ -1595,11 +1595,11 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
         <Box sx={{ textAlign: 'center', py: 8 }}>
           <Home sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
           <Typography variant="h6" color="text.secondary" gutterBottom>
-            {selectedStatus === 'all' ? 'No flats yet' : `No ${selectedStatus} flats`}
+            {selectedStatus === 'all' ? 'No units yet' : `No ${selectedStatus} units`}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
             {selectedStatus === 'all' 
-              ? 'Add the first flat to this tower.'
+              ? 'Add the first unit to this tower.'
               : 'Pick another status above.'
             }
           </Typography>
@@ -1609,7 +1609,7 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
               startIcon={<Add />}
               onClick={onAddUnit}
             >
-              Add flat
+              Add unit
             </Button>
           )}
         </Box>
@@ -1944,7 +1944,7 @@ const TowerDetailPage = () => {
             onChange={handleTabChange}
             sx={{ borderBottom: 1, borderColor: 'divider' }}
           >
-            <Tab label={`Flats (${units?.length || 0})`} />
+            <Tab label={`Units (${units?.length || 0})`} />
             <Tab label="Tower details" />
           </Tabs>
           
@@ -1982,10 +1982,10 @@ const TowerDetailPage = () => {
           {(!units || units.length === 0) && (
             <Alert severity="info" sx={{ mb: 3 }}>
               <Typography variant="subtitle2" gutterBottom>
-                No flats yet
+                No units yet
               </Typography>
               <Typography variant="body2">
-                This tower has no flats yet. Add flats to see them here.
+                This tower has no units yet. Add units to see them here.
                 
                 
                 

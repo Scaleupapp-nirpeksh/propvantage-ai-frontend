@@ -199,7 +199,7 @@ const TaskDetailPage = () => {
       label: 'By when',
       icon: CalendarToday,
       value: task.dueDate
-        ? `${formatDate(task.dueDate, { format: 'medium' })}${isLate ? ' · late' : ''}`
+        ? `${formatDate(task.dueDate, { format: 'medium' })}${isLate ? ' · overdue' : ''}`
         : 'No date set',
       color: isLate ? 'error.main' : undefined,
     },

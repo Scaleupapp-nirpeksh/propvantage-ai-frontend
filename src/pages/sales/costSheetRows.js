@@ -12,12 +12,12 @@ const num = (value) => {
 };
 
 const FLAT_FIELDS = [
-  ['basePrice', 'Flat price'],
+  ['basePrice', 'Base price'],
   ['floorPremium', 'Floor rise charges'],
   ['floorRiseCharges', 'Floor rise charges'],
   ['floorRise', 'Floor rise charges'],
-  ['plcCharges', 'Location charges'],
-  ['plc', 'Location charges'],
+  ['plcCharges', 'PLC'],
+  ['plc', 'PLC'],
   ['parkingCharges', 'Parking'],
   ['amenityCharges', 'Amenities'],
   ['clubCharges', 'Club'],

@@ -86,7 +86,7 @@ const INVOICE_STATUS_CONFIG = {
     textColor: '#757575'
   },
   generated: { 
-    label: 'Ready', 
+    label: 'Generated', 
     color: 'info', 
     icon: Receipt,
     bgColor: '#e3f2fd',
@@ -107,14 +107,14 @@ const INVOICE_STATUS_CONFIG = {
     textColor: '#2e7d32'
   },
   overdue: { 
-    label: 'Late', 
+    label: 'Overdue', 
     color: 'error', 
     icon: Warning,
     bgColor: '#ffebee',
     textColor: '#c62828'
   },
   partially_paid: { 
-    label: 'Part paid', 
+    label: 'Partially Paid', 
     color: 'warning', 
     icon: Schedule,
     bgColor: '#fff3e0',
@@ -131,17 +131,17 @@ const INVOICE_STATUS_CONFIG = {
 
 // Invoice type configurations
 const INVOICE_TYPE_CONFIG = {
-  booking_invoice: { label: 'Booking bill', color: 'primary' },
-  milestone_invoice: { label: 'Instalment bill', color: 'info' },
-  final_invoice: { label: 'Final bill', color: 'success' },
-  adjustment_invoice: { label: 'Adjustment bill', color: 'warning' },
-  cancellation_invoice: { label: 'Cancellation bill', color: 'error' },
+  booking_invoice: { label: 'Booking invoice', color: 'primary' },
+  milestone_invoice: { label: 'Milestone invoice', color: 'info' },
+  final_invoice: { label: 'Final invoice', color: 'success' },
+  adjustment_invoice: { label: 'Adjustment invoice', color: 'warning' },
+  cancellation_invoice: { label: 'Cancellation invoice', color: 'error' },
   additional_charges: { label: 'Other charges', color: 'secondary' },
 };
 
 // Filter options
 const SORT_OPTIONS = [
-  { value: 'invoiceDate', label: 'Bill date' },
+  { value: 'invoiceDate', label: 'Invoice date' },
   { value: 'dueDate', label: 'Due date' },
   { value: 'financialSummary.totalAmount', label: 'Amount' },
   { value: 'status', label: 'Status' },
@@ -156,7 +156,7 @@ const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 
 // Helper function to get customer name
 const getCustomerName = (invoice) => {
-  if (!invoice.customer) return 'Unknown buyer';
+  if (!invoice.customer) return 'Unknown customer';
   
   const { firstName, lastName, email, phone } = invoice.customer;
   if (firstName && lastName) {
@@ -166,7 +166,7 @@ const getCustomerName = (invoice) => {
   if (lastName) return lastName;
   if (email) return email;
   if (phone) return phone;
-  return 'Unknown buyer';
+  return 'Unknown customer';
 };
 
 // Helper function to calculate payment progress
@@ -303,7 +303,7 @@ const InvoiceListPage = () => {
       console.error('Error fetching data:', error);
       setSnackbar({ 
         open: true, 
-        message: 'We could not load the bills. Check your internet and try again.', 
+        message: 'We could not load the invoices. Check your internet and try again.', 
         severity: 'error' 
       });
     } finally {
@@ -399,7 +399,7 @@ const InvoiceListPage = () => {
     } catch (error) {
       setSnackbar({
         open: true,
-        message: await blobErrorMessage(error, 'We could not download the bill. Try again.'),
+        message: await blobErrorMessage(error, 'We could not download the invoice. Try again.'),
         severity: 'error'
       });
     }
@@ -420,14 +420,14 @@ const InvoiceListPage = () => {
       setCancelDialog({ open: false, invoice: null });
       setSnackbar({ 
         open: true, 
-        message: 'Bill cancelled', 
+        message: 'Invoice cancelled', 
         severity: 'success' 
       });
       fetchAllData(true);
     } catch (error) {
       setSnackbar({ 
         open: true, 
-        message: serverReason(error, 'We could not cancel this bill. Try again.'), 
+        message: serverReason(error, 'We could not cancel this invoice. Try again.'), 
         severity: 'error' 
       });
     }
@@ -456,7 +456,7 @@ const InvoiceListPage = () => {
     fetchAllData(true);
   };
 
-  // Download the bills in the list as a spreadsheet file (CSV).
+  // Download the invoices in the list as a spreadsheet file (CSV).
   // GET /api/invoices/export sends the file itself, so it is fetched as a
   // file and saved; we only say it worked once the file is really saved.
   const [exporting, setExporting] = useState(false);
@@ -481,19 +481,19 @@ const InvoiceListPage = () => {
       // With nothing to send, the server answers with one sentence instead of rows.
       const firstWords = response.data instanceof Blob ? await response.data.slice(0, 40).text() : '';
       if (firstWords.startsWith('No invoices found')) {
-        setSnackbar({ open: true, message: 'No bills to download for these filters.', severity: 'info' });
+        setSnackbar({ open: true, message: 'No invoices to download for these filters.', severity: 'info' });
         return;
       }
 
-      await downloadFromApi(Promise.resolve(response), 'bills.csv', 'text/csv');
-      setSnackbar({ open: true, message: 'Bills downloaded', severity: 'success' });
+      await downloadFromApi(Promise.resolve(response), 'invoices.csv', 'text/csv');
+      setSnackbar({ open: true, message: 'Invoices downloaded', severity: 'success' });
     } catch (error) {
-      console.error('Error downloading bills:', error);
+      console.error('Error downloading invoices:', error);
       setSnackbar({
         open: true,
         message: error?.response?.status === 403
-          ? 'Your login is not allowed to download bills. Ask your admin.'
-          : 'We could not download the bills. Check your internet and try again.',
+          ? 'Your login is not allowed to download invoices. Ask your admin.'
+          : 'We could not download the invoices. Check your internet and try again.',
         severity: 'error'
       });
     } finally {
@@ -587,10 +587,10 @@ const InvoiceListPage = () => {
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
           <Box>
             <Typography variant="h4" component="h1" gutterBottom>
-              Bills
+              Invoices
             </Typography>
             <Typography variant="body1" color="textSecondary">
-              Bills sent to buyers
+              Invoices sent to customers
             </Typography>
           </Box>
           
@@ -626,7 +626,7 @@ const InvoiceListPage = () => {
                   </Avatar>
                   <Box>
                     <Typography color="textSecondary" gutterBottom variant="body2">
-                      Total bills
+                      Total invoices
                     </Typography>
                     <Typography variant="h6">
                       {pagination.totalInvoices}
@@ -719,7 +719,7 @@ const InvoiceListPage = () => {
                 <TextField
                   fullWidth
                   label="Search"
-                  placeholder="Bill no. or buyer"
+                  placeholder="Invoice no. or customer"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
@@ -816,7 +816,7 @@ const InvoiceListPage = () => {
         {/* Invoice Table */}
         <Card>
           <CardHeader 
-            title={`Bills (${pagination.totalInvoices})`}
+            title={`Invoices (${pagination.totalInvoices})`}
             action={
               <Box sx={{ display: 'flex', gap: 1 }}>
                 <FormControl size="small" sx={{ minWidth: 120 }}>
@@ -849,9 +849,9 @@ const InvoiceListPage = () => {
             <Table>
               <TableHead>
                 <TableRow>
-                  <TableCell>Bill</TableCell>
-                  <TableCell>Buyer</TableCell>
-                  <TableCell>Project / Flat</TableCell>
+                  <TableCell>Invoice</TableCell>
+                  <TableCell>Customer</TableCell>
+                  <TableCell>Project / Unit</TableCell>
                   <TableCell>Amount</TableCell>
                   <TableCell>Paid so far</TableCell>
                   <TableCell>Status</TableCell>
@@ -864,7 +864,7 @@ const InvoiceListPage = () => {
                   <TableRow>
                     <TableCell colSpan={8} align="center" sx={{ py: 8 }}>
                       <Typography variant="body1" color="textSecondary">
-                        No bills found. Try changing the filters.
+                        No invoices found. Try changing the filters.
                       </Typography>
                     </TableCell>
                   </TableRow>
@@ -915,7 +915,7 @@ const InvoiceListPage = () => {
                             {invoice.project?.name}
                           </Typography>
                           <Typography variant="caption" color="textSecondary">
-                            Flat: {invoice.unit?.unitNumber}
+                            Unit: {invoice.unit?.unitNumber}
                           </Typography>
                         </Box>
                       </TableCell>
@@ -943,7 +943,7 @@ const InvoiceListPage = () => {
                           {renderInvoiceStatusChip(invoice.status)}
                           {invoice.status === 'overdue' && (
                             <Typography variant="caption" color="error" sx={{ display: 'block', mt: 0.5 }}>
-                              {getDaysOverdue(invoice)} days late
+                              {getDaysOverdue(invoice)} days overdue
                             </Typography>
                           )}
                         </Box>
@@ -956,7 +956,7 @@ const InvoiceListPage = () => {
                         </Typography>
                         {new Date(invoice.dueDate) < new Date() && invoice.status !== 'paid' && (
                           <Chip
-                            label="Late"
+                            label="Overdue"
                             color="error"
                             size="small"
                             sx={{ mt: 0.5 }}
@@ -1003,13 +1003,13 @@ const InvoiceListPage = () => {
         >
           <MenuItem onClick={() => handleViewInvoice(actionMenu.invoice)}>
             <ListItemIcon><Visibility fontSize="small" /></ListItemIcon>
-            <ListItemText>View bill</ListItemText>
+            <ListItemText>View invoice</ListItemText>
           </MenuItem>
           
           {actionMenu.invoice?.status !== 'paid' && actionMenu.invoice?.status !== 'cancelled' && (
             <MenuItem onClick={() => handleRecordPayment(actionMenu.invoice)}>
               <ListItemIcon><Payment fontSize="small" /></ListItemIcon>
-              <ListItemText>Enter payment</ListItemText>
+              <ListItemText>Record payment</ListItemText>
             </MenuItem>
           )}
           
@@ -1026,7 +1026,7 @@ const InvoiceListPage = () => {
               sx={{ color: 'error.main' }}
             >
               <ListItemIcon><Cancel fontSize="small" color="error" /></ListItemIcon>
-              <ListItemText>Cancel bill</ListItemText>
+              <ListItemText>Cancel invoice</ListItemText>
             </MenuItem>
           )}
         </Menu>
@@ -1038,23 +1038,23 @@ const InvoiceListPage = () => {
           maxWidth="sm"
           fullWidth
         >
-          <DialogTitle>Cancel bill</DialogTitle>
+          <DialogTitle>Cancel invoice</DialogTitle>
           <DialogContent>
             <DialogContentText>
-              Cancel bill <strong>{cancelDialog.invoice?.invoiceNumber}</strong>? 
+              Cancel invoice <strong>{cancelDialog.invoice?.invoiceNumber}</strong>? 
               You cannot undo this.
             </DialogContentText>
           </DialogContent>
           <DialogActions>
             <Button onClick={() => setCancelDialog({ open: false, invoice: null })}>
-              Keep bill
+              Keep invoice
             </Button>
             <Button 
               onClick={confirmCancelInvoice} 
               color="error" 
               variant="contained"
             >
-              Cancel bill
+              Cancel invoice
             </Button>
           </DialogActions>
         </Dialog>

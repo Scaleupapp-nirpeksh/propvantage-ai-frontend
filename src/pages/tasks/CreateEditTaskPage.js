@@ -32,7 +32,7 @@ const searchLinkable = async (type, text) => {
     const rows = Array.isArray(res.data?.data) ? res.data.data : [];
     return rows.map((sale) => {
       const buyer = `${sale.lead?.firstName || ''} ${sale.lead?.lastName || ''}`.trim();
-      const flat = sale.unit?.unitNumber ? `Flat ${sale.unit.unitNumber}` : '';
+      const flat = sale.unit?.unitNumber ? `Unit ${sale.unit.unitNumber}` : '';
       return {
         id: sale._id,
         label: [buyer, flat].filter(Boolean).join(' · ') || 'Booking',
@@ -45,7 +45,7 @@ const searchLinkable = async (type, text) => {
   const group = { Lead: results.leads, Unit: results.units, Project: results.projects }[type] || [];
   return group.map((item) => ({
     id: item.id,
-    label: type === 'Unit' ? `Flat ${item.label}` : item.label,
+    label: type === 'Unit' ? `Unit ${item.label}` : item.label,
     sublabel: item.sublabel || '',
   }));
 };

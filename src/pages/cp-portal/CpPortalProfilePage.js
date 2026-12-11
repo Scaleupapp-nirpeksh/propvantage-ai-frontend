@@ -15,7 +15,7 @@ const CpPortalProfilePage = () => {
   useEffect(() => {
     cpPortalAPI.getOrgProfile()
       .then((res) => setOrg(res.data?.data || null))
-      .catch(() => setError('We could not show your firm details. Check your internet and try again.'));
+      .catch(() => setError('We could not show your firm profile. Check your internet and try again.'));
   }, []);
 
   const setField = (k) => (e) => setOrg((o) => ({ ...o, [k]: e.target.value }));
@@ -46,9 +46,9 @@ const CpPortalProfilePage = () => {
         },
       });
       setOrg(res.data?.data || org);
-      setOk('Firm details saved.');
+      setOk('Firm profile saved.');
     } catch (err) {
-      setError(serverReason(err, 'We could not save your firm details. Check your internet and try again.'));
+      setError(serverReason(err, 'We could not save your firm profile. Check your internet and try again.'));
     } finally {
       setSaving(false);
     }
@@ -68,9 +68,7 @@ const CpPortalProfilePage = () => {
 
   return (
     <Box sx={{ maxWidth: 640 }}>
-      <Typography variant="h5" sx={{ fontWeight: 700, mb: 2 }}>Firm details</Typography>
-      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-      {ok && <Alert severity="success" sx={{ mb: 2 }}>{ok}</Alert>}
+      <Typography variant="h5" sx={{ fontWeight: 700, mb: 2 }}>Firm profile</Typography>
       <Grid container spacing={2}>
         <Grid item xs={12}>
           <TextField fullWidth label="Firm name" value={org.name || ''} onChange={setField('name')}
@@ -83,7 +81,7 @@ const CpPortalProfilePage = () => {
           </TextField>
         </Grid>
         <Grid item xs={12} sm={6}>
-          <TextField fullWidth label="RERA number"
+          <TextField fullWidth label="RERA registration number"
             value={org.reraRegistrationNumber || ''} InputProps={{ readOnly: true }}
             helperText="To change this, contact support." />
         </Grid>
@@ -110,10 +108,10 @@ const CpPortalProfilePage = () => {
       </Grid>
 
       <Typography variant="h6" sx={{ fontWeight: 700, mt: 4, mb: 1 }}>
-        What developers see
+        What developers see about you
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Developers see this when they look for brokers.
+        Developers see this when they look for channel partners in the marketplace.
       </Typography>
       <Grid container spacing={2}>
         <Grid item xs={12}>
@@ -126,20 +124,22 @@ const CpPortalProfilePage = () => {
             value={cpp.about || ''} onChange={setMarketing('about')} disabled={saving} />
         </Grid>
         <Grid item xs={12}>
-          <TextField fullWidth label="Areas you cover" value={areasServedValue}
+          <TextField fullWidth label="Areas served" value={areasServedValue}
             onChange={setMarketing('areasServed')} disabled={saving}
             helperText="Put a comma between areas, e.g. Bandra, Andheri, Powai" />
         </Grid>
         <Grid item xs={12}>
-          <TextField fullWidth multiline minRows={3} label="Past work"
+          <TextField fullWidth multiline minRows={3} label="Track record"
             value={cpp.trackRecord || ''} onChange={setMarketing('trackRecord')}
             disabled={saving}
             helperText="Projects you have sold and how many bookings." />
         </Grid>
       </Grid>
 
-      <Button variant="contained" sx={{ mt: 3 }} onClick={save} disabled={saving}>
-        {saving ? 'Saving…' : 'Save firm details'}
+      {error && <Alert severity="error" sx={{ mt: 3 }}>{error}</Alert>}
+      {ok && <Alert severity="success" sx={{ mt: 3 }} onClose={() => setOk('')}>{ok}</Alert>}
+      <Button variant="contained" sx={{ mt: 2 }} onClick={save} disabled={saving || !String(org.name || '').trim()}>
+        {saving ? 'Saving…' : 'Save firm profile'}
       </Button>
     </Box>
   );

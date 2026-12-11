@@ -21,9 +21,9 @@ export const SHOWN_BILL_STATUSES = ['submitted', 'approved', 'rejected', 'paid']
 export const OPEN_BILL_STATUSES = ['submitted', 'approved'];
 
 const BILL_STATUS_LABEL = {
-  submitted: 'Waiting for your answer',
-  approved: 'Approved, not paid',
-  rejected: 'Sent back',
+  submitted: 'Pending approval',
+  approved: 'Approved',
+  rejected: 'Rejected',
   paid: 'Paid',
 };
 
@@ -38,7 +38,7 @@ const PAY_METHODS = [
   { value: 'other', label: 'Other' },
 ];
 
-const brokerName = (bill) => bill.cpOrg?.name || bill.cpParty?.legalName || 'Broker';
+const brokerName = (bill) => bill.cpOrg?.name || bill.cpParty?.legalName || 'Channel partner';
 
 const CommissionBillsPanel = ({ bills, onChanged }) => {
   const { checkPerm } = useAuth();
@@ -65,7 +65,7 @@ const CommissionBillsPanel = ({ bills, onChanged }) => {
       await onChanged();
     } catch (e) {
       setApproveTarget(null);
-      setError(serverReason(e, 'We could not approve this bill. Try again.'));
+      setError(serverReason(e, 'We could not approve this invoice. Try again.'));
     } finally {
       setBusy(false);
     }
@@ -74,7 +74,7 @@ const CommissionBillsPanel = ({ bills, onChanged }) => {
   const reject = async () => {
     const reason = rejectReason.trim();
     if (!reason) {
-      setRejectError('Write why you are sending this bill back. The broker will see it.');
+      setRejectError('Write why you are rejecting this invoice. The channel partner will see it.');
       return;
     }
     setBusy(true);
@@ -85,7 +85,7 @@ const CommissionBillsPanel = ({ bills, onChanged }) => {
       setRejectReason('');
       await onChanged();
     } catch (e) {
-      setRejectError(serverReason(e, 'We could not send this bill back. Try again.'));
+      setRejectError(serverReason(e, 'We could not reject this invoice. Try again.'));
     } finally {
       setBusy(false);
     }
@@ -114,7 +114,7 @@ const CommissionBillsPanel = ({ bills, onChanged }) => {
   return (
     <Box>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Bills sent by brokers who use the app. When you enter the payment for a bill,
+        Invoices sent by channel partners who use the app. When you enter the payment for an invoice,
         the next unpaid payment of that commission is also marked paid.
       </Typography>
 
@@ -124,8 +124,8 @@ const CommissionBillsPanel = ({ bills, onChanged }) => {
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>Broker</TableCell>
-              <TableCell>Buyer</TableCell>
+              <TableCell>Channel partner</TableCell>
+              <TableCell>Customer</TableCell>
               <TableCell align="right">Amount to pay</TableCell>
               <TableCell>Status</TableCell>
               <TableCell />
@@ -137,7 +137,7 @@ const CommissionBillsPanel = ({ bills, onChanged }) => {
                 <TableCell>
                   <Typography variant="body2" sx={{ fontWeight: 600 }}>{brokerName(bill)}</Typography>
                   {bill.invoiceNumber && (
-                    <Typography variant="caption" color="text.secondary">Bill {bill.invoiceNumber}</Typography>
+                    <Typography variant="caption" color="text.secondary">Invoice {bill.invoiceNumber}</Typography>
                   )}
                 </TableCell>
                 <TableCell>
@@ -176,7 +176,7 @@ const CommissionBillsPanel = ({ bills, onChanged }) => {
                         size="small"
                         onClick={() => { setRejectError(''); setRejectReason(''); setRejectTarget(bill); }}
                       >
-                        Send back
+                        Reject
                       </Button>
                       <Button size="small" variant="contained" sx={{ ml: 1 }} onClick={() => setApproveTarget(bill)}>
                         Approve
@@ -202,18 +202,18 @@ const CommissionBillsPanel = ({ bills, onChanged }) => {
       <ConfirmDialog
         open={Boolean(approveTarget)}
         variant="info"
-        title="Approve this bill"
+        title="Approve this invoice"
         message={approveTarget
-          ? `Approve the bill of ${inr(approveTarget.netPayable)} from ${brokerName(approveTarget)}? The broker is told. You enter the payment after this.`
+          ? `Approve the invoice of ${inr(approveTarget.netPayable)} from ${brokerName(approveTarget)}? The channel partner is told. You enter the payment after this.`
           : ''}
-        confirmLabel="Approve bill"
+        confirmLabel="Approve invoice"
         onConfirm={approve}
         onCancel={() => setApproveTarget(null)}
         loading={busy}
       />
 
       <Dialog open={Boolean(rejectTarget)} onClose={() => !busy && setRejectTarget(null)} fullWidth maxWidth="xs">
-        <DialogTitle>Send this bill back</DialogTitle>
+        <DialogTitle>Reject this invoice</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             {rejectError && <Alert severity="error">{rejectError}</Alert>}
@@ -224,7 +224,7 @@ const CommissionBillsPanel = ({ bills, onChanged }) => {
               multiline
               minRows={2}
               label="Reason"
-              helperText="The broker sees this and can correct the bill."
+              helperText="The channel partner sees this and can correct the invoice."
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
             />
@@ -233,7 +233,7 @@ const CommissionBillsPanel = ({ bills, onChanged }) => {
         <DialogActions>
           <Button onClick={() => setRejectTarget(null)} disabled={busy}>Cancel</Button>
           <Button variant="contained" color="error" onClick={reject} disabled={busy}>
-            {busy ? 'Sending…' : 'Send bill back'}
+            {busy ? 'Saving…' : 'Reject invoice'}
           </Button>
         </DialogActions>
       </Dialog>

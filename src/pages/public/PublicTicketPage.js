@@ -41,7 +41,7 @@ const STATUS_META = {
   assigned: { label: 'Received', tone: 'gold' },
   in_progress: { label: 'In progress', tone: 'gold' },
   waiting_on_client: { label: 'Waiting for your reply', tone: 'gold' },
-  resolved: { label: 'Solved', tone: 'green' },
+  resolved: { label: 'Resolved', tone: 'green' },
   closed: { label: 'Closed', tone: 'slate' },
 };
 

@@ -24,14 +24,14 @@ const CanvasBlock = ({ block, images, themePreset, accentColor, isFirst, isLast,
           bgcolor: 'background.paper', border: '1px solid', borderColor: 'divider', borderRadius: 1, boxShadow: 1 }}>
         <Tooltip title="Move up"><span><IconButton size="small" disabled={disabled || isFirst} onClick={onMoveUp}><ArrowUpward fontSize="inherit" /></IconButton></span></Tooltip>
         <Tooltip title="Move down"><span><IconButton size="small" disabled={disabled || isLast} onClick={onMoveDown}><ArrowDownward fontSize="inherit" /></IconButton></span></Tooltip>
-        <Tooltip title="Rename"><span><IconButton size="small" disabled={disabled} onClick={openRetitle}><EditOutlined fontSize="inherit" /></IconButton></span></Tooltip>
-        <Tooltip title="Remove"><span><IconButton size="small" disabled={disabled} onClick={onRemove}><DeleteOutline fontSize="inherit" /></IconButton></span></Tooltip>
+        <Tooltip title="Change heading"><span><IconButton size="small" disabled={disabled} onClick={openRetitle}><EditOutlined fontSize="inherit" /></IconButton></span></Tooltip>
+        <Tooltip title="Remove from the report"><span><IconButton size="small" disabled={disabled} onClick={onRemove}><DeleteOutline fontSize="inherit" /></IconButton></span></Tooltip>
       </Box>
       <ReportBlockRenderer block={block} images={images} themePreset={themePreset} accentColor={accentColor} />
       <Popover open={Boolean(anchor)} anchorEl={anchor} onClose={() => setAnchor(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}>
         <Box sx={{ p: 1.5, display: 'flex', gap: 1, alignItems: 'center' }}>
-          <TextField size="small" label="Section name" value={title} onChange={(e) => setTitle(e.target.value)}
+          <TextField size="small" label="Heading" value={title} onChange={(e) => setTitle(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') saveTitle(); }} autoFocus />
           <Button size="small" variant="contained" onClick={saveTitle}>Save</Button>
         </Box>

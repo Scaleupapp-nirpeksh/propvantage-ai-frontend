@@ -1,7 +1,7 @@
 // File: src/pages/settings/RolesListPage.js
 // Description: Roles list page showing all organization roles as cards in a grid
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Box,
@@ -9,6 +9,7 @@ import {
   Button,
   Chip,
   IconButton,
+  Link,
   Tooltip,
   alpha,
   useTheme,
@@ -28,6 +29,7 @@ import {
   ContentCopy,
   Delete,
   MoreVert,
+  Visibility,
   Shield,
   Star,
   People,
@@ -39,25 +41,17 @@ import { PageHeader, ConfirmDialog, EmptyState } from '../../components/common';
 import { CardGridSkeleton } from '../../components/common/LoadingSkeleton';
 import { serverReason } from '../../utils/plainError';
 import { ROLE_LEVEL_HELP } from '../../utils/permissions';
-
-// -- Helpers ----------------------------------------------------------------
-
-/** Returns a color based on the role level (lower = more powerful = warmer). */
-const getLevelColor = (level, theme) => {
-  if (level === 0) return theme.palette.error.main;
-  if (level <= 2) return theme.palette.warning.main;
-  if (level === 3) return theme.palette.info.main;
-  if (level <= 5) return theme.palette.primary.main;
-  return theme.palette.grey[500];
-};
+import { buildAreas, summarizeAccess } from '../../components/roles/roleAccess';
 
 // -- Role Card Component ----------------------------------------------------
 
 const RoleCard = ({
   role,
+  areas,
   currentRoleLevel,
   isCurrentUserOwner,
   canCreate,
+  onView,
   onEdit,
   onDuplicate,
   onDelete,
@@ -76,7 +70,10 @@ const RoleCard = ({
     userCount = 0,
   } = role;
 
-  const levelColor = getLevelColor(level, theme);
+  // What the role can do, in words. Empty until the permission list arrives.
+  const accessSummary = isOwnerRole
+    ? 'Full control of everything.'
+    : summarizeAccess(areas, role.permissions || [], { includeNone: false });
 
   // Permission checks for card actions
   const canEdit = !(isOwnerRole || level <= currentRoleLevel);
@@ -90,6 +87,11 @@ const RoleCard = ({
 
   const handleMenuClose = () => {
     setAnchorEl(null);
+  };
+
+  const handleView = () => {
+    handleMenuClose();
+    onView(_id);
   };
 
   const handleEdit = () => {
@@ -127,7 +129,7 @@ const RoleCard = ({
           },
         }}
       >
-        {/* Top row: level badge + name + menu */}
+        {/* Top row: name + menu */}
         <Box
           sx={{
             display: 'flex',
@@ -136,32 +138,15 @@ const RoleCard = ({
             mb: 1.5,
           }}
         >
-          {/* Level circle */}
-          <Tooltip title={`Level ${level}. A smaller number means more senior.`}>
-            <Box
-              sx={{
-                width: 36,
-                height: 36,
-                borderRadius: '50%',
-                bgcolor: alpha(levelColor, 0.12),
-                color: levelColor,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontWeight: 700,
-                fontSize: 13,
-                flexShrink: 0,
-                mt: 0.25,
-              }}
-            >
-              {level}
-            </Box>
-          </Tooltip>
-
           {/* Name & description */}
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-              <Typography
+              <Link
+                component="button"
+                type="button"
+                underline="hover"
+                color="text.primary"
+                onClick={handleView}
                 variant="subtitle1"
                 sx={{
                   fontWeight: 600,
@@ -169,10 +154,11 @@ const RoleCard = ({
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',
+                  textAlign: 'left',
                 }}
               >
                 {name}
-              </Typography>
+              </Link>
               {isOwnerRole && (
                 <Star
                   sx={{
@@ -192,7 +178,6 @@ const RoleCard = ({
                 WebkitLineClamp: 2,
                 WebkitBoxOrient: 'vertical',
                 overflow: 'hidden',
-                minHeight: 40,
               }}
             >
               {description || 'No description yet'}
@@ -213,6 +198,12 @@ const RoleCard = ({
               paper: { sx: { minWidth: 160 } },
             }}
           >
+            <MenuItem onClick={handleView}>
+              <ListItemIcon>
+                <Visibility fontSize="small" />
+              </ListItemIcon>
+              <ListItemText>View</ListItemText>
+            </MenuItem>
             <MenuItem onClick={handleEdit} disabled={!canEdit}>
               <ListItemIcon>
                 <Edit fontSize="small" />
@@ -242,6 +233,22 @@ const RoleCard = ({
             </MenuItem>
           </Menu>
         </Box>
+
+        {/* What the role can do, in words */}
+        {accessSummary && (
+          <Typography
+            variant="body2"
+            sx={{
+              mb: 1.5,
+              display: '-webkit-box',
+              WebkitLineClamp: 4,
+              WebkitBoxOrient: 'vertical',
+              overflow: 'hidden',
+            }}
+          >
+            {accessSummary}
+          </Typography>
+        )}
 
         {/* Bottom row: badges + user count */}
         <Box
@@ -327,6 +334,7 @@ const RolesListPage = () => {
 
   // State
   const [roles, setRoles] = useState([]);
+  const [catalog, setCatalog] = useState([]);
   const [loading, setLoading] = useState(true);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
@@ -354,7 +362,29 @@ const RolesListPage = () => {
     fetchRoles();
   }, [fetchRoles]);
 
+  // The server's permission list lets each card say what the role can do in
+  // words. The cards still show without it.
+  useEffect(() => {
+    let cancelled = false;
+    rolesAPI
+      .getPermissionCatalog()
+      .then((res) => {
+        if (!cancelled) setCatalog(res.data?.data?.groups || []);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  const areas = useMemo(() => buildAreas(catalog), [catalog]);
+
   // -- Handlers --
+
+  const handleView = useCallback(
+    (roleId) => {
+      navigate(`/roles/${roleId}`);
+    },
+    [navigate]
+  );
 
   const handleEdit = useCallback(
     (roleId) => {
@@ -471,7 +501,7 @@ const RolesListPage = () => {
 
       {!loading && roles.length > 0 && (
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          The number on each role is its level. {ROLE_LEVEL_HELP}
+          Most senior roles come first. {ROLE_LEVEL_HELP}
         </Typography>
       )}
 
@@ -488,6 +518,8 @@ const RolesListPage = () => {
             >
               <RoleCard
                 role={role}
+                areas={areas}
+                onView={handleView}
                 currentRoleLevel={roleLevel}
                 isCurrentUserOwner={isOwner}
                 canCreate={canCreate}

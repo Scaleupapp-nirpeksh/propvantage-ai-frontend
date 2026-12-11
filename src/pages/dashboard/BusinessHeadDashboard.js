@@ -167,7 +167,7 @@ const ProjectStatusChart = ({ projects, isLoading }) => {
       <Card sx={{ height: '100%' }}>
         <CardContent>
           <Typography variant="subtitle1" fontWeight={600} gutterBottom>
-            Projects by stage
+            Projects by status
           </Typography>
           <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 200 }}>
             <CircularProgress />
@@ -195,7 +195,7 @@ const ProjectStatusChart = ({ projects, isLoading }) => {
     <Card sx={{ height: '100%' }}>
       <CardContent sx={{ p: { xs: 2, sm: 3 }, '&:last-child': { pb: { xs: 2, sm: 3 } } }}>
         <Typography variant="subtitle1" fontWeight={600} gutterBottom>
-          Projects by stage
+          Projects by status
         </Typography>
 
         <Box sx={{ width: '100%', minHeight: isMobile ? 200 : 240 }}>
@@ -329,7 +329,7 @@ const ProjectPerformanceTable = ({ projects, isLoading, navigate }) => {
                     </Box>
                     <Box>
                       <Typography variant="caption" color="text.secondary">
-                        Flats
+                        Units
                       </Typography>
                       <Typography variant="body2" fontWeight={600}>
                         {formatNumber(project.totalUnits)}
@@ -370,9 +370,9 @@ const ProjectPerformanceTable = ({ projects, isLoading, navigate }) => {
                 <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>Project</TableCell>
                 <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>Type</TableCell>
                 <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>Location</TableCell>
-                <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }} align="right">Flats</TableCell>
+                <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }} align="right">Units</TableCell>
                 <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }} align="right">Target value</TableCell>
-                <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>Stage</TableCell>
+                <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>Status</TableCell>
                 <TableCell sx={{ fontWeight: 600 }} align="center">Open</TableCell>
               </TableRow>
             </TableHead>
@@ -551,11 +551,11 @@ const ForecastSummaryWidget = ({ navigate, isLoading: parentLoading }) => {
                   Next 3 months
                 </Typography>
                 <Typography variant="h5" sx={{ fontWeight: 700, color: 'primary.main', lineHeight: 1.3 }}>
-                  {forecast.forecast.totalForecastedSales || 0} flats
+                  {forecast.forecast.totalForecastedSales || 0} units
                 </Typography>
                 {forecast.forecast.averageMonthlySales && (
                   <Typography variant="caption" color="text.secondary">
-                    About {forecast.forecast.averageMonthlySales.toFixed(1)} flats a month
+                    About {forecast.forecast.averageMonthlySales.toFixed(1)} units a month
                   </Typography>
                 )}
               </Box>
@@ -602,7 +602,7 @@ const ForecastSummaryWidget = ({ navigate, isLoading: parentLoading }) => {
                     </Typography>
                     <Box sx={{ textAlign: 'right', flexShrink: 0, ml: 1 }}>
                       <Typography variant="body2" fontWeight={600}>
-                        {month.aiAdjustedSales || month.forecastedSales || 0} flats
+                        {month.aiAdjustedSales || month.forecastedSales || 0} units
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
                         {((month.confidence || 0) * 100).toFixed(0)}% sure
@@ -693,7 +693,7 @@ const BusinessHeadDashboard = () => {
           >
             <Box>
               <Typography variant={isMobile ? 'h5' : 'h4'} sx={{ fontWeight: 700 }}>
-                Business overview
+                Business dashboard
               </Typography>
               <Typography variant="body2" color="text.secondary">
                 {activeProject ? `Showing ${activeProject.name}.` : `All projects at ${getOrganizationDisplayName()}.`}
@@ -769,7 +769,7 @@ const BusinessHeadDashboard = () => {
         </Grid>
         <Grid item xs={6} sm={6} md={3}>
           <ExecutiveMetricCard
-            title="Total flats"
+            title="Total units"
             value={formatNumber(dashboardData.kpis.totalUnits)}
             subtitle={activeProject ? activeProject.name : 'All projects'}
             icon={Construction}

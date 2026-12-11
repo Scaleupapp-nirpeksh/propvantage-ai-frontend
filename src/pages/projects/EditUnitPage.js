@@ -84,7 +84,7 @@ const FACING_OPTIONS = [
 
 const HANDOVER_STATUS_OPTIONS = [
   { value: 'pending', label: 'Pending', color: 'warning' },
-  { value: 'ready', label: 'Ready to hand over', color: 'info' },
+  { value: 'ready', label: 'Ready for handover', color: 'info' },
   { value: 'handed_over', label: 'Handed over', color: 'success' },
 ];
 
@@ -159,7 +159,7 @@ const EditUnitBreadcrumbs = ({ project, tower, unit, isVillaProject }) => {
       )}
       <Typography color="text.primary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
         <Edit fontSize="small" />
-        Edit {isVillaProject ? 'villa' : 'flat'} {unit?.unitNumber}
+        Edit {isVillaProject ? 'villa' : 'unit'} {unit?.unitNumber}
       </Typography>
     </Breadcrumbs>
   );
@@ -182,25 +182,25 @@ const DeleteConfirmationDialog = ({ open, onClose, onConfirm, unit, isVillaProje
     >
       <DialogTitle sx={{ color: 'error.main', display: 'flex', alignItems: 'center', gap: 1 }}>
         <Warning />
-        Delete {isVillaProject ? 'villa' : 'flat'}
+        Delete {isVillaProject ? 'villa' : 'unit'}
       </DialogTitle>
       <DialogContent>
         <DialogContentText sx={{ mb: 2 }}>
-          You cannot undo this. It will delete the {isVillaProject ? 'villa' : 'flat'}
+          You cannot undo this. It will delete the {isVillaProject ? 'villa' : 'unit'}
           <strong> "{unit?.unitNumber}"</strong> and everything saved with it.
         </DialogContentText>
         
         {isSold ? (
           <Alert severity="error" sx={{ mb: 2 }}>
             <Typography variant="subtitle2" gutterBottom>
-              This {isVillaProject ? 'villa' : 'flat'} is sold
+              This {isVillaProject ? 'villa' : 'unit'} is sold
             </Typography>
             <Typography variant="body2">
               
-              You cannot delete a sold {isVillaProject ? 'villa' : 'flat'}. It would break:
+              You cannot delete a sold {isVillaProject ? 'villa' : 'unit'}. It would break:
             </Typography>
             <Box sx={{ ml: 2, mt: 1 }}>
-              <Typography variant="body2" component="li">• The buyer's booking</Typography>
+              <Typography variant="body2" component="li">• The customer's booking</Typography>
               <Typography variant="body2" component="li">• Payments</Typography>
               <Typography variant="body2" component="li">• Agreements</Typography>
               <Typography variant="body2" component="li">• Reports</Typography>
@@ -212,10 +212,10 @@ const DeleteConfirmationDialog = ({ open, onClose, onConfirm, unit, isVillaProje
         ) : (
           <>
             <Box sx={{ ml: 2, mb: 2 }}>
-              <Typography variant="body2" component="li">{isVillaProject ? 'Villa' : 'Flat'} details and price</Typography>
+              <Typography variant="body2" component="li">{isVillaProject ? 'Villa' : 'Unit'} details and price</Typography>
               <Typography variant="body2" component="li">Past bookings and leads</Typography>
               <Typography variant="body2" component="li">Documents and photos</Typography>
-              <Typography variant="body2" component="li">Notes about buyers</Typography>
+              <Typography variant="body2" component="li">Notes about customers</Typography>
             </Box>
 
             <Alert severity="warning" sx={{ mb: 2 }}>
@@ -229,12 +229,12 @@ const DeleteConfirmationDialog = ({ open, onClose, onConfirm, unit, isVillaProje
 
             <TextField
               fullWidth
-              label={`Type the ${isVillaProject ? 'villa' : 'flat'} no.`}
+              label={`Type the ${isVillaProject ? 'villa' : 'unit'} no.`}
               value={confirmText}
               onChange={(e) => setConfirmText(e.target.value)}
               placeholder={expectedText}
               error={confirmText !== '' && !isConfirmValid}
-              helperText={confirmText !== '' && !isConfirmValid ? `This does not match the ${isVillaProject ? 'villa' : 'flat'} no.` : ''}
+              helperText={confirmText !== '' && !isConfirmValid ? `This does not match the ${isVillaProject ? 'villa' : 'unit'} no.` : ''}
               sx={{ mt: 1 }}
             />
           </>
@@ -254,7 +254,7 @@ const DeleteConfirmationDialog = ({ open, onClose, onConfirm, unit, isVillaProje
           disabled={isSold || !isConfirmValid || loading}
           startIcon={loading ? <CircularProgress size={20} /> : <Delete />}
         >
-          {loading ? 'Deleting...' : `Delete ${isVillaProject ? 'villa' : 'flat'}`}
+          {loading ? 'Deleting...' : `Delete ${isVillaProject ? 'villa' : 'unit'}`}
         </Button>
       </DialogActions>
     </Dialog>
@@ -340,7 +340,7 @@ const EditUnitPage = () => {
     'Basic details',
     'Rooms and area',
     'Features and parking',
-    'Price and handover'
+    'Pricing and possession'
   ];
 
   // Fetch unit data on component mount
@@ -431,7 +431,7 @@ const EditUnitPage = () => {
 
     } catch (error) {
       console.error('Error fetching unit data:', error);
-      setError('We could not open this flat. Check your internet and try again.');
+      setError('We could not open this unit. Check your internet and try again.');
     } finally {
       setLoading(false);
     }
@@ -478,7 +478,7 @@ const EditUnitPage = () => {
     
     for (const field of requiredFields) {
       if (!formData[field]) {
-        setError('Fill in the flat no., type, area and base price.');
+        setError('Fill in the unit no., type, area and base price.');
         return false;
       }
     }
@@ -635,7 +635,7 @@ const EditUnitPage = () => {
 
     } catch (error) {
       console.error('❌ Unit deletion failed:', error);
-      setError(serverReason(error, 'We could not delete this flat. Check your internet and try again.'));
+      setError(serverReason(error, 'We could not delete this unit. Check your internet and try again.'));
       setDeleteDialogOpen(false);
     } finally {
       setDeleting(false);
@@ -657,7 +657,7 @@ const EditUnitPage = () => {
       <Grid item xs={12} md={6}>
         <TextField
           fullWidth
-          label={`${isVillaProject ? 'Villa' : 'Flat'} no. *`}
+          label={`${isVillaProject ? 'Villa' : 'Unit'} no. *`}
           value={formData.unitNumber}
           onChange={(e) => handleInputChange('unitNumber', e.target.value)}
           placeholder={isVillaProject ? 'e.g., V101' : 'e.g., T1-101'}
@@ -669,11 +669,11 @@ const EditUnitPage = () => {
       
       <Grid item xs={12} md={6}>
         <FormControl fullWidth required>
-          <InputLabel>{isVillaProject ? 'Villa' : 'Flat'} type</InputLabel>
+          <InputLabel>{isVillaProject ? 'Villa' : 'Unit'} type</InputLabel>
           <Select
             value={formData.type}
             onChange={(e) => handleInputChange('type', e.target.value)}
-            label={`${isVillaProject ? 'Villa' : 'Flat'} type`}
+            label={`${isVillaProject ? 'Villa' : 'Unit'} type`}
           >
             {UNIT_TYPES.map(type => (
               <MenuItem key={type} value={type}>{type}</MenuItem>
@@ -754,7 +754,7 @@ const EditUnitPage = () => {
           label="Notes"
           value={formData.description}
           onChange={(e) => handleInputChange('description', e.target.value)}
-          placeholder={`Anything special about this ${isVillaProject ? 'villa' : 'flat'}?`}
+          placeholder={`Anything special about this ${isVillaProject ? 'villa' : 'unit'}?`}
         />
       </Grid>
     </Grid>
@@ -929,7 +929,7 @@ const EditUnitPage = () => {
       {/* Features */}
       <Grid item xs={12}>
         <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2 }}>
-          What this {isVillaProject ? 'villa' : 'flat'} has
+          What this {isVillaProject ? 'villa' : 'unit'} has
         </Typography>
       </Grid>
       
@@ -953,7 +953,7 @@ const EditUnitPage = () => {
               onChange={(e) => handleInputChange('features.isCornerUnit', e.target.checked)}
             />
           }
-          label="Corner flat"
+          label="Corner unit"
         />
       </Grid>
       
@@ -1047,10 +1047,10 @@ const EditUnitPage = () => {
       <Grid item xs={12}>
         <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <AttachMoney color="primary" />
-          Price and handover
+          Pricing and possession
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-          Set the price and the handover status.
+          Set the price and the possession status.
         </Typography>
       </Grid>
       
@@ -1112,17 +1112,17 @@ const EditUnitPage = () => {
       {/* Possession */}
       <Grid item xs={12}>
         <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2, mt: 2 }}>
-          Handover
+          Possession
         </Typography>
       </Grid>
       
       <Grid item xs={12} md={6}>
         <FormControl fullWidth required>
-          <InputLabel>Handover status</InputLabel>
+          <InputLabel>Possession status</InputLabel>
           <Select
             value={formData.possession.handoverStatus}
             onChange={(e) => handleInputChange('possession.handoverStatus', e.target.value)}
-            label="Handover status"
+            label="Possession status"
           >
             {HANDOVER_STATUS_OPTIONS.map(status => (
               <MenuItem key={status.value} value={status.value}>
@@ -1139,7 +1139,7 @@ const EditUnitPage = () => {
   if (!validProjectId || !validUnitId) {
     return (
       <Alert severity="error">
-        We could not find this flat. Go back to Projects and open it again.
+        We could not find this unit. Go back to Projects and open it again.
       </Alert>
     );
   }
@@ -1170,7 +1170,7 @@ const EditUnitPage = () => {
   if (!unit) {
     return (
       <Alert severity="warning">
-        We could not find this {isVillaProject ? 'villa' : 'flat'}.
+        We could not find this {isVillaProject ? 'villa' : 'unit'}.
       </Alert>
     );
   }
@@ -1209,7 +1209,7 @@ const EditUnitPage = () => {
               onClick={() => setDeleteDialogOpen(true)}
               disabled={saving || deleting}
             >
-              Delete {isVillaProject ? 'villa' : 'flat'}
+              Delete {isVillaProject ? 'villa' : 'unit'}
             </Button>
           )}
         </Box>
@@ -1220,7 +1220,7 @@ const EditUnitPage = () => {
           </Avatar>
           <Box>
             <Typography variant="h4" sx={{ fontWeight: 700, mb: 0.5 }}>
-              Edit {isVillaProject ? 'villa' : 'flat'}
+              Edit {isVillaProject ? 'villa' : 'unit'}
             </Typography>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Typography variant="h6" color="text.secondary">
@@ -1268,10 +1268,10 @@ const EditUnitPage = () => {
         <Alert severity="warning" sx={{ mb: 3 }}>
           <Typography variant="subtitle2" gutterBottom>
             <CheckCircle sx={{ mr: 1, verticalAlign: 'middle' }} />
-            This {isVillaProject ? 'villa' : 'flat'} is sold
+            This {isVillaProject ? 'villa' : 'unit'} is sold
           </Typography>
           <Typography variant="body2">
-            Take care. Changes here can affect the buyer's booking,
+            Take care. Changes here can affect the customer's booking,
             payments and agreement.
           </Typography>
         </Alert>
