@@ -147,7 +147,7 @@ const EditSalePage = () => {
     // Check if salesAPI exists
     if (!salesAPI || !salesAPI.getSale) {
       console.error('❌ salesAPI.getSale is not available');
-      setError('Sales API is not available. Please check your API configuration.');
+      setError('We could not load this booking. Please try again.');
       setLoading(false);
       return;
     }
@@ -282,31 +282,11 @@ const EditSalePage = () => {
     return (
       <Box sx={{ p: 3 }}>
         <Alert severity="error" sx={{ mb: 2 }}>
-          No sale ID provided in URL. Please navigate from the sales list.
+          We could not tell which booking to open. Please go back and open it from the list.
         </Alert>
-        <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
-          Current URL: {location.pathname}
-        </Typography>
-        <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
-          Expected format: /sales/[saleId]/edit
-        </Typography>
-        <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
-          Available params: {JSON.stringify(allParams)}
-        </Typography>
-        <Stack direction="row" spacing={2}>
-          <Button variant="contained" onClick={() => navigate('/sales')}>
-            Back to Sales List
-          </Button>
-          <Button 
-            variant="outlined" 
-            onClick={() => {
-              const testId = '60f1b2c3d4e5f6789abcdef0'; // Example ObjectId
-              navigate(`/sales/${testId}/edit`);
-            }}
-          >
-            Test with Example ID
-          </Button>
-        </Stack>
+        <Button variant="contained" onClick={() => navigate('/sales')}>
+          Back to Sales List
+        </Button>
       </Box>
     );
   }
@@ -551,21 +531,8 @@ const EditSalePage = () => {
       <Box sx={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', height: '50vh', gap: 2 }}>
         <CircularProgress />
         <Typography variant="body2" color="textSecondary">
-          Loading sale data...
+          Loading booking...
         </Typography>
-        <Typography variant="caption" color="textSecondary">
-          Sale ID: {saleId}
-        </Typography>
-        <Button 
-          variant="outlined" 
-          onClick={() => {
-            console.log('🔄 Force refresh clicked');
-            loadSale();
-          }}
-          size="small"
-        >
-          Force Refresh
-        </Button>
       </Box>
     );
   }
@@ -577,38 +544,12 @@ const EditSalePage = () => {
         <Alert severity="error" sx={{ mb: 2 }}>
           {error}
         </Alert>
-        <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
-          Sale ID: {saleId}
-        </Typography>
         <Stack direction="row" spacing={2}>
           <Button variant="contained" onClick={loadSale} startIcon={<Refresh />}>
-            Retry
+            Try again
           </Button>
           <Button variant="outlined" onClick={() => navigate('/sales')}>
             Back to Sales
-          </Button>
-          <Button 
-            variant="outlined" 
-            color="warning" 
-            onClick={() => {
-              console.log('🧪 Testing mode - creating mock sale data');
-              setSale({
-                _id: saleId,
-                saleNumber: `SALE-${saleId}`,
-                status: 'Booked',
-                salePrice: 5000000,
-                discountAmount: 100000,
-                unit: { unitNumber: 'A-101', fullAddress: 'Test Address', floor: 1, area: 1200 },
-                lead: { firstName: 'John', lastName: 'Doe', email: 'john@example.com', phone: '9876543210' },
-                project: { name: 'Test Project' },
-                bookingDate: new Date(),
-                createdAt: new Date(),
-              });
-              setLoading(false);
-              setError('');
-            }}
-          >
-            Test Mode
           </Button>
         </Stack>
       </Box>
@@ -636,7 +577,7 @@ const EditSalePage = () => {
               Edit Sale
             </Typography>
             <Typography variant="body2" color="textSecondary">
-              {sale.saleNumber || `Sale ID: ${sale._id?.slice(-8)}`}
+              {sale.saleNumber || ''}
             </Typography>
           </Box>
         </Box>
@@ -921,11 +862,16 @@ const EditSalePage = () => {
               {/* Payment Plan Tab */}
               {activeTab === 1 && (
                 <Box>
-                  {formData.paymentPlanSnapshot ? (
-                    <Typography>Payment plan details would go here</Typography>
-                  ) : (
-                    <Alert severity="info">No payment plan configured for this sale.</Alert>
-                  )}
+                  <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
+                    The instalment schedule and payments for this booking are kept on the payment plan page.
+                  </Typography>
+                  <Button
+                    variant="outlined"
+                    startIcon={<AccountBalance />}
+                    onClick={() => navigate(`/payments/plans/${saleId}`)}
+                  >
+                    Open Payment Plan
+                  </Button>
                 </Box>
               )}
 

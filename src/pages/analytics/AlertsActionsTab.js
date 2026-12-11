@@ -265,7 +265,7 @@ const AlertCard = ({
               </Box>
               
               <Box sx={{ display: 'flex', gap: 0.5 }}>
-                {!alert.acknowledged && (
+                {!alert.acknowledged && onAcknowledge && (
                   <Button
                     size="small"
                     variant="outlined"
@@ -447,7 +447,7 @@ const ActionItemCard = ({
         )}
         
         <Box sx={{ display: 'flex', gap: 1, mt: 2 }}>
-          {action.status === 'pending' && (
+          {onStatusChange && action.status === 'pending' && (
             <Button
               size="small"
               variant="contained"
@@ -459,7 +459,7 @@ const ActionItemCard = ({
             </Button>
           )}
           
-          {action.status === 'in_progress' && (
+          {onStatusChange && action.status === 'in_progress' && (
             <>
               <Button
                 size="small"
@@ -768,7 +768,7 @@ const AlertsActionsTab = ({
             <AlertCard
               key={alert.id || alert._id}
               alert={alert}
-              onAcknowledge={handleAlertAcknowledge}
+              onAcknowledge={onAlertAcknowledge ? handleAlertAcknowledge : undefined}
               onViewDetails={(alert) => console.log('View alert details:', alert)}
               onDismiss={(alertId) => console.log('Dismiss alert:', alertId)}
             />
@@ -875,7 +875,7 @@ const AlertsActionsTab = ({
             <ActionItemCard
               key={action.id || action._id}
               action={action}
-              onStatusChange={handleActionStatusChange}
+              onStatusChange={onActionStatusChange ? handleActionStatusChange : undefined}
               onAssign={(actionId) => console.log('Assign action:', actionId)}
               onViewDetails={(action) => console.log('View action details:', action)}
               onEdit={(action) => console.log('Edit action:', action)}

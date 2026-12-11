@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Box, Grid, Avatar, Chip, IconButton, Tooltip, Menu, MenuItem,
@@ -6,7 +6,7 @@ import {
   useTheme, useMediaQuery,
 } from '@mui/material';
 import {
-  Add, Phone, Email, Visibility, Edit, Schedule, Warning,
+  Add, Phone, Email, Visibility, Edit, Warning,
   Person, Refresh, Event, LocationOn, MoreVert,
 } from '@mui/icons-material';
 
@@ -210,20 +210,15 @@ const LeadsListPage = () => {
       case 'view': navigate(`/leads/${lead._id}`); break;
       case 'call': window.open(`tel:${lead.phone}`); break;
       case 'email': if (lead.email) window.open(`mailto:${lead.email}`); break;
-      case 'schedule': navigate(`/leads/${lead._id}/schedule`); break;
+      case 'schedule': navigate(`/leads/${lead._id}?tab=followup&schedule=1`); break;
       case 'edit': navigate(`/leads/${lead._id}/edit`); break;
       default: break;
     }
   };
 
-  // Summary stats
-  const stats = useMemo(() => ({
-    total: totalCount,
-    hot: leads.filter(l => l.score >= 90).length,
-    highPriority: leads.filter(l => l.priority === 'High').length,
-    overdue: leads.filter(l => l.followUpSchedule?.isOverdue).length,
-    newToday: leads.filter(l => new Date(l.createdAt).toDateString() === new Date().toDateString()).length,
-  }), [leads, totalCount]);
+  // True when the user has typed a search or picked a filter (sorting is not a filter)
+  const hasActiveFilters = ['search', 'status', 'source', 'priority', 'project', 'channelPartner']
+    .some(k => Boolean(filters[k]));
 
   // FilterBar config
   const filterConfig = [
@@ -418,17 +413,14 @@ const LeadsListPage = () => {
 
       {/* KPI Cards */}
       <Grid container spacing={2} sx={{ mb: 3 }} data-coach="kpi-cards">
-        <Grid item xs={6} sm={6} md={3}>
-          <KPICard title="Total Leads" value={stats.total} icon={Person} color="primary" loading={loading} />
-        </Grid>
-        <Grid item xs={6} sm={6} md={3}>
-          <KPICard title="High Priority" value={stats.highPriority} icon={Warning} color="error" loading={loading} />
-        </Grid>
-        <Grid item xs={6} sm={6} md={3}>
-          <KPICard title="Overdue Follow-ups" value={stats.overdue} icon={Schedule} color="warning" loading={loading} />
-        </Grid>
-        <Grid item xs={6} sm={6} md={3}>
-          <KPICard title="New Today" value={stats.newToday} icon={Add} color="success" loading={loading} />
+        <Grid item xs={12} sm={6} md={3}>
+          <KPICard
+            title={hasActiveFilters ? 'Leads Found' : 'Total Leads'}
+            value={totalCount}
+            icon={Person}
+            color="primary"
+            loading={loading}
+          />
         </Grid>
       </Grid>
 
@@ -468,9 +460,13 @@ const LeadsListPage = () => {
         }}
         emptyState={{
           icon: Person,
-          title: 'No leads found',
-          description: Object.values(filters).some(v => v) ? 'No leads match your filters' : 'No leads created yet',
-          action: { label: 'Create Lead', onClick: () => navigate('/leads/create') },
+          title: hasActiveFilters ? 'No leads found' : 'No leads yet',
+          description: hasActiveFilters
+            ? 'No leads match your search or filters. Try changing or clearing them.'
+            : 'You have not added any leads yet. Add your first lead to get started.',
+          action: hasActiveFilters
+            ? { label: 'Clear Filters', onClick: clearFilters }
+            : { label: 'Add Your First Lead', onClick: () => navigate('/leads/create') },
         }}
         mobileCardRenderer={(lead) => <LeadMobileCard lead={lead} onAction={handleAction} />}
         responsive="card"

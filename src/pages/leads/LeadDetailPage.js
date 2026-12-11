@@ -9,7 +9,7 @@
 // Location: src/pages/leads/LeadDetailPage.js
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Box,
   Grid,
@@ -1042,6 +1042,7 @@ const PropertyRequirements = ({ lead }) => {
 // =============================================================================
 
 const Interactions = ({ lead }) => {
+  const { enqueueSnackbar } = useSnackbar();
   const [interactions, setInteractions] = useState([]);
   const [loading, setLoading] = useState(false);
   const [addingInteraction, setAddingInteraction] = useState(false);
@@ -1083,7 +1084,7 @@ const Interactions = ({ lead }) => {
       setAddingInteraction(true);
 
       if (!newInteraction.content.trim()) {
-        alert('Please enter interaction details');
+        enqueueSnackbar('Please write what was discussed before saving.', { variant: 'warning' });
         return;
       }
 
@@ -1099,11 +1100,7 @@ const Interactions = ({ lead }) => {
       setNewInteraction({ type: 'Call', content: '', outcome: '' });
       fetchInteractions();
     } catch (error) {
-      if (error.response?.data?.message) {
-        alert(`Failed to add interaction: ${error.response.data.message}`);
-      } else {
-        alert('Failed to add interaction. Please try again.');
-      }
+      enqueueSnackbar('We could not save this note. Please try again.', { variant: 'error' });
     } finally {
       setAddingInteraction(false);
     }
@@ -1270,8 +1267,9 @@ const Interactions = ({ lead }) => {
 // FOLLOW-UP TAB (follow-up management + nested interactions)
 // =============================================================================
 
-const FollowUpManagement = ({ lead, onRefresh }) => {
-  const [followUpDialog, setFollowUpDialog] = useState(false);
+const FollowUpManagement = ({ lead, onRefresh, openScheduleOnLoad = false }) => {
+  const { enqueueSnackbar } = useSnackbar();
+  const [followUpDialog, setFollowUpDialog] = useState(openScheduleOnLoad);
   const [newFollowUp, setNewFollowUp] = useState({
     date: new Date(),
     type: 'call',
@@ -1289,9 +1287,11 @@ const FollowUpManagement = ({ lead, onRefresh }) => {
       });
 
       setFollowUpDialog(false);
+      enqueueSnackbar('Follow-up saved.', { variant: 'success' });
       onRefresh();
     } catch (error) {
       console.error('Error scheduling follow-up:', error);
+      enqueueSnackbar('We could not save this follow-up. Please try again.', { variant: 'error' });
     }
   };
 
@@ -1411,7 +1411,10 @@ const LeadDetailPage = () => {
   const [lead, setLead] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [activeTab, setActiveTab] = useState(0);
+  // Opened from the leads list "Schedule Follow-up" action: /leads/:id?tab=followup&schedule=1
+  const [searchParams] = useSearchParams();
+  const openFollowUp = searchParams.get('tab') === 'followup';
+  const [activeTab, setActiveTab] = useState(openFollowUp ? 2 : 0);
 
   // SP4: proposal decision state
   const [proposalRejectMode, setProposalRejectMode] = useState(false);
@@ -1648,7 +1651,13 @@ const LeadDetailPage = () => {
       {/* Tab Content */}
       {activeTab === 0 && <LeadOverview lead={lead} />}
       {activeTab === 1 && <PropertyRequirements lead={lead} />}
-      {activeTab === 2 && <FollowUpManagement lead={lead} onRefresh={fetchLead} />}
+      {activeTab === 2 && (
+        <FollowUpManagement
+          lead={lead}
+          onRefresh={fetchLead}
+          openScheduleOnLoad={openFollowUp && searchParams.get('schedule') === '1'}
+        />
+      )}
     </Box>
   );
 };

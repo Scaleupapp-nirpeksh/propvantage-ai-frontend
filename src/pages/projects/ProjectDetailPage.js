@@ -41,7 +41,6 @@ import {
   Business,
   LocationOn,
   AttachMoney,
-  Timeline,
   Apartment,
   Home,
   CheckCircle,
@@ -63,6 +62,7 @@ import {
   Insights,
 } from '@mui/icons-material';
 
+import { useSnackbar } from 'notistack';
 import { useAuth } from '../../context/AuthContext';
 import { useChat } from '../../context/ChatContext';
 import { projectAPI, towerAPI, unitAPI, portfolioAPI } from '../../services/api';
@@ -549,6 +549,7 @@ const VillaUnitCard = ({ unit, projectId }) => {
 
 // Tower Card Component
 const TowerCard = ({ tower, projectId }) => {
+  const { enqueueSnackbar } = useSnackbar();
   const navigate = useNavigate();
   const [towerUnits, setTowerUnits] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -590,7 +591,7 @@ const TowerCard = ({ tower, projectId }) => {
         originalProjectId: projectId,
         originalTowerId: tower._id
       });
-      alert('Navigation error: Invalid project or tower ID');
+      enqueueSnackbar('We could not open this tower. Please refresh the page and try again.', { variant: 'error' });
     }
   };
 
@@ -1110,8 +1111,6 @@ const IntegratedBudgetVarianceDashboard = ({
             alerts={dashboardData.alerts}
             recommendedActions={dashboardData.recommendedActions}
             loadingStates={dashboardData.loadingStates}
-            onAlertAcknowledge={(alertId, userId) => console.log('Acknowledge alert:', alertId)}
-            onActionStatusChange={(actionId, status, userId) => console.log('Update action:', actionId, status)}
           />
         );
         
@@ -1126,8 +1125,6 @@ const IntegratedBudgetVarianceDashboard = ({
               ...dashboardData.loadingStates,
               pricingSuggestions: dashboardData.loadingStates.pricing,
             }}
-            onPriceUpdate={(unitNumber, newPrice) => console.log('Update price:', unitNumber, newPrice)}
-            onBulkPriceUpdate={(updates) => console.log('Bulk update:', updates)}
           />
         );
         
@@ -1448,7 +1445,6 @@ const ProjectDetailPage = () => {
       tabs.push({ label: `Villas (${villaUnits.length})`, value: 1 });
     }
     
-    tabs.push({ label: 'Timeline', value: tabs.length });
     tabs.push({ label: 'Team', value: tabs.length });
 
     // Add Budget Analytics tab if user has financial permissions
@@ -1623,35 +1619,20 @@ const ProjectDetailPage = () => {
         </>
       )}
 
-      {/* Timeline Tab */}
-      {((projectType === 'villa' && activeTab === 1) || 
-        (projectType === 'apartment' && activeTab === 1) || 
+      {/* Team Tab — villa=1, apartment=1, hybrid=2 */}
+      {((projectType === 'villa' && activeTab === 1) ||
+        (projectType === 'apartment' && activeTab === 1) ||
         (projectType === 'hybrid' && activeTab === 2)) && (
-        <Paper sx={{ p: 3, textAlign: 'center' }}>
-          <Timeline sx={{ fontSize: 48, color: 'text.secondary', mb: 2 }} />
-          <Typography variant="h6" color="text.secondary" gutterBottom>
-            Project Timeline Coming Soon
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Detailed project timeline and milestones will be available here
-          </Typography>
-        </Paper>
-      )}
-
-      {/* Team Tab — villa=2, apartment=2, hybrid=3 */}
-      {((projectType === 'villa' && activeTab === 2) ||
-        (projectType === 'apartment' && activeTab === 2) ||
-        (projectType === 'hybrid' && activeTab === 3)) && (
         <Paper sx={{ p: 3 }}>
           <ProjectTeamPanel projectId={projectId} projectName={project?.name} />
         </Paper>
       )}
 
-      {/* Budget Analytics Tab — villa=3, apartment=3, hybrid=4 */}
+      {/* Budget Analytics Tab — villa=2, apartment=2, hybrid=3 */}
       {canAccess.viewFinancials() && (
         <>
           {/* Villa Projects - Budget Analytics */}
-          {projectType === 'villa' && activeTab === 3 && (
+          {projectType === 'villa' && activeTab === 2 && (
             <IntegratedBudgetVarianceDashboard
               projectId={projectId}
               projectName={project.name}
@@ -1660,7 +1641,7 @@ const ProjectDetailPage = () => {
           )}
 
           {/* Apartment Projects - Budget Analytics */}
-          {projectType === 'apartment' && activeTab === 3 && (
+          {projectType === 'apartment' && activeTab === 2 && (
             <IntegratedBudgetVarianceDashboard
               projectId={projectId}
               projectName={project.name}
@@ -1669,7 +1650,7 @@ const ProjectDetailPage = () => {
           )}
 
           {/* Hybrid Projects - Budget Analytics */}
-          {projectType === 'hybrid' && activeTab === 4 && (
+          {projectType === 'hybrid' && activeTab === 3 && (
             <IntegratedBudgetVarianceDashboard
               projectId={projectId}
               projectName={project.name}

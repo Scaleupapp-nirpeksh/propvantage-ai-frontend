@@ -108,7 +108,9 @@ const DRAWER_WIDTH = 260;
 const COLLAPSED_WIDTH = 72;
 
 // --- Navigation Items ---
-const getNavigationItems = (userRole, canAccess, isOwner) => {
+// Each item's requiredAccess must be the same check as the guard on its route in
+// App.js, so the menu never offers a page that then shows "Access Denied".
+const getNavigationItems = (userRole, canAccess, isOwner, checkPerm) => {
   const allItems = [
     // MAIN
     {
@@ -230,8 +232,8 @@ const getNavigationItems = (userRole, canAccess, isOwner) => {
           children: [
             { id: 'cp-dashboard',     title: 'Performance',         icon: BarChart,       path: '/channel-partners/dashboard' },
             { id: 'cp-list',          title: 'All Partners',         icon: People,         path: '/channel-partners' },
-            { id: 'cp-partnerships',  title: 'Partnerships',         icon: Handshake,      path: '/channel-partners/requests' },
-            { id: 'cp-lead-registrations', title: 'Pending Registrations', icon: PersonAdd, path: '/leads/registrations' },
+            { id: 'cp-partnerships',  title: 'Partnerships',         icon: Handshake,      path: '/channel-partners/requests', requiredAccess: () => checkPerm('channel_partners:view') },
+            { id: 'cp-lead-registrations', title: 'Pending Registrations', icon: PersonAdd, path: '/leads/registrations', requiredAccess: () => checkPerm('leads:view') },
             { id: 'cp-rules',         title: 'Commission Rules',     icon: MonetizationOn, path: '/channel-partners/commission-rules' },
             { id: 'cp-records',       title: 'Commission Records',   icon: Receipt,        path: '/channel-partners/commission-records' },
           ],
@@ -244,7 +246,7 @@ const getNavigationItems = (userRole, canAccess, isOwner) => {
           requiredAccess: () => canAccess.portfolioManage(),
           children: [
             { id: 'portfolio-preview', title: 'Preview', icon: Visibility, path: '/portfolio/preview' },
-            { id: 'portfolio-profile', title: 'Public Profile', icon: Settings, path: '/portfolio/profile' },
+            { id: 'portfolio-profile', title: 'Public Profile', icon: Settings, path: '/portfolio/profile', requiredAccess: () => checkPerm('portfolio:manage') },
           ],
         },
       ],
@@ -258,7 +260,7 @@ const getNavigationItems = (userRole, canAccess, isOwner) => {
           title: 'Reports',
           icon: Summarize,
           path: '/reports',
-          requiredAccess: () => canAccess.reports(),
+          requiredAccess: () => checkPerm('reports:view'),
         },
         {
           id: 'leadership',
@@ -274,15 +276,15 @@ const getNavigationItems = (userRole, canAccess, isOwner) => {
           path: '/analytics',
           requiredAccess: () => canAccess.salesReports(),
           children: [
-            { id: 'analytics-dashboard', title: 'Overview', icon: PieChart, path: '/analytics' },
+            { id: 'analytics-dashboard', title: 'Overview', icon: PieChart, path: '/analytics', requiredAccess: () => canAccess.projectManagement() },
             { id: 'analytics-intelligence', title: 'Sales Intelligence', icon: Insights, path: '/analytics/intelligence' },
             { id: 'analytics-sales', title: 'Sales Analytics', icon: TrendingUp, path: '/analytics/sales' },
             { id: 'analytics-revenue', title: 'Revenue', icon: AttachMoney, path: '/analytics/revenue', requiredAccess: () => canAccess.viewFinancials() },
-            { id: 'analytics-leads', title: 'Lead Analytics', icon: People, path: '/analytics/leads' },
+            { id: 'analytics-leads', title: 'Lead Analytics', icon: People, path: '/analytics/leads', requiredAccess: () => canAccess.leadManagement() },
             { id: 'budget-variance', title: 'Budget Planning', icon: QueryStats, path: '/analytics/budget-variance', requiredAccess: () => canAccess.viewFinancials() },
             { id: 'budget-vs-actual', title: 'Budget vs Actual', icon: CompareArrows, path: '/analytics/budget', requiredAccess: () => canAccess.viewFinancials() },
             { id: 'financial-realtime', title: 'Real-time Financial', icon: TrendingFlat, path: '/analytics/financial', requiredAccess: () => canAccess.viewFinancials() },
-            { id: 'predictive', title: 'Predictions', icon: PsychologyAlt, path: '/analytics/predictions', requiredAccess: () => canAccess.viewFinancials() },
+            { id: 'predictive', title: 'Predictions', icon: PsychologyAlt, path: '/analytics/predictions', requiredAccess: () => canAccess.projectManagement() },
             // SP5 — dev-side channel-partner analytics
             { id: 'analytics-cp-scorecard',  title: 'Channel Partners',   icon: People,      path: '/analytics/channel-partners' },
             { id: 'analytics-cp-payouts',    title: 'Commission Payouts', icon: AttachMoney, path: '/analytics/commission-payouts' },
@@ -294,9 +296,9 @@ const getNavigationItems = (userRole, canAccess, isOwner) => {
           title: 'Pricing',
           icon: MonetizationOn,
           path: '/pricing/dynamic',
-          requiredAccess: () => canAccess.viewFinancials(),
+          requiredAccess: () => canAccess.editPricing(),
           children: [
-            { id: 'dynamic-pricing', title: 'Dynamic Pricing', icon: AutoGraph, path: '/pricing/dynamic', requiredAccess: () => canAccess.viewFinancials() },
+            { id: 'dynamic-pricing', title: 'Dynamic Pricing', icon: AutoGraph, path: '/pricing/dynamic', requiredAccess: () => canAccess.editPricing() },
           ],
         },
         {
@@ -383,7 +385,14 @@ const getNavigationItems = (userRole, canAccess, isOwner) => {
     items: section.items.filter(item => {
       if (item.requiredAccess && !item.requiredAccess()) return false;
       if (item.children) {
+        const opensChild = item.children.some(c => c.path === item.path);
         item.children = item.children.filter(c => !c.requiredAccess || c.requiredAccess());
+        // The parent opens one of its own sub-pages (used when the sidebar is
+        // collapsed). If that sub-page is hidden, open the first one that is left.
+        if (opensChild && !item.children.some(c => c.path === item.path)) {
+          if (item.children.length === 0) return false;
+          item.path = item.children[0].path;
+        }
       }
       return true;
     }),
@@ -596,6 +605,8 @@ const DashboardBreadcrumbs = () => {
 const UserMenu = () => {
   const navigate = useNavigate();
   const { user, logout, getUserDisplayName, canAccess } = useAuth();
+  // Same check as the /settings route in App.js.
+  const canOpenSettings = canAccess.systemSettings() || canAccess.userManagement() || canAccess.projectManagement();
   const [anchorEl, setAnchorEl] = useState(null);
 
   return (
@@ -622,10 +633,12 @@ const UserMenu = () => {
           <ListItemIcon><AccountCircle fontSize="small" /></ListItemIcon>
           Profile
         </MenuItem>
-        <MenuItem onClick={() => { navigate('/settings'); setAnchorEl(null); }}>
-          <ListItemIcon><Settings fontSize="small" /></ListItemIcon>
-          Settings
-        </MenuItem>
+        {canOpenSettings && (
+          <MenuItem onClick={() => { navigate('/settings'); setAnchorEl(null); }}>
+            <ListItemIcon><Settings fontSize="small" /></ListItemIcon>
+            Settings
+          </MenuItem>
+        )}
         {canAccess.userManagement() && (
           <MenuItem onClick={() => { navigate('/settings/users'); setAnchorEl(null); }}>
             <ListItemIcon><People fontSize="small" /></ListItemIcon>
@@ -650,7 +663,7 @@ const DashboardLayout = ({ children }) => {
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, canAccess, isOwner } = useAuth();
+  const { user, canAccess, isOwner, checkPerm } = useAuth();
   const { totalUnreadCount } = useChat();
   const { startFlow, isFlowComplete } = useCoachMark();
   const { activeProjectId } = useProjectContext();
@@ -663,7 +676,7 @@ const DashboardLayout = ({ children }) => {
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   const sections = useMemo(() => {
-    const items = getNavigationItems(user?.role, canAccess, isOwner);
+    const items = getNavigationItems(user?.role, canAccess, isOwner, checkPerm);
     // Inject chat unread badge
     items.forEach((section) => {
       section.items.forEach((item) => {
@@ -673,7 +686,7 @@ const DashboardLayout = ({ children }) => {
       });
     });
     return items;
-  }, [user?.role, canAccess, isOwner, totalUnreadCount]);
+  }, [user?.role, canAccess, isOwner, checkPerm, totalUnreadCount]);
 
   // Open parent menu of active route
   useEffect(() => {

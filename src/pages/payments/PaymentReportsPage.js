@@ -69,10 +69,8 @@ import {
   Clear,
   Visibility,
   Home,
-  PictureAsPdf,
   TableView,
   CloudDownload,
-  DataSaverOff,
   AutoGraphRounded,
   ErrorOutline,
   AccessTime,
@@ -103,6 +101,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { paymentAPI, projectAPI, userAPI, salesAPI } from '../../services/api';
 import { formatCurrency, formatDate, formatPercentage } from '../../utils/formatters';
+import { downloadCsv } from '../../utils/exportCsv';
 
 // ============================================================================
 // CONSTANTS AND CONFIGURATION
@@ -164,9 +163,7 @@ const CHART_COLORS = [
 ];
 
 const EXPORT_FORMATS = [
-  { key: 'pdf', label: 'PDF Report', icon: PictureAsPdf, description: 'Complete payment report' },
-  { key: 'excel', label: 'Excel File', icon: TableView, description: 'Spreadsheet with all data' },
-  { key: 'csv', label: 'CSV Data', icon: DataSaverOff, description: 'Raw payment data' },
+  { key: 'csv', label: 'Excel File (CSV)', icon: TableView, description: 'List of payments that opens in Excel' },
   { key: 'print', label: 'Print Report', icon: Print, description: 'Print-friendly version' },
 ];
 
@@ -265,92 +262,17 @@ const calculatePaymentMetrics = (payments) => {
 // EXPORT FUNCTIONALITY
 // ============================================================================
 
-const exportToPDF = async (paymentData, filters) => {
-  try {
-    const html2pdf = await import('https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js');
-    
-    const element = document.getElementById('payment-report-content');
-    const options = {
-      margin: 1,
-      filename: `payment-report-${new Date().toISOString().split('T')[0]}.pdf`,
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2 },
-      jsPDF: { unit: 'in', format: 'letter', orientation: 'portrait' }
-    };
-    
-    html2pdf.default().from(element).set(options).save();
-  } catch (error) {
-    console.error('PDF export failed:', error);
-    alert('PDF export is not available. Please try another format.');
-  }
-};
-
-const exportToExcel = (paymentData, analytics, filters) => {
-  try {
-    const paymentSheetData = paymentData.map(payment => ({
-      'Payment ID': payment._id || payment.paymentId || 'N/A',
-      'Customer': payment.customer?.name || payment.customerName || 'Unknown',
-      'Project': payment.project?.name || 'Unknown',
-      'Amount': payment.amount || 0,
-      'Status': payment.status || 'Unknown',
-      'Due Date': payment.dueDate ? formatDate(payment.dueDate) : '',
-      'Paid Date': payment.paidDate ? formatDate(payment.paidDate) : '',
-      'Payment Method': payment.paymentMethod || 'Unknown',
-      'Notes': payment.notes || '',
-    }));
-
-    const csvContent = paymentSheetData.map(row => 
-      Object.values(row).map(value => `"${value}"`).join(',')
-    ).join('\n');
-    
-    const headers = Object.keys(paymentSheetData[0] || {}).map(h => `"${h}"`).join(',');
-    const fullCsv = headers + '\n' + csvContent;
-    
-    const blob = new Blob([fullCsv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `payment-report-${new Date().toISOString().split('T')[0]}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
-  } catch (error) {
-    console.error('Excel export failed:', error);
-    alert('Excel export failed. Downloading as CSV instead.');
-  }
-};
-
-const exportToCSV = (paymentData, filters) => {
-  try {
-    const csvData = paymentData.map(payment => ({
-      'Payment ID': payment._id || payment.paymentId || 'N/A',
-      'Customer': payment.customer?.name || payment.customerName || 'Unknown',
-      'Project': payment.project?.name || 'Unknown',
-      'Amount': payment.amount || 0,
-      'Status': payment.status || 'Unknown',
-      'Due Date': payment.dueDate ? formatDate(payment.dueDate) : '',
-      'Paid Date': payment.paidDate ? formatDate(payment.paidDate) : '',
-      'Payment Method': payment.paymentMethod || 'Unknown',
-      'Notes': payment.notes || '',
-    }));
-
-    const headers = Object.keys(csvData[0] || {}).map(h => `"${h}"`).join(',');
-    const rows = csvData.map(row => 
-      Object.values(row).map(value => `"${value}"`).join(',')
-    ).join('\n');
-    
-    const csvContent = headers + '\n' + rows;
-    const blob = new Blob([csvContent], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `payment-data-${new Date().toISOString().split('T')[0]}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
-  } catch (error) {
-    console.error('CSV export failed:', error);
-    alert('CSV export failed. Please try again.');
-  }
-};
+// Columns for the payments file. Opens in Excel.
+const PAYMENT_EXPORT_COLUMNS = [
+  { header: 'Customer', value: (p) => p.customer?.name || p.customerName || 'Unknown' },
+  { header: 'Project', value: (p) => p.project?.name || 'Unknown' },
+  { header: 'Amount (Rs)', value: (p) => p.amount || 0 },
+  { header: 'Status', value: (p) => p.status || 'Unknown' },
+  { header: 'Due Date', value: (p) => (p.dueDate ? formatDate(p.dueDate) : '') },
+  { header: 'Paid Date', value: (p) => (p.paidDate ? formatDate(p.paidDate) : '') },
+  { header: 'Payment Method', value: (p) => p.paymentMethod || 'Unknown' },
+  { header: 'Notes', value: (p) => p.notes || '' },
+];
 
 const handlePrint = () => {
   window.print();
@@ -1570,18 +1492,25 @@ const PaymentReportsPage = () => {
     setActiveTab(newValue);
   };
 
-  const handleExport = async (format) => {
+  const handleExport = (format) => {
     setExportMenuAnchor(null);
     
     switch (format) {
-      case 'pdf':
-        await exportToPDF(paymentData, filters);
-        break;
-      case 'excel':
-        exportToExcel(paymentData, analytics, filters);
-        break;
       case 'csv':
-        exportToCSV(paymentData, filters);
+        if (!paymentData.length) {
+          setError('There are no payments to export for these filters.');
+          break;
+        }
+        try {
+          downloadCsv(
+            `payment-report-${new Date().toISOString().split('T')[0]}.csv`,
+            PAYMENT_EXPORT_COLUMNS,
+            paymentData
+          );
+        } catch (err) {
+          console.error('CSV export failed:', err);
+          setError('Could not create the file. Please try again.');
+        }
         break;
       case 'print':
         handlePrint();
@@ -1622,9 +1551,7 @@ const PaymentReportsPage = () => {
   }
 
   const speedDialActions = [
-    { icon: <PictureAsPdf />, name: 'Export PDF', onClick: () => handleExport('pdf') },
-    { icon: <TableView />, name: 'Export Excel', onClick: () => handleExport('excel') },
-    { icon: <DataSaverOff />, name: 'Export CSV', onClick: () => handleExport('csv') },
+    { icon: <TableView />, name: 'Export to Excel (CSV)', onClick: () => handleExport('csv') },
     { icon: <Print />, name: 'Print Report', onClick: () => handleExport('print') },
   ];
 

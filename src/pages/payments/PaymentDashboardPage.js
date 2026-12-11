@@ -73,7 +73,7 @@ import {
 
 import { useAuth } from '../../context/AuthContext';
 import { paymentAPI } from '../../services/api';
-import { formatCurrency, fmtCurrency, formatDate, formatDateTime } from '../../utils/formatters';
+import { formatCurrency, fmtCurrency, formatDate } from '../../utils/formatters';
 import { KPICard } from '../../components/common';
 
 // ============================================================================
@@ -173,7 +173,7 @@ const PaymentOverviewCards = ({ statistics, loading }) => {
 
   return (
     <Grid container spacing={2}>
-      <Grid item xs={6} sm={6} md={3}>
+      <Grid item xs={12} sm={4}>
         <KPICard
           title="Total Collections"
           value={fmtCurrency(totalAmount)}
@@ -183,7 +183,7 @@ const PaymentOverviewCards = ({ statistics, loading }) => {
           loading={loading}
         />
       </Grid>
-      <Grid item xs={6} sm={6} md={3}>
+      <Grid item xs={12} sm={4}>
         <KPICard
           title="Average Payment"
           value={fmtCurrency(averagePayment)}
@@ -193,23 +193,13 @@ const PaymentOverviewCards = ({ statistics, loading }) => {
           loading={loading}
         />
       </Grid>
-      <Grid item xs={6} sm={6} md={3}>
+      <Grid item xs={12} sm={4}>
         <KPICard
           title="Overdue Payments"
           value={overdueCount}
           subtitle={fmtCurrency(overdueAmount)}
           icon={Warning}
           color="error"
-          loading={loading}
-        />
-      </Grid>
-      <Grid item xs={6} sm={6} md={3}>
-        <KPICard
-          title="Collection Rate"
-          value={totalPayments > 0 ? '94%' : '0%'}
-          subtitle="Success rate"
-          icon={Speed}
-          color="info"
           loading={loading}
         />
       </Grid>
@@ -425,7 +415,7 @@ const PaymentAnalyticsSection = ({ statistics, loading }) => {
   return (
     <Grid container spacing={3}>
       {/* Payment Method Breakdown */}
-      <Grid item xs={12} md={6}>
+      <Grid item xs={12}>
         <Card>
           <CardHeader
             title="Payment Methods"
@@ -488,56 +478,6 @@ const PaymentAnalyticsSection = ({ statistics, loading }) => {
         </Card>
       </Grid>
 
-      {/* Collection Performance */}
-      <Grid item xs={12} md={6}>
-        <Card>
-          <CardHeader
-            title="Collection Performance"
-            avatar={<Timeline color="success" />}
-          />
-          <CardContent>
-            <Stack spacing={3}>
-              <Box>
-                <Typography variant="body2" color="textSecondary" gutterBottom>
-                  Collection Efficiency
-                </Typography>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                  <LinearProgress
-                    variant="determinate"
-                    value={statistics?.payments?.totalPayments > 0 ? 85 : 0}
-                    sx={{ flex: 1, height: 8, borderRadius: 4 }}
-                    color="success"
-                  />
-                  <Typography variant="h6" fontWeight="bold" color="success.main">
-                    85%
-                  </Typography>
-                </Box>
-              </Box>
-
-              <Box>
-                <Typography variant="body2" color="textSecondary" gutterBottom>
-                  Average Collection Time
-                </Typography>
-                <Typography variant="h5" fontWeight="bold">
-                  12 days
-                </Typography>
-                <Typography variant="caption" color="textSecondary">
-                  From due date to collection
-                </Typography>
-              </Box>
-
-              <Box>
-                <Typography variant="body2" color="textSecondary" gutterBottom>
-                  Period: {statistics?.period || 'Last 30 days'}
-                </Typography>
-                <Typography variant="caption" color="textSecondary">
-                  Generated: {formatDateTime(statistics?.generatedAt || new Date())}
-                </Typography>
-              </Box>
-            </Stack>
-          </CardContent>
-        </Card>
-      </Grid>
     </Grid>
   );
 };

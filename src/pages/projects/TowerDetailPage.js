@@ -1890,7 +1890,7 @@ const TowerDetailPage = () => {
 
     } catch (error) {
       console.error('❌ Error fetching tower data:', error);
-      setError(`Failed to load tower details: ${error.message}`);
+      setError('We could not load this tower. Please check your internet connection and try again.');
     } finally {
       setLoading(false);
     }
@@ -1986,7 +1986,6 @@ const TowerDetailPage = () => {
           >
             <Tab label={`Units (${units?.length || 0})`} />
             <Tab label="Configuration" />
-            <Tab label="Analytics" />
           </Tabs>
           
           {activeTab === 0 && (
@@ -2055,17 +2054,6 @@ const TowerDetailPage = () => {
 
       {activeTab === 1 && (
         <TowerConfiguration tower={tower} />
-      )}
-
-      {activeTab === 2 && (
-        <Paper sx={{ p: 3, textAlign: 'center' }}>
-          <Typography variant="h6" color="text.secondary">
-            Advanced Tower Analytics Coming Soon
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Detailed analytics including sales trends, revenue analysis, and performance metrics
-          </Typography>
-        </Paper>
       )}
     </Box>
   );

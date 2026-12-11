@@ -13,46 +13,50 @@ import {
   Insights, AutoGraph, Person, MeetingRoom,
 } from '@mui/icons-material';
 import { searchAPI } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 
 // Static page list — kept as a secondary "Go to page" group (navigating to a
 // page by name is search, not an action). The static quick-ACTIONS list was
 // removed (2026-06 refactor) in favour of live entity search via /api/search.
+// `access` mirrors the sidebar rules in DashboardLayout (which mirror the route
+// guards in App.js): a page is only listed for people who can open it. Pages
+// with no `access` are open to everyone who is signed in.
 const PAGES = [
   { label: 'Dashboard', path: '/dashboard', icon: Dashboard, section: 'Pages' },
-  { label: 'All Projects', path: '/projects', icon: Business, section: 'Pages' },
-  { label: 'All Leads', path: '/leads', icon: People, section: 'Pages' },
-  { label: 'Funnel', path: '/leads/pipeline', icon: TrendingUp, section: 'Pages' },
-  { label: 'All Sales', path: '/sales', icon: AttachMoney, section: 'Pages' },
-  { label: 'Sales Pipeline', path: '/sales/pipeline', icon: TrendingUp, section: 'Pages' },
-  { label: 'Sales Reports', path: '/sales/reports', icon: Assessment, section: 'Pages' },
-  { label: 'Invoices', path: '/sales/invoices', icon: Receipt, section: 'Pages' },
-  { label: 'Commissions', path: '/sales/commissions', icon: Handshake, section: 'Pages' },
-  { label: 'Payment Dashboard', path: '/payments/dashboard', icon: Payment, section: 'Pages' },
-  { label: 'Due Today', path: '/payments/due-today', icon: Payment, section: 'Pages' },
-  { label: 'Overdue Payments', path: '/payments/overdue', icon: Payment, section: 'Pages' },
-  { label: 'Analytics Overview', path: '/analytics', icon: Analytics, section: 'Pages' },
-  { label: 'Sales Analytics', path: '/analytics/sales', icon: TrendingUp, section: 'Pages' },
-  { label: 'Revenue Analytics', path: '/analytics/revenue', icon: AttachMoney, section: 'Pages' },
-  { label: 'Budget Variance', path: '/analytics/budget-variance', icon: Assessment, section: 'Pages' },
-  { label: 'Predictive Analytics', path: '/analytics/predictions', icon: Analytics, section: 'Pages' },
-  { label: 'Leadership Dashboard', path: '/analytics/leadership', icon: Leaderboard, section: 'Pages' },
-  { label: 'Dynamic Pricing', path: '/pricing/dynamic', icon: MonetizationOn, section: 'Pages' },
-  { label: 'User Management', path: '/settings/users', icon: Settings, section: 'Pages' },
+  { label: 'All Projects', path: '/projects', icon: Business, section: 'Pages', access: (c) => c.viewAllProjects() },
+  { label: 'All Leads', path: '/leads', icon: People, section: 'Pages', access: (c) => c.leadManagement() },
+  { label: 'Funnel', path: '/leads/pipeline', icon: TrendingUp, section: 'Pages', access: (c) => c.leadManagement() },
+  { label: 'All Sales', path: '/sales', icon: AttachMoney, section: 'Pages', access: (c) => c.salesPipeline() },
+  { label: 'Sales Pipeline', path: '/sales/pipeline', icon: TrendingUp, section: 'Pages', access: (c) => c.salesPipeline() },
+  { label: 'Sales Reports', path: '/sales/reports', icon: Assessment, section: 'Pages', access: (c) => c.salesPipeline() && c.salesReports() },
+  { label: 'Invoices', path: '/sales/invoices', icon: Receipt, section: 'Pages', access: (c) => c.salesPipeline() && c.salesReports() },
+  { label: 'Commission Records', path: '/channel-partners/commission-records', icon: Handshake, section: 'Pages', access: (c) => c.channelPartners() },
+  { label: 'Payment Dashboard', path: '/payments/dashboard', icon: Payment, section: 'Pages', access: (c) => c.salesPipeline() },
+  { label: 'Due Today', path: '/payments/due-today', icon: Payment, section: 'Pages', access: (c) => c.salesPipeline() },
+  { label: 'Overdue Payments', path: '/payments/overdue', icon: Payment, section: 'Pages', access: (c) => c.salesPipeline() },
+  { label: 'Analytics Overview', path: '/analytics', icon: Analytics, section: 'Pages', access: (c) => c.salesReports() && c.projectManagement() },
+  { label: 'Sales Analytics', path: '/analytics/sales', icon: TrendingUp, section: 'Pages', access: (c) => c.salesReports() },
+  { label: 'Revenue Analytics', path: '/analytics/revenue', icon: AttachMoney, section: 'Pages', access: (c) => c.salesReports() && c.viewFinancials() },
+  { label: 'Budget Variance', path: '/analytics/budget-variance', icon: Assessment, section: 'Pages', access: (c) => c.salesReports() && c.viewFinancials() },
+  { label: 'Predictive Analytics', path: '/analytics/predictions', icon: Analytics, section: 'Pages', access: (c) => c.salesReports() && c.projectManagement() },
+  { label: 'Leadership Dashboard', path: '/analytics/leadership', icon: Leaderboard, section: 'Pages', access: (c) => c.projectManagement() },
+  { label: 'Dynamic Pricing', path: '/pricing/dynamic', icon: MonetizationOn, section: 'Pages', access: (c) => c.editPricing() },
+  { label: 'User Management', path: '/settings/users', icon: Settings, section: 'Pages', access: (c) => c.userManagement() },
   { label: 'Profile', path: '/profile', icon: Settings, section: 'Pages' },
-  { label: 'My Tasks', path: '/tasks', icon: TaskAlt, section: 'Pages' },
-  { label: 'All Tasks', path: '/tasks/all', icon: Assignment, section: 'Pages' },
-  { label: 'Task Kanban Board', path: '/tasks/kanban', icon: ViewKanban, section: 'Pages' },
-  { label: 'Team Tasks', path: '/tasks/team', icon: GroupWork, section: 'Pages' },
-  { label: 'Task Analytics', path: '/tasks/analytics', icon: Assessment, section: 'Pages' },
-  { label: 'Task Templates', path: '/tasks/templates', icon: TaskAlt, section: 'Pages' },
+  { label: 'My Tasks', path: '/tasks', icon: TaskAlt, section: 'Pages', access: (c) => c.taskManagement() },
+  { label: 'All Tasks', path: '/tasks/all', icon: Assignment, section: 'Pages', access: (c) => c.taskManagement() },
+  { label: 'Task Kanban Board', path: '/tasks/kanban', icon: ViewKanban, section: 'Pages', access: (c) => c.taskManagement() },
+  { label: 'Team Tasks', path: '/tasks/team', icon: GroupWork, section: 'Pages', access: (c) => c.taskManagement() && c.taskTeamView() },
+  { label: 'Task Analytics', path: '/tasks/analytics', icon: Assessment, section: 'Pages', access: (c) => c.taskManagement() && c.taskAnalytics() },
+  { label: 'Task Templates', path: '/tasks/templates', icon: TaskAlt, section: 'Pages', access: (c) => c.taskManagement() && c.taskTemplates() },
   { label: 'Notifications', path: '/notifications', icon: Notifications, section: 'Pages' },
   { label: 'Notification Settings', path: '/settings/notifications', icon: Notifications, section: 'Pages' },
-  { label: 'Chat', path: '/chat', icon: ChatIcon, section: 'Pages' },
-  { label: 'Competitive Analysis', path: '/competitive-analysis', icon: Insights, section: 'Pages', beta: true },
-  { label: 'Competitor List', path: '/competitive-analysis/competitors', icon: Business, section: 'Pages', beta: true },
-  { label: 'Market Overview', path: '/competitive-analysis/market/overview', icon: TrendingUp, section: 'Pages', beta: true },
-  { label: 'Market Trends', path: '/competitive-analysis/market/trends', icon: Analytics, section: 'Pages', beta: true },
-  { label: 'AI Analysis', path: '/competitive-analysis/analysis', icon: AutoGraph, section: 'Pages', beta: true },
+  { label: 'Chat', path: '/chat', icon: ChatIcon, section: 'Pages', access: (c) => c.chatAccess() },
+  { label: 'Competitive Analysis', path: '/competitive-analysis', icon: Insights, section: 'Pages', beta: true, access: (c) => c.compAnalysisView() },
+  { label: 'Competitor List', path: '/competitive-analysis/competitors', icon: Business, section: 'Pages', beta: true, access: (c) => c.compAnalysisView() },
+  { label: 'Market Overview', path: '/competitive-analysis/market/overview', icon: TrendingUp, section: 'Pages', beta: true, access: (c) => c.compAnalysisView() },
+  { label: 'Market Trends', path: '/competitive-analysis/market/trends', icon: Analytics, section: 'Pages', beta: true, access: (c) => c.compAnalysisView() },
+  { label: 'AI Analysis', path: '/competitive-analysis/analysis', icon: AutoGraph, section: 'Pages', beta: true, access: (c) => c.compAnalysisView() && c.compAnalysisAIRecommendations() },
 ];
 
 // Icon per entity-result group.
@@ -108,6 +112,13 @@ const CommandPalette = ({ open, onClose }) => {
   const navigate = useNavigate();
   const theme = useTheme();
   const inputRef = useRef(null);
+  const { canAccess } = useAuth();
+
+  // Only the pages this person is allowed to open.
+  const allowedPages = useMemo(
+    () => PAGES.filter((p) => !p.access || p.access(canAccess)),
+    [canAccess]
+  );
 
   // Monotonic request counter — only the latest in-flight query's response is
   // applied, so out-of-order/stale responses are ignored.
@@ -164,18 +175,17 @@ const CommandPalette = ({ open, onClose }) => {
   const pageRows = useMemo(() => {
     const q = query.toLowerCase().trim();
     if (!q) {
-      return getRecentPages().map((r) => {
-        const page = PAGES.find((p) => p.path === r.path);
-        return page
-          ? { ...page, section: 'Recent' }
-          : { label: r.label, path: r.path, icon: Dashboard, section: 'Recent' };
-      });
+      // Recent pages that are no longer allowed (or no longer exist) are dropped.
+      return getRecentPages()
+        .map((r) => allowedPages.find((p) => p.path === r.path))
+        .filter(Boolean)
+        .map((page) => ({ ...page, section: 'Recent' }));
     }
-    return PAGES.filter((p) => p.label.toLowerCase().includes(q)).slice(0, 8);
+    return allowedPages.filter((p) => p.label.toLowerCase().includes(q)).slice(0, 8);
     // `open` is a dep so reopening the palette (query stays '') re-reads the
     // recent-pages list and reflects the latest navigation each time.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, open]);
+  }, [query, open, allowedPages]);
 
   // Build the grouped, flattened list of visible rows. Each row is normalised
   // to { key, label, sublabel, icon, target, beta, isPage } so keyboard nav and

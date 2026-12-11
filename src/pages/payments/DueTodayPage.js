@@ -9,7 +9,7 @@
  * - Real-time list of payments due today
  * - Quick action buttons for payment recording
  * - Customer contact management (call, email, WhatsApp)
- * - Bulk reminder sending and actions
+ * - Export of the listed payments to Excel (CSV)
  * - Priority-based sorting and filtering
  * - Mobile-optimized responsive design
  * - Payment status tracking and updates
@@ -40,7 +40,6 @@ import {
   TableRow,
   TablePagination,
   Tooltip,
-  Divider,
   ListItemText,
   ListItemIcon,
   Menu,
@@ -70,9 +69,7 @@ import {
   Clear,
   Refresh,
   CheckCircle,
-  TrendingUp,
   ContactPhone,
-  Send,
   GetApp,
   ArrowUpward,
   ArrowDownward,
@@ -86,6 +83,7 @@ import { useAuth } from '../../context/AuthContext';
 import { paymentAPI } from '../../services/api';
 import { formatCurrency, fmtCurrency, formatPhoneNumber } from '../../utils/formatters';
 import { KPICard } from '../../components/common';
+import { downloadCsv } from '../../utils/exportCsv';
 
 // ============================================================================
 // CONSTANTS AND CONFIGURATIONS
@@ -245,7 +243,7 @@ const DueTodaySummary = ({ duePayments, loading }) => {
 
   return (
     <Grid container spacing={2}>
-      <Grid item xs={6} sm={6} md={3}>
+      <Grid item xs={12} sm={4}>
         <KPICard
           title="Total Due Today"
           value={summary.total}
@@ -255,7 +253,7 @@ const DueTodaySummary = ({ duePayments, loading }) => {
           loading={loading}
         />
       </Grid>
-      <Grid item xs={6} sm={6} md={3}>
+      <Grid item xs={12} sm={4}>
         <KPICard
           title="High Priority"
           value={summary.priorityBreakdown.high}
@@ -265,23 +263,13 @@ const DueTodaySummary = ({ duePayments, loading }) => {
           loading={loading}
         />
       </Grid>
-      <Grid item xs={6} sm={6} md={3}>
+      <Grid item xs={12} sm={4}>
         <KPICard
           title="Medium Priority"
           value={summary.priorityBreakdown.medium}
           subtitle="Regular follow-up needed"
           icon={Flag}
           color="warning"
-          loading={loading}
-        />
-      </Grid>
-      <Grid item xs={6} sm={6} md={3}>
-        <KPICard
-          title="Collection Target"
-          value={summary.total > 0 ? '85%' : '0%'}
-          subtitle="Today's target collection rate"
-          icon={TrendingUp}
-          color="success"
           loading={loading}
         />
       </Grid>
@@ -443,28 +431,6 @@ const DueTodayTable = ({
               />
             )}
           </Box>
-        }
-        action={
-          selectedPayments.length > 0 && (
-            <Stack direction="row" spacing={1}>
-              <Button
-                size="small"
-                variant="outlined"
-                startIcon={<Send />}
-                onClick={() => onActionClick('bulk-reminder', selectedPayments)}
-              >
-                Send Reminders
-              </Button>
-              <Button
-                size="small"
-                variant="contained"
-                startIcon={<Payment />}
-                onClick={() => onActionClick('bulk-record', selectedPayments)}
-              >
-                Record Payments
-              </Button>
-            </Stack>
-          )
         }
       />
       
@@ -634,15 +600,6 @@ const DueTodayTable = ({
                           <Payment fontSize="small" />
                         </IconButton>
                       </Tooltip>
-                      <Tooltip title="Send Reminder">
-                        <IconButton
-                          size="small"
-                          color="warning"
-                          onClick={() => onActionClick('send-reminder', payment)}
-                        >
-                          <Send fontSize="small" />
-                        </IconButton>
-                      </Tooltip>
                       <Tooltip title="View Details">
                         <IconButton
                           size="small"
@@ -686,10 +643,6 @@ const DueTodayTable = ({
           <ListItemIcon><Payment fontSize="small" /></ListItemIcon>
           <ListItemText>Record Payment</ListItemText>
         </MenuItem>
-        <MenuItem onClick={() => handleAction('send-reminder')}>
-          <ListItemIcon><Send fontSize="small" /></ListItemIcon>
-          <ListItemText>Send Reminder</ListItemText>
-        </MenuItem>
         <MenuItem onClick={() => handleAction('view-details')}>
           <ListItemIcon><Visibility fontSize="small" /></ListItemIcon>
           <ListItemText>View Payment Plan</ListItemText>
@@ -697,15 +650,6 @@ const DueTodayTable = ({
         <MenuItem onClick={() => handleAction('contact-customer')}>
           <ListItemIcon><ContactPhone fontSize="small" /></ListItemIcon>
           <ListItemText>Contact Customer</ListItemText>
-        </MenuItem>
-        <Divider />
-        <MenuItem onClick={() => handleAction('mark-reminded')}>
-          <ListItemIcon><CheckCircle fontSize="small" /></ListItemIcon>
-          <ListItemText>Mark as Reminded</ListItemText>
-        </MenuItem>
-        <MenuItem onClick={() => handleAction('export-details')}>
-          <ListItemIcon><GetApp fontSize="small" /></ListItemIcon>
-          <ListItemText>Export Details</ListItemText>
         </MenuItem>
       </Menu>
     </Card>
@@ -1066,40 +1010,49 @@ const DueTodayPage = () => {
       case 'view-details':
         navigate(`/payments/plans/${payment.sale}`);
         break;
-      case 'send-reminder':
-      case 'bulk-reminder':
-        // TODO: Implement reminder functionality
-        setSnackbar({ 
-          open: true, 
-          message: Array.isArray(payment) 
-            ? `Payment reminders sent to ${payment.length} customers`
-            : 'Payment reminder sent successfully', 
-          severity: 'success' 
-        });
-        break;
       case 'contact-customer':
         if (payment.customer?.phone) {
           window.open(`tel:${payment.customer.phone}`, '_blank');
         }
         break;
-      case 'mark-reminded':
-        // TODO: Implement mark as reminded functionality
-        setSnackbar({ 
-          open: true, 
-          message: 'Payment marked as reminded', 
-          severity: 'success' 
-        });
-        break;
-      case 'export-details':
-        // TODO: Implement export functionality
-        setSnackbar({ 
-          open: true, 
-          message: 'Payment details exported successfully', 
-          severity: 'success' 
-        });
-        break;
       default:
         console.log('Unknown action:', action);
+    }
+  };
+
+  // Rows the export will contain: the ticked rows if any, otherwise every row shown.
+  const exportRows = selectedPayments.length > 0
+    ? filteredPayments.filter(p => selectedPayments.includes(p._id))
+    : filteredPayments;
+
+  /**
+   * Saves the listed payments as a CSV file that opens in Excel
+   */
+  const handleExport = () => {
+    if (!exportRows.length) return;
+    try {
+      const columns = [
+        { header: 'Customer', value: (p) => formatCustomerName(p.customer) },
+        { header: 'Phone', value: (p) => p.customer?.phone || '' },
+        { header: 'Email', value: (p) => p.customer?.email || '' },
+        { header: 'Project', value: (p) => formatProjectName(p.project) },
+        { header: 'Unit', value: (p) => formatUnitName(p.unit) },
+        { header: 'Installment No.', value: (p) => p.installmentNumber ?? '' },
+        { header: 'Installment', value: (p) => p.description || '' },
+        { header: 'Amount Due (Rs)', value: (p) => p.pendingAmount || p.currentAmount || 0 },
+        { header: 'Priority', value: (p) => getPriorityLevel(p.pendingAmount || p.currentAmount || 0).label.split(' ')[0] },
+      ];
+      const today = new Date();
+      const stamp = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+      downloadCsv(`payments-due-today-${stamp}.csv`, columns, exportRows);
+      setSnackbar({
+        open: true,
+        message: `Saved ${exportRows.length} ${exportRows.length === 1 ? 'payment' : 'payments'} to a file. Check your Downloads folder.`,
+        severity: 'success'
+      });
+    } catch (err) {
+      console.error('Error exporting due today payments:', err);
+      setSnackbar({ open: true, message: 'Could not create the file. Please try again.', severity: 'error' });
     }
   };
 
@@ -1159,7 +1112,7 @@ const DueTodayPage = () => {
             Payments Due Today
           </Typography>
           <Typography variant="body1" color="text.secondary">
-            Manage today's due payments, send reminders, and track collection progress
+            See the payments due today, contact customers, and record what is collected
           </Typography>
         </Box>
         <Stack direction="row" spacing={2} alignItems="center">
@@ -1170,6 +1123,14 @@ const DueTodayPage = () => {
             disabled={refreshing}
           >
             Refresh
+          </Button>
+          <Button
+            variant="outlined"
+            startIcon={<GetApp />}
+            onClick={handleExport}
+            disabled={loading || exportRows.length === 0}
+          >
+            {selectedPayments.length > 0 ? `Export Selected (${exportRows.length})` : 'Export'}
           </Button>
           <Button
             variant="contained"

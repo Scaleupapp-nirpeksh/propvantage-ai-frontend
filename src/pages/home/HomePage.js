@@ -40,11 +40,14 @@ const ROUTES = {
 };
 const routeFor = (entity, mode) => ROUTES[entity]?.[mode] || ROUTES[entity]?.open || '/';
 
+// A chip is only shown to people who can open the page it leads to (`allowed`,
+// the same check as the route guard in App.js) and who can also save what they
+// create there (`perm`, the permission the server asks for).
 const QUICK_ACTIONS = [
-  { label: 'Create lead', icon: <PersonAddAlt fontSize="small" />, route: '/leads/create' },
-  { label: 'Create project', icon: <AddHomeWork fontSize="small" />, route: '/projects/create' },
-  { label: 'Log a sale', icon: <ReceiptLong fontSize="small" />, route: '/sales/create' },
-  { label: 'New task', icon: <TaskAlt fontSize="small" />, route: '/tasks/create' },
+  { label: 'Create lead', icon: <PersonAddAlt fontSize="small" />, route: '/leads/create', allowed: (c) => c.leadManagement(), perm: 'leads:create' },
+  { label: 'Create project', icon: <AddHomeWork fontSize="small" />, route: '/projects/create', allowed: (c) => c.projectManagement(), perm: 'projects:create' },
+  { label: 'New booking', icon: <ReceiptLong fontSize="small" />, route: '/sales/create', allowed: (c) => c.salesPipeline(), perm: 'sales:create' },
+  { label: 'New task', icon: <TaskAlt fontSize="small" />, route: '/tasks/create', allowed: (c) => c.taskManagement(), perm: 'tasks:create' },
 ];
 
 const EXAMPLES = [
@@ -108,7 +111,12 @@ const QuestionResult = ({ text }) => {
 // ── Page ─────────────────────────────────────────────────────────────────────
 const HomePage = () => {
   const navigate = useNavigate();
-  const { user, roleRef, isChannelPartnerOrg } = useAuth();
+  const { user, roleRef, isChannelPartnerOrg, canAccess, checkPerm, permissions } = useAuth();
+  // Old accounts with no permission list are judged by the route check alone.
+  const hasPermList = (permissions || []).length > 0;
+  const quickActions = QUICK_ACTIONS.filter(
+    (a) => a.allowed(canAccess) && (!hasPermList || checkPerm(a.perm))
+  );
   const firstName = user?.firstName || 'there';
   // Role title lives in the top-level roleRef (populated role) — fall back to the
   // legacy user.role string (what User Management renders).
@@ -197,7 +205,7 @@ const HomePage = () => {
 
       {/* Quick actions + examples */}
       <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap justifyContent="center" sx={{ mb: 1 }}>
-        {QUICK_ACTIONS.map((a) => (
+        {quickActions.map((a) => (
           <Chip key={a.label} icon={a.icon} label={a.label} variant="outlined" onClick={() => navigate(a.route)} sx={{ cursor: 'pointer' }} />
         ))}
       </Stack>

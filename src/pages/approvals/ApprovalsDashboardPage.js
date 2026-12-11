@@ -35,8 +35,8 @@ import {
 import { useSnackbar } from 'notistack';
 import { approvalsAPI } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
-import { PageHeader, KPICard, DataTable, FilterBar, EmptyState } from '../../components/common';
-import { formatDate } from '../../utils/formatters';
+import { PageHeader, KPICard, DataTable, FilterBar, EmptyState, ConfirmDialog } from '../../components/common';
+import { formatDate, formatCurrency } from '../../utils/formatters';
 import { formatDistanceToNow } from 'date-fns';
 
 // Approval type display config
@@ -48,6 +48,23 @@ const APPROVAL_TYPE_CONFIG = {
   INSTALLMENT_MODIFICATION: { label: 'Installment',    icon: EditCalendar, color: '#1e88e5' },
   COMMISSION_PAYOUT:        { label: 'Commission',     icon: Paid,         color: '#43a047' },
   INVOICE_APPROVAL:         { label: 'Invoice',        icon: Receipt,      color: '#3949ab' },
+};
+
+// The money figure to show when confirming a request, if the request has one.
+const getRequestAmount = (row) => {
+  const d = row?.requestData || {};
+  const byType = {
+    DISCOUNT_APPROVAL: ['Discount', d.discountAmount],
+    SALE_CANCELLATION: ['Sale value', d.salePriceAtCancellation],
+    PRICE_OVERRIDE: ['New price', d.proposedPrice],
+    REFUND_APPROVAL: ['Refund amount', d.refundAmount],
+    INSTALLMENT_MODIFICATION: ['New amount', d.proposedValue],
+    COMMISSION_PAYOUT: ['Commission amount', d.commissionAmount],
+    INVOICE_APPROVAL: ['Invoice amount', d.invoiceAmount],
+  };
+  const [label, value] = byType[row?.approvalType] || [];
+  if (typeof value !== 'number' || Number.isNaN(value)) return null;
+  return { label, text: formatCurrency(value) };
 };
 
 const PRIORITY_COLORS = {
@@ -106,6 +123,10 @@ const ApprovalsDashboardPage = () => {
   const [allFilters, setAllFilters] = useState({ status: '', approvalType: '' });
   const [allLoading, setAllLoading] = useState(false);
 
+  // Approve / cancel always ask first. `action` is 'approve' or 'cancel'.
+  const [confirm, setConfirm] = useState({ open: false, action: null, row: null });
+  const [confirmBusy, setConfirmBusy] = useState(false);
+
   // Derive stats
   const deriveStats = (stats) => {
     const result = { pending: 0, approved: 0, rejected: 0 };
@@ -158,16 +179,10 @@ const ApprovalsDashboardPage = () => {
   useEffect(() => { fetchDashboard(); }, [fetchDashboard]);
   useEffect(() => { if (activeTab === 2 && canAccess.approvalsViewAll()) fetchAllRequests(); }, [activeTab, fetchAllRequests, canAccess]);
 
-  // Quick approve/reject from dashboard
-  const handleQuickApprove = async (e, id) => {
+  // Quick approve from the list — asks for confirmation first
+  const handleQuickApprove = (e, row) => {
     e.stopPropagation();
-    try {
-      await approvalsAPI.approve(id, {});
-      enqueueSnackbar('Request approved', { variant: 'success' });
-      fetchDashboard();
-    } catch (error) {
-      enqueueSnackbar(error.response?.data?.message || 'Failed to approve', { variant: 'error' });
-    }
+    setConfirm({ open: true, action: 'approve', row });
   };
 
   const handleQuickReject = (e, id) => {
@@ -175,14 +190,32 @@ const ApprovalsDashboardPage = () => {
     navigate(`/approvals/${id}`); // Reject requires comment — go to detail page
   };
 
-  const handleCancelRequest = async (e, id) => {
+  // Cancel my own request — asks for confirmation first
+  const handleCancelRequest = (e, row) => {
     e.stopPropagation();
+    setConfirm({ open: true, action: 'cancel', row });
+  };
+
+  const closeConfirm = () => setConfirm(prev => ({ ...prev, open: false }));
+
+  const handleConfirm = async () => {
+    const { action, row } = confirm;
+    if (!row) return;
+    const isApprove = action === 'approve';
     try {
-      await approvalsAPI.cancel(id, {});
-      enqueueSnackbar('Request cancelled', { variant: 'success' });
+      setConfirmBusy(true);
+      if (isApprove) {
+        await approvalsAPI.approve(row._id, {});
+      } else {
+        await approvalsAPI.cancel(row._id, {});
+      }
+      enqueueSnackbar(isApprove ? 'Request approved' : 'Request cancelled', { variant: 'success' });
+      closeConfirm();
       fetchDashboard();
     } catch (error) {
-      enqueueSnackbar(error.response?.data?.message || 'Failed to cancel', { variant: 'error' });
+      enqueueSnackbar(error.response?.data?.message || (isApprove ? 'Failed to approve' : 'Failed to cancel'), { variant: 'error' });
+    } finally {
+      setConfirmBusy(false);
     }
   };
 
@@ -201,6 +234,37 @@ const ApprovalsDashboardPage = () => {
     return typeof rb === 'object' ? `${rb.firstName || ''} ${rb.lastName || ''}`.trim() : 'Unknown';
   };
 
+  // What the confirmation box says about the request being approved / cancelled
+  const confirmRow = confirm.row;
+  const confirmIsApprove = confirm.action === 'approve';
+  const confirmTypeLabel = confirmRow
+    ? (APPROVAL_TYPE_CONFIG[confirmRow.approvalType]?.label || confirmRow.approvalType || 'Request')
+    : '';
+  const confirmAmount = getRequestAmount(confirmRow);
+  const confirmLine = { display: 'block', mb: 0.5 };
+  const confirmMessage = confirmRow ? (
+    <>
+      <Box component="span" sx={{ ...confirmLine, mb: 1.5 }}>
+        {confirmIsApprove
+          ? 'You are about to approve this request. It takes effect straight away.'
+          : 'You are about to cancel your request. It will no longer be sent for approval.'}
+      </Box>
+      <Box component="span" sx={confirmLine}><strong>Type:</strong> {confirmTypeLabel}</Box>
+      {confirmRow.requestNumber && (
+        <Box component="span" sx={confirmLine}><strong>Request no.:</strong> {confirmRow.requestNumber}</Box>
+      )}
+      {confirmRow.title && (
+        <Box component="span" sx={confirmLine}><strong>Details:</strong> {confirmRow.title}</Box>
+      )}
+      {confirmIsApprove && (
+        <Box component="span" sx={confirmLine}><strong>Asked by:</strong> {getRequesterName(confirmRow)}</Box>
+      )}
+      {confirmAmount && (
+        <Box component="span" sx={confirmLine}><strong>{confirmAmount.label}:</strong> {confirmAmount.text}</Box>
+      )}
+    </>
+  ) : '';
+
   // Pending columns
   const pendingColumns = [
     { id: 'requestNumber', label: '#', width: 100 },
@@ -212,7 +276,7 @@ const ApprovalsDashboardPage = () => {
     { id: 'actions', label: 'Actions', width: 130, render: (_, row) => (
       <Box sx={{ display: 'flex', gap: 0.5 }} onClick={(e) => e.stopPropagation()}>
         <Tooltip title="Approve">
-          <IconButton size="small" color="success" onClick={(e) => handleQuickApprove(e, row._id)}>
+          <IconButton size="small" color="success" onClick={(e) => handleQuickApprove(e, row)}>
             <ThumbUp fontSize="small" />
           </IconButton>
         </Tooltip>
@@ -236,7 +300,7 @@ const ApprovalsDashboardPage = () => {
     }},
     { id: 'createdAt', label: 'Created', width: 120, render: (val) => formatDate(val), hideOnMobile: true },
     { id: 'cancel', label: '', width: 80, render: (_, row) => row.status === 'pending' ? (
-      <Button size="small" color="error" variant="text" onClick={(e) => handleCancelRequest(e, row._id)}>Cancel</Button>
+      <Button size="small" color="error" variant="text" onClick={(e) => handleCancelRequest(e, row)}>Cancel</Button>
     ) : null },
   ];
 
@@ -282,7 +346,7 @@ const ApprovalsDashboardPage = () => {
       </Box>
       <Typography variant="caption" color="text.secondary">By {getRequesterName(row)}</Typography>
       <Box sx={{ display: 'flex', gap: 1, mt: 1.5 }}>
-        <Button size="small" variant="contained" color="success" startIcon={<ThumbUp />} onClick={(e) => handleQuickApprove(e, row._id)}>Approve</Button>
+        <Button size="small" variant="contained" color="success" startIcon={<ThumbUp />} onClick={(e) => handleQuickApprove(e, row)}>Approve</Button>
         <Button size="small" variant="outlined" color="error" startIcon={<ThumbDown />} onClick={(e) => handleQuickReject(e, row._id)}>Reject</Button>
       </Box>
     </Box>
@@ -298,7 +362,7 @@ const ApprovalsDashboardPage = () => {
       <ApprovalTypeChip type={row.approvalType} />
       {row.status === 'pending' && (
         <Box sx={{ mt: 1.5 }}>
-          <Button size="small" color="error" variant="text" onClick={(e) => handleCancelRequest(e, row._id)}>Cancel Request</Button>
+          <Button size="small" color="error" variant="text" onClick={(e) => handleCancelRequest(e, row)}>Cancel Request</Button>
         </Box>
       )}
     </Box>
@@ -448,6 +512,18 @@ const ApprovalsDashboardPage = () => {
       {((canAccess.approvalsViewAll() && activeTab === 3) || (!canAccess.approvalsViewAll() && activeTab === 2)) && (
         <RecentActivity />
       )}
+
+      <ConfirmDialog
+        open={confirm.open}
+        title={confirmIsApprove ? `Approve this ${confirmTypeLabel.toLowerCase()} request?` : `Cancel this ${confirmTypeLabel.toLowerCase()} request?`}
+        message={confirmMessage}
+        confirmLabel={confirmIsApprove ? 'Yes, approve' : 'Yes, cancel request'}
+        cancelLabel={confirmIsApprove ? 'Not now' : 'Keep request'}
+        variant={confirmIsApprove ? 'warning' : 'danger'}
+        onConfirm={handleConfirm}
+        onCancel={closeConfirm}
+        loading={confirmBusy}
+      />
     </Box>
   );
 };

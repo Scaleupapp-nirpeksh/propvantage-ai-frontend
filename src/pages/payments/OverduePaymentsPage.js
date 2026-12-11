@@ -43,7 +43,6 @@ import {
   TablePagination,
   Tooltip,
   Badge,
-  Divider,
   ListItemText,
   ListItemIcon,
   Menu,
@@ -76,7 +75,6 @@ import {
   CheckCircle,
   ErrorOutline,
   ContactPhone,
-  Send,
   GetApp,
   ArrowUpward,
   ArrowDownward,
@@ -87,6 +85,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { paymentAPI } from '../../services/api';
 import { formatCurrency, formatDate, formatPhoneNumber } from '../../utils/formatters';
+import { downloadCsv } from '../../utils/exportCsv';
 
 // ============================================================================
 // CONSTANTS AND CONFIGURATIONS
@@ -713,10 +712,6 @@ const OverduePaymentsTable = ({
           <ListItemIcon><Payment fontSize="small" /></ListItemIcon>
           <ListItemText>Record Payment</ListItemText>
         </MenuItem>
-        <MenuItem onClick={() => handleAction('send-reminder')}>
-          <ListItemIcon><Send fontSize="small" /></ListItemIcon>
-          <ListItemText>Send Reminder</ListItemText>
-        </MenuItem>
         <MenuItem onClick={() => handleAction('view-details')}>
           <ListItemIcon><Visibility fontSize="small" /></ListItemIcon>
           <ListItemText>View Payment Plan</ListItemText>
@@ -724,11 +719,6 @@ const OverduePaymentsTable = ({
         <MenuItem onClick={() => handleAction('contact-customer')}>
           <ListItemIcon><ContactPhone fontSize="small" /></ListItemIcon>
           <ListItemText>Contact Customer</ListItemText>
-        </MenuItem>
-        <Divider />
-        <MenuItem onClick={() => handleAction('export-details')}>
-          <ListItemIcon><GetApp fontSize="small" /></ListItemIcon>
-          <ListItemText>Export Details</ListItemText>
         </MenuItem>
       </Menu>
     </Card>
@@ -1087,29 +1077,48 @@ const OverduePaymentsPage = () => {
       case 'view-details':
         navigate(`/payments/plans/${payment.sale}`);
         break;
-      case 'send-reminder':
-        // TODO: Implement reminder functionality
-        setSnackbar({ 
-          open: true, 
-          message: 'Payment reminder sent successfully', 
-          severity: 'success' 
-        });
-        break;
       case 'contact-customer':
         if (payment.customer?.phone) {
           window.open(`tel:${payment.customer.phone}`, '_blank');
         }
         break;
-      case 'export-details':
-        // TODO: Implement export functionality
-        setSnackbar({ 
-          open: true, 
-          message: 'Payment details exported successfully', 
-          severity: 'success' 
-        });
-        break;
       default:
         console.log('Unknown action:', action);
+    }
+  };
+
+  // Rows the export will contain: the ticked rows if any, otherwise every row shown.
+  const exportRows = selectedPayments.length > 0
+    ? filteredPayments.filter(p => selectedPayments.includes(p._id))
+    : filteredPayments;
+
+  /**
+   * Saves the listed overdue payments as a CSV file that opens in Excel
+   */
+  const handleExport = () => {
+    if (!exportRows.length) return;
+    try {
+      const columns = [
+        { header: 'Customer', value: (p) => formatCustomerName(p.customer) },
+        { header: 'Phone', value: (p) => p.customer?.phone || '' },
+        { header: 'Email', value: (p) => p.customer?.email || '' },
+        { header: 'Project', value: (p) => formatProjectName(p.project) },
+        { header: 'Unit', value: (p) => formatUnitName(p.unit) },
+        { header: 'Amount Overdue (Rs)', value: (p) => p.pendingAmount || p.currentAmount || 0 },
+        { header: 'Due Date', value: (p) => (p.currentDueDate ? formatDate(p.currentDueDate) : '') },
+        { header: 'Days Overdue', value: (p) => calculateDaysOverdue(p.currentDueDate) },
+      ];
+      const today = new Date();
+      const stamp = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+      downloadCsv(`overdue-payments-${stamp}.csv`, columns, exportRows);
+      setSnackbar({
+        open: true,
+        message: `Saved ${exportRows.length} ${exportRows.length === 1 ? 'payment' : 'payments'} to a file. Check your Downloads folder.`,
+        severity: 'success'
+      });
+    } catch (err) {
+      console.error('Error exporting overdue payments:', err);
+      setSnackbar({ open: true, message: 'Could not create the file. Please try again.', severity: 'error' });
     }
   };
 
@@ -1180,6 +1189,14 @@ const OverduePaymentsPage = () => {
             disabled={refreshing}
           >
             Refresh
+          </Button>
+          <Button
+            variant="outlined"
+            startIcon={<GetApp />}
+            onClick={handleExport}
+            disabled={loading || exportRows.length === 0}
+          >
+            {selectedPayments.length > 0 ? `Export Selected (${exportRows.length})` : 'Export'}
           </Button>
           <Button
             variant="contained"

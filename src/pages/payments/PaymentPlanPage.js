@@ -68,7 +68,6 @@ import {
   MonetizationOn,
   TrendingUp,
   CalendarToday,
-  BarChart,
   ArrowForward,
   Clear,
 } from '@mui/icons-material';
@@ -588,7 +587,7 @@ const CreatePaymentPlan = ({
 // FIXED PAYMENT PLAN OVERVIEW COMPONENT
 // ============================================================================
 
-const PaymentPlanOverview = ({ paymentPlan, sale, onRefresh, financialSummary, installments }) => {
+const PaymentPlanOverview = ({ paymentPlan, sale, onRefresh, onRecordPayment, financialSummary, installments }) => {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   
   // FIXED: If no payment plan exists, show the create option with dialog
@@ -831,7 +830,7 @@ const PaymentPlanOverview = ({ paymentPlan, sale, onRefresh, financialSummary, i
                   color="warning"
                   startIcon={<Payment />}
                   fullWidth
-                  onClick={() => {/* Switch to transactions tab */}}
+                  onClick={onRecordPayment}
                 >
                   Record Payment
                 </Button>
@@ -1145,7 +1144,7 @@ const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }
 // PAYMENT TRANSACTIONS COMPONENT
 // ============================================================================
 
-const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh }) => {
+const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, openAddPayment = false, onAddPaymentOpened }) => {
   const [addPaymentDialog, setAddPaymentDialog] = useState(false);
   const [editDialog, setEditDialog] = useState({ open: false, transaction: null, amount: '', reason: '' });
   const [verifyDialog, setVerifyDialog] = useState({
@@ -1161,6 +1160,15 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh }) =
   });
   const [loading, setLoading] = useState(false);
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
+
+  // Open the form when "Record Payment" was pressed elsewhere on the page, then
+  // tell the page it was handled so the form does not reopen on the next visit to this tab
+  useEffect(() => {
+    if (openAddPayment) {
+      setAddPaymentDialog(true);
+      if (onAddPaymentOpened) onAddPaymentOpened();
+    }
+  }, [openAddPayment, onAddPaymentOpened]);
 
   const handleDownloadReceipt = async (transaction) => {
     try {
@@ -1644,6 +1652,7 @@ const PaymentPlanPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState(0);
+  const [openRecordPayment, setOpenRecordPayment] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   // Check permissions
@@ -1722,6 +1731,12 @@ const PaymentPlanPage = () => {
   // Handle refresh
   const handleRefresh = () => {
     loadData(true);
+  };
+
+  // Go to the Transactions tab and open its record-payment form
+  const handleRecordPayment = () => {
+    setOpenRecordPayment(true);
+    setActiveTab(2);
   };
 
   if (!canViewPayments) {
@@ -1829,7 +1844,6 @@ const PaymentPlanPage = () => {
               <Tab label="Overview" icon={<Assessment />} />
               <Tab label="Installments" icon={<Schedule />} />
               <Tab label="Transactions" icon={<AccountBalance />} />
-              <Tab label="Reports" icon={<BarChart />} />
             </Tabs>
           </Card>
         )}
@@ -1840,6 +1854,7 @@ const PaymentPlanPage = () => {
             paymentPlan={paymentPlan} 
             sale={sale} 
             onRefresh={handleRefresh}
+            onRecordPayment={handleRecordPayment}
             financialSummary={financialSummary} // PASS THE ROOT LEVEL DATA
             installments={installments} // PASS INSTALLMENTS FOR NEXT DUE CALCULATION
           />
@@ -1862,18 +1877,9 @@ const PaymentPlanPage = () => {
                 paymentPlan={paymentPlan}
                 transactions={transactions}
                 onRefresh={handleRefresh}
+                openAddPayment={openRecordPayment}
+                onAddPaymentOpened={() => setOpenRecordPayment(false)}
               />
-            </TabPanel>
-
-            <TabPanel value={activeTab} index={3}>
-              <Card>
-                <CardHeader title="Payment Reports" />
-                <CardContent>
-                  <Typography variant="body2" color="textSecondary">
-                    Payment reports and analytics will be available here.
-                  </Typography>
-                </CardContent>
-              </Card>
             </TabPanel>
           </>
         )}
@@ -1885,7 +1891,7 @@ const PaymentPlanPage = () => {
           color="primary"
           aria-label="add payment"
           sx={{ position: 'fixed', bottom: 16, right: 16 }}
-          onClick={() => setActiveTab(2)} // Switch to transactions tab
+          onClick={handleRecordPayment}
         >
           <Add />
         </Fab>

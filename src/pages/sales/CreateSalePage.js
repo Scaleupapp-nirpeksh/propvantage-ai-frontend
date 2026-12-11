@@ -2053,43 +2053,31 @@ const PaymentPlanSelection = ({
             <CardContent>
               {paymentTemplates.length === 0 ? (
                 <Alert severity="warning">
-                  <Typography variant="h6">No payment templates available</Typography>
+                  <Typography variant="h6">No payment plan set up yet</Typography>
                   <Typography variant="body2" sx={{ mb: 2 }}>
-                    No active payment plan templates found for {project?.name || 'this project'}.
+                    {project?.name || 'This project'} does not have a payment plan yet. A payment plan
+                    must be set up before you can complete this booking. You can set one up on the
+                    Payment Plans screen, or create a one-time plan just for this booking.
                   </Typography>
-                  
-                  {/* Detailed Debug Information */}
-                  <Box sx={{ bgcolor: 'warning.50', p: 2, borderRadius: 1, mb: 2 }}>
-                    <Typography variant="body2" fontWeight="bold" gutterBottom>
-                      Debug Information:
-                    </Typography>
-                    <Typography variant="caption" display="block">
-                      • Project: {project?.name || 'Not found'} (ID: {project?._id || 'N/A'})
-                    </Typography>
-                    <Typography variant="caption" display="block">
-                      • Templates in project data: {project?.activePaymentTemplates?.length || 0}
-                    </Typography>
-                    <Typography variant="caption" display="block">
-                      • Payment configuration exists: {project?.paymentConfiguration ? 'Yes' : 'No'}
-                    </Typography>
-                    <Typography variant="caption" display="block">
-                      • Unit project ID: {selectedUnit?.project?._id || selectedUnit?.project || 'N/A'}
-                    </Typography>
-                    {project?.activePaymentTemplates?.length > 0 && (
-                      <Typography variant="caption" display="block">
-                        • Available template: "{project.activePaymentTemplates[0].name}"
-                      </Typography>
-                    )}
+
+                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                    <Button
+                      variant="contained"
+                      component="a"
+                      href="/sales/payment-plans"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Open Payment Plans (new tab)
+                    </Button>
+                    <Button
+                      variant="outlined"
+                      startIcon={<Add />}
+                      onClick={() => setShowCustomPlan(true)}
+                    >
+                      Create Custom Payment Plan
+                    </Button>
                   </Box>
-                  
-                  <Button 
-                    variant="contained" 
-                    sx={{ mt: 1 }}
-                    startIcon={<Add />}
-                    onClick={() => setShowCustomPlan(true)}
-                  >
-                    Create Custom Payment Plan
-                  </Button>
                 </Alert>
               ) : (
                 <Grid container spacing={2}>

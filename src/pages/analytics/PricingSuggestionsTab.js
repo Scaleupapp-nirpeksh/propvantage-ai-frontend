@@ -198,6 +198,8 @@ const PricingTableHead = ({
   numSelected,
   rowCount,
   onSelectAllClick,
+  selectable = true,
+  editable = true,
 }) => {
   const createSortHandler = (property) => (event) => {
     onRequestSort(event, property);
@@ -218,7 +220,9 @@ const PricingTableHead = ({
   return (
     <TableHead>
       <TableRow>
-        {headCells.map((headCell) => (
+        {headCells
+          .filter((headCell) => (headCell.id !== 'select' || selectable) && (headCell.id !== 'actions' || editable))
+          .map((headCell) => (
           <TableCell
             key={headCell.id}
             align={headCell.align}
@@ -264,6 +268,8 @@ const PricingTableRow = ({
   editPrice,
   onSaveEdit,
   onCancelEdit,
+  selectable = true,
+  editable = true,
 }) => {
   const statusConfig = getPriceChangeStatus(unit.priceIncrease || 0);
   const isEditing = editingUnit === (unit.unitNumber || unit.unitId);
@@ -284,14 +290,16 @@ const PricingTableRow = ({
         },
       }}
     >
-      {/* Selection Checkbox */}
-      <TableCell padding="checkbox">
-        <Checkbox
-          color="primary"
-          checked={isSelected}
-          onChange={(event) => onSelectClick(event, unit.unitNumber || unit.unitId)}
-        />
-      </TableCell>
+      {/* Selection Checkbox (only when prices can really be changed in bulk) */}
+      {selectable && (
+        <TableCell padding="checkbox">
+          <Checkbox
+            color="primary"
+            checked={isSelected}
+            onChange={(event) => onSelectClick(event, unit.unitNumber || unit.unitId)}
+          />
+        </TableCell>
+      )}
       
       {/* Unit Number */}
       <TableCell>
@@ -341,12 +349,15 @@ const PricingTableRow = ({
             <Typography variant="body2" fontWeight={600} color={statusConfig.color}>
               {budgetHelpers.formatAmountWithSuffix(unit.suggestedPrice || 0)}
             </Typography>
-            <IconButton
-              size="small"
-              onClick={() => onPriceEdit(unit.unitNumber || unit.unitId, unit.suggestedPrice)}
-            >
-              <Edit fontSize="small" />
-            </IconButton>
+            {editable && (
+              <IconButton
+                size="small"
+                aria-label="Edit suggested price"
+                onClick={() => onPriceEdit(unit.unitNumber || unit.unitId, unit.suggestedPrice)}
+              >
+                <Edit fontSize="small" />
+              </IconButton>
+            )}
           </Box>
         )}
       </TableCell>
@@ -376,7 +387,8 @@ const PricingTableRow = ({
         </Typography>
       </TableCell>
       
-      {/* Actions */}
+      {/* Actions (only when a price change can really be saved) */}
+      {editable && (
       <TableCell align="center">
         {isEditing ? (
           <Box sx={{ display: 'flex', gap: 0.5 }}>
@@ -407,6 +419,7 @@ const PricingTableRow = ({
           </Tooltip>
         )}
       </TableCell>
+      )}
     </TableRow>
   );
 };
@@ -682,6 +695,10 @@ const PricingSuggestionsTab = ({
   onPriceUpdate,
   onBulkPriceUpdate,
 }) => {
+  // Editing controls are shown only when the parent can really save a price.
+  const canEdit = Boolean(onPriceUpdate);
+  const canBulkEdit = Boolean(onBulkPriceUpdate);
+
   // =============================================================================
   // LOCAL STATE
   // =============================================================================
@@ -1181,6 +1198,8 @@ const PricingSuggestionsTab = ({
                 onSelectAllClick={handleSelectAllClick}
                 onRequestSort={handleRequestSort}
                 rowCount={filteredAndSortedSuggestions.length}
+                selectable={canBulkEdit}
+                editable={canEdit}
               />
               <TableBody>
                 {filteredAndSortedSuggestions
@@ -1201,6 +1220,8 @@ const PricingSuggestionsTab = ({
                         editPrice={editPrice}
                         onSaveEdit={handleSaveEdit}
                         onCancelEdit={handleCancelEdit}
+                        selectable={canBulkEdit}
+                        editable={canEdit}
                       />
                     );
                   })}
@@ -1252,13 +1273,13 @@ const PricingSuggestionsTab = ({
       {renderPricingTable()}
       
       {/* Bulk Actions Toolbar */}
-      <BulkActionsToolbar
+      {canBulkEdit && <BulkActionsToolbar
         numSelected={selected.length}
         selectedUnits={selectedUnitsData}
         onBulkPriceAdjustment={() => setBulkAdjustmentDialog(true)}
         onBulkAcceptSuggestions={handleBulkAcceptSuggestions}
         onClearSelection={() => setSelected([])}
-      />
+      />}
       
       {/* Bulk Price Adjustment Dialog */}
       <BulkPriceAdjustmentDialog
