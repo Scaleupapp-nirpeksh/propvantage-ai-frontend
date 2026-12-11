@@ -62,6 +62,7 @@ import { useAuth } from '../../context/AuthContext';
 import { invoiceAPI, salesAPI } from '../../services/api';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { serverReason } from '../../utils/plainError';
+import { readCostSheet } from './costSheetRows';
 
 // ============================================================================
 // CONSTANTS AND CONFIGURATIONS
@@ -303,6 +304,8 @@ const GenerateInvoicePage = () => {
   // RENDER HELPERS
   // ============================================================================
 
+  const costSheet = readCostSheet(sale);
+
   const renderSaleDetailsStep = () => (
     <Box>
       <Typography variant="h6" gutterBottom>
@@ -411,10 +414,10 @@ const GenerateInvoicePage = () => {
         </CardContent>
       </Card>
 
-      {/* Cost Sheet Breakdown */}
-      {Array.isArray(sale?.costSheetSnapshot?.components) && sale.costSheetSnapshot.components.length > 0 && (
-        <Accordion 
-          expanded={expandedSection === 'cost-breakdown'} 
+      {/* Cost sheet as saved on the booking */}
+      {costSheet.rows.length > 0 && (
+        <Accordion
+          expanded={expandedSection === 'cost-breakdown'}
           onChange={() => setExpandedSection(expandedSection === 'cost-breakdown' ? '' : 'cost-breakdown')}
         >
           <AccordionSummary expandIcon={<ExpandMore />}>
@@ -427,35 +430,33 @@ const GenerateInvoicePage = () => {
                   <TableRow>
                     <TableCell>Charge</TableCell>
                     <TableCell align="right">Amount</TableCell>
-                    <TableCell align="right">GST</TableCell>
-                    <TableCell align="right">Total</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {sale.costSheetSnapshot.components.map((component, index) => {
-                    const gstAmount = (component.amount * (component.gstRate || 0)) / 100;
-                    const total = component.amount + gstAmount;
-                    
-                    return (
-                      <TableRow key={index}>
-                        <TableCell>{component.name || component.description}</TableCell>
-                        <TableCell align="right">
-                          {formatCurrency(component.amount)}
-                        </TableCell>
-                        <TableCell align="right">
-                          {formatCurrency(gstAmount)}
-                          {component.gstRate > 0 && (
-                            <Typography variant="caption" display="block">
-                              ({component.gstRate}%)
-                            </Typography>
-                          )}
-                        </TableCell>
-                        <TableCell align="right" sx={{ fontWeight: 'bold' }}>
-                          {formatCurrency(total)}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
+                  {costSheet.rows.map((row, index) => (
+                    <TableRow key={index}>
+                      <TableCell>{row.label}</TableCell>
+                      <TableCell align="right">{formatCurrency(row.amount)}</TableCell>
+                    </TableRow>
+                  ))}
+                  {costSheet.discount > 0 && (
+                    <TableRow>
+                      <TableCell>Discount</TableCell>
+                      <TableCell align="right">- {formatCurrency(costSheet.discount)}</TableCell>
+                    </TableRow>
+                  )}
+                  {costSheet.gst > 0 && (
+                    <TableRow>
+                      <TableCell>GST</TableCell>
+                      <TableCell align="right">{formatCurrency(costSheet.gst)}</TableCell>
+                    </TableRow>
+                  )}
+                  {costSheet.total > 0 && (
+                    <TableRow>
+                      <TableCell sx={{ fontWeight: 'bold' }}>Total</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 'bold' }}>{formatCurrency(costSheet.total)}</TableCell>
+                    </TableRow>
+                  )}
                 </TableBody>
               </Table>
             </TableContainer>
