@@ -20,7 +20,6 @@ import {
   Select,
   MenuItem,
   Chip,
-  IconButton,
   Avatar,
   Alert,
   CircularProgress,
@@ -67,7 +66,6 @@ import {
   MonetizationOn,
   CheckCircle,
   Clear,
-  Visibility,
   Home,
   TableView,
   CloudDownload,
@@ -102,6 +100,7 @@ import { useAuth } from '../../context/AuthContext';
 import { paymentAPI, projectAPI, userAPI, salesAPI } from '../../services/api';
 import { formatCurrency, formatDate, formatPercentage } from '../../utils/formatters';
 import { downloadCsv } from '../../utils/exportCsv';
+import { serverReason } from '../../utils/plainError';
 
 // ============================================================================
 // CONSTANTS AND CONFIGURATION
@@ -110,29 +109,29 @@ import { downloadCsv } from '../../utils/exportCsv';
 const REPORT_TYPES = [
   {
     key: 'overview',
-    label: 'Payment Overview',
-    description: 'High-level payment metrics and trends',
+    label: 'Summary',
+    description: 'Main payment numbers',
     icon: AutoGraphRounded,
     color: 'primary',
   },
   {
     key: 'performance',
-    label: 'Performance Analytics',
-    description: 'Payment plans and collection performance',
+    label: 'By project and method',
+    description: 'Payments by project and by way of payment',
     icon: QueryStats,
     color: 'success',
   },
   {
     key: 'overdue',
-    label: 'Overdue Management',
-    description: 'Overdue payments and collections',
+    label: 'Late payments',
+    description: 'Payments past the due date',
     icon: ErrorOutline,
     color: 'error',
   },
   {
     key: 'detailed',
-    label: 'Detailed Records',
-    description: 'Comprehensive payment data and exports',
+    label: 'All payments',
+    description: 'Full list of payments',
     icon: TableView,
     color: 'warning',
   },
@@ -145,16 +144,16 @@ const TIME_PERIODS = [
   { value: '180', label: 'Last 6 months', days: 180 },
   { value: '365', label: 'Last year', days: 365 },
   { value: 'ytd', label: 'Year to date', days: null },
-  { value: 'custom', label: 'Custom range', days: null },
+  { value: 'custom', label: 'Choose dates', days: null },
 ];
 
 const PAYMENT_STATUSES = [
-  { value: 'all', label: 'All Statuses' },
-  { value: 'pending', label: 'Pending', color: 'warning' },
-  { value: 'completed', label: 'Completed', color: 'success' },
-  { value: 'overdue', label: 'Overdue', color: 'error' },
+  { value: 'all', label: 'All' },
+  { value: 'pending', label: 'Not paid yet', color: 'warning' },
+  { value: 'completed', label: 'Paid', color: 'success' },
+  { value: 'overdue', label: 'Late', color: 'error' },
   { value: 'cancelled', label: 'Cancelled', color: 'default' },
-  { value: 'processing', label: 'Processing', color: 'info' },
+  { value: 'processing', label: 'Clearing', color: 'info' },
 ];
 
 const CHART_COLORS = [
@@ -162,9 +161,20 @@ const CHART_COLORS = [
   '#ff6b6b', '#4ecdc4', '#45b7d1', '#f9ca24', '#f0932b'
 ];
 
+const statusLabel = (status) =>
+  PAYMENT_STATUSES.find((s) => s.value === status)?.label || (!status || status === 'Unknown' ? 'Not set' : status);
+
+const METHOD_LABELS = {
+  cash: 'Cash', cheque: 'Cheque', bank_transfer: 'Bank transfer', online_payment: 'Online payment',
+  online: 'Online payment', card_payment: 'Card', credit_card: 'Card', demand_draft: 'Demand draft',
+  home_loan: 'Home loan', other: 'Other',
+};
+const methodLabel = (method) =>
+  METHOD_LABELS[method] || (!method || method === 'Unknown' ? 'Not set' : method);
+
 const EXPORT_FORMATS = [
-  { key: 'csv', label: 'Excel File (CSV)', icon: TableView, description: 'List of payments that opens in Excel' },
-  { key: 'print', label: 'Print Report', icon: Print, description: 'Print-friendly version' },
+  { key: 'csv', label: 'Excel file', icon: TableView, description: 'List of payments that opens in Excel' },
+  { key: 'print', label: 'Print report', icon: Print, description: 'Opens the print window' },
 ];
 
 // ============================================================================
@@ -264,13 +274,13 @@ const calculatePaymentMetrics = (payments) => {
 
 // Columns for the payments file. Opens in Excel.
 const PAYMENT_EXPORT_COLUMNS = [
-  { header: 'Customer', value: (p) => p.customer?.name || p.customerName || 'Unknown' },
-  { header: 'Project', value: (p) => p.project?.name || 'Unknown' },
+  { header: 'Buyer', value: (p) => p.customer?.name || p.customerName || 'Name not set' },
+  { header: 'Project', value: (p) => p.project?.name || 'Not set' },
   { header: 'Amount (Rs)', value: (p) => p.amount || 0 },
-  { header: 'Status', value: (p) => p.status || 'Unknown' },
-  { header: 'Due Date', value: (p) => (p.dueDate ? formatDate(p.dueDate) : '') },
-  { header: 'Paid Date', value: (p) => (p.paidDate ? formatDate(p.paidDate) : '') },
-  { header: 'Payment Method', value: (p) => p.paymentMethod || 'Unknown' },
+  { header: 'Status', value: (p) => statusLabel(p.status) },
+  { header: 'Due date', value: (p) => (p.dueDate ? formatDate(p.dueDate) : '') },
+  { header: 'Paid on', value: (p) => (p.paidDate ? formatDate(p.paidDate) : '') },
+  { header: 'How paid', value: (p) => methodLabel(p.paymentMethod) },
   { header: 'Notes', value: (p) => p.notes || '' },
 ];
 
@@ -434,7 +444,7 @@ const PaymentOverview = ({ paymentData, analytics, loading, period }) => {
     }, {});
     
     return Object.entries(breakdown).map(([status, count], index) => ({
-      name: status,
+      name: statusLabel(status),
       value: count,
       fill: CHART_COLORS[index % CHART_COLORS.length],
     }));
@@ -442,33 +452,33 @@ const PaymentOverview = ({ paymentData, analytics, loading, period }) => {
 
   const metricCards = [
     {
-      title: 'Total Payments',
+      title: 'Payments',
       value: metrics.total.toLocaleString(),
-      subtitle: TIME_PERIODS.find(p => p.value === period)?.label || 'Custom period',
+      subtitle: TIME_PERIODS.find(p => p.value === period)?.label || 'Chosen dates',
       icon: Payment,
       color: 'primary',
       trend: null,
     },
     {
-      title: 'Total Amount',
+      title: 'Total amount',
       value: formatCurrency(metrics.totalAmount),
-      subtitle: 'Total payment amount',
+      subtitle: 'All payments added up',
       icon: MonetizationOn,
       color: 'success',
       trend: null,
     },
     {
-      title: 'Collection Rate',
+      title: 'Share paid',
       value: formatPercentage(metrics.collectionRate),
-      subtitle: 'Successful collections',
+      subtitle: 'Payments that are paid',
       icon: CheckCircle,
       color: 'info',
       trend: null,
     },
     {
-      title: 'Overdue Amount',
+      title: 'Late amount',
       value: formatCurrency(metrics.overdueAmount),
-      subtitle: `${metrics.overdue} overdue payments`,
+      subtitle: `${metrics.overdue} late payments`,
       icon: ErrorOutline,
       color: 'error',
       trend: null,
@@ -496,10 +506,10 @@ const PaymentOverview = ({ paymentData, analytics, loading, period }) => {
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Box>
                     <Typography variant="h6" fontWeight="bold">
-                      Payment Trend Analysis
+                      Payments over time
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                      Payment volume and amounts over {TIME_PERIODS.find(p => p.value === period)?.label.toLowerCase()}
+                      Number of payments and amounts, {TIME_PERIODS.find(p => p.value === period)?.label.toLowerCase()}
                     </Typography>
                   </Box>
                   
@@ -510,17 +520,17 @@ const PaymentOverview = ({ paymentData, analytics, loading, period }) => {
                     size="small"
                   >
                     <ToggleButton value="area">
-                      <Tooltip title="Area Chart">
+                      <Tooltip title="Area chart">
                         <ShowChart />
                       </Tooltip>
                     </ToggleButton>
                     <ToggleButton value="bar">
-                      <Tooltip title="Bar Chart">
+                      <Tooltip title="Bar chart">
                         <BarChart />
                       </Tooltip>
                     </ToggleButton>
                     <ToggleButton value="line">
-                      <Tooltip title="Line Chart">
+                      <Tooltip title="Line chart">
                         <TimelineIcon />
                       </Tooltip>
                     </ToggleButton>
@@ -562,7 +572,7 @@ const PaymentOverview = ({ paymentData, analytics, loading, period }) => {
                           stroke={theme.palette.primary.main}
                           fill={theme.palette.primary.main}
                           fillOpacity={0.3}
-                          name="Payment Count"
+                          name="Number of payments"
                         />
                         <Bar
                           yAxisId="amount"
@@ -591,7 +601,7 @@ const PaymentOverview = ({ paymentData, analytics, loading, period }) => {
                           }}
                         />
                         <Legend />
-                        <Bar dataKey="payments" fill={theme.palette.primary.main} name="Payment Count" />
+                        <Bar dataKey="payments" fill={theme.palette.primary.main} name="Number of payments" />
                         <Bar dataKey="amount" fill={theme.palette.success.main} name="Amount" />
                       </RechartsBarChart>
                     ) : (
@@ -618,7 +628,7 @@ const PaymentOverview = ({ paymentData, analytics, loading, period }) => {
                           dataKey="payments" 
                           stroke={theme.palette.primary.main} 
                           strokeWidth={3}
-                          name="Payment Count"
+                          name="Number of payments"
                         />
                         <Line 
                           type="monotone" 
@@ -640,8 +650,8 @@ const PaymentOverview = ({ paymentData, analytics, loading, period }) => {
         <Grid item xs={12} lg={4}>
           <Card sx={{ height: 450 }}>
             <CardHeader 
-              title="Payment Status" 
-              subheader="Distribution by status"
+              title="Payments by status" 
+              subheader="How many in each status"
             />
             <CardContent>
               {loading ? (
@@ -715,7 +725,7 @@ const PerformanceAnalytics = ({ paymentData, projects, loading }) => {
     
     paymentData.forEach(payment => {
       const projectId = payment.project?._id || payment.project || 'unknown';
-      const projectName = payment.project?.name || 'Unknown Project';
+      const projectName = payment.project?.name || 'Not set';
       
       if (!performance[projectId]) {
         performance[projectId] = {
@@ -753,7 +763,7 @@ const PerformanceAnalytics = ({ paymentData, projects, loading }) => {
       
       if (!performance[method]) {
         performance[method] = {
-          method,
+          method: methodLabel(method),
           payments: 0,
           totalAmount: 0,
           completed: 0,
@@ -803,10 +813,10 @@ const PerformanceAnalytics = ({ paymentData, projects, loading }) => {
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <Box>
                     <Typography variant="h6" fontWeight="bold">
-                      Performance Analytics
+                      By project and method
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                      Payment performance by {performanceView}
+                      Payments by {performanceView === 'project' ? 'project' : 'way of payment'}
                     </Typography>
                   </Box>
                   
@@ -822,7 +832,7 @@ const PerformanceAnalytics = ({ paymentData, projects, loading }) => {
                     </ToggleButton>
                     <ToggleButton value="method">
                       <CreditCard sx={{ mr: 1 }} />
-                      Methods
+                      How paid
                     </ToggleButton>
                   </ToggleButtonGroup>
                 </Box>
@@ -841,7 +851,7 @@ const PerformanceAnalytics = ({ paymentData, projects, loading }) => {
                       width={120}
                     />
                     <RechartsTooltip 
-                      formatter={(value) => [formatCurrency(value), 'Total Amount']}
+                      formatter={(value) => [formatCurrency(value), 'Total amount']}
                       contentStyle={{
                         backgroundColor: theme.palette.background.paper,
                         border: `1px solid ${theme.palette.divider}`,
@@ -864,8 +874,8 @@ const PerformanceAnalytics = ({ paymentData, projects, loading }) => {
         <Grid item xs={12} lg={4}>
           <Card sx={{ height: 500 }}>
             <CardHeader 
-              title={`Top ${performanceView === 'project' ? 'Projects' : 'Payment Methods'}`}
-              subheader="Performance ranking"
+              title={`Top ${performanceView === 'project' ? 'projects' : 'ways of payment'}`}
+              subheader="Highest amount first"
             />
             <CardContent sx={{ p: 0, height: 420, overflow: 'auto' }}>
               {currentData.slice(0, 10).map((perf, index) => (
@@ -906,7 +916,7 @@ const PerformanceAnalytics = ({ paymentData, projects, loading }) => {
                       {formatCurrency(perf.totalAmount)}
                     </Typography>
                     <Typography variant="body2" color="text.secondary">
-                      {formatPercentage(perf.collectionRate || perf.successRate || 0)} rate
+                      {formatPercentage(perf.collectionRate || perf.successRate || 0)} paid
                     </Typography>
                   </Box>
                 </Box>
@@ -980,9 +990,9 @@ const OverdueManagement = ({ paymentData, loading }) => {
         {/* Overdue Summary Cards */}
         <Grid item xs={12} md={6} lg={3}>
           <EnhancedMetricCard
-            title="Overdue Payments"
+            title="Late payments"
             value={overduePayments.length.toLocaleString()}
-            subtitle="Payments past due"
+            subtitle="Past the due date"
             icon={ErrorOutline}
             color="error"
             loading={loading}
@@ -991,9 +1001,9 @@ const OverdueManagement = ({ paymentData, loading }) => {
         
         <Grid item xs={12} md={6} lg={3}>
           <EnhancedMetricCard
-            title="Overdue Amount"
+            title="Late amount"
             value={formatCurrency(totalOverdueAmount)}
-            subtitle="Total outstanding"
+            subtitle="Still to pay"
             icon={MonetizationOn}
             color="warning"
             loading={loading}
@@ -1002,12 +1012,12 @@ const OverdueManagement = ({ paymentData, loading }) => {
 
         <Grid item xs={12} md={6} lg={3}>
           <EnhancedMetricCard
-            title="Oldest Overdue"
+            title="Oldest late payment"
             value={overduePayments.length > 0 ? 
               `${Math.floor((new Date() - new Date(overduePayments[0].dueDate)) / (1000 * 60 * 60 * 24))} days` : 
               '0 days'
             }
-            subtitle="Days past due"
+            subtitle="Days late"
             icon={AccessTime}
             color="info"
             loading={loading}
@@ -1016,7 +1026,7 @@ const OverdueManagement = ({ paymentData, loading }) => {
 
         <Grid item xs={12} md={6} lg={3}>
           <EnhancedMetricCard
-            title="Average Overdue"
+            title="Average late amount"
             value={formatCurrency(overduePayments.length > 0 ? totalOverdueAmount / overduePayments.length : 0)}
             subtitle="Per payment"
             icon={AccountBalance}
@@ -1029,8 +1039,8 @@ const OverdueManagement = ({ paymentData, loading }) => {
         <Grid item xs={12} lg={6}>
           <Card sx={{ height: 400 }}>
             <CardHeader 
-              title="Overdue by Age" 
-              subheader="Distribution of overdue payments by age"
+              title="How late the payments are" 
+              subheader="Late payments by days late"
             />
             <CardContent>
               <Box sx={{ width: '100%', height: 280 }}>
@@ -1062,8 +1072,8 @@ const OverdueManagement = ({ paymentData, loading }) => {
         <Grid item xs={12} lg={6}>
           <Card sx={{ height: 400 }}>
             <CardHeader 
-              title="Recent Overdue Payments" 
-              subheader="Payments requiring immediate attention"
+              title="Late payments to follow up" 
+              subheader="Oldest first"
             />
             <CardContent sx={{ p: 0, height: 320, overflow: 'auto' }}>
               {overduePayments.slice(0, 10).map((payment) => {
@@ -1083,10 +1093,10 @@ const OverdueManagement = ({ paymentData, loading }) => {
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         <Typography variant="subtitle2" fontWeight="bold" noWrap>
-                          {payment.customer?.name || payment.customerName || 'Unknown Customer'}
+                          {payment.customer?.name || payment.customerName || 'Name not set'}
                         </Typography>
                         <Typography variant="body2" color="text.secondary" noWrap>
-                          {payment.project?.name || 'Unknown Project'}
+                          {payment.project?.name || 'Not set'}
                         </Typography>
                       </Box>
                       <Chip 
@@ -1112,10 +1122,10 @@ const OverdueManagement = ({ paymentData, loading }) => {
                 <Box sx={{ p: 4, textAlign: 'center' }}>
                   <CheckCircle sx={{ fontSize: 48, color: 'success.main', mb: 1 }} />
                   <Typography variant="h6" color="success.main">
-                    No Overdue Payments
+                    No late payments
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    All payments are up to date!
+                    Every buyer has paid on time.
                   </Typography>
                 </Box>
               )}
@@ -1161,41 +1171,40 @@ const DetailedPaymentsTable = ({ paymentData, loading }) => {
   return (
     <Card>
       <CardHeader 
-        title="Detailed Payment Records" 
-        subheader={`${paymentData.length} total payments`}
+        title="All payments" 
+        subheader={`${paymentData.length} payments`}
       />
       <CardContent sx={{ p: 0 }}>
         <TableContainer>
           <Table>
             <TableHead>
               <TableRow>
-                <TableCell>Payment ID</TableCell>
-                <TableCell>Customer</TableCell>
+                <TableCell>Payment no.</TableCell>
+                <TableCell>Buyer</TableCell>
                 <TableCell>Project</TableCell>
                 <TableCell align="right">Amount</TableCell>
                 <TableCell>Status</TableCell>
-                <TableCell>Due Date</TableCell>
-                <TableCell>Paid Date</TableCell>
-                <TableCell>Method</TableCell>
-                <TableCell align="center">Actions</TableCell>
+                <TableCell>Due date</TableCell>
+                <TableCell>Paid on</TableCell>
+                <TableCell>How paid</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {paginatedData.map((payment) => (
                 <TableRow key={payment._id} hover>
                   <TableCell sx={{ fontFamily: 'monospace' }}>
-                    {payment._id?.slice(-8) || payment.paymentId || 'N/A'}
+                    {payment._id?.slice(-8) || payment.paymentId || '—'}
                   </TableCell>
                   <TableCell>
-                    {payment.customer?.name || payment.customerName || 'Unknown'}
+                    {payment.customer?.name || payment.customerName || 'Name not set'}
                   </TableCell>
-                  <TableCell>{payment.project?.name || 'Unknown'}</TableCell>
+                  <TableCell>{payment.project?.name || 'Not set'}</TableCell>
                   <TableCell align="right" sx={{ fontWeight: 'bold', color: 'primary.main' }}>
                     {formatCurrency(payment.amount || 0)}
                   </TableCell>
                   <TableCell>
                     <Chip 
-                      label={payment.status || 'Unknown'} 
+                      label={statusLabel(payment.status)} 
                       size="small"
                       color={getStatusColor(payment.status)}
                     />
@@ -1207,14 +1216,7 @@ const DetailedPaymentsTable = ({ paymentData, loading }) => {
                     {payment.paidDate ? formatDate(payment.paidDate) : '-'}
                   </TableCell>
                   <TableCell>
-                    {payment.paymentMethod || 'Unknown'}
-                  </TableCell>
-                  <TableCell align="center">
-                    <Tooltip title="View Details">
-                      <IconButton size="small">
-                        <Visibility />
-                      </IconButton>
-                    </Tooltip>
+                    {methodLabel(payment.paymentMethod)}
                   </TableCell>
                 </TableRow>
               ))}
@@ -1344,12 +1346,12 @@ const PaymentReportsPage = () => {
           // Installment uses currentDueDate / originalDueDate, not dueDate
           dueDate: installment.currentDueDate || installment.originalDueDate || installment.dueDate,
           paymentMethod: 'Unknown',
-          customer: installment.customer || { name: 'Unknown Customer' },
-          project: installment.project || { name: 'Unknown Project' },
+          customer: installment.customer || { name: 'Name not set' },
+          project: installment.project || { name: 'Not set' },
           customerName: installment.customer
             ? `${installment.customer.firstName || ''} ${installment.customer.lastName || ''}`.trim()
-            : 'Unknown',
-          notes: `Overdue installment ${installment.installmentNumber || ''} - ${installment.description || ''}`,
+            : 'Name not set',
+          notes: `Late instalment ${installment.installmentNumber || ''} - ${installment.description || ''}`,
           type: 'installment',
         }));
 
@@ -1371,11 +1373,11 @@ const PaymentReportsPage = () => {
           status: installment.status === 'overdue' ? 'overdue' : 'pending',
           dueDate: installment.currentDueDate || installment.originalDueDate || installment.dueDate,
           paymentMethod: 'Unknown',
-          customer: installment.customer || { name: 'Unknown Customer' },
-          project: installment.project || { name: 'Unknown Project' },
+          customer: installment.customer || { name: 'Name not set' },
+          project: installment.project || { name: 'Not set' },
           customerName: installment.customer
             ? `${installment.customer.firstName || ''} ${installment.customer.lastName || ''}`.trim()
-            : 'Unknown',
+            : 'Name not set',
           notes: `Due today - ${installment.description || ''}`,
           type: 'installment',
         })) : [];
@@ -1404,12 +1406,12 @@ const PaymentReportsPage = () => {
             dueDate: sale.bookingDate,
             paidDate: sale.bookingDate,
             paymentMethod: 'Unknown',
-            customer: sale.lead || { name: 'Unknown Customer' },
-            project: sale.project || { name: 'Unknown Project' },
+            customer: sale.lead || { name: 'Name not set' },
+            project: sale.project || { name: 'Not set' },
             customerName: sale.lead?.firstName && sale.lead?.lastName 
               ? `${sale.lead.firstName} ${sale.lead.lastName}` 
-              : sale.lead?.email || 'Unknown',
-            notes: `Payment from completed sale`,
+              : sale.lead?.email || 'Name not set',
+            notes: `Payment from a completed booking`,
             type: 'sale_payment',
           })) : [];
         
@@ -1451,7 +1453,7 @@ const PaymentReportsPage = () => {
 
     } catch (error) {
       console.error('❌ Error fetching payment data:', error);
-      setError('Failed to load payment data. Please try again.');
+      setError('We could not load the payments. Check your internet and try again.');
       setLoading(false);
       setPaymentData([]);
       setAnalytics({});
@@ -1498,7 +1500,7 @@ const PaymentReportsPage = () => {
     switch (format) {
       case 'csv':
         if (!paymentData.length) {
-          setError('There are no payments to export for these filters.');
+          setError('No payments match these filters, so there is nothing to download.');
           break;
         }
         try {
@@ -1509,7 +1511,7 @@ const PaymentReportsPage = () => {
           );
         } catch (err) {
           console.error('CSV export failed:', err);
-          setError('Could not create the file. Please try again.');
+          setError(serverReason(err, 'We could not make the file. Try again.'));
         }
         break;
       case 'print':
@@ -1544,15 +1546,15 @@ const PaymentReportsPage = () => {
     return (
       <Box sx={{ p: 3 }}>
         <Alert severity="error">
-          You don't have permission to view payment reports.
+          You are not allowed to see payment reports. Ask your admin.
         </Alert>
       </Box>
     );
   }
 
   const speedDialActions = [
-    { icon: <TableView />, name: 'Export to Excel (CSV)', onClick: () => handleExport('csv') },
-    { icon: <Print />, name: 'Print Report', onClick: () => handleExport('print') },
+    { icon: <TableView />, name: 'Download for Excel', onClick: () => handleExport('csv') },
+    { icon: <Print />, name: 'Print report', onClick: () => handleExport('print') },
   ];
 
   return (
@@ -1572,22 +1574,22 @@ const PaymentReportsPage = () => {
             <Link color="inherit" href="/" onClick={() => navigate('/')}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                 <Home fontSize="small" />
-                Dashboard
+                Home
               </Box>
             </Link>
             <Typography color="text.primary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
               <Payment fontSize="small" />
-              Payment Reports
+              Payment reports
             </Typography>
           </Breadcrumbs>
 
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 2 }}>
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography variant="h3" component="h1" fontWeight="bold" gutterBottom>
-                Payment Reports
+                Payment reports
               </Typography>
               <Typography variant="h6" color="text.secondary">
-                Comprehensive payment analytics and collection management
+                Payments received, due and late
               </Typography>
             </Box>
             
@@ -1605,7 +1607,7 @@ const PaymentReportsPage = () => {
                 startIcon={<CloudDownload />}
                 onClick={(e) => setExportMenuAnchor(e.currentTarget)}
               >
-                Export
+                Download
               </Button>
               
               <Button
@@ -1635,16 +1637,16 @@ const PaymentReportsPage = () => {
           <Card sx={{ mb: 3 }}>
             <CardContent>
               <Typography variant="h6" gutterBottom fontWeight="bold">
-                Report Filters
+                Filters
               </Typography>
               
               <Grid container spacing={2} alignItems="center">
                 <Grid item xs={12} sm={6} md={2}>
                   <FormControl fullWidth size="small">
-                    <InputLabel>Time Period</InputLabel>
+                    <InputLabel>Period</InputLabel>
                     <Select
                       value={filters.period}
-                      label="Time Period"
+                      label="Period"
                       onChange={handleFilterChange('period')}
                     >
                       {TIME_PERIODS.map((period) => (
@@ -1660,7 +1662,7 @@ const PaymentReportsPage = () => {
                   <>
                     <Grid item xs={12} sm={6} md={2}>
                       <DatePicker
-                        label="From Date"
+                        label="From"
                         value={filters.dateFrom}
                         onChange={handleFilterChange('dateFrom')}
                         slotProps={{ textField: { size: 'small', fullWidth: true } }}
@@ -1668,7 +1670,7 @@ const PaymentReportsPage = () => {
                     </Grid>
                     <Grid item xs={12} sm={6} md={2}>
                       <DatePicker
-                        label="To Date"
+                        label="To"
                         value={filters.dateTo}
                         onChange={handleFilterChange('dateTo')}
                         slotProps={{ textField: { size: 'small', fullWidth: true } }}
@@ -1685,7 +1687,7 @@ const PaymentReportsPage = () => {
                       label="Project"
                       onChange={handleFilterChange('project')}
                     >
-                      <MenuItem value="all">All Projects</MenuItem>
+                      <MenuItem value="all">All projects</MenuItem>
                       {projects.map((project) => (
                         <MenuItem key={project._id} value={project._id}>
                           {project.name}
@@ -1719,7 +1721,7 @@ const PaymentReportsPage = () => {
                     startIcon={<Clear />}
                     onClick={clearFilters}
                   >
-                    Clear Filters
+                    Clear filters
                   </Button>
                 </Grid>
               </Grid>
@@ -1812,7 +1814,7 @@ const PaymentReportsPage = () => {
 
         {/* Floating Action Button */}
         <SpeedDial
-          ariaLabel="Export Actions"
+          ariaLabel="Download or print"
           sx={{ position: 'fixed', bottom: 24, right: 24 }}
           icon={<SpeedDialIcon />}
         >

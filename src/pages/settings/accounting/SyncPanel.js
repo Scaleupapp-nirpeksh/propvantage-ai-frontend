@@ -16,6 +16,7 @@ import { formatCurrency, formatDate, formatDateTime } from '../../../utils/forma
 import { errorMessage, FLOW_LABELS, toDateInput } from './helpers';
 import InboundPanel from './InboundPanel';
 import BalancesPanel from './BalancesPanel';
+import { serverReason } from '../../../utils/plainError';
 
 const FLOWS = ['customers', 'invoices', 'payments'];
 const LOG_TABS = [
@@ -25,11 +26,11 @@ const LOG_TABS = [
   { value: 'synced', label: 'Sent' },
 ];
 const SIMULATIONS = [
-  { action: 'payment_known', label: 'Record a payment from a known buyer' },
+  { action: 'payment_known', label: 'Enter a payment from a known buyer' },
   { action: 'payment_duplicate', label: 'Type in a payment PropVantage already has' },
-  { action: 'payment_unknown', label: 'Record a payment from an unknown customer' },
+  { action: 'payment_unknown', label: 'Enter a payment from an unknown customer' },
   { action: 'edit', label: 'Change the latest payment' },
-  { action: 'void', label: 'Void the latest payment' },
+  { action: 'void', label: 'Cancel the latest payment' },
   { action: 'delete', label: 'Delete the latest payment' },
 ];
 const DEMO_TYPES = { customer: 'Customers', invoice: 'Invoices', customerpayment: 'Customer payments' };
@@ -117,7 +118,7 @@ const SyncPanel = ({ connection, onChange }) => {
       loadDemo();
       setRefreshKey((k) => k + 1);
       if (connection.lastSync?.message) {
-        enqueueSnackbar(`Sync finished: ${connection.lastSync.message}`, {
+        enqueueSnackbar(`Update finished: ${connection.lastSync.message}`, {
           variant: connection.lastSync.failed ? 'warning' : 'success',
         });
       }
@@ -148,20 +149,20 @@ const SyncPanel = ({ connection, onChange }) => {
     onChange(res.data.data);
     enqueueSnackbar('Saved.', { variant: 'success' });
     loadSummary();
-  }, 'Could not save.');
+  }, 'We could not save. Try again.');
 
   const setActive = (value) => act('toggle', async () => {
     const res = await accountingAPI.saveSettings({ ...payload(), active: value });
     onChange(res.data.data);
-    enqueueSnackbar(value ? 'Syncing is on.' : 'Syncing is paused.', { variant: 'success' });
+    enqueueSnackbar(value ? 'Updates are on.' : 'Updates are paused.', { variant: 'success' });
     loadSummary();
-  }, 'Could not change syncing.');
+  }, 'We could not change this. Try again.');
 
   const syncNow = () => act('sync', async () => {
     await accountingAPI.syncNow();
     wasSyncing.current = true;
     await loadSummary();
-  }, 'Could not start the sync.');
+  }, 'We could not start the update. Try again.');
 
   const retry = async (row) => {
     setRetrying(row.id);
@@ -170,7 +171,7 @@ const SyncPanel = ({ connection, onChange }) => {
       const ok = res.data.data.status === 'synced';
       enqueueSnackbar(ok ? `${row.label} was sent.` : res.data.message, { variant: ok ? 'success' : 'error' });
     } catch (err) {
-      enqueueSnackbar(errorMessage(err, 'Retry failed.'), { variant: 'error' });
+      enqueueSnackbar(errorMessage(err, 'It did not go through again. Check the message and try once more.'), { variant: 'error' });
     } finally {
       setRetrying('');
       loadLog();
@@ -185,7 +186,7 @@ const SyncPanel = ({ connection, onChange }) => {
       await accountingAPI.markRecordHandled(row.id);
       enqueueSnackbar('Marked as handled.', { variant: 'success' });
     } catch (err) {
-      enqueueSnackbar(errorMessage(err, 'Could not mark it as handled.'), { variant: 'error' });
+      enqueueSnackbar(errorMessage(err, serverReason(err, 'We could not mark this as handled. Try again.')), { variant: 'error' });
     } finally {
       setRetrying('');
       loadLog();
@@ -197,7 +198,7 @@ const SyncPanel = ({ connection, onChange }) => {
     const res = await accountingAPI.simulateDemo(action);
     enqueueSnackbar(res.data.message, { variant: 'info' });
     loadDemo();
-  }, 'That could not be simulated.');
+  }, 'That did not work. Try again.');
 
   const inbound = overview?.inbound;
   const sentNeedsYou = flows ? FLOWS.reduce((sum, f) => sum + flows[f].failed, 0) + (overview?.drifted || 0) : 0;
@@ -211,7 +212,7 @@ const SyncPanel = ({ connection, onChange }) => {
       <Paper variant="outlined" sx={{ p: 3, borderRadius: 2 }}>
         <Typography variant="h6" fontWeight={700}>What to send to {connection.providerName}</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-          PropVantage only adds new records. It never changes or deletes anything already in your books.
+          PropVantage only adds new entries. It never changes or deletes anything already in your books.
         </Typography>
 
         {FLOWS.map((flow) => (
@@ -240,16 +241,16 @@ const SyncPanel = ({ connection, onChange }) => {
             <Divider sx={{ my: 2 }} />
             <Typography variant="h6" fontWeight={700}>What to bring in from {connection.providerName}</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-              A payment found there only ever becomes a new receipt here. It never changes a record PropVantage already has.
+              A payment found there only ever becomes a new receipt here. It never changes anything PropVantage already has.
             </Typography>
             <Stack direction="row" alignItems="center" spacing={1} sx={{ py: 0.75 }}>
               <Switch
                 checked={settings.inboundPayments}
                 onChange={(e) => setSettings((prev) => ({ ...prev, inboundPayments: e.target.checked }))}
-                inputProps={{ 'aria-label': 'Payments recorded by the accounts team' }}
+                inputProps={{ 'aria-label': 'Payments entered by the accounts team' }}
               />
               <Box sx={{ flexGrow: 1 }}>
-                <Typography fontWeight={600}>Payments recorded by the accounts team</Typography>
+                <Typography fontWeight={600}>Payments entered by the accounts team</Typography>
                 <Typography variant="body2" color="text.secondary">
                   Customer payments entered directly in {connection.providerName}. Each one waits in "Received" until someone adds it.
                 </Typography>
@@ -287,12 +288,12 @@ const SyncPanel = ({ connection, onChange }) => {
               fullWidth
               size="small"
               type="date"
-              label="Only records dated on or after"
+              label="Only entries dated on or after"
               value={settings.syncFrom}
               onChange={(e) => setSettings((prev) => ({ ...prev, syncFrom: e.target.value }))}
               InputLabelProps={{ shrink: true }}
               inputProps={{ max: toDateInput(new Date()) }}
-              helperText="Older records are never sent or brought in. Move this back only if you want history."
+              helperText="Older entries are never sent or brought in. Pick an earlier date only if you want old entries too."
             />
           </Grid>
           <Grid item xs={12} md={7}>
@@ -300,11 +301,11 @@ const SyncPanel = ({ connection, onChange }) => {
               <Switch
                 checked={settings.autoSync}
                 onChange={(e) => setSettings((prev) => ({ ...prev, autoSync: e.target.checked }))}
-                inputProps={{ 'aria-label': 'Sync automatically every 30 minutes' }}
+                inputProps={{ 'aria-label': 'Update automatically every 30 minutes' }}
               />
               <Box>
-                <Typography fontWeight={600}>Sync automatically every 30 minutes</Typography>
-                <Typography variant="body2" color="text.secondary">Off: nothing moves in either direction until someone presses "Sync now".</Typography>
+                <Typography fontWeight={600}>Update automatically every 30 minutes</Typography>
+                <Typography variant="body2" color="text.secondary">When off, nothing is sent or brought in until someone presses "Update now".</Typography>
               </Box>
             </Stack>
           </Grid>
@@ -317,7 +318,7 @@ const SyncPanel = ({ connection, onChange }) => {
                 {busy === 'save' ? 'Saving…' : 'Save changes'}
               </Button>
               <Button color="inherit" startIcon={<Pause />} onClick={() => setActive(false)} disabled={Boolean(busy)} sx={{ textTransform: 'none' }}>
-                Pause syncing
+                Pause updates
               </Button>
             </>
           ) : (
@@ -329,7 +330,7 @@ const SyncPanel = ({ connection, onChange }) => {
                 disabled={noneChosen || Boolean(busy) || connection.status === 'error'}
                 sx={{ textTransform: 'none' }}
               >
-                {busy === 'toggle' ? 'Switching on…' : 'Switch syncing on'}
+                {busy === 'toggle' ? 'Switching on…' : 'Switch updates on'}
               </Button>
               {dirty && (
                 <Button color="inherit" onClick={saveSettings} disabled={Boolean(busy)} sx={{ textTransform: 'none' }}>
@@ -353,11 +354,11 @@ const SyncPanel = ({ connection, onChange }) => {
                 {connection.syncing
                   ? 'Sending now…'
                   : connection.lastSync?.finishedAt
-                    ? `Last sync ${formatDateTime(connection.lastSync.finishedAt)}: ${connection.lastSync.message}`
+                    ? `Last update ${formatDateTime(connection.lastSync.finishedAt)}: ${connection.lastSync.message}`
                     : 'Nothing has been sent yet.'}
               </Typography>
             </Box>
-            <Tooltip title={active ? '' : 'Switch syncing on first'}>
+            <Tooltip title={active ? '' : 'Switch updates on first'}>
               <span>
                 <Button
                   variant="contained"
@@ -366,12 +367,12 @@ const SyncPanel = ({ connection, onChange }) => {
                   disabled={!active || connection.syncing || Boolean(busy) || dirty}
                   sx={{ textTransform: 'none', whiteSpace: 'nowrap' }}
                 >
-                  {connection.syncing ? 'Syncing…' : waitingTotal ? `Sync now (${waitingTotal} waiting)` : 'Sync now'}
+                  {connection.syncing ? 'Updating…' : waitingTotal ? `Update now (${waitingTotal} waiting)` : 'Update now'}
                 </Button>
               </span>
             </Tooltip>
           </Stack>
-          {dirty && active && <Typography variant="caption" color="text.secondary">Save your changes above before syncing.</Typography>}
+          {dirty && active && <Typography variant="caption" color="text.secondary">Save your changes above before you update.</Typography>}
         </Box>
 
         <Tabs value={view} onChange={(e, v) => setView(v)} sx={{ px: 2, borderBottom: 1, borderColor: 'divider' }} variant="scrollable" scrollButtons="auto">
@@ -397,7 +398,7 @@ const SyncPanel = ({ connection, onChange }) => {
           <Table size="small">
             <TableHead>
               <TableRow>
-                <TableCell>Record</TableCell>
+                <TableCell>What</TableCell>
                 <TableCell align="right">Amount</TableCell>
                 <TableCell>Result</TableCell>
                 <TableCell>Last tried</TableCell>
@@ -442,7 +443,7 @@ const SyncPanel = ({ connection, onChange }) => {
                     ) : (
                       <Stack direction="row" spacing={0.75} alignItems="center">
                         <CheckCircle color="success" sx={{ fontSize: 18 }} />
-                        <Typography variant="body2">Sent{row.remoteId ? ` (${connection.providerName} id ${row.remoteId})` : ''}</Typography>
+                        <Typography variant="body2">Sent{row.remoteId ? ` (${connection.providerName} no. ${row.remoteId})` : ''}</Typography>
                       </Stack>
                     )}
                   </TableCell>
@@ -450,7 +451,7 @@ const SyncPanel = ({ connection, onChange }) => {
                     <Typography variant="body2">{row.lastAttemptAt ? formatDateTime(row.lastAttemptAt) : '—'}</Typography>
                     {row.status === 'failed' && (
                       <Typography variant="caption" color="text.secondary">
-                        {row.retryable ? 'Will be tried again automatically' : 'Fix it, then press Retry'}
+                        {row.retryable ? 'Will be tried again automatically' : 'Fix it, then press "Try again"'}
                       </Typography>
                     )}
                   </TableCell>
@@ -463,7 +464,7 @@ const SyncPanel = ({ connection, onChange }) => {
                         disabled={Boolean(retrying) || connection.syncing}
                         sx={{ textTransform: 'none' }}
                       >
-                        {retrying === row.id ? 'Retrying…' : 'Retry'}
+                        {retrying === row.id ? 'Trying…' : 'Try again'}
                       </Button>
                     )}
                     {row.status !== 'failed' && row.drift && (
@@ -490,15 +491,15 @@ const SyncPanel = ({ connection, onChange }) => {
 
       {overview?.health?.stale && (
         <Alert severity="warning">
-          Automatic sync is on, but no sync has finished cleanly
+          Automatic updates are on, but no update has finished without a problem
           {overview.health.lastSuccessAt ? ` since ${formatDateTime(overview.health.lastSuccessAt)}` : ' yet'}.
-          Press "Sync now" and read the message it gives.
+          Press "Update now" and read the message it gives.
         </Alert>
       )}
       <Alert severity="info">
         Receipts arrive in {connection.providerName} as payments on the buyer's account, not yet applied to a particular invoice;
-        your accountant applies them there. Neither system's existing records are ever altered automatically: if something sent
-        or received is changed afterwards on either side, it is flagged here with what to correct.
+        your accountant applies them there. Nothing already in either system is ever changed automatically. If something sent
+        or received is changed later on either side, it is shown here with what to correct.
       </Alert>
 
       {/* Practice inbox */}
@@ -517,7 +518,7 @@ const SyncPanel = ({ connection, onChange }) => {
               </Button>
             ))}
           </Stack>
-          {demoRecords.length === 0 && <Typography variant="body2" color="text.secondary">Nothing yet. Switch syncing on and press "Sync now".</Typography>}
+          {demoRecords.length === 0 && <Typography variant="body2" color="text.secondary">Nothing yet. Switch updates on and press "Update now".</Typography>}
           {Object.entries(DEMO_TYPES).map(([type, title]) => {
             const rows = demoRecords.filter((r) => r.type === type);
             if (!rows.length) return null;
@@ -532,7 +533,7 @@ const SyncPanel = ({ connection, onChange }) => {
                     <TableBody>
                       {rows.map((r) => (
                         <TableRow key={`${type}-${r.internalId}`}>
-                          <TableCell sx={{ whiteSpace: 'nowrap' }}>id {r.internalId}</TableCell>
+                          <TableCell sx={{ whiteSpace: 'nowrap' }}>no. {r.internalId}</TableCell>
                           <TableCell>
                             {type === 'customer' && `${r.body.firstName || ''} ${r.body.lastName || ''} ${r.body.email ? `· ${r.body.email}` : ''}`}
                             {type === 'invoice' && `${r.body.memo || ''} · ${(r.body.item?.items || []).length} lines`}

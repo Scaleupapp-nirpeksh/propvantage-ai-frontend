@@ -22,6 +22,17 @@ const normFilters = (plan) =>
       .sort((a, b) => (a.field + a.op).localeCompare(b.field + b.op)),
   );
 
+// Plain names for the kind of list a card shows.
+const MODULE_LABEL = {
+  leads: 'Leads',
+  sales: 'Bookings',
+  payments: 'Payments',
+  tasks: 'Tasks',
+  channelPartners: 'Brokers',
+  projects: 'Projects',
+  supportTickets: 'Support requests',
+};
+
 const HomeDataCard = ({ card }) => {
   const navigate = useNavigate();
   const { enqueueSnackbar } = useSnackbar();
@@ -67,7 +78,7 @@ const HomeDataCard = ({ card }) => {
         const labelVal = row?.[`${f.key}_label`];
         const resolved = (labelVal !== undefined && labelVal !== null && labelVal !== '') ? labelVal : val;
         if (resolved === null || resolved === undefined || resolved === '') return '—';
-        if (f.type === 'date') return new Date(resolved).toLocaleDateString();
+        if (f.type === 'date') return new Date(resolved).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
         if (typeof resolved === 'object') return resolved.name || resolved.title || resolved.firmName || '—';
         return String(resolved);
       },
@@ -108,7 +119,7 @@ const HomeDataCard = ({ card }) => {
     await updateCard(confirmUpdate._id, payload);
     setAdded(true);
     setConfirmUpdate(null);
-    enqueueSnackbar(`Updated "${confirmUpdate.title}"`, { variant: 'success' });
+    enqueueSnackbar(`Replaced "${confirmUpdate.title}"`, { variant: 'success' });
   };
 
   const total = isMetric ? undefined : (result?.total ?? result?.rows?.length ?? 0);
@@ -123,7 +134,7 @@ const HomeDataCard = ({ card }) => {
             <Chip
               size="small"
               icon={isMetric ? <ShowChart sx={{ fontSize: 14 }} /> : <ListAlt sx={{ fontSize: 14 }} />}
-              label={card.module}
+              label={MODULE_LABEL[card.module] || card.module}
               sx={{ height: 20, fontSize: '0.65rem' }}
             />
             {!isMetric && total !== undefined && (
@@ -148,11 +159,11 @@ const HomeDataCard = ({ card }) => {
         {confirmUpdate && !added && (
           <Box sx={{ mb: 1.5, p: 1.25, borderRadius: 1.5, bgcolor: (t) => t.palette.warning.light + '22', border: (t) => `1px solid ${t.palette.warning.light}` }}>
             <Typography variant="body2" sx={{ mb: 1 }}>
-              You already have a similar card <strong>“{confirmUpdate.title}”</strong>.
+              You already have one like this: <strong>“{confirmUpdate.title}”</strong>.
             </Typography>
             <Stack direction="row" spacing={1}>
-              <Button size="small" variant="contained" onClick={doUpdate} sx={{ textTransform: 'none' }}>Update it</Button>
-              <Button size="small" onClick={doCreate} sx={{ textTransform: 'none' }}>Add new</Button>
+              <Button size="small" variant="contained" onClick={doUpdate} sx={{ textTransform: 'none' }}>Replace it</Button>
+              <Button size="small" onClick={doCreate} sx={{ textTransform: 'none' }}>Add as new</Button>
               <Button size="small" color="inherit" onClick={() => setConfirmUpdate(null)} sx={{ textTransform: 'none' }}>Cancel</Button>
             </Stack>
           </Box>
@@ -170,7 +181,7 @@ const HomeDataCard = ({ card }) => {
               rows={result?.rows || []}
               loading={loading}
               onRowClick={(row) => { const r = detailRouteFor(card.module, row); if (r) navigate(r); }}
-              emptyState={{ title: 'No matching records', description: 'Nothing matches this right now.' }}
+              emptyState={{ title: 'Nothing found', description: 'Nothing matches this right now.' }}
               elevation={0}
               sx={{ boxShadow: 'none', border: 'none' }}
             />

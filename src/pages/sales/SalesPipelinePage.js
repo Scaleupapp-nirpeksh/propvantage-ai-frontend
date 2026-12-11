@@ -6,7 +6,7 @@ import {
   useTheme, useMediaQuery, alpha, ToggleButtonGroup, ToggleButton,
 } from '@mui/material';
 import {
-  Add, Refresh, Visibility, Edit, ArrowForward, MoreVert,
+  Add, Refresh, Visibility, MoreVert,
   PlayArrow, Assignment, CheckCircle, Cancel, Assessment,
   MonetizationOn, TrendingUp, Timeline as TimelineIcon,
   ViewKanban, TableRows,
@@ -24,7 +24,7 @@ import { PageHeader, KPICard, FilterBar } from '../../components/common';
 
 const PIPELINE_STAGES = [
   { key: 'Booked',           label: 'Booked',           color: 'info',    icon: PlayArrow },
-  { key: 'Agreement Signed', label: 'Agreement Signed', color: 'primary', icon: Assignment },
+  { key: 'Agreement Signed', label: 'Agreement signed', color: 'primary', icon: Assignment },
   { key: 'Registered',       label: 'Registered',       color: 'warning', icon: CheckCircle },
   { key: 'Completed',        label: 'Completed',        color: 'success', icon: CheckCircle },
   { key: 'Cancelled',        label: 'Cancelled',        color: 'error',   icon: Cancel },
@@ -44,14 +44,14 @@ const TIME_PERIODS = [
 // ---------------------------------------------------------------------------
 
 const getCustomerName = (sale) => {
-  if (!sale?.lead) return 'Unknown Customer';
+  if (!sale?.lead) return 'Unknown buyer';
   const { firstName, lastName, email, phone } = sale.lead;
   if (firstName && lastName) return `${firstName} ${lastName}`;
-  return firstName || lastName || email || phone || 'Unknown Customer';
+  return firstName || lastName || email || phone || 'Unknown buyer';
 };
 
-const getProjectName = (sale) => sale?.project?.name || sale?.project?.title || 'Unknown Project';
-const getUnitName = (sale) => sale?.unit?.unitNumber || sale?.unit?.fullAddress || 'Unknown Unit';
+const getProjectName = (sale) => sale?.project?.name || sale?.project?.title || 'Project not set';
+const getUnitName = (sale) => sale?.unit?.unitNumber || sale?.unit?.fullAddress || 'Flat not set';
 
 // ---------------------------------------------------------------------------
 // Sale Card
@@ -140,13 +140,7 @@ const SaleCard = ({ sale, onClick }) => {
         anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
       >
         <MenuItem onClick={() => { onClick(sale); setAnchorEl(null); }}>
-          <Visibility sx={{ fontSize: 16, mr: 1, color: 'text.secondary' }} /> View Details
-        </MenuItem>
-        <MenuItem onClick={() => setAnchorEl(null)}>
-          <Edit sx={{ fontSize: 16, mr: 1, color: 'text.secondary' }} /> Edit Sale
-        </MenuItem>
-        <MenuItem onClick={() => setAnchorEl(null)}>
-          <ArrowForward sx={{ fontSize: 16, mr: 1, color: 'text.secondary' }} /> Move Stage
+          <Visibility sx={{ fontSize: 16, mr: 1, color: 'text.secondary' }} /> View booking
         </MenuItem>
       </Menu>
     </>
@@ -252,7 +246,7 @@ const PipelineColumn = ({ stage, sales, totalValue, loading, onSaleClick, onDrop
           <Box sx={{ textAlign: 'center', py: 4, px: 1 }}>
             <StageIcon sx={{ fontSize: 28, color: 'text.disabled', mb: 0.5 }} />
             <Typography variant="caption" color="text.disabled" display="block">
-              No sales in this stage
+              No bookings in this stage
             </Typography>
           </Box>
         ) : (
@@ -431,7 +425,7 @@ const SalesPipelinePage = () => {
 
       setLoading(false);
     } catch (err) {
-      setError('Failed to load pipeline data. Please try again.');
+      setError('We could not load bookings. Check your internet and try again.');
       setLoading(false);
       setPipelineData([]);
       setSalesData({});
@@ -478,9 +472,9 @@ const SalesPipelinePage = () => {
     });
     try {
       await salesAPI.updateSale(saleId, { status: newStatus });
-      enqueueSnackbar(`Sale moved to ${newStatus}`, { variant: 'success' });
+      enqueueSnackbar(`Booking moved to ${newStatus}`, { variant: 'success' });
     } catch {
-      enqueueSnackbar('Failed to update sale status', { variant: 'error' });
+      enqueueSnackbar('We could not move this booking. Try again.', { variant: 'error' });
       fetchPipelineData();
     }
   }, [enqueueSnackbar, fetchPipelineData]);
@@ -526,7 +520,7 @@ const SalesPipelinePage = () => {
   // FilterBar config
   const salespeople = users.filter(u => u.role?.includes('Sales'));
   const filterConfig = [
-    { key: 'search', type: 'search', label: 'Sales', placeholder: 'Search sales...' },
+    { key: 'search', type: 'search', label: 'Bookings', placeholder: 'Search bookings' },
     { key: 'timePeriod', type: 'select', label: 'Period', options: TIME_PERIODS },
     { key: 'project', type: 'select', label: 'Project', options: projects.map(p => ({ value: p._id, label: p.name })) },
     ...(salespeople.length > 0 ? [{
@@ -542,7 +536,7 @@ const SalesPipelinePage = () => {
   if (!canViewPipeline) {
     return (
       <Box sx={{ p: 3 }}>
-        <Alert severity="error">You don't have permission to view the sales pipeline.</Alert>
+        <Alert severity="error">You do not have access to booking stages. Ask your admin.</Alert>
       </Box>
     );
   }
@@ -555,13 +549,13 @@ const SalesPipelinePage = () => {
     <Box>
       {/* Header */}
       <PageHeader
-        title="Sales Pipeline"
-        subtitle="Track sales progress across every stage"
+        title="Booking stages"
+        subtitle="See where each booking stands"
         icon={TimelineIcon}
         actions={
           <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
             {!isMobile && (
-              <Tooltip title={orientation === 'horizontal' ? 'Switch to vertical layout' : 'Switch to horizontal layout'}>
+              <Tooltip title={orientation === 'horizontal' ? 'Show as rows' : 'Show as columns'}>
                 <ToggleButtonGroup value={orientation} exclusive onChange={handleOrientationChange} size="small">
                   <ToggleButton value="horizontal"><ViewKanban sx={{ fontSize: 18 }} /></ToggleButton>
                   <ToggleButton value="vertical"><TableRows sx={{ fontSize: 18 }} /></ToggleButton>
@@ -580,7 +574,7 @@ const SalesPipelinePage = () => {
               onClick={() => navigate('/sales/create')}
               sx={{ borderRadius: 2, fontWeight: 600 }}
             >
-              {!isMobile && 'New Sale'}
+              {!isMobile && 'New booking'}
             </Button>
           </Box>
         }
@@ -599,16 +593,16 @@ const SalesPipelinePage = () => {
       {/* KPI Cards */}
       <Grid container spacing={2} sx={{ mb: 3 }}>
         <Grid item xs={6} sm={6} md={3}>
-          <KPICard title="Total Sales" value={totalSales} icon={Assessment} color="primary" loading={loading} />
+          <KPICard title="Total bookings" value={totalSales} icon={Assessment} color="primary" loading={loading} />
         </Grid>
         <Grid item xs={6} sm={6} md={3}>
-          <KPICard title="Pipeline Value" value={formatCurrency(totalValue)} icon={MonetizationOn} color="success" loading={loading} />
+          <KPICard title="Total value" value={formatCurrency(totalValue)} icon={MonetizationOn} color="success" loading={loading} />
         </Grid>
         <Grid item xs={6} sm={6} md={3}>
-          <KPICard title="Average Value" value={formatCurrency(avgValue)} icon={TrendingUp} color="info" loading={loading} />
+          <KPICard title="Average booking value" value={formatCurrency(avgValue)} icon={TrendingUp} color="info" loading={loading} />
         </Grid>
         <Grid item xs={6} sm={6} md={3}>
-          <KPICard title="Completion Rate" value={`${completionRate}%`} icon={CheckCircle} color="warning" loading={loading} />
+          <KPICard title="Completed" value={`${completionRate}%`} icon={CheckCircle} color="warning" loading={loading} />
         </Grid>
       </Grid>
 
@@ -636,7 +630,7 @@ const SalesPipelinePage = () => {
           ))}
           {!loading && stages.every((s) => s.sales.length === 0) && (
             <Box sx={{ textAlign: 'center', py: 8, color: 'text.secondary' }}>
-              <Typography>No sales found. Try adjusting your filters.</Typography>
+              <Typography>No bookings found. Try changing the filters.</Typography>
             </Box>
           )}
         </Box>

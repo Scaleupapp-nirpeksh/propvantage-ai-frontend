@@ -21,11 +21,11 @@ import { errorMessage } from './helpers';
 const STEPS = ['Connect', 'Match your books', 'Choose what to send', 'Running'];
 
 const STATUS_CHIP = {
-  pending: { label: 'Waiting for your administrator', color: 'warning' },
+  pending: { label: 'Waiting for your admin', color: 'warning' },
   setup: { label: 'Connected, not set up yet', color: 'info' },
-  paused: { label: 'Syncing is off', color: 'default' },
-  active: { label: 'Syncing is on', color: 'success' },
-  error: { label: 'Connection problem', color: 'error' },
+  paused: { label: 'Updates are off', color: 'default' },
+  active: { label: 'Updates are on', color: 'success' },
+  error: { label: 'Not connected properly', color: 'error' },
 };
 
 const AccountingSettingsPage = () => {
@@ -51,7 +51,7 @@ const AccountingSettingsPage = () => {
       setProviders(providersRes.data.data || []);
       setConnection(connectionRes.data.data || null);
     } catch (err) {
-      setLoadError(errorMessage(err, 'Could not load the accounting settings.'));
+      setLoadError(errorMessage(err, 'We could not open this page. Check your internet and try again.'));
     } finally {
       setLoading(false);
     }
@@ -69,7 +69,7 @@ const AccountingSettingsPage = () => {
       setConnection(next);
       enqueueSnackbar(message, { variant: ok ? 'success' : 'error' });
     } catch (err) {
-      enqueueSnackbar(errorMessage(err, 'The test could not be run.'), { variant: 'error' });
+      enqueueSnackbar(errorMessage(err, 'We could not test the connection. Try again.'), { variant: 'error' });
     } finally {
       setBusy('');
     }
@@ -84,7 +84,7 @@ const AccountingSettingsPage = () => {
       setConfirmDisconnect(false);
       enqueueSnackbar(res.data.message || 'Disconnected.', { variant: 'success' });
     } catch (err) {
-      enqueueSnackbar(errorMessage(err, 'Could not disconnect.'), { variant: 'error' });
+      enqueueSnackbar(errorMessage(err, 'We could not disconnect. Try again.'), { variant: 'error' });
     } finally {
       setBusy('');
     }
@@ -92,8 +92,8 @@ const AccountingSettingsPage = () => {
 
   const header = (
     <PageHeader
-      title="Accounting"
-      subtitle="Send buyers, invoices and receipts to your accounting system"
+      title="Accounts software"
+      subtitle="Keep buyers, invoices and receipts in step with your accounts software"
       icon={AccountBalance}
       loading={loading}
     />
@@ -106,7 +106,7 @@ const AccountingSettingsPage = () => {
       <Box>
         {header}
         <Alert severity="info">
-          Only the organisation owner, or a role with the "Integrations: Manage" permission, can connect an accounting system.
+          Only the owner, or a role allowed to manage "Integrations", can connect accounts software.
         </Alert>
       </Box>
     );
@@ -122,7 +122,7 @@ const AccountingSettingsPage = () => {
   }
 
   const provider = providers.find((p) => p.id === (connection?.provider || 'netsuite')) || providers[0];
-  if (!provider) return <Box>{header}<Alert severity="info">No accounting systems are available yet.</Alert></Box>;
+  if (!provider) return <Box>{header}<Alert severity="info">No accounts software can be connected yet.</Alert></Box>;
 
   const connected = connection && connection.status !== 'pending';
   const needsMapping = connected && !connection.mappingCompletedAt;
@@ -171,7 +171,7 @@ const AccountingSettingsPage = () => {
               </Button>
               {!needsMapping && !editingMapping && (
                 <Button size="small" startIcon={<Edit />} onClick={() => setEditingMapping(true)} disabled={connection.syncing} sx={{ textTransform: 'none' }}>
-                  Edit matching
+                  Change the matching
                 </Button>
               )}
               <Button size="small" color="error" startIcon={<LinkOff />} onClick={() => setConfirmDisconnect(true)} disabled={Boolean(busy)} sx={{ textTransform: 'none' }}>
@@ -190,7 +190,7 @@ const AccountingSettingsPage = () => {
       {connected && connection.mode === 'live' && daysToExpiry !== null && daysToExpiry <= 45 && (
         <Alert severity="warning" sx={{ mb: 2 }}>
           The certificate {connection.providerName} uses to recognise PropVantage expires on {formatDate(connection.certificateExpiresAt)}.
-          Before then, disconnect and connect again to issue a new one. Your sync log in {connection.providerName} is not affected.
+          Before then, disconnect and connect again to issue a new one. Nothing already sent to {connection.providerName} is affected.
         </Alert>
       )}
 
@@ -208,9 +208,9 @@ const AccountingSettingsPage = () => {
         <DialogTitle>Disconnect {connection?.providerName}?</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            PropVantage will stop sending records and forget the matching and the sync log.
+            PropVantage will stop sending anything, and will forget the matching and the list of what was sent.
             Nothing is deleted in {connection?.providerName}. If you connect the same account again,
-            records already sent are recognised and not sent twice.
+            what was already sent is recognised and not sent twice.
           </DialogContentText>
         </DialogContent>
         <DialogActions>

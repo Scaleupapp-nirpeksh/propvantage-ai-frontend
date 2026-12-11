@@ -52,6 +52,7 @@ import { useSnackbar } from 'notistack';
 // Import services and context
 import { useAuth } from '../../context/AuthContext';
 import { invitationAPI, handleAPIError } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 
 // =============================================================================
 // CONSTANTS AND CONFIGURATION
@@ -67,9 +68,9 @@ const INVITE_CONFIG = {
   },
   
   STEPS: [
-    'Verify Invitation',
-    'Set Password',
-    'Complete Setup',
+    'Check invite',
+    'Set password',
+    'Done',
   ],
   
   STATUS: {
@@ -138,7 +139,7 @@ const PropVantageLogo = ({ size = 'large' }) => {
             mt: -0.5,
           }}
         >
-          AI POWERED CRM
+          CRM FOR REAL ESTATE
         </Typography>
       </Box>
     </Box>
@@ -163,14 +164,14 @@ const validatePassword = (password) => {
   if (password.length >= requirements.MIN_LENGTH) {
     checks.length = true;
   } else {
-    errors.push(`Password must be at least ${requirements.MIN_LENGTH} characters long`);
+    errors.push(`Password needs ${requirements.MIN_LENGTH} characters or more`);
   }
 
   if (requirements.REQUIRE_UPPERCASE) {
     if (/[A-Z]/.test(password)) {
       checks.uppercase = true;
     } else {
-      errors.push('Password must contain at least one uppercase letter');
+      errors.push('Password needs one capital letter');
     }
   }
 
@@ -178,7 +179,7 @@ const validatePassword = (password) => {
     if (/[a-z]/.test(password)) {
       checks.lowercase = true;
     } else {
-      errors.push('Password must contain at least one lowercase letter');
+      errors.push('Password needs one small letter');
     }
   }
 
@@ -186,7 +187,7 @@ const validatePassword = (password) => {
     if (/\d/.test(password)) {
       checks.numbers = true;
     } else {
-      errors.push('Password must contain at least one number');
+      errors.push('Password needs one number');
     }
   }
 
@@ -194,7 +195,7 @@ const validatePassword = (password) => {
     if (/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
       checks.specialChar = true;
     } else {
-      errors.push('Password must contain at least one special character');
+      errors.push('Password needs one symbol, like ! or @');
     }
   }
 
@@ -233,7 +234,7 @@ const PasswordStrengthIndicator = ({ password }) => {
     <Box sx={{ mt: 1 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}>
         <Typography variant="caption" color="text.secondary">
-          Password Strength
+          Password strength
         </Typography>
         <Typography variant="caption" color={`${getStrengthColor(validation.strength)}.main`}>
           {getStrengthLabel(validation.strength)} ({validation.strength}%)
@@ -272,7 +273,7 @@ const PasswordStrengthIndicator = ({ password }) => {
               )}
             </ListItemIcon>
             <ListItemText 
-              primary="One uppercase letter"
+              primary="One capital letter"
               primaryTypographyProps={{ variant: 'caption' }}
             />
           </ListItem>
@@ -286,7 +287,7 @@ const PasswordStrengthIndicator = ({ password }) => {
               )}
             </ListItemIcon>
             <ListItemText 
-              primary="One lowercase letter"
+              primary="One small letter"
               primaryTypographyProps={{ variant: 'caption' }}
             />
           </ListItem>
@@ -314,7 +315,7 @@ const PasswordStrengthIndicator = ({ password }) => {
               )}
             </ListItemIcon>
             <ListItemText 
-              primary="One special character (!@#$%^&*)"
+              primary="One symbol (!@#$%^&*)"
               primaryTypographyProps={{ variant: 'caption' }}
             />
           </ListItem>
@@ -330,43 +331,43 @@ const InvitationStatus = ({ status, invitationData, error }) => {
       case INVITE_CONFIG.STATUS.LOADING:
         return {
           icon: <CircularProgress size={48} />,
-          title: 'Verifying Invitation',
-          message: 'Please wait while we verify your invitation...',
+          title: 'Checking your invite',
+          message: 'One moment...',
           color: 'info',
         };
       case INVITE_CONFIG.STATUS.VALID:
         return {
           icon: <CheckCircle sx={{ fontSize: 48, color: 'success.main' }} />,
-          title: 'Invitation Verified',
+          title: 'Your invite is good',
           message: `Welcome to ${invitationData?.organization?.name || 'PropVantage AI'}!`,
           color: 'success',
         };
       case INVITE_CONFIG.STATUS.INVALID:
         return {
           icon: <ErrorIcon sx={{ fontSize: 48, color: 'error.main' }} />,
-          title: 'Invalid Invitation',
-          message: 'This invitation link is not valid. Please check the link or contact your administrator.',
+          title: 'This invite link does not work',
+          message: 'Open the link from your message again, or ask your admin for a new one.',
           color: 'error',
         };
       case INVITE_CONFIG.STATUS.EXPIRED:
         return {
           icon: <Timer sx={{ fontSize: 48, color: 'warning.main' }} />,
-          title: 'Invitation Expired',
-          message: 'This invitation has expired. Please request a new invitation from your administrator.',
+          title: 'This invite is too old',
+          message: 'Ask your admin to send you a new invite.',
           color: 'warning',
         };
       case INVITE_CONFIG.STATUS.USED:
         return {
           icon: <CheckCircle sx={{ fontSize: 48, color: 'info.main' }} />,
-          title: 'Already Activated',
-          message: 'This invitation has already been used. You can sign in with your existing credentials.',
+          title: 'You already have an account',
+          message: 'This invite was already used. Sign in with your email and password.',
           color: 'info',
         };
       default:
         return {
           icon: <ErrorIcon sx={{ fontSize: 48, color: 'error.main' }} />,
-          title: 'Error',
-          message: error || 'An unexpected error occurred. Please try again.',
+          title: 'Something went wrong',
+          message: error || 'Try again in a minute.',
           color: 'error',
         };
     }
@@ -394,7 +395,7 @@ const InvitationStatus = ({ status, invitationData, error }) => {
         <Box sx={{ mb: 3 }}>
           <Alert severity="info" sx={{ textAlign: 'left' }}>
             <Typography variant="body2" sx={{ mb: 1 }}>
-              <strong>User:</strong> {invitationData.user.firstName} {invitationData.user.lastName}
+              <strong>Name:</strong> {invitationData.user.firstName} {invitationData.user.lastName}
             </Typography>
             <Typography variant="body2" sx={{ mb: 1 }}>
               <strong>Email:</strong> {invitationData.user.email}
@@ -403,11 +404,11 @@ const InvitationStatus = ({ status, invitationData, error }) => {
               <strong>Role:</strong> {invitationData.user.role}
             </Typography>
             <Typography variant="body2">
-              <strong>Organization:</strong> {invitationData.organization.name}
+              <strong>Company:</strong> {invitationData.organization.name}
             </Typography>
             {invitationData.invitation?.daysRemaining && (
               <Typography variant="body2" sx={{ mt: 1 }}>
-                <strong>Days remaining:</strong> {invitationData.invitation.daysRemaining}
+                <strong>Days left to accept:</strong> {invitationData.invitation.daysRemaining}
               </Typography>
             )}
           </Alert>
@@ -478,7 +479,7 @@ const InviteAcceptancePage = () => {
 
     if (!userId || !invitationToken || !invitationEmail) {
       setInvitationStatus(INVITE_CONFIG.STATUS.INVALID);
-      setError('Missing invitation parameters. Please check your invitation link.');
+      setError('This invite link is not complete. Open the link from your message again.');
       return;
     }
 
@@ -525,16 +526,16 @@ const InviteAcceptancePage = () => {
       // Determine status based on error response
       if (apiError.status === 404) {
         setInvitationStatus(INVITE_CONFIG.STATUS.INVALID);
-        setError('Invitation not found. Please check your invitation link.');
+        setError('We could not find this invite. Open the link from your message again.');
       } else if (apiError.status === 410) {
         setInvitationStatus(INVITE_CONFIG.STATUS.EXPIRED);
-        setError('This invitation has expired. Please request a new invitation.');
+        setError('This invite is too old. Ask your admin for a new one.');
       } else if (apiError.status === 409) {
         setInvitationStatus(INVITE_CONFIG.STATUS.USED);
-        setError('This invitation has already been used. You can sign in with your existing credentials.');
+        setError('This invite was already used. Sign in with your email and password.');
       } else {
         setInvitationStatus(INVITE_CONFIG.STATUS.ERROR);
-        setError(apiError.message || 'Failed to verify invitation. Please try again.');
+        setError(serverReason(error, 'We could not check your invite. Check your internet and try again.'));
       }
     }
   }, [userId, invitationToken, invitationEmail, isVerificationComplete]); // Added isVerificationComplete to dependencies
@@ -612,13 +613,13 @@ const InviteAcceptancePage = () => {
       // Handle specific errors
       if (apiError.status === 410) {
         setInvitationStatus(INVITE_CONFIG.STATUS.EXPIRED);
-        setError('This invitation has expired. Please request a new invitation.');
+        setError('This invite is too old. Ask your admin for a new one.');
       } else if (apiError.status === 409) {
         setInvitationStatus(INVITE_CONFIG.STATUS.USED);
-        setError('This invitation has already been used.');
+        setError('This invite was already used. Sign in with your email and password.');
       } else {
-        setFormErrors({ submit: apiError.message });
-        enqueueSnackbar(apiError.message || 'Failed to set up account', {
+        setFormErrors({ submit: serverReason(error, 'We could not set up your account. Try again.') });
+        enqueueSnackbar(serverReason(error, 'We could not set up your account. Try again.'), {
           variant: 'error',
         });
       }
@@ -663,11 +664,11 @@ const InviteAcceptancePage = () => {
     const errors = {};
     
     if (!passwordValidation.isValid) {
-      errors.password = 'Password does not meet requirements';
+      errors.password = 'Password does not follow the rules below';
     }
     
     if (formData.password !== formData.confirmPassword) {
-      errors.confirmPassword = 'Passwords do not match';
+      errors.confirmPassword = 'The two passwords are not the same';
     }
     
     if (Object.keys(errors).length > 0) {
@@ -685,16 +686,16 @@ const InviteAcceptancePage = () => {
   const renderPasswordSetup = () => (
     <Box component="form" onSubmit={handleSubmit}>
       <Typography variant="h5" sx={{ fontWeight: 600, mb: 1, textAlign: 'center' }}>
-        Set Your Password
+        Set your password
       </Typography>
       
       <Typography variant="body2" color="text.secondary" sx={{ mb: 4, textAlign: 'center' }}>
-        Create a secure password to complete your account setup
+        Choose a password to finish.
       </Typography>
       
       {invitationData && (
         <Alert severity="info" sx={{ mb: 3 }}>
-          <AlertTitle>Account Details</AlertTitle>
+          <AlertTitle>Your account</AlertTitle>
           <Typography variant="body2">
             <strong>Name:</strong> {invitationData.user.firstName} {invitationData.user.lastName}
             <br />
@@ -702,14 +703,14 @@ const InviteAcceptancePage = () => {
             <br />
             <strong>Role:</strong> {invitationData.user.role}
             <br />
-            <strong>Organization:</strong> {invitationData.organization.name}
+            <strong>Company:</strong> {invitationData.organization.name}
           </Typography>
         </Alert>
       )}
       
       {formErrors.submit && (
         <Alert severity="error" sx={{ mb: 3 }}>
-          <AlertTitle>Error</AlertTitle>
+          <AlertTitle>Something went wrong</AlertTitle>
           {formErrors.submit}
         </Alert>
       )}
@@ -745,13 +746,13 @@ const InviteAcceptancePage = () => {
         sx={{ mb: 1 }}
       />
       
-      {/* Password Strength Indicator */}
+      {/* Password strength Indicator */}
       <PasswordStrengthIndicator password={formData.password} />
       
       {/* Confirm Password Field */}
       <TextField
         fullWidth
-        label="Confirm Password"
+        label="Type the password again"
         type={showConfirmPassword ? 'text' : 'password'}
         value={formData.confirmPassword}
         onChange={handleInputChange('confirmPassword')}
@@ -803,7 +804,7 @@ const InviteAcceptancePage = () => {
           },
         }}
       >
-        {isSettingPassword ? 'Setting Up Account...' : 'Activate Account'}
+        {isSettingPassword ? 'Setting up...' : 'Start using PropVantage'}
       </Button>
     </Box>
   );
@@ -815,17 +816,17 @@ const InviteAcceptancePage = () => {
       </Zoom>
       
       <Typography variant="h5" sx={{ fontWeight: 600, mb: 2 }}>
-        Welcome to PropVantage AI!
+        Welcome to PropVantage AI
       </Typography>
       
       <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-        Your account has been successfully activated. You are now signed in and will be redirected to your dashboard.
+        Your account is ready and you are signed in.
       </Typography>
       
       <CircularProgress sx={{ mb: 2 }} />
       
       <Typography variant="body2" color="text.secondary">
-        Redirecting you to the dashboard...
+        Opening the app...
       </Typography>
     </Box>
   );
@@ -893,7 +894,7 @@ const InviteAcceptancePage = () => {
                   startIcon={<Login />}
                   sx={{ mr: 2 }}
                 >
-                  Go to Login
+                  Go to sign in
                 </Button>
                 <Button
                   variant="text"
@@ -908,15 +909,15 @@ const InviteAcceptancePage = () => {
             {invitationStatus === INVITE_CONFIG.STATUS.EXPIRED && (
               <Box sx={{ textAlign: 'center', mt: 3 }}>
                 <Alert severity="warning" sx={{ mb: 2 }}>
-                  <AlertTitle>Invitation Expired</AlertTitle>
-                  Please contact your administrator to request a new invitation.
+                  <AlertTitle>This invite is too old</AlertTitle>
+                  Ask your admin to send you a new invite.
                 </Alert>
                 <Button
                   variant="outlined"
                   onClick={() => navigate('/login')}
                   startIcon={<Login />}
                 >
-                  Go to Login
+                  Go to sign in
                 </Button>
               </Box>
             )}
@@ -934,7 +935,7 @@ const InviteAcceptancePage = () => {
                     },
                   }}
                 >
-                  Sign In
+                  Sign in
                 </Button>
               </Box>
             )}

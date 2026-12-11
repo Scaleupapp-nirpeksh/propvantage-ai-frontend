@@ -13,6 +13,7 @@ import { authAPI, userAPI } from '../../services/api';
 import { PageHeader } from '../../components/common';
 import { FormSkeleton } from '../../components/common/LoadingSkeleton';
 import { PASSWORD_RULES, passwordMeetsRules, apiErrorMessage } from '../auth/authFormStyles';
+import { serverReason } from '../../utils/plainError';
 
 const cardSx = { p: 3, borderRadius: 2 };
 const EMPTY_PASSWORDS = { currentPassword: '', newPassword: '', confirmPassword: '' };
@@ -47,7 +48,7 @@ const ProfilePage = () => {
           phoneNumber: data.phoneNumber || '',
         });
       } catch (error) {
-        if (!cancelled) setLoadError(apiErrorMessage(error, 'Could not load your profile.'));
+        if (!cancelled) setLoadError(apiErrorMessage(error, 'We could not load your profile. Check your internet and try again.'));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -73,9 +74,9 @@ const ProfilePage = () => {
       await userAPI.updateCurrentUserProfile(payload);
       setProfile((prev) => ({ ...prev, ...payload }));
       updateUser(payload); // keeps the name in the top bar in step
-      enqueueSnackbar('Profile updated', { variant: 'success' });
+      enqueueSnackbar('Profile saved', { variant: 'success' });
     } catch (error) {
-      enqueueSnackbar(apiErrorMessage(error, 'Could not update your profile.'), { variant: 'error' });
+      enqueueSnackbar(apiErrorMessage(error, serverReason(error, 'We could not save your profile. Try again.')), { variant: 'error' });
     } finally {
       setSavingProfile(false);
     }
@@ -100,7 +101,7 @@ const ProfilePage = () => {
       await logout();
       navigate('/login', { replace: true });
     } catch (error) {
-      setPasswordError(apiErrorMessage(error, 'Could not change your password.'));
+      setPasswordError(apiErrorMessage(error, serverReason(error, 'We could not change your password. Try again.')));
     } finally {
       setSavingPassword(false);
     }
@@ -109,7 +110,7 @@ const ProfilePage = () => {
   if (loading) {
     return (
       <Box>
-        <PageHeader title="My Profile" icon={Person} loading />
+        <PageHeader title="My profile" icon={Person} loading />
         <FormSkeleton />
       </Box>
     );
@@ -131,30 +132,30 @@ const ProfilePage = () => {
 
   return (
     <Box>
-      <PageHeader title="My Profile" subtitle="Your details and password" icon={Person} />
+      <PageHeader title="My profile" subtitle="Your details and password" icon={Person} />
 
       {loadError && <Alert severity="error" sx={{ mb: 2 }}>{loadError}</Alert>}
 
       <Grid container spacing={3}>
         <Grid item xs={12} md={6}>
           <Paper variant="outlined" sx={cardSx}>
-            <Typography variant="h6" fontWeight={700} gutterBottom>Personal Details</Typography>
+            <Typography variant="h6" fontWeight={700} gutterBottom>Your details</Typography>
             <Stack spacing={2} sx={{ mt: 2 }}>
               <TextField
-                fullWidth required label="First Name" value={form.firstName}
+                fullWidth required label="First name" value={form.firstName}
                 onChange={(e) => setForm((prev) => ({ ...prev, firstName: e.target.value }))}
               />
               <TextField
-                fullWidth required label="Last Name" value={form.lastName}
+                fullWidth required label="Last name" value={form.lastName}
                 onChange={(e) => setForm((prev) => ({ ...prev, lastName: e.target.value }))}
               />
               <TextField
-                fullWidth label="Phone Number" value={form.phoneNumber}
+                fullWidth label="Phone number" value={form.phoneNumber}
                 onChange={(e) => setForm((prev) => ({ ...prev, phoneNumber: e.target.value }))}
               />
               <TextField
                 fullWidth label="Email" value={profile?.email || user?.email || ''} disabled
-                helperText="Your email is your login. Ask an administrator to change it."
+                helperText="You sign in with this email. Ask your admin to change it."
               />
               <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
                 <Chip label={`Role: ${roleName}`} size="small" />
@@ -167,7 +168,7 @@ const ProfilePage = () => {
                   disabled={!profileChanged || !profileValid || savingProfile || !profile}
                   sx={{ textTransform: 'none' }}
                 >
-                  {savingProfile ? 'Saving…' : 'Save Changes'}
+                  {savingProfile ? 'Saving…' : 'Save changes'}
                 </Button>
               </Box>
             </Stack>
@@ -176,13 +177,13 @@ const ProfilePage = () => {
 
         <Grid item xs={12} md={6}>
           <Paper variant="outlined" sx={cardSx}>
-            <Typography variant="h6" fontWeight={700} gutterBottom>Change Password</Typography>
+            <Typography variant="h6" fontWeight={700} gutterBottom>Change password</Typography>
             <Typography variant="body2" color="text.secondary">
               After changing it you will be signed out on every device and asked to sign in again.
             </Typography>
             <Stack spacing={2} sx={{ mt: 2 }}>
               {passwordError && <Alert severity="error">{passwordError}</Alert>}
-              {passwordField('currentPassword', 'Current Password', {
+              {passwordField('currentPassword', 'Current password', {
                 InputProps: {
                   endAdornment: (
                     <InputAdornment position="end">
@@ -197,10 +198,10 @@ const ProfilePage = () => {
                   ),
                 },
               })}
-              {passwordField('newPassword', 'New Password', {
+              {passwordField('newPassword', 'New password', {
                 error: Boolean(passwords.newPassword) && passwords.newPassword === passwords.currentPassword,
                 helperText: passwords.newPassword && passwords.newPassword === passwords.currentPassword
-                  ? 'Choose a password different from your current one.' : undefined,
+                  ? 'Choose a password that is not your current one.' : undefined,
               })}
               <Box>
                 {PASSWORD_RULES.map((rule) => {
@@ -217,7 +218,7 @@ const ProfilePage = () => {
                   );
                 })}
               </Box>
-              {passwordField('confirmPassword', 'Confirm New Password', {
+              {passwordField('confirmPassword', 'Type new password again', {
                 error: Boolean(passwords.confirmPassword) && !passwordsMatch,
                 helperText: passwords.confirmPassword && !passwordsMatch ? 'Passwords do not match.' : undefined,
               })}
@@ -228,7 +229,7 @@ const ProfilePage = () => {
                   disabled={!passwordValid || savingPassword}
                   sx={{ textTransform: 'none' }}
                 >
-                  {savingPassword ? 'Changing…' : 'Change Password'}
+                  {savingPassword ? 'Changing…' : 'Change password'}
                 </Button>
               </Box>
             </Stack>

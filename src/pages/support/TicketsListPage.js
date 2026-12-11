@@ -11,10 +11,10 @@ import { PageHeader, DataTable } from '../../components/common';
 
 const STATUS_OPTIONS = [
   { value: 'new', label: 'New', color: 'info' },
-  { value: 'assigned', label: 'Assigned', color: 'primary' },
-  { value: 'in_progress', label: 'In Progress', color: 'warning' },
-  { value: 'waiting_on_client', label: 'Waiting on Client', color: 'secondary' },
-  { value: 'resolved', label: 'Resolved', color: 'success' },
+  { value: 'assigned', label: 'Given to someone', color: 'primary' },
+  { value: 'in_progress', label: 'In progress', color: 'warning' },
+  { value: 'waiting_on_client', label: 'Waiting for buyer', color: 'secondary' },
+  { value: 'resolved', label: 'Solved', color: 'success' },
   { value: 'closed', label: 'Closed', color: 'default' },
 ];
 
@@ -42,15 +42,15 @@ const getTimeAgo = (date) => {
   const hrs = Math.floor(diffMs / 3600000);
   const days = Math.floor(diffMs / 86400000);
   if (mins < 1) return 'Just now';
-  if (mins < 60) return `${mins}m ago`;
-  if (hrs < 24) return `${hrs}h ago`;
-  return `${days}d ago`;
+  if (mins < 60) return `${mins} min ago`;
+  if (hrs < 24) return `${hrs} hr ago`;
+  return `${days} days ago`;
 };
 
 const assigneeName = (assignee) =>
   assignee
-    ? [assignee.firstName, assignee.lastName].filter(Boolean).join(' ') || assignee.email || 'Assigned'
-    : 'Unassigned';
+    ? [assignee.firstName, assignee.lastName].filter(Boolean).join(' ') || assignee.email || 'Given to someone'
+    : 'Nobody yet';
 
 const TicketsListPage = () => {
   const navigate = useNavigate();
@@ -70,7 +70,7 @@ const TicketsListPage = () => {
       const res = await supportAPI.list(params);
       setTickets(res.data?.data || []);
     } catch (err) {
-      enqueueSnackbar(err.response?.data?.message || 'Failed to load tickets.', { variant: 'error' });
+      enqueueSnackbar('We could not load the tickets. Check your internet and try again.', { variant: 'error' });
       setTickets([]);
     } finally {
       setLoading(false);
@@ -105,7 +105,7 @@ const TicketsListPage = () => {
     },
     {
       id: 'assignee',
-      label: 'Assignee',
+      label: 'Given to',
       render: (v) => (
         <Typography variant="body2" color={v ? 'text.primary' : 'text.secondary'}>
           {assigneeName(v)}
@@ -114,7 +114,7 @@ const TicketsListPage = () => {
     },
     {
       id: 'updatedAt',
-      label: 'Updated',
+      label: 'Last change',
       render: (v) => (
         <Typography variant="caption" color="text.secondary">{getTimeAgo(v)}</Typography>
       ),
@@ -125,7 +125,7 @@ const TicketsListPage = () => {
     <Box>
       <PageHeader
         title="Support tickets"
-        subtitle="Inbound client requests routed from email"
+        subtitle="Requests buyers sent by email"
         icon={SupportAgent}
         actions={
           <Button
@@ -134,7 +134,7 @@ const TicketsListPage = () => {
             startIcon={<Settings />}
             onClick={() => navigate('/settings/support')}
           >
-            Helpdesk settings
+            Support settings
           </Button>
         }
       >
@@ -168,8 +168,8 @@ const TicketsListPage = () => {
         onRowClick={(row) => navigate(`/support/${row._id}`)}
         emptyState={{
           icon: SupportAgent,
-          title: 'No tickets found',
-          description: 'No support tickets match the current filters.',
+          title: 'No tickets to show',
+          description: 'Change the filters to see more.',
         }}
       />
     </Box>

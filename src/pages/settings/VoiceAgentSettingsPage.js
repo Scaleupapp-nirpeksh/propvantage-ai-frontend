@@ -20,9 +20,10 @@ import { voiceAPI } from '../../services/api';
 import { PageHeader } from '../../components/common';
 import PlaybooksTab from './voice/PlaybooksTab';
 import ScheduledCallsTab from './voice/ScheduledCallsTab';
+import { serverReason } from '../../utils/plainError';
 
 const LIVE = new Set(['queued', 'ringing', 'in-progress', 'forwarding']);
-const STEPS = ['Placing', 'Ringing', 'In progress', 'Ended'];
+const STEPS = ['Dialling', 'Ringing', 'Talking', 'Ended'];
 const stepFor = (s) => ({ queued: 0, ringing: 1, 'in-progress': 2, forwarding: 2, ended: 3, failed: 3 }[s] ?? 0);
 
 const fmtDuration = (sec) => {
@@ -32,7 +33,7 @@ const fmtDuration = (sec) => {
 const fmtWhen = (iso) => {
   try { return new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch { return ''; }
 };
-const TRIGGER_LABEL = { manual: 'Manual', auto_new_lead: 'Auto', test: 'Test' };
+const TRIGGER_LABEL = { manual: 'By a person', auto_new_lead: 'Automatic', test: 'Test' };
 
 const Tile = ({ label, value, sub, color }) => (
   <Paper variant="outlined" sx={{ p: 2, height: '100%' }}>
@@ -84,7 +85,7 @@ const VoiceAgentSettingsPage = () => {
       });
       setDirty(false);
     } catch (err) {
-      enqueueSnackbar(err.response?.data?.message || 'Failed to load voice agent settings.', { variant: 'error' });
+      enqueueSnackbar(err.response?.data?.message || 'We could not open the automatic call settings. Check your internet and try again.', { variant: 'error' });
     } finally {
       setLoading(false);
     }
@@ -121,10 +122,10 @@ const VoiceAgentSettingsPage = () => {
     try {
       const res = await voiceAPI.updateSettings({ ...form, monthlyMinuteBudget: Number(form.monthlyMinuteBudget) || 0 });
       const { synced, syncError } = res.data || {};
-      enqueueSnackbar(synced ? 'Saved — the agent is updated and live.' : (syncError ? `Saved, but the agent could not be synced: ${syncError}` : 'Saved.'), { variant: syncError ? 'warning' : 'success' });
+      enqueueSnackbar(synced ? 'Saved. The caller is ready.' : (syncError ? 'Saved, but the caller could not be updated. Press Save again in a minute.' : 'Saved.'), { variant: syncError ? 'warning' : 'success' });
       await load();
     } catch (err) {
-      enqueueSnackbar(err.response?.data?.message || 'Failed to save.', { variant: 'error' });
+      enqueueSnackbar(err.response?.data?.message || serverReason(err, 'We could not save. Try again.'), { variant: 'error' });
     } finally {
       setSaving(false);
     }
@@ -135,9 +136,9 @@ const VoiceAgentSettingsPage = () => {
     try {
       const res = await voiceAPI.testCall({ phone: testPhone });
       setLiveCall(res.data?.data || null);
-      enqueueSnackbar(`Calling ${testPhone} — pick up!`, { variant: 'success' });
+      enqueueSnackbar(`Calling ${testPhone}. Pick up your phone.`, { variant: 'success' });
     } catch (err) {
-      enqueueSnackbar(err.response?.data?.message || 'Test call failed.', { variant: 'error' });
+      enqueueSnackbar(err.response?.data?.message || 'The test call did not go through. Check the number and try again.', { variant: 'error' });
     } finally {
       setTesting(false);
     }
@@ -156,20 +157,20 @@ const VoiceAgentSettingsPage = () => {
   return (
     <Box sx={{ p: 3 }}>
       <PageHeader
-        title="Voice Agent"
-        subtitle="An AI assistant that calls your leads, qualifies them, quotes live inventory, and books site visits — in Indian English, switching to Hindi when the caller does."
+        title="Automatic calls"
+        subtitle="The app phones your leads for you. It asks what they need, tells them which flats are free, and books site visits. It speaks Indian English, and Hindi if the lead does."
         icon={RecordVoiceOver}
       />
 
       {!settings?.configured && (
-        <Alert severity="warning" sx={{ mb: 2 }}>Voice calling is not configured on the server yet (provider key missing). Settings can be saved, but calls will not go out.</Alert>
+        <Alert severity="warning" sx={{ mb: 2 }}>Calling is not set up yet, so no calls will go out. You can still save your choices. Ask PropVantage support to switch calling on.</Alert>
       )}
 
       <Paper sx={{ mb: 3 }}>
         <Tabs value={tab} onChange={(e, v) => setTab(v)} sx={{ borderBottom: 1, borderColor: 'divider' }}>
           <Tab label="Overview" />
-          <Tab label="Playbooks" />
-          <Tab label="Scheduled calls" />
+          <Tab label="Call plans" />
+          <Tab label="Calls lined up" />
         </Tabs>
       </Paper>
 
@@ -180,17 +181,17 @@ const VoiceAgentSettingsPage = () => {
       {/* Status strip */}
       <Grid container spacing={2} sx={{ mb: 3 }}>
         <Grid item xs={6} md={3}>
-          <Tile label="Agent" value={settings?.enabled ? 'On' : 'Off'} color={settings?.enabled ? 'success.main' : 'text.secondary'}
-            sub={settings?.enabled ? (settings?.autoCallNewLeads ? 'auto-calls new leads' : 'manual calls only') : 'switch on and save'} />
+          <Tile label="Automatic calls" value={settings?.enabled ? 'On' : 'Off'} color={settings?.enabled ? 'success.main' : 'text.secondary'}
+            sub={settings?.enabled ? (settings?.autoCallNewLeads ? 'calls every new lead' : 'calls only when you ask') : 'switch on and save'} />
         </Grid>
         <Grid item xs={6} md={3}>
-          <Tile label="Buyers see calls from" value={settings?.phoneNumber || '—'} sub={phoneReady ? 'your dedicated calling number' : 'no calling number configured'} color={phoneReady ? 'text.primary' : 'error.main'} />
+          <Tile label="Buyers see calls from" value={settings?.phoneNumber || '—'} sub={phoneReady ? 'your calling number' : 'no calling number yet'} color={phoneReady ? 'text.primary' : 'error.main'} />
         </Grid>
         <Grid item xs={6} md={3}>
-          <Tile label="Assistant" value={settings?.assistantSynced ? 'Synced' : 'Not created yet'} sub={settings?.assistantSynced ? 'updates on every save' : 'created on first save or call'} color={settings?.assistantSynced ? 'success.main' : 'text.secondary'} />
+          <Tile label="Caller" value={settings?.assistantSynced ? 'Ready' : 'Not ready yet'} sub={settings?.assistantSynced ? 'updates each time you save' : 'gets ready when you save or call'} color={settings?.assistantSynced ? 'success.main' : 'text.secondary'} />
         </Grid>
         <Grid item xs={6} md={3}>
-          <Tile label="This month" value={`${usage.calls} calls · ${usage.minutes} min`} sub={`budget ${form.monthlyMinuteBudget || '∞'} min`} />
+          <Tile label="This month" value={`${usage.calls} calls · ${usage.minutes} min`} sub={form.monthlyMinuteBudget ? `limit ${form.monthlyMinuteBudget} min` : 'no limit'} />
         </Grid>
       </Grid>
 
@@ -198,13 +199,13 @@ const VoiceAgentSettingsPage = () => {
         {/* LEFT — configuration */}
         <Grid item xs={12} md={7}>
           <Paper sx={{ p: 3, mb: 3 }}>
-            <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>Agent</Typography>
+            <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>The caller</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Who calls, and how it sounds.</Typography>
             <Stack spacing={2}>
-              <FormControlLabel control={<Switch checked={form.enabled} onChange={(e) => setF({ enabled: e.target.checked })} />} label="Voice agent enabled" />
+              <FormControlLabel control={<Switch checked={form.enabled} onChange={(e) => setF({ enabled: e.target.checked })} />} label="Automatic calls on" />
               <TextField
-                label="Agent name" value={form.agentName} onChange={(e) => setF({ agentName: e.target.value })} size="small" fullWidth
-                helperText="It always says it is calling on behalf of the assigned executive — it never claims to be them."
+                label="Caller's name" value={form.agentName} onChange={(e) => setF({ agentName: e.target.value })} size="small" fullWidth
+                helperText="It always says it is calling for the salesperson. It never says it is them."
               />
               <Box>
                 <Typography variant="subtitle2" sx={{ mb: 1 }}>Voice</Typography>
@@ -234,34 +235,34 @@ const VoiceAgentSettingsPage = () => {
                   })}
                 </Grid>
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
-                  Pick, save, then place a test call to hear it.
+                  Pick a voice, save, then make a test call to hear it.
                 </Typography>
               </Box>
-              <FormControlLabel control={<Switch checked={form.hindiSwitching} onChange={(e) => setF({ hindiSwitching: e.target.checked })} />} label="Switch to Hindi / Hinglish when the caller does" />
+              <FormControlLabel control={<Switch checked={form.hindiSwitching} onChange={(e) => setF({ hindiSwitching: e.target.checked })} />} label="Speak Hindi or Hinglish if the lead does" />
             </Stack>
           </Paper>
 
           <Paper sx={{ p: 3 }}>
-            <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>Guardrails</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>When it may call, and how much it may spend.</Typography>
+            <Typography variant="h6" sx={{ fontWeight: 700, mb: 0.5 }}>Limits</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>When it may call, and for how many minutes a month.</Typography>
             <Stack spacing={2}>
               <FormControlLabel
                 control={<Switch checked={form.autoCallNewLeads} onChange={(e) => setF({ autoCallNewLeads: e.target.checked })} disabled={!form.enabled} />}
-                label="Automatically call every new lead within a minute (inside calling hours)"
+                label="Call every new lead within a minute (only in calling hours)"
               />
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
                 <TextField size="small" label="Calls from (IST)" type="time" value={form.callingHours.start}
                   onChange={(e) => setF({ callingHours: { ...form.callingHours, start: e.target.value } })} InputLabelProps={{ shrink: true }} />
                 <TextField size="small" label="Calls until (IST)" type="time" value={form.callingHours.end}
                   onChange={(e) => setF({ callingHours: { ...form.callingHours, end: e.target.value } })} InputLabelProps={{ shrink: true }} />
-                <TextField size="small" label="Monthly minute budget" type="number" value={form.monthlyMinuteBudget}
-                  onChange={(e) => setF({ monthlyMinuteBudget: e.target.value })} helperText="0 = no limit" />
+                <TextField size="small" label="Minutes allowed each month" type="number" value={form.monthlyMinuteBudget}
+                  onChange={(e) => setF({ monthlyMinuteBudget: e.target.value })} helperText="0 means no limit" />
               </Stack>
               <Stack direction="row" spacing={1} alignItems="center">
                 <Button variant="contained" startIcon={saving ? <CircularProgress size={16} color="inherit" /> : <Save />} onClick={save} disabled={saving || !dirty}>
                   Save changes
                 </Button>
-                {dirty && <Typography variant="caption" color="warning.main">Unsaved changes</Typography>}
+                {dirty && <Typography variant="caption" color="warning.main">You have not saved yet</Typography>}
               </Stack>
             </Stack>
           </Paper>
@@ -275,7 +276,7 @@ const VoiceAgentSettingsPage = () => {
               <Typography variant="h6" sx={{ fontWeight: 700 }}>Test call</Typography>
             </Stack>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              Rings the number below as a new lead named <strong>Voice Test</strong> on your first project, assigned to you.
+              We will ring the number below. It is added as a new lead named <strong>Voice Test</strong> on your first project, under your name.
             </Typography>
             <Stack direction="row" spacing={1}>
               <TextField size="small" label="Your mobile" placeholder="+91 98765 43210" value={testPhone} onChange={(e) => setTestPhone(e.target.value)} fullWidth />
@@ -296,7 +297,7 @@ const VoiceAgentSettingsPage = () => {
                       <Typography variant="body2">{liveCall.status === 'in-progress' ? 'Talking…' : 'Connecting…'}</Typography>
                     </Stack>
                   ) : liveCall.status === 'failed' ? (
-                    <Alert severity="error" variant="outlined">{liveCall.error || 'The call could not be placed.'}</Alert>
+                    <Alert severity="error" variant="outlined">{liveCall.error || 'The call did not go through. Check the number and try again.'}</Alert>
                   ) : (
                     <Alert severity="success" variant="outlined"
                       action={liveCall.lead && (
@@ -319,10 +320,10 @@ const VoiceAgentSettingsPage = () => {
             <Stack spacing={0.75}>
               {[
                 'Confirms it is the right person and a good time.',
-                'Learns configuration, budget, timeline and preferences — saves each to the lead as it goes.',
-                'Quotes availability and prices only from live inventory; never guesses.',
+                'Asks about flat type, budget and when they want to buy, and saves each answer on the lead.',
+                'Tells them which flats are free and the prices, only from your flat list. It never guesses.',
                 'Offers and books a site visit, or sets a follow-up.',
-                'Hands over to the executive for pricing, loans, legal or anything it should not decide.',
+                'Passes the lead to the salesperson for price talks, loans, legal questions or anything it should not decide.',
                 `Speaks Indian English${form.hindiSwitching ? ', switching to Hinglish if the caller does' : ''}; ${selectedPreset ? selectedPreset.label.split(' — ')[0] : 'Arushi'} voice.`,
               ].map((t, i) => (
                 <Typography key={i} variant="body2" color="text.secondary">— {t}</Typography>
@@ -336,20 +337,20 @@ const VoiceAgentSettingsPage = () => {
         <Grid item xs={12}>
           <Paper sx={{ p: 3 }}>
             <Stack direction="row" alignItems="center" sx={{ mb: 1 }}>
-              <Typography variant="h6" sx={{ fontWeight: 700 }}>Recent AI calls</Typography>
+              <Typography variant="h6" sx={{ fontWeight: 700 }}>Recent automatic calls</Typography>
               <Box sx={{ flexGrow: 1 }} />
               <Tooltip title="Refresh"><span><IconButton size="small" onClick={loadRecent} disabled={recentLoading}><Refresh fontSize="small" /></IconButton></span></Tooltip>
             </Stack>
             <Divider sx={{ mb: 1 }} />
             {recent.length === 0 ? (
-              <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>No calls yet — place a test call above, or open any lead and click <strong>Call with AI</strong>.</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>No calls yet. Make a test call above, or open any lead and press <strong>Call with AI</strong>.</Typography>
             ) : (
               <Box sx={{ overflowX: 'auto' }}>
                 <Table size="small">
                   <TableHead>
                     <TableRow>
-                      <TableCell>When</TableCell><TableCell>Lead</TableCell><TableCell>Trigger</TableCell>
-                      <TableCell>Outcome</TableCell><TableCell align="right">Duration</TableCell><TableCell align="right">Cost</TableCell><TableCell />
+                      <TableCell>When</TableCell><TableCell>Lead</TableCell><TableCell>Started</TableCell>
+                      <TableCell>Result</TableCell><TableCell align="right">Length</TableCell><TableCell align="right">Cost</TableCell><TableCell />
                     </TableRow>
                   </TableHead>
                   <TableBody>
@@ -370,7 +371,7 @@ const VoiceAgentSettingsPage = () => {
                           <TableCell align="right">{c.costUsd ? `$${c.costUsd.toFixed(2)}` : '—'}</TableCell>
                           <TableCell align="right">
                             {c.recordingUrl && (
-                              <Tooltip title="Open recording"><IconButton size="small" component="a" href={c.recordingUrl} target="_blank" rel="noreferrer"><OpenInNew fontSize="small" /></IconButton></Tooltip>
+                              <Tooltip title="Listen to the call"><IconButton size="small" component="a" href={c.recordingUrl} target="_blank" rel="noreferrer"><OpenInNew fontSize="small" /></IconButton></Tooltip>
                             )}
                           </TableCell>
                         </TableRow>

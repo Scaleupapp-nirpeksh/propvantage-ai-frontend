@@ -13,23 +13,23 @@ import MoralePanel from '../../components/people/MoralePanel';
 import MemberDetailDrawer from '../../components/people/MemberDetailDrawer';
 
 const RANGES = [
-  { value: 'this_week',    label: 'This Week'    },
-  { value: 'last_week',    label: 'Last Week'    },
-  { value: 'last_2_weeks', label: 'Last 2 Weeks' },
-  { value: 'this_month',   label: 'This Month'   },
+  { value: 'this_week',    label: 'This week'    },
+  { value: 'last_week',    label: 'Last week'    },
+  { value: 'last_2_weeks', label: 'Last 2 weeks' },
+  { value: 'this_month',   label: 'This month'   },
 ];
 
 const ORG_ROLLUP_TILES = [
-  { label: 'Leads Worked',  key: 'leadsWorked',        unit: 'number'   },
-  { label: 'Sales Value',   key: 'salesValue',         unit: 'currency' },
-  { label: 'Tasks Done',    key: 'tasksCompleted',     unit: 'number'   },
-  { label: 'Interactions',  key: 'interactionsLogged', unit: 'number'   },
+  { label: 'Leads worked',  key: 'leadsWorked',        unit: 'number'   },
+  { label: 'Booking value', key: 'salesValue',         unit: 'currency' },
+  { label: 'Tasks done',    key: 'tasksCompleted',     unit: 'number'   },
+  { label: 'Calls and meetings', key: 'interactionsLogged', unit: 'number'   },
 ];
 
 const TEAM_ROLLUP_TILES = [
-  { label: 'Team Leads',   key: 'leadsWorked',    unit: 'number'   },
-  { label: 'Team Sales',   key: 'salesValue',     unit: 'currency' },
-  { label: 'Team Tasks',   key: 'tasksCompleted', unit: 'number'   },
+  { label: 'Leads worked', key: 'leadsWorked',    unit: 'number'   },
+  { label: 'Booking value', key: 'salesValue',     unit: 'currency' },
+  { label: 'Tasks done',   key: 'tasksCompleted', unit: 'number'   },
 ];
 
 /**
@@ -45,9 +45,9 @@ const normaliseAttainment = (attainment = {}) =>
   );
 
 const MEMBER_TILES = [
-  { label: 'Sales Value', key: 'salesValue', unit: 'currency' },
-  { label: 'Conversion', key: 'conversionRate', unit: 'percent' },
-  { label: 'Tasks SLA',  key: 'taskSlaRate',   unit: 'percent' },
+  { label: 'Booking value', key: 'salesValue', unit: 'currency' },
+  { label: 'Leads that booked', key: 'conversionRate', unit: 'percent' },
+  { label: 'Tasks on time', key: 'taskSlaRate',   unit: 'percent' },
 ];
 
 const OrgPerformancePage = () => {
@@ -71,7 +71,7 @@ const OrgPerformancePage = () => {
       setMorale(moraleRes.data?.data || moraleRes.data);
     } catch (e) {
       if (e.response?.status === 403) { setAccess(false); }
-      else enqueueSnackbar(e.response?.data?.message || 'Failed to load org data.', { variant: 'error' });
+      else enqueueSnackbar('We could not load the numbers. Check your internet and try again.', { variant: 'error' });
     } finally {
       setLoading(false);
     }
@@ -84,7 +84,7 @@ const OrgPerformancePage = () => {
     setDrawerOpen(true);
   };
 
-  if (!access) return <Alert severity="error">You don&apos;t have access to Organization Performance.</Alert>;
+  if (!access) return <Alert severity="error">You do not have access to company numbers. Ask your admin.</Alert>;
   if (loading) return <CircularProgress size={32} sx={{ display: 'block', mx: 'auto', mt: 6 }} />;
 
   const heads = orgData?.heads || [];
@@ -95,7 +95,7 @@ const OrgPerformancePage = () => {
     <Box>
       {/* Header + time-range toggle */}
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
-        <Typography variant="h5" sx={{ fontWeight: 700 }}>Organization Performance</Typography>
+        <Typography variant="h5" sx={{ fontWeight: 700 }}>Company numbers</Typography>
         <ToggleButtonGroup value={range} exclusive onChange={(_, v) => v && setRange(v)} size="small">
           {RANGES.map(r => <ToggleButton key={r.value} value={r.value}>{r.label}</ToggleButton>)}
         </ToggleButtonGroup>
@@ -103,7 +103,7 @@ const OrgPerformancePage = () => {
 
       {/* Org-level rollup row */}
       <Paper sx={{ p: 2, mb: 3 }}>
-        <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1.5 }}>Organization</Typography>
+        <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1.5 }}>Whole company</Typography>
         <Grid container spacing={1.5}>
           {ORG_ROLLUP_TILES.map(({ label, key, unit }) => (
             <Grid item xs={6} sm={3} key={key}>
@@ -116,7 +116,7 @@ const OrgPerformancePage = () => {
       {/* Morale panel */}
       {morale && (
         <Paper sx={{ p: 2, mb: 3 }}>
-          <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1.5 }}>Organization Morale</Typography>
+          <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1.5 }}>Company mood</Typography>
           <MoralePanel data={morale} />
         </Paper>
       )}
@@ -133,7 +133,7 @@ const OrgPerformancePage = () => {
                 {/* Team size badge above the scorecard */}
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <Typography variant="caption" color="text.secondary">
-                    Team size:
+                    People in team:
                   </Typography>
                   <Typography variant="caption" sx={{ fontWeight: 700 }} data-testid="team-size">
                     {h.teamSize ?? '—'}
@@ -150,7 +150,7 @@ const OrgPerformancePage = () => {
                 {/* Compact team rollup line */}
                 <Paper variant="outlined" sx={{ p: 1.5 }}>
                   <Typography variant="caption" sx={{ fontWeight: 600, color: 'text.secondary', display: 'block', mb: 1 }}>
-                    Team Rollup
+                    Team total
                   </Typography>
                   <Divider sx={{ mb: 1 }} />
                   <Grid container spacing={1}>
@@ -168,7 +168,7 @@ const OrgPerformancePage = () => {
 
         {heads.length === 0 && (
           <Grid item xs={12}>
-            <Alert severity="info">No department heads found.</Alert>
+            <Alert severity="info">No department heads yet.</Alert>
           </Grid>
         )}
       </Grid>
@@ -177,7 +177,7 @@ const OrgPerformancePage = () => {
       {allMembers.length > 0 && (
         <Box sx={{ mt: 4 }}>
           <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>
-            All Employees
+            Everyone
             <Typography component="span" variant="body2" color="text.secondary" sx={{ ml: 1 }}>
               ({allMembers.length})
             </Typography>
@@ -188,10 +188,10 @@ const OrgPerformancePage = () => {
                 <TableRow>
                   <TableCell sx={{ fontWeight: 600 }}>Name</TableCell>
                   <TableCell sx={{ fontWeight: 600 }}>Role</TableCell>
-                  <TableCell sx={{ fontWeight: 600 }}>Sales Value</TableCell>
-                  <TableCell sx={{ fontWeight: 600 }}>Conversion</TableCell>
-                  <TableCell sx={{ fontWeight: 600 }}>Tasks SLA</TableCell>
-                  <TableCell sx={{ fontWeight: 600 }} align="center">Flags</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Booking value</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Leads that booked</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }}>Tasks on time</TableCell>
+                  <TableCell sx={{ fontWeight: 600 }} align="center">Warnings</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>

@@ -43,7 +43,7 @@ const NotificationsPage = () => {
       setNotifications(data.notifications || []);
       setPagination(data.pagination || { currentPage: 1, totalPages: 1, total: 0 });
     } catch {
-      enqueueSnackbar('Failed to load notifications', { variant: 'error' });
+      enqueueSnackbar('We could not load your notifications. Check your internet and try again.', { variant: 'error' });
     } finally {
       setLoading(false);
     }
@@ -74,7 +74,7 @@ const NotificationsPage = () => {
       );
       setUnreadCount((c) => Math.max(0, c - 1));
     } catch {
-      enqueueSnackbar('Failed to mark as read', { variant: 'error' });
+      enqueueSnackbar('We could not mark this as read. Try again.', { variant: 'error' });
     }
   };
 
@@ -85,7 +85,7 @@ const NotificationsPage = () => {
       setNotifications((prev) => prev.filter((x) => x._id !== id));
       if (n && !n.isRead) setUnreadCount((c) => Math.max(0, c - 1));
     } catch {
-      enqueueSnackbar('Failed to delete notification', { variant: 'error' });
+      enqueueSnackbar('We could not delete this notification. Try again.', { variant: 'error' });
     }
   };
 
@@ -96,7 +96,7 @@ const NotificationsPage = () => {
       setUnreadCount(0);
       enqueueSnackbar('All notifications marked as read', { variant: 'success' });
     } catch {
-      enqueueSnackbar('Failed to mark all as read', { variant: 'error' });
+      enqueueSnackbar('We could not mark all as read. Try again.', { variant: 'error' });
     }
   };
 
@@ -155,7 +155,7 @@ const NotificationsPage = () => {
             label="Type"
             onChange={(e) => setFilter('type', e.target.value)}
           >
-            <MenuItem value="">All Types</MenuItem>
+            <MenuItem value="">All types</MenuItem>
             {Object.entries(NOTIFICATION_TYPES).map(([key, cfg]) => (
               <MenuItem key={key} value={key}>{cfg.label}</MenuItem>
             ))}
@@ -182,7 +182,7 @@ const NotificationsPage = () => {
         <EmptyState
           icon={NotificationsNone}
           title="No notifications"
-          description={readFilter === 'false' ? "You're all caught up!" : 'No notifications match your filters.'}
+          description={readFilter === 'false' ? "You have read everything." : 'Nothing matches these filters. Change the filters to see more.'}
         />
       ) : (
         <Box sx={{ border: `1px solid ${theme.palette.divider}`, borderRadius: 2, overflow: 'hidden' }}>

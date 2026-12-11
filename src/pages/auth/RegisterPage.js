@@ -44,9 +44,10 @@ import { useSnackbar } from 'notistack';
 
 import { useAuth } from '../../context/AuthContext';
 import { externalDeveloperInviteAPI } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 
 // Multi-step form configuration
-const steps = ['Organization Details', 'Admin User Setup', 'Confirmation'];
+const steps = ['Your company', 'Your details', 'Check and create'];
 
 // Organization types
 const organizationTypes = [
@@ -75,25 +76,25 @@ const validateOrganizationStep = (data) => {
   const errors = {};
 
   if (!data.organizationName?.trim()) {
-    errors.organizationName = 'Organization name is required';
+    errors.organizationName = 'Enter your company name';
   } else if (data.organizationName.trim().length < 2) {
-    errors.organizationName = 'Organization name must be at least 2 characters';
+    errors.organizationName = 'Company name needs 2 letters or more';
   }
 
   if (!data.organizationType) {
-    errors.organizationType = 'Please select organization type';
+    errors.organizationType = 'Choose a type of company';
   }
 
   if (!data.city?.trim()) {
-    errors.city = 'City is required';
+    errors.city = 'Enter the city';
   }
 
   if (!data.country?.trim()) {
-    errors.country = 'Country is required';
+    errors.country = 'Choose a country';
   }
 
   if (data.phone && !/^[+]?[1-9][\d]{0,15}$/.test(data.phone.replace(/\s/g, ''))) {
-    errors.phone = 'Please enter a valid phone number';
+    errors.phone = 'This phone number does not look right';
   }
 
   return {
@@ -106,39 +107,39 @@ const validateUserStep = (data) => {
   const errors = {};
 
   if (!data.firstName?.trim()) {
-    errors.firstName = 'First name is required';
+    errors.firstName = 'Enter your first name';
   } else if (data.firstName.trim().length < 2) {
-    errors.firstName = 'First name must be at least 2 characters';
+    errors.firstName = 'First name needs 2 letters or more';
   }
 
   if (!data.lastName?.trim()) {
-    errors.lastName = 'Last name is required';
+    errors.lastName = 'Enter your last name';
   } else if (data.lastName.trim().length < 2) {
-    errors.lastName = 'Last name must be at least 2 characters';
+    errors.lastName = 'Last name needs 2 letters or more';
   }
 
   if (!data.email?.trim()) {
-    errors.email = 'Email is required';
+    errors.email = 'Enter your email address';
   } else if (!/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(data.email)) {
-    errors.email = 'Please enter a valid email address';
+    errors.email = 'This email address does not look right';
   }
 
   if (!data.password) {
-    errors.password = 'Password is required';
+    errors.password = 'Enter a password';
   } else if (data.password.length < 8) {
-    errors.password = 'Password must be at least 8 characters';
+    errors.password = 'Password needs 8 characters or more';
   } else if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(data.password)) {
-    errors.password = 'Password must contain uppercase, lowercase, and number';
+    errors.password = 'Password needs a capital letter, a small letter and a number';
   }
 
   if (!data.confirmPassword) {
-    errors.confirmPassword = 'Please confirm your password';
+    errors.confirmPassword = 'Type the password again';
   } else if (data.password !== data.confirmPassword) {
-    errors.confirmPassword = 'Passwords do not match';
+    errors.confirmPassword = 'The two passwords are not the same';
   }
 
   if (!data.agreeToTerms) {
-    errors.agreeToTerms = 'You must agree to the terms and conditions';
+    errors.agreeToTerms = 'Tick the box to agree to the terms';
   }
 
   return {
@@ -219,8 +220,8 @@ const RegisterPage = () => {
         if (cancelled) return;
         const msg = err.response?.data?.message
           || (err.response?.status === 410
-            ? 'This invite link has already been used or expired.'
-            : 'This invite link is invalid.');
+            ? 'This invite link was already used, or is too old.'
+            : 'This invite link does not work.');
         setInviteError(msg);
       })
       .finally(() => { if (!cancelled) setInviteLoading(false); });
@@ -301,7 +302,7 @@ const RegisterPage = () => {
       const result = await register(registrationData);
 
       if (result.success) {
-        enqueueSnackbar('Account created successfully! Welcome to PropVantage AI.', {
+        enqueueSnackbar('Your account is ready. Welcome to PropVantage AI.', {
           variant: 'success',
         });
 
@@ -313,14 +314,14 @@ const RegisterPage = () => {
         // Redirect to dashboard
         navigate(result.redirectTo || '/dashboard');
       } else {
-        throw new Error(result.error || 'Registration failed');
+        throw new Error(result.error || 'We could not create your account. Check the details and try again.');
       }
     } catch (error) {
       console.error('Registration error:', error);
-      enqueueSnackbar(error.message || 'Registration failed. Please try again.', {
+      enqueueSnackbar(error.message || serverReason(error, 'We could not create your account. Check the details and try again.'), {
         variant: 'error',
       });
-      setErrors({ submit: error.message || 'Registration failed. Please try again.' });
+      setErrors({ submit: error.message || serverReason(error, 'We could not create your account. Check the details and try again.') });
     } finally {
       setIsLoading(false);
     }
@@ -332,8 +333,8 @@ const RegisterPage = () => {
       <Grid item xs={12}>
         <TextField
           fullWidth
-          label="Organization Name"
-          placeholder="Enter your company name"
+          label="Company name"
+          placeholder="Your company name"
           value={formData.organizationName}
           onChange={handleInputChange('organizationName')}
           error={!!errors.organizationName}
@@ -353,7 +354,7 @@ const RegisterPage = () => {
         <TextField
           fullWidth
           select
-          label="Organization Type"
+          label="Type of company"
           value={formData.organizationType}
           onChange={handleInputChange('organizationType')}
           error={!!errors.organizationType}
@@ -405,7 +406,7 @@ const RegisterPage = () => {
         <TextField
           fullWidth
           label="City"
-          placeholder="Enter city"
+          placeholder="e.g., Mumbai"
           value={formData.city}
           onChange={handleInputChange('city')}
           error={!!errors.city}
@@ -424,7 +425,7 @@ const RegisterPage = () => {
       <Grid item xs={12} sm={6}>
         <TextField
           fullWidth
-          label="Phone Number (Optional)"
+          label="Phone number (you can skip)"
           placeholder="+1 234 567 8900"
           value={formData.phone}
           onChange={handleInputChange('phone')}
@@ -444,7 +445,7 @@ const RegisterPage = () => {
       <Grid item xs={12}>
         <TextField
           fullWidth
-          label="Website (Optional)"
+          label="Website (you can skip)"
           placeholder="https://yourcompany.com"
           value={formData.website}
           onChange={handleInputChange('website')}
@@ -455,8 +456,8 @@ const RegisterPage = () => {
       <Grid item xs={12}>
         <TextField
           fullWidth
-          label="Address (Optional)"
-          placeholder="Enter full address"
+          label="Address (you can skip)"
+          placeholder="Full address"
           value={formData.address}
           onChange={handleInputChange('address')}
           disabled={isLoading}
@@ -473,8 +474,8 @@ const RegisterPage = () => {
       <Grid item xs={12} sm={6}>
         <TextField
           fullWidth
-          label="First Name"
-          placeholder="Enter first name"
+          label="First name"
+          placeholder="First name"
           value={formData.firstName}
           onChange={handleInputChange('firstName')}
           error={!!errors.firstName}
@@ -493,8 +494,8 @@ const RegisterPage = () => {
       <Grid item xs={12} sm={6}>
         <TextField
           fullWidth
-          label="Last Name"
-          placeholder="Enter last name"
+          label="Last name"
+          placeholder="Last name"
           value={formData.lastName}
           onChange={handleInputChange('lastName')}
           error={!!errors.lastName}
@@ -506,9 +507,9 @@ const RegisterPage = () => {
       <Grid item xs={12}>
         <TextField
           fullWidth
-          label="Email Address"
+          label="Email address"
           type="email"
-          placeholder="Enter email address"
+          placeholder="you@company.com"
           value={formData.email}
           onChange={handleInputChange('email')}
           error={!!errors.email}
@@ -529,11 +530,11 @@ const RegisterPage = () => {
           fullWidth
           label="Password"
           type={showPassword ? 'text' : 'password'}
-          placeholder="Create password"
+          placeholder="Choose a password"
           value={formData.password}
           onChange={handleInputChange('password')}
           error={!!errors.password}
-          helperText={errors.password || 'Min 8 characters with uppercase, lowercase & number'}
+          helperText={errors.password || '8 or more characters, with a capital letter, a small letter and a number'}
           disabled={isLoading}
           InputProps={{
             startAdornment: (
@@ -559,9 +560,9 @@ const RegisterPage = () => {
       <Grid item xs={12} sm={6}>
         <TextField
           fullWidth
-          label="Confirm Password"
+          label="Type the password again"
           type={showConfirmPassword ? 'text' : 'password'}
-          placeholder="Confirm password"
+          placeholder="Same password again"
           value={formData.confirmPassword}
           onChange={handleInputChange('confirmPassword')}
           error={!!errors.confirmPassword}
@@ -586,7 +587,7 @@ const RegisterPage = () => {
       <Grid item xs={12}>
         <TextField
           fullWidth
-          label="Phone Number (Optional)"
+          label="Phone number (you can skip)"
           placeholder="+1 234 567 8900"
           value={formData.phoneNumber}
           onChange={handleInputChange('phoneNumber')}
@@ -642,7 +643,7 @@ const RegisterPage = () => {
           }
           label={
             <Typography variant="body2" color="text.secondary">
-              I would like to receive marketing emails about PropVantage AI updates and features
+              Send me emails about what is new in PropVantage AI
             </Typography>
           }
         />
@@ -655,16 +656,16 @@ const RegisterPage = () => {
     <Box sx={{ textAlign: 'center', py: 4 }}>
       <CheckCircle sx={{ fontSize: 64, color: 'success.main', mb: 2 }} />
       <Typography variant="h5" sx={{ fontWeight: 600, mb: 2 }}>
-        Ready to Create Your Account
+        Check and create
       </Typography>
       <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-        Organization: <strong>{formData.organizationName}</strong>
+        Company: <strong>{formData.organizationName}</strong>
       </Typography>
       <Typography variant="body1" color="text.secondary" sx={{ mb: 3 }}>
-        Admin User: <strong>{formData.firstName} {formData.lastName}</strong>
+        Your name: <strong>{formData.firstName} {formData.lastName}</strong>
       </Typography>
       <Typography variant="body2" color="text.secondary">
-        Click "Create Account" to set up your PropVantage AI account.
+        Press "Create account" to finish.
       </Typography>
     </Box>
   );
@@ -677,7 +678,7 @@ const RegisterPage = () => {
           Create your account
         </Typography>
         <Typography sx={{ fontSize: '0.95rem', color: 'rgba(255,255,255,0.74)' }}>
-          Set up your developer workspace in a few steps.
+          A few short steps.
         </Typography>
       </Box>
 
@@ -685,11 +686,11 @@ const RegisterPage = () => {
       {inviteToken && (
         <Box sx={{ mb: 3 }}>
           {inviteLoading && (
-            <Alert severity="info">Loading invite details…</Alert>
+            <Alert severity="info">Checking your invite…</Alert>
           )}
           {!inviteLoading && inviteInfo && (
             <Alert severity="success">
-              You've been invited by <strong>{inviteInfo.invitedByOrgName || 'a Channel Partner'}</strong> to join the platform — completing this registration will activate a partnership with them.
+              <strong>{inviteInfo.invitedByOrgName || 'A broker'}</strong> has invited you. When you finish signing up, you will be linked with them.
             </Alert>
           )}
           {!inviteLoading && inviteError && (
@@ -740,7 +741,7 @@ const RegisterPage = () => {
             startIcon={isLoading ? <CircularProgress size={20} color="inherit" /> : <CheckCircle />}
             sx={{ px: 4, py: 1.4, fontSize: '1rem', fontWeight: 700, borderRadius: '11px' }}
           >
-            {isLoading ? 'Creating Account...' : 'Create Account'}
+            {isLoading ? 'Creating account...' : 'Create account'}
           </Button>
         ) : (
           <Button
@@ -770,7 +771,7 @@ const RegisterPage = () => {
         startIcon={<PersonAdd />}
         sx={{ py: 1.2, fontWeight: 600, borderRadius: '11px' }}
       >
-        Sign In to Existing Account
+        Sign in
       </Button>
     </Box>
   );

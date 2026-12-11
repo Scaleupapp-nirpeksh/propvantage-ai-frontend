@@ -20,30 +20,17 @@ import {
   Alert,
   CircularProgress,
   Tooltip,
-  Menu,
-  MenuItem,
-  ListItemIcon,
-  ListItemText,
   Tab,
   Tabs,
   Breadcrumbs,
   Link,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
 } from '@mui/material';
 import {
   Edit,
-  MoreVert,
   Home,
   CheckCircle,
   Block,
   Schedule,
-  Analytics,
-  Download,
   Refresh,
   NavigateNext,
   Business,
@@ -61,10 +48,8 @@ import {
   VerifiedUser,
   Person,
   Info,
-  Assignment,
   Apartment,
   Villa,
-  Timeline,
 } from '@mui/icons-material';
 
 import { useAuth } from '../../context/AuthContext';
@@ -74,12 +59,18 @@ import FloorContextBar from '../../components/projects/FloorContextBar';
 import CostSheetGenerator from '../../components/pricing/CostSheetGenerator';
 
 // Utility functions
+// Plain label for a stored status/type value (e.g. 'under-construction' -> 'Under construction')
+const plainLabel = (value) => {
+  const text = String(value || '').replace(/[-_]/g, ' ').trim();
+  return text ? text.charAt(0).toUpperCase() + text.slice(1).toLowerCase() : '';
+};
+
 const formatCurrency = (amount) => {
   if (!amount) return '₹0';
   if (amount >= 10000000) {
-    return `₹${(amount / 10000000).toFixed(1)}Cr`;
+    return `₹${(amount / 10000000).toFixed(1)} Cr`;
   } else if (amount >= 100000) {
-    return `₹${(amount / 100000).toFixed(1)}L`;
+    return `₹${(amount / 100000).toFixed(1)} lakh`;
   } else if (amount >= 1000) {
     return `₹${(amount / 1000).toFixed(1)}K`;
   }
@@ -97,7 +88,7 @@ const formatDate = (dateString) => {
       minute: '2-digit'
     });
   } catch {
-    return 'Invalid date';
+    return 'Not set';
   }
 };
 
@@ -165,7 +156,7 @@ const UnitBreadcrumbs = ({ project, tower, unit }) => {
       )}
       <Typography color="text.primary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
         <Home fontSize="small" />
-        {unit?.unitNumber || 'Unit'}
+        {unit?.unitNumber || 'Flat'}
       </Typography>
     </Breadcrumbs>
   );
@@ -174,16 +165,7 @@ const UnitBreadcrumbs = ({ project, tower, unit }) => {
 // Unit Header Component
 const UnitHeader = ({ project, tower, unit, onEdit, onRefresh, isLoading }) => {
   const { canAccess } = useAuth();
-  const [anchorEl, setAnchorEl] = useState(null);
   const StatusIcon = getStatusIcon(unit?.status);
-
-  const handleMenuClick = (event) => {
-    setAnchorEl(event.currentTarget);
-  };
-
-  const handleMenuClose = () => {
-    setAnchorEl(null);
-  };
 
   const pricePerSqFt = unit?.basePrice && unit?.areaSqft 
     ? Math.round(unit.basePrice / unit.areaSqft) 
@@ -199,17 +181,17 @@ const UnitHeader = ({ project, tower, unit, onEdit, onRefresh, isLoading }) => {
             </Avatar>
             <Box>
               <Typography variant="h4" sx={{ fontWeight: 700, mb: 0.5 }}>
-                {unit?.unitNumber || 'Unit'}
+                {unit?.unitNumber || 'Flat'}
               </Typography>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                 <Chip 
                   icon={<StatusIcon sx={{ fontSize: 16 }} />}
-                  label={unit?.status || 'Unknown'} 
+                  label={plainLabel(unit?.status) || 'Not set'} 
                   color={getStatusColor(unit?.status)} 
                   size="small"
                 />
                 <Chip 
-                  label={unit?.type || 'Unit Type'} 
+                  label={unit?.type || 'Flat type'} 
                   color="info" 
                   size="small"
                 />
@@ -221,7 +203,7 @@ const UnitHeader = ({ project, tower, unit, onEdit, onRefresh, isLoading }) => {
                 />
                 {unit?.features?.isCornerUnit && (
                   <Chip 
-                    label="Corner Unit" 
+                    label="Corner flat" 
                     color="warning" 
                     size="small"
                     icon={<Star />}
@@ -229,7 +211,7 @@ const UnitHeader = ({ project, tower, unit, onEdit, onRefresh, isLoading }) => {
                 )}
                 {unit?.features?.isParkFacing && (
                   <Chip 
-                    label="Park Facing" 
+                    label="Park facing" 
                     color="success" 
                     size="small"
                     icon={<Park />}
@@ -246,7 +228,7 @@ const UnitHeader = ({ project, tower, unit, onEdit, onRefresh, isLoading }) => {
                 {unit?.areaSqft || 0}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Total Area (sq ft)
+                Area (sq ft)
               </Typography>
             </Grid>
             <Grid item xs={3}>
@@ -270,7 +252,7 @@ const UnitHeader = ({ project, tower, unit, onEdit, onRefresh, isLoading }) => {
                 {((unit?.parking?.covered || 0) + (unit?.parking?.open || 0)) || 0}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Parking Spaces
+                Parking spaces
               </Typography>
             </Grid>
           </Grid>
@@ -279,7 +261,7 @@ const UnitHeader = ({ project, tower, unit, onEdit, onRefresh, isLoading }) => {
           <Box sx={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
             <Box>
               <Typography variant="body2" color="text.secondary">
-                Base Price
+                Base price
               </Typography>
               <Typography variant="h5" color="primary.main" sx={{ fontWeight: 700 }}>
                 {formatCurrency(unit?.basePrice)}
@@ -288,7 +270,7 @@ const UnitHeader = ({ project, tower, unit, onEdit, onRefresh, isLoading }) => {
             {unit?.currentPrice && unit?.currentPrice !== unit?.basePrice && (
               <Box>
                 <Typography variant="body2" color="text.secondary">
-                  Current Price
+                  Current price
                 </Typography>
                 <Typography variant="h6" sx={{ fontWeight: 600 }}>
                   {formatCurrency(unit?.currentPrice)}
@@ -298,7 +280,7 @@ const UnitHeader = ({ project, tower, unit, onEdit, onRefresh, isLoading }) => {
             {pricePerSqFt > 0 && (
               <Box>
                 <Typography variant="body2" color="text.secondary">
-                  Price per Sq Ft
+                  Price per sq ft
                 </Typography>
                 <Typography variant="h6" sx={{ fontWeight: 600 }}>
                   ₹{pricePerSqFt.toLocaleString()}
@@ -309,7 +291,7 @@ const UnitHeader = ({ project, tower, unit, onEdit, onRefresh, isLoading }) => {
         </Box>
 
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Tooltip title="Refresh Data">
+          <Tooltip title="Refresh">
             <IconButton onClick={onRefresh} disabled={isLoading}>
               <Refresh />
             </IconButton>
@@ -322,38 +304,9 @@ const UnitHeader = ({ project, tower, unit, onEdit, onRefresh, isLoading }) => {
               onClick={onEdit}
               sx={{ mr: 1 }}
             >
-              Edit Unit
+              Edit flat
             </Button>
           )}
-
-          <IconButton onClick={handleMenuClick}>
-            <MoreVert />
-          </IconButton>
-
-          <Menu
-            anchorEl={anchorEl}
-            open={Boolean(anchorEl)}
-            onClose={handleMenuClose}
-          >
-            <MenuItem onClick={handleMenuClose}>
-              <ListItemIcon>
-                <Analytics fontSize="small" />
-              </ListItemIcon>
-              <ListItemText>View Analytics</ListItemText>
-            </MenuItem>
-            <MenuItem onClick={handleMenuClose}>
-              <ListItemIcon>
-                <Download fontSize="small" />
-              </ListItemIcon>
-              <ListItemText>Export Details</ListItemText>
-            </MenuItem>
-            <MenuItem onClick={handleMenuClose}>
-              <ListItemIcon>
-                <Assignment fontSize="small" />
-              </ListItemIcon>
-              <ListItemText>Generate Report</ListItemText>
-            </MenuItem>
-          </Menu>
         </Box>
       </Box>
     </Paper>
@@ -376,37 +329,37 @@ const UnitOverview = ({ unit }) => {
           <CardContent>
             <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
               <Info color="primary" />
-              Basic Information
+              Basic details
             </Typography>
             <Stack spacing={2}>
               <Box>
-                <Typography variant="body2" color="text.secondary">Unit Number</Typography>
+                <Typography variant="body2" color="text.secondary">Flat no.</Typography>
                 <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                  {unit?.unitNumber || 'Not specified'}
+                  {unit?.unitNumber || 'Not set'}
                 </Typography>
               </Box>
               <Box>
-                <Typography variant="body2" color="text.secondary">Unit Type</Typography>
+                <Typography variant="body2" color="text.secondary">Flat type</Typography>
                 <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                  {unit?.type || 'Not specified'}
+                  {unit?.type || 'Not set'}
                 </Typography>
               </Box>
               <Box>
-                <Typography variant="body2" color="text.secondary">Floor Number</Typography>
+                <Typography variant="body2" color="text.secondary">Floor</Typography>
                 <Typography variant="body1" sx={{ fontWeight: 500 }}>
                   {unit?.floor || 0}
                 </Typography>
               </Box>
               <Box>
-                <Typography variant="body2" color="text.secondary">Facing Direction</Typography>
+                <Typography variant="body2" color="text.secondary">Facing</Typography>
                 <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                  {unit?.facing || 'Not specified'}
+                  {unit?.facing || 'Not set'}
                 </Typography>
               </Box>
               <Box>
                 <Typography variant="body2" color="text.secondary">Status</Typography>
                 <Chip 
-                  label={unit?.status || 'Unknown'} 
+                  label={plainLabel(unit?.status) || 'Not set'} 
                   color={getStatusColor(unit?.status)} 
                   size="small"
                 />
@@ -422,7 +375,7 @@ const UnitOverview = ({ unit }) => {
           <CardContent>
             <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
               <AspectRatio color="primary" />
-              Area Specifications
+              Area
             </Typography>
             <Stack spacing={2}>
               <Box>
@@ -432,25 +385,25 @@ const UnitOverview = ({ unit }) => {
                 </Typography>
               </Box>
               <Box>
-                <Typography variant="body2" color="text.secondary">Carpet Area</Typography>
+                <Typography variant="body2" color="text.secondary">Carpet area</Typography>
                 <Typography variant="body1" sx={{ fontWeight: 500 }}>
                   {unit?.specifications?.carpetArea || 0} sq ft
                 </Typography>
               </Box>
               <Box>
-                <Typography variant="body2" color="text.secondary">Built-up Area</Typography>
+                <Typography variant="body2" color="text.secondary">Built-up area</Typography>
                 <Typography variant="body1" sx={{ fontWeight: 500 }}>
                   {unit?.specifications?.builtUpArea || 0} sq ft
                 </Typography>
               </Box>
               <Box>
-                <Typography variant="body2" color="text.secondary">Super Built-up Area</Typography>
+                <Typography variant="body2" color="text.secondary">Super built-up area</Typography>
                 <Typography variant="body1" sx={{ fontWeight: 500 }}>
                   {unit?.specifications?.superBuiltUpArea || 0} sq ft
                 </Typography>
               </Box>
               <Box>
-                <Typography variant="body2" color="text.secondary">Terrace Area</Typography>
+                <Typography variant="body2" color="text.secondary">Terrace area</Typography>
                 <Typography variant="body1" sx={{ fontWeight: 500 }}>
                   {unit?.specifications?.terraceArea || 0} sq ft
                 </Typography>
@@ -466,7 +419,7 @@ const UnitOverview = ({ unit }) => {
           <CardContent>
             <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
               <Home color="primary" />
-              Room Configuration
+              Rooms
             </Typography>
             <Grid container spacing={2}>
               <Grid item xs={6}>
@@ -503,7 +456,7 @@ const UnitOverview = ({ unit }) => {
                       {unit?.specifications?.livingRooms || 0}
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
-                      Living Rooms
+                      Living rooms
                     </Typography>
                   </Box>
                 </Box>
@@ -545,12 +498,12 @@ const UnitOverview = ({ unit }) => {
           <CardContent>
             <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
               <Star color="primary" />
-              Features & Amenities
+              Features
             </Typography>
             <Grid container spacing={1}>
               <Grid item xs={12}>
                 <Typography variant="subtitle2" color="primary" gutterBottom>
-                  Unit Features
+                  Inside the flat
                 </Typography>
                 <Stack direction="row" spacing={1} flexWrap="wrap">
                   <Chip 
@@ -562,21 +515,21 @@ const UnitOverview = ({ unit }) => {
                   />
                   <Chip 
                     icon={<Person />}
-                    label="Servant Room" 
+                    label="Servant room" 
                     size="small" 
                     color={unit?.features?.hasServantRoom ? 'success' : 'default'}
                     variant={unit?.features?.hasServantRoom ? 'filled' : 'outlined'}
                   />
                   <Chip 
                     icon={<Home />}
-                    label="Study Room" 
+                    label="Study room" 
                     size="small" 
                     color={unit?.features?.hasStudyRoom ? 'success' : 'default'}
                     variant={unit?.features?.hasStudyRoom ? 'filled' : 'outlined'}
                   />
                   <Chip 
                     icon={<Construction />}
-                    label="Utility Area" 
+                    label="Utility area" 
                     size="small" 
                     color={unit?.features?.hasUtilityArea ? 'success' : 'default'}
                     variant={unit?.features?.hasUtilityArea ? 'filled' : 'outlined'}
@@ -585,26 +538,26 @@ const UnitOverview = ({ unit }) => {
               </Grid>
               <Grid item xs={12} sx={{ mt: 2 }}>
                 <Typography variant="subtitle2" color="primary" gutterBottom>
-                  Location Features
+                  Location
                 </Typography>
                 <Stack direction="row" spacing={1} flexWrap="wrap">
                   <Chip 
                     icon={<Star />}
-                    label="Corner Unit" 
+                    label="Corner flat" 
                     size="small" 
                     color={unit?.features?.isCornerUnit ? 'warning' : 'default'}
                     variant={unit?.features?.isCornerUnit ? 'filled' : 'outlined'}
                   />
                   <Chip 
                     icon={<Park />}
-                    label="Park Facing" 
+                    label="Park facing" 
                     size="small" 
                     color={unit?.features?.isParkFacing ? 'success' : 'default'}
                     variant={unit?.features?.isParkFacing ? 'filled' : 'outlined'}
                   />
                   <Chip 
                     icon={<LocalParking />}
-                    label="Parking Slot" 
+                    label="Parking" 
                     size="small" 
                     color={unit?.features?.hasParkingSlot ? 'info' : 'default'}
                     variant={unit?.features?.hasParkingSlot ? 'filled' : 'outlined'}
@@ -622,7 +575,7 @@ const UnitOverview = ({ unit }) => {
           <CardContent>
             <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
               <LocalParking color="primary" />
-              Parking Allocation
+              Parking
             </Typography>
             <Grid container spacing={2}>
               <Grid item xs={4}>
@@ -666,18 +619,18 @@ const UnitOverview = ({ unit }) => {
           <CardContent>
             <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
               <VerifiedUser color="primary" />
-              Possession Status
+              Handover
             </Typography>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
               <Chip 
-                label={unit?.possession?.handoverStatus?.replace('-', ' ').toUpperCase() || 'NOT SET'}
+                label={plainLabel(unit?.possession?.handoverStatus) || 'Not set'}
                 color={getHandoverStatusColor(unit?.possession?.handoverStatus)}
                 size="medium"
                 sx={{ fontSize: '1rem', px: 2, py: 1 }}
               />
             </Box>
             <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-              Current handover status of this unit
+              Has this flat been handed over to the buyer?
             </Typography>
           </CardContent>
         </Card>
@@ -699,18 +652,18 @@ const FinancialDetails = ({ unit }) => {
           <CardContent>
             <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
               <MonetizationOn color="primary" />
-              Pricing Details
+              Price
             </Typography>
             <Stack spacing={2}>
               <Box>
-                <Typography variant="body2" color="text.secondary">Base Price</Typography>
+                <Typography variant="body2" color="text.secondary">Base price</Typography>
                 <Typography variant="h5" color="primary.main" sx={{ fontWeight: 700 }}>
                   {formatCurrency(unit?.basePrice)}
                 </Typography>
               </Box>
               {unit?.currentPrice && (
                 <Box>
-                  <Typography variant="body2" color="text.secondary">Current Price</Typography>
+                  <Typography variant="body2" color="text.secondary">Current price</Typography>
                   <Typography variant="h6" sx={{ fontWeight: 600 }}>
                     {formatCurrency(unit?.currentPrice)}
                   </Typography>
@@ -718,7 +671,7 @@ const FinancialDetails = ({ unit }) => {
               )}
               {pricePerSqFt > 0 && (
                 <Box>
-                  <Typography variant="body2" color="text.secondary">Price per Sq Ft</Typography>
+                  <Typography variant="body2" color="text.secondary">Price per sq ft</Typography>
                   <Typography variant="h6" sx={{ fontWeight: 600 }}>
                     ₹{pricePerSqFt.toLocaleString()}
                   </Typography>
@@ -726,7 +679,7 @@ const FinancialDetails = ({ unit }) => {
               )}
               {unit?.currentPrice && unit?.basePrice && unit?.currentPrice !== unit?.basePrice && (
                 <Box>
-                  <Typography variant="body2" color="text.secondary">Price Difference</Typography>
+                  <Typography variant="body2" color="text.secondary">Change from base price</Typography>
                   <Typography 
                     variant="body1" 
                     sx={{ 
@@ -749,33 +702,33 @@ const FinancialDetails = ({ unit }) => {
           <CardContent>
             <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
               <AccountBalance color="primary" />
-              Investment Analysis
+              Price per sq ft
             </Typography>
             <Stack spacing={2}>
               <Box>
-                <Typography variant="body2" color="text.secondary">Price per Sq Ft (Carpet)</Typography>
+                <Typography variant="body2" color="text.secondary">On carpet area</Typography>
                 <Typography variant="body1" sx={{ fontWeight: 500 }}>
                   {unit?.specifications?.carpetArea && unit?.basePrice
                     ? `₹${Math.round(unit.basePrice / unit.specifications.carpetArea).toLocaleString()}`
-                    : 'N/A'
+                    : 'Not set'
                   }
                 </Typography>
               </Box>
               <Box>
-                <Typography variant="body2" color="text.secondary">Price per Sq Ft (Built-up)</Typography>
+                <Typography variant="body2" color="text.secondary">On built-up area</Typography>
                 <Typography variant="body1" sx={{ fontWeight: 500 }}>
                   {unit?.specifications?.builtUpArea && unit?.basePrice
                     ? `₹${Math.round(unit.basePrice / unit.specifications.builtUpArea).toLocaleString()}`
-                    : 'N/A'
+                    : 'Not set'
                   }
                 </Typography>
               </Box>
               <Box>
-                <Typography variant="body2" color="text.secondary">Price per Sq Ft (Super Built-up)</Typography>
+                <Typography variant="body2" color="text.secondary">On super built-up area</Typography>
                 <Typography variant="body1" sx={{ fontWeight: 500 }}>
                   {unit?.specifications?.superBuiltUpArea && unit?.basePrice
                     ? `₹${Math.round(unit.basePrice / unit.specifications.superBuiltUpArea).toLocaleString()}`
-                    : 'N/A'
+                    : 'Not set'
                   }
                 </Typography>
               </Box>
@@ -791,67 +744,22 @@ const FinancialDetails = ({ unit }) => {
 const UnitHistory = ({ unit }) => {
   return (
     <Grid container spacing={3}>
-      <Grid item xs={12} md={8}>
-        <Card>
-          <CardContent>
-            <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Timeline color="primary" />
-              Unit Information
-            </Typography>
-            <TableContainer>
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    <TableCell><strong>Field</strong></TableCell>
-                    <TableCell><strong>Value</strong></TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  <TableRow>
-                    <TableCell>Unit ID</TableCell>
-                    <TableCell sx={{ fontFamily: 'monospace' }}>{unit?._id}</TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>Project ID</TableCell>
-                    <TableCell sx={{ fontFamily: 'monospace' }}>{unit?.project}</TableCell>
-                  </TableRow>
-                  {unit?.tower && (
-                    <TableRow>
-                      <TableCell>Tower ID</TableCell>
-                      <TableCell sx={{ fontFamily: 'monospace' }}>{unit?.tower}</TableCell>
-                    </TableRow>
-                  )}
-                  <TableRow>
-                    <TableCell>Organization ID</TableCell>
-                    <TableCell sx={{ fontFamily: 'monospace' }}>{unit?.organization?.name}</TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell>Version</TableCell>
-                    <TableCell>{unit?.__v || 0}</TableCell>
-                  </TableRow>
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </CardContent>
-        </Card>
-      </Grid>
-
       <Grid item xs={12} md={4}>
         <Card>
           <CardContent>
             <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
               <Schedule color="primary" />
-              Timestamps
+              Dates
             </Typography>
             <Stack spacing={2}>
               <Box>
-                <Typography variant="body2" color="text.secondary">Created At</Typography>
+                <Typography variant="body2" color="text.secondary">Added on</Typography>
                 <Typography variant="body1" sx={{ fontWeight: 500 }}>
                   {formatDate(unit?.createdAt)}
                 </Typography>
               </Box>
               <Box>
-                <Typography variant="body2" color="text.secondary">Last Updated</Typography>
+                <Typography variant="body2" color="text.secondary">Last changed</Typography>
                 <Typography variant="body1" sx={{ fontWeight: 500 }}>
                   {formatDate(unit?.updatedAt)}
                 </Typography>
@@ -962,7 +870,7 @@ const UnitDetailPage = () => {
 
     } catch (error) {
       console.error('❌ Error fetching unit data:', error);
-      setError('Failed to load unit details. Please try again.');
+      setError('We could not open this flat. Check your internet and try again.');
     } finally {
       setLoading(false);
     }
@@ -1006,7 +914,7 @@ const UnitDetailPage = () => {
   if (!unit) {
     return (
       <Alert severity="warning">
-        Unit not found
+        We could not find this flat.
       </Alert>
     );
   }
@@ -1045,9 +953,9 @@ const UnitDetailPage = () => {
           sx={{ borderBottom: 1, borderColor: 'divider' }}
         >
           <Tab label="Overview" />
-          <Tab label="Financial Details" />
-          <Tab label="Cost Sheet" />
-          <Tab label="History & Metadata" />
+          <Tab label="Price" />
+          <Tab label="Cost sheet" />
+          <Tab label="Dates" />
         </Tabs>
       </Paper>
 
@@ -1068,11 +976,11 @@ const UnitDetailPage = () => {
             <Card>
               <CardContent>
                 <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
-                  Quick Info
+                  At a glance
                 </Typography>
                 <Stack spacing={2}>
                   <Box>
-                    <Typography variant="body2" color="text.secondary">Unit</Typography>
+                    <Typography variant="body2" color="text.secondary">Flat no.</Typography>
                     <Typography variant="body1" fontWeight={600}>{unit?.unitNumber}</Typography>
                   </Box>
                   <Box>
@@ -1084,7 +992,7 @@ const UnitDetailPage = () => {
                     <Typography variant="body1" fontWeight={600}>{unit?.areaSqft || 0} sq ft</Typography>
                   </Box>
                   <Box>
-                    <Typography variant="body2" color="text.secondary">Base Price</Typography>
+                    <Typography variant="body2" color="text.secondary">Base price</Typography>
                     <Typography variant="h6" color="primary.main" fontWeight={700}>
                       {formatCurrency(unit?.basePrice)}
                     </Typography>

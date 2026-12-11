@@ -56,11 +56,17 @@ import { projectAPI, towerAPI, unitAPI } from '../../services/api';
 import MiniTowerSilhouette from '../../components/projects/MiniTowerSilhouette';
 
 // Utility functions
+// Plain label for a stored status/type value (e.g. 'under-construction' -> 'Under construction')
+const plainLabel = (value) => {
+  const text = String(value || '').replace(/[-_]/g, ' ').trim();
+  return text ? text.charAt(0).toUpperCase() + text.slice(1).toLowerCase() : '';
+};
+
 const formatCurrency = (amount) => {
   if (amount >= 10000000) {
-    return `₹${(amount / 10000000).toFixed(1)}Cr`;
+    return `₹${(amount / 10000000).toFixed(1)} Cr`;
   } else if (amount >= 100000) {
-    return `₹${(amount / 100000).toFixed(1)}L`;
+    return `₹${(amount / 100000).toFixed(1)} lakh`;
   } else if (amount >= 1000) {
     return `₹${(amount / 1000).toFixed(1)}K`;
   }
@@ -180,7 +186,7 @@ const ProjectCard = ({ project, onCardClick, onMenuAction }) => {
         
         {/* Project Status Badge */}
         <Chip 
-          label={project.status || 'Ongoing'}
+          label={plainLabel(project.status) || 'Ongoing'}
           size="small"
           color={getStatusColor(project.status)}
           sx={{ 
@@ -228,14 +234,14 @@ const ProjectCard = ({ project, onCardClick, onMenuAction }) => {
             </Typography>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Chip 
-                label={project.type || 'Apartment'}
+                label={plainLabel(project.type) || 'Apartment'}
                 size="small"
                 color={getProjectTypeColor(project.type)}
                 variant="outlined"
                 sx={{ fontSize: '0.7rem', height: 20 }}
               />
               <Typography variant="caption" color="text.secondary">
-                {project.totalUnits || 0} units
+                {project.totalUnits || 0} flats
               </Typography>
             </Box>
           </Box>
@@ -245,7 +251,7 @@ const ProjectCard = ({ project, onCardClick, onMenuAction }) => {
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
           <LocationOn sx={{ fontSize: 16, color: 'text.secondary' }} />
           <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.875rem' }}>
-            {project.location?.city || 'Unknown'}, {project.location?.area || ''}
+            {project.location?.city || 'City not set'}, {project.location?.area || ''}
           </Typography>
         </Box>
 
@@ -255,7 +261,7 @@ const ProjectCard = ({ project, onCardClick, onMenuAction }) => {
           <Box sx={{ mb: 1.5 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
               <Typography variant="caption" color="text.secondary">
-                Revenue Progress
+                Sold against target
               </Typography>
               <Typography variant="caption" sx={{ fontWeight: 500 }}>
                 {formatCurrency(project.currentRevenue || 0)} / {formatCurrency(project.targetRevenue || 0)}
@@ -279,7 +285,7 @@ const ProjectCard = ({ project, onCardClick, onMenuAction }) => {
           <Box>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
               <Typography variant="caption" color="text.secondary">
-                Units Sold
+                Flats sold
               </Typography>
               <Typography variant="caption" sx={{ fontWeight: 500 }}>
                 {project.unitsSold || 0} / {project.totalUnits || 0} ({salesPercentage}%)
@@ -340,7 +346,7 @@ const ProjectCard = ({ project, onCardClick, onMenuAction }) => {
               navigate(`/projects/${project._id}`);
             }}
           >
-            View Details
+            Open project
           </Button>
         </Box>
       </CardContent>
@@ -356,19 +362,19 @@ const ProjectCard = ({ project, onCardClick, onMenuAction }) => {
           <ListItemIcon>
             <Visibility fontSize="small" />
           </ListItemIcon>
-          <ListItemText>View Details</ListItemText>
+          <ListItemText>Open project</ListItemText>
         </MenuItem>
         <MenuItem onClick={() => handleMenuItemClick('edit')}>
           <ListItemIcon>
             <Edit fontSize="small" />
           </ListItemIcon>
-          <ListItemText>Edit Project</ListItemText>
+          <ListItemText>Edit project</ListItemText>
         </MenuItem>
         <MenuItem onClick={() => handleMenuItemClick('analytics')}>
           <ListItemIcon>
             <Timeline fontSize="small" />
           </ListItemIcon>
-          <ListItemText>View Analytics</ListItemText>
+          <ListItemText>See reports</ListItemText>
         </MenuItem>
       </Menu>
     </Card>
@@ -378,7 +384,7 @@ const ProjectCard = ({ project, onCardClick, onMenuAction }) => {
 // Filter and Search Component
 const ProjectFilters = ({ filters, onFilterChange, onSearch }) => {
   const projectTypes = [
-    { value: '', label: 'All Types' },
+    { value: '', label: 'All types' },
     { value: 'apartment', label: 'Apartment' },
     { value: 'villa', label: 'Villa' },
     { value: 'township', label: 'Township' },
@@ -387,20 +393,20 @@ const ProjectFilters = ({ filters, onFilterChange, onSearch }) => {
   ];
 
   const statusOptions = [
-    { value: '', label: 'All Status' },
+    { value: '', label: 'All stages' },
     { value: 'planning', label: 'Planning' },
     { value: 'ongoing', label: 'Ongoing' },
     { value: 'completed', label: 'Completed' },
-    { value: 'on hold', label: 'On Hold' },
+    { value: 'on hold', label: 'On hold' },
   ];
 
   const sortOptions = [
-    { value: 'name', label: 'Name (A-Z)' },
-    { value: '-name', label: 'Name (Z-A)' },
-    { value: '-createdAt', label: 'Newest First' },
-    { value: 'createdAt', label: 'Oldest First' },
-    { value: '-targetRevenue', label: 'Highest Revenue' },
-    { value: 'targetRevenue', label: 'Lowest Revenue' },
+    { value: 'name', label: 'Name A to Z' },
+    { value: '-name', label: 'Name Z to A' },
+    { value: '-createdAt', label: 'Newest first' },
+    { value: 'createdAt', label: 'Oldest first' },
+    { value: '-targetRevenue', label: 'Biggest target first' },
+    { value: 'targetRevenue', label: 'Smallest target first' },
   ];
 
   return (
@@ -408,7 +414,7 @@ const ProjectFilters = ({ filters, onFilterChange, onSearch }) => {
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 2 }}>
         <FilterList color="primary" />
         <Typography variant="h6" sx={{ fontWeight: 600 }}>
-          Filter Projects
+          Find a project
         </Typography>
       </Box>
       
@@ -418,7 +424,7 @@ const ProjectFilters = ({ filters, onFilterChange, onSearch }) => {
           <TextField
             fullWidth
             size="small"
-            placeholder="Search projects..."
+            placeholder="Search by name or city"
             value={filters.search}
             onChange={(e) => onSearch(e.target.value)}
             InputProps={{
@@ -452,10 +458,10 @@ const ProjectFilters = ({ filters, onFilterChange, onSearch }) => {
         {/* Status */}
         <Grid item xs={12} sm={6} md={2}>
           <FormControl fullWidth size="small">
-            <InputLabel>Status</InputLabel>
+            <InputLabel>Stage</InputLabel>
             <Select
               value={filters.status}
-              label="Status"
+              label="Stage"
               onChange={(e) => onFilterChange('status', e.target.value)}
             >
               {statusOptions.map((status) => (
@@ -470,10 +476,10 @@ const ProjectFilters = ({ filters, onFilterChange, onSearch }) => {
         {/* Sort */}
         <Grid item xs={12} sm={6} md={2}>
           <FormControl fullWidth size="small">
-            <InputLabel>Sort By</InputLabel>
+            <InputLabel>Sort by</InputLabel>
             <Select
               value={filters.sortBy}
-              label="Sort By"
+              label="Sort by"
               onChange={(e) => onFilterChange('sortBy', e.target.value)}
             >
               {sortOptions.map((sort) => (
@@ -493,7 +499,7 @@ const ProjectFilters = ({ filters, onFilterChange, onSearch }) => {
             onClick={() => onFilterChange('clear')}
             startIcon={<Remove />}
           >
-            Clear Filters
+            Show all
           </Button>
         </Grid>
       </Grid>
@@ -511,25 +517,25 @@ const ProjectSummary = ({ projects, isLoading }) => {
 
   const stats = [
     {
-      label: 'Total Projects',
+      label: 'Projects',
       value: totalProjects,
       icon: Business,
       color: 'primary',
     },
     {
-      label: 'Total Units',
+      label: 'Flats',
       value: totalUnits.toLocaleString(),
       icon: Home,
       color: 'info',
     },
     {
-      label: 'Units Sold',
+      label: 'Flats sold',
       value: `${totalSold.toLocaleString()} (${avgSalesRate}%)`,
       icon: CheckCircle,
       color: 'success',
     },
     {
-      label: 'Revenue Generated',
+      label: 'Sold so far',
       value: formatCurrency(totalRevenue),
       icon: AttachMoney,
       color: 'warning',
@@ -539,7 +545,7 @@ const ProjectSummary = ({ projects, isLoading }) => {
   return (
     <Paper sx={{ p: 3, mb: 3 }}>
       <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>
-        Portfolio Overview
+        All projects together
       </Typography>
       
       {isLoading ? (
@@ -670,7 +676,7 @@ const ProjectsListPage = () => {
       setProjects(enhancedProjects);
     } catch (error) {
       console.error('Error fetching projects:', error);
-      setError('Failed to load projects. Please try again.');
+      setError('We could not open your projects. Check your internet and try again.');
     } finally {
       setLoading(false);
     }
@@ -779,10 +785,10 @@ const ProjectsListPage = () => {
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 4 }}>
         <Box>
           <Typography variant="h4" sx={{ fontWeight: 700, mb: 1 }}>
-            Project Portfolio
+            Projects
           </Typography>
           <Typography variant="body1" color="text.secondary">
-            Manage and monitor all your real estate projects
+            All your projects in one place
           </Typography>
         </Box>
         
@@ -793,7 +799,7 @@ const ProjectsListPage = () => {
             onClick={() => navigate('/projects/create')}
             sx={{ px: 3 }}
           >
-            New Project
+            New project
           </Button>
         )}
       </Box>
@@ -805,7 +811,7 @@ const ProjectsListPage = () => {
           sx={{ mb: 3 }}
           action={
             <Button color="inherit" size="small" onClick={fetchProjects}>
-              Retry
+              Try again
             </Button>
           }
         >
@@ -845,14 +851,14 @@ const ProjectsListPage = () => {
           <Business sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
           <Typography variant="h6" color="text.secondary" gutterBottom>
             {filters.search || filters.type || filters.status
-              ? 'No projects match your filters'
-              : 'No projects assigned to you'
+              ? 'No projects match your search'
+              : 'No projects yet'
             }
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
             {filters.search || filters.type || filters.status
-              ? 'Try adjusting your search criteria'
-              : "You haven't been assigned to any projects yet. Contact your administrator to get access."
+              ? 'Try other words, or press "Show all".'
+              : 'Add a project, or ask your admin to add you to one.'
             }
           </Typography>
           {canAccess.projectManagement() && (
@@ -861,7 +867,7 @@ const ProjectsListPage = () => {
               startIcon={<Add />}
               onClick={() => navigate('/projects/create')}
             >
-              Create First Project
+              Add your first project
             </Button>
           )}
         </Paper>

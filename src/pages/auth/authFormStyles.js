@@ -28,10 +28,10 @@ export const backLinkSx = { display: 'inline-flex', alignItems: 'center', gap: 0
 /** Same rules the backend enforces on reset and registration. */
 export const PASSWORD_RULES = [
   { id: 'length', label: 'At least 8 characters', test: (p) => p.length >= 8 },
-  { id: 'upper', label: 'One uppercase letter', test: (p) => /[A-Z]/.test(p) },
-  { id: 'lower', label: 'One lowercase letter', test: (p) => /[a-z]/.test(p) },
+  { id: 'upper', label: 'One capital letter', test: (p) => /[A-Z]/.test(p) },
+  { id: 'lower', label: 'One small letter', test: (p) => /[a-z]/.test(p) },
   { id: 'digit', label: 'One number', test: (p) => /[0-9]/.test(p) },
-  { id: 'special', label: 'One special character', test: (p) => /[!@#$%^&*(),.?":{}|<>]/.test(p) },
+  { id: 'special', label: 'One symbol, like ! or @', test: (p) => /[!@#$%^&*(),.?":{}|<>]/.test(p) },
 ];
 
 export const passwordMeetsRules = (password) => PASSWORD_RULES.every((r) => r.test(password || ''));
@@ -39,10 +39,10 @@ export const passwordMeetsRules = (password) => PASSWORD_RULES.every((r) => r.te
 /** Pull a readable message out of an API error. */
 export const apiErrorMessage = (error, fallback) => {
   if (error?.response?.status === 429) {
-    return error.response.data?.message || 'Too many attempts. Please try again later.';
+    return error.response.data?.message || 'Too many tries. Wait a few minutes and try again.';
   }
   const raw = error?.response?.data?.message;
   if (raw) return String(raw).replace(/^Validation error:\s*/i, '');
-  if (!error?.response) return 'Network error. Please check your connection and try again.';
+  if (!error?.response) return 'No internet. Check your connection and try again.';
   return fallback;
 };

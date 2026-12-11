@@ -27,7 +27,7 @@ const ConnectPanel = ({ provider, connection, onChange }) => {
     try {
       await action();
     } catch (err) {
-      setError(errorMessage(err, 'Something went wrong. Please try again.'));
+      setError(errorMessage(err, 'That did not work. Try again.'));
     } finally {
       setBusy('');
     }
@@ -59,7 +59,7 @@ const ConnectPanel = ({ provider, connection, onChange }) => {
     try {
       await downloadFromApi(accountingAPI.downloadCertificate(), 'propvantage-netsuite-certificate.pem', null);
     } catch (err) {
-      enqueueSnackbar(await blobErrorMessage(err, 'Could not download the certificate.'), { variant: 'error' });
+      enqueueSnackbar(await blobErrorMessage(err, 'We could not download the certificate. Try again.'), { variant: 'error' });
     }
   };
 
@@ -73,7 +73,7 @@ const ConnectPanel = ({ provider, connection, onChange }) => {
           <Chip size="small" label={`Account ${connection.accountId}`} />
         </Stack>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          These steps are done once, inside {provider.name}, by someone with administrator access. It takes about 30 minutes.
+          These steps are done once, inside {provider.name}, by someone with admin access. It takes about 30 minutes.
           You can leave this page and come back; the certificate stays the same.
         </Typography>
 
@@ -129,7 +129,7 @@ const ConnectPanel = ({ provider, connection, onChange }) => {
       <Paper variant="outlined" sx={cardSx}>
         <Typography variant="h6" fontWeight={700}>Connect {provider.name}</Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          {provider.description} PropVantage only adds new records. It never changes or deletes anything already in your books.
+          {provider.description} PropVantage only adds new entries. It never changes or deletes anything already in your books.
         </Typography>
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'flex-start' }} sx={{ maxWidth: 640 }}>
           <TextField

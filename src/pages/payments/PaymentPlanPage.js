@@ -79,32 +79,50 @@ import { useAuth } from '../../context/AuthContext';
 import { salesAPI, paymentAPI, projectPaymentAPI } from '../../services/api';
 import { downloadFromApi, blobErrorMessage } from '../../utils/downloadFile';
 import { formatCurrency, formatDate, formatDateTime, formatPercentage } from '../../utils/formatters';
+import { serverReason } from '../../utils/plainError';
 
 // Constants
 const PAYMENT_METHODS = [
-  { value: 'cash', label: 'Cash', icon: '💵' },
-  { value: 'cheque', label: 'Cheque', icon: '📝' },
-  { value: 'bank_transfer', label: 'Bank Transfer', icon: '🏦' },
-  { value: 'online_payment', label: 'Online Payment', icon: '💳' },
-  { value: 'card_payment', label: 'Card Payment', icon: '💳' },
-  { value: 'demand_draft', label: 'Demand Draft', icon: '📄' },
-  { value: 'home_loan', label: 'Home Loan', icon: '🏠' },
+  { value: 'cash', label: 'Cash', icon: '' },
+  { value: 'cheque', label: 'Cheque', icon: '' },
+  { value: 'bank_transfer', label: 'Bank transfer', icon: '' },
+  { value: 'online_payment', label: 'Online payment', icon: '' },
+  { value: 'card_payment', label: 'Card', icon: '' },
+  { value: 'demand_draft', label: 'Demand draft', icon: '' },
+  { value: 'home_loan', label: 'Home loan', icon: '' },
 ];
 
 const INSTALLMENT_STATUSES = [
-  { value: 'pending', label: 'Pending', color: 'default' },
+  { value: 'pending', label: 'Not due yet', color: 'default' },
   { value: 'due', label: 'Due', color: 'warning' },
-  { value: 'overdue', label: 'Overdue', color: 'error' },
-  { value: 'partially_paid', label: 'Partially Paid', color: 'info' },
+  { value: 'overdue', label: 'Late', color: 'error' },
+  { value: 'partially_paid', label: 'Part paid', color: 'info' },
   { value: 'paid', label: 'Paid', color: 'success' },
   { value: 'waived', label: 'Waived', color: 'secondary' },
 ];
 
+const TRANSACTION_STATUS_LABELS = {
+  completed: 'Received', cleared: 'Cleared', pending: 'Not cleared yet', clearing: 'Clearing',
+  processing: 'Clearing', verified: 'Checked', bounced: 'Bounced', cancelled: 'Cancelled',
+  refunded: 'Refunded', failed: 'Failed',
+};
+
+const PLAN_STATUS_LABELS = {
+  active: 'Active', completed: 'Fully paid', cancelled: 'Cancelled', suspended: 'On hold', defaulted: 'Not paying',
+};
+
+const MILESTONE_LABELS = {
+  booking: 'Booking', time_based: 'By date', construction: 'Construction', possession: 'Possession', custom: 'Custom',
+};
+const milestoneLabel = (type) => MILESTONE_LABELS[type] || type?.replace('_', ' ');
+
+const planTypeLabel = (type) => PLAN_TYPES.find(t => t.value === type)?.label || type?.replace('_', ' ');
+
 const PLAN_TYPES = [
-  { value: 'construction_linked', label: 'Construction Linked', description: 'Payments tied to construction milestones' },
-  { value: 'time_based', label: 'Time Based', description: 'Fixed schedule based on time intervals' },
-  { value: 'milestone_based', label: 'Milestone Based', description: 'Payments based on project milestones' },
-  { value: 'custom', label: 'Custom', description: 'Customized payment schedule' },
+  { value: 'construction_linked', label: 'Construction linked', description: 'Pay as the building work reaches each stage' },
+  { value: 'time_based', label: 'By date', description: 'Pay on fixed dates' },
+  { value: 'milestone_based', label: 'By project stage', description: 'Pay as the project reaches each stage' },
+  { value: 'custom', label: 'Custom', description: 'A plan made for this buyer' },
 ];
 
 // Tab Panel Component
@@ -133,9 +151,9 @@ const CreatePaymentPlan = ({
   const [error, setError] = useState('');
 
   const steps = [
-    'Select Payment Template',
-    'Review Payment Schedule', 
-    'Confirm & Create Plan'
+    'Choose a plan',
+    'Check the instalments', 
+    'Save the plan'
   ];
 
   // Load payment templates when component mounts or sale changes
@@ -169,7 +187,7 @@ const CreatePaymentPlan = ({
       
     } catch (error) {
       console.error('❌ Error loading templates:', error);
-      setError(error.response?.data?.message || error.message || 'Failed to load payment templates');
+      setError('We could not load the payment plan templates. Check your internet and try again.');
       setTemplates([]);
     } finally {
       setLoadingTemplates(false);
@@ -211,7 +229,7 @@ const CreatePaymentPlan = ({
   // Handle payment plan creation
   const handleCreatePlan = async () => {
     if (!selectedTemplate || !paymentSchedule.length) {
-      setError('Please select a payment template first');
+      setError('Choose a payment plan template first.');
       return;
     }
 
@@ -252,7 +270,7 @@ const CreatePaymentPlan = ({
       
     } catch (error) {
       console.error('❌ Error creating payment plan:', error);
-      setError(error.response?.data?.message || error.message || 'Failed to create payment plan');
+      setError(serverReason(error, 'We could not save the payment plan. Check your internet and try again.'));
     } finally {
       setLoading(false);
     }
@@ -260,7 +278,7 @@ const CreatePaymentPlan = ({
 
   const handleNext = () => {
     if (step === 0 && !selectedTemplate) {
-      setError('Please select a payment template');
+      setError('Choose a payment plan template.');
       return;
     }
     setStep(prev => prev + 1);
@@ -279,7 +297,7 @@ const CreatePaymentPlan = ({
           return (
             <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
               <CircularProgress />
-              <Typography sx={{ ml: 2 }}>Loading payment templates...</Typography>
+              <Typography sx={{ ml: 2 }}>Loading templates...</Typography>
             </Box>
           );
         }
@@ -287,10 +305,10 @@ const CreatePaymentPlan = ({
         if (templates.length === 0) {
           return (
             <Alert severity="warning">
-              <Typography variant="h6" gutterBottom>No Payment Templates Available</Typography>
+              <Typography variant="h6" gutterBottom>No payment plan templates yet</Typography>
               <Typography variant="body2">
-                This project doesn't have any active payment plan templates. 
-                Please contact your administrator to set up payment templates for this project.
+                This project has no payment plan templates.
+                Ask your admin to add one for this project.
               </Typography>
             </Alert>
           );
@@ -316,28 +334,28 @@ const CreatePaymentPlan = ({
                       </Avatar>
                     }
                     title={template.name}
-                    subheader={template.planType?.replace('_', ' ')}
+                    subheader={planTypeLabel(template.planType)}
                   />
                   <CardContent>
                     <Typography variant="body2" color="textSecondary" gutterBottom>
-                      {template.description || 'Payment plan with structured installments'}
+                      {template.description || 'Payment plan'}
                     </Typography>
                     
                     <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
                       <Chip 
-                        label={`${template.installments?.length || 0} installments`} 
+                        label={`${template.installments?.length || 0} instalments`} 
                         size="small" 
                         variant="outlined"
                       />
                       <Chip 
-                        label={`${template.gracePeriodDays || 0} days grace`} 
+                        label={`${template.gracePeriodDays || 0} extra days to pay`} 
                         size="small" 
                         variant="outlined"
                       />
                     </Stack>
 
                     <Typography variant="caption" color="textSecondary" gutterBottom>
-                      Key Installments:
+                      Main instalments:
                     </Typography>
                     {template.installments?.slice(0, 3).map((installment, index) => (
                       <Box key={index} sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
@@ -351,7 +369,7 @@ const CreatePaymentPlan = ({
                     ))}
                     {(template.installments?.length || 0) > 3 && (
                       <Typography variant="caption" color="textSecondary">
-                        +{(template.installments?.length || 0) - 3} more...
+                        +{(template.installments?.length || 0) - 3} more
                       </Typography>
                     )}
                   </CardContent>
@@ -365,7 +383,7 @@ const CreatePaymentPlan = ({
         if (!selectedTemplate || !paymentSchedule.length) {
           return (
             <Alert severity="warning">
-              No payment schedule generated. Please go back and select a template.
+              There are no instalments to show. Go back and choose a template.
             </Alert>
           );
         }
@@ -373,10 +391,10 @@ const CreatePaymentPlan = ({
         return (
           <Box>
             <Typography variant="h6" gutterBottom>
-              Payment Schedule Preview
+              Instalments in this plan
             </Typography>
             <Typography variant="body2" color="textSecondary" gutterBottom>
-              Template: {selectedTemplate.name} • Total Amount: {formatCurrency(sale.salePrice || 0)}
+              Template: {selectedTemplate.name} • Total: {formatCurrency(sale.salePrice || 0)}
             </Typography>
 
             <TableContainer component={Paper} variant="outlined" sx={{ mt: 2 }}>
@@ -385,10 +403,10 @@ const CreatePaymentPlan = ({
                   <TableRow>
                     <TableCell>#</TableCell>
                     <TableCell>Description</TableCell>
-                    <TableCell>Milestone</TableCell>
-                    <TableCell align="right">Percentage</TableCell>
+                    <TableCell>Stage</TableCell>
+                    <TableCell align="right">Share</TableCell>
                     <TableCell align="right">Amount</TableCell>
-                    <TableCell>Due Date</TableCell>
+                    <TableCell>Due date</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -398,7 +416,7 @@ const CreatePaymentPlan = ({
                       <TableCell>{installment.description}</TableCell>
                       <TableCell>
                         <Chip 
-                          label={installment.milestoneType?.replace('_', ' ')} 
+                          label={milestoneLabel(installment.milestoneType)} 
                           size="small" 
                           variant="outlined"
                           sx={{ textTransform: 'capitalize' }}
@@ -437,7 +455,7 @@ const CreatePaymentPlan = ({
         return (
           <Box>
             <Typography variant="h6" gutterBottom>
-              Confirm Payment Plan Creation
+              Check and save the plan
             </Typography>
             
             <Grid container spacing={3}>
@@ -445,19 +463,19 @@ const CreatePaymentPlan = ({
                 <Card variant="outlined">
                   <CardContent>
                     <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-                      Sale Information
+                      Booking
                     </Typography>
                     <Typography variant="body2">
-                      Sale ID: {sale.saleNumber || sale._id}
+                      Booking no.: {sale.saleNumber || '—'}
                     </Typography>
                     <Typography variant="body2">
-                      Customer: {sale.lead?.firstName} {sale.lead?.lastName}
+                      Buyer: {sale.lead?.firstName} {sale.lead?.lastName}
                     </Typography>
                     <Typography variant="body2">
-                      Unit: {sale.unit?.unitNumber}
+                      Flat: {sale.unit?.unitNumber}
                     </Typography>
                     <Typography variant="body2">
-                      Sale Amount: {formatCurrency(sale.salePrice || 0)}
+                      Booking amount: {formatCurrency(sale.salePrice || 0)}
                     </Typography>
                   </CardContent>
                 </Card>
@@ -467,19 +485,19 @@ const CreatePaymentPlan = ({
                 <Card variant="outlined">
                   <CardContent>
                     <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-                      Payment Plan Details
+                      Payment plan
                     </Typography>
                     <Typography variant="body2">
                       Template: {selectedTemplate?.name}
                     </Typography>
                     <Typography variant="body2">
-                      Plan Type: {selectedTemplate?.planType?.replace('_', ' ')}
+                      Plan type: {planTypeLabel(selectedTemplate?.planType)}
                     </Typography>
                     <Typography variant="body2">
-                      Total Installments: {paymentSchedule.length}
+                      Instalments: {paymentSchedule.length}
                     </Typography>
                     <Typography variant="body2">
-                      Grace Period: {selectedTemplate?.gracePeriodDays || 0} days
+                      Extra days to pay: {selectedTemplate?.gracePeriodDays || 0} days
                     </Typography>
                   </CardContent>
                 </Card>
@@ -488,9 +506,8 @@ const CreatePaymentPlan = ({
 
             <Alert severity="info" sx={{ mt: 2 }}>
               <Typography variant="body2">
-                <strong>Confirmation:</strong> You are about to create a payment plan for this sale. 
-                This will generate {paymentSchedule.length} installments with the payment schedule shown above.
-                This action cannot be undone.
+                This will add a payment plan with {paymentSchedule.length} instalments to this booking.
+                You cannot undo this.
               </Typography>
             </Alert>
           </Box>
@@ -513,10 +530,10 @@ const CreatePaymentPlan = ({
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Box>
             <Typography variant="h5">
-              Create Payment Plan
+              Add payment plan
             </Typography>
             <Typography variant="body2" color="textSecondary">
-              Set up installment schedule for sale: {sale?.saleNumber || sale?._id}
+              Set the instalments for booking {sale?.saleNumber || ''}
             </Typography>
           </Box>
           <IconButton onClick={onClose}>
@@ -575,7 +592,7 @@ const CreatePaymentPlan = ({
             disabled={loading || !selectedTemplate}
             startIcon={loading ? <CircularProgress size={20} /> : <Save />}
           >
-            {loading ? 'Creating Plan...' : 'Create Payment Plan'}
+            {loading ? 'Saving plan...' : 'Save payment plan'}
           </Button>
         )}
       </DialogActions>
@@ -595,10 +612,10 @@ const PaymentPlanOverview = ({ paymentPlan, sale, onRefresh, onRecordPayment, fi
     return (
       <>
         <Alert severity="info" sx={{ mb: 3 }}>
-          <Typography variant="h6" gutterBottom>No Payment Plan Available</Typography>
+          <Typography variant="h6" gutterBottom>No payment plan yet</Typography>
           <Typography variant="body2" sx={{ mb: 2 }}>
-            This sale doesn't have a payment plan configured yet. You can create one now using 
-            the available payment plan templates for this project.
+            This booking has no payment plan yet. Add one from the
+            templates for this project.
           </Typography>
           <Button
             variant="contained"
@@ -606,7 +623,7 @@ const PaymentPlanOverview = ({ paymentPlan, sale, onRefresh, onRecordPayment, fi
             onClick={() => setShowCreateDialog(true)}
             size="large"
           >
-            Create Payment Plan
+            Add payment plan
           </Button>
         </Alert>
 
@@ -658,7 +675,7 @@ const PaymentPlanOverview = ({ paymentPlan, sale, onRefresh, onRecordPayment, fi
               {formatCurrency(totalAmount)}
             </Typography>
             <Typography variant="body2" sx={{ opacity: 0.9 }}>
-              Total Plan Amount
+              Total to pay
             </Typography>
           </CardContent>
         </Card>
@@ -672,7 +689,7 @@ const PaymentPlanOverview = ({ paymentPlan, sale, onRefresh, onRecordPayment, fi
               {formatCurrency(totalPaid)}
             </Typography>
             <Typography variant="body2" sx={{ opacity: 0.9 }}>
-              Amount Paid
+              Paid so far
             </Typography>
             {totalPaid > 0 && (
               <Typography variant="caption" sx={{ opacity: 0.8, display: 'block' }}>
@@ -691,7 +708,7 @@ const PaymentPlanOverview = ({ paymentPlan, sale, onRefresh, onRecordPayment, fi
               {formatCurrency(totalOutstanding)}
             </Typography>
             <Typography variant="body2" sx={{ opacity: 0.9 }}>
-              Outstanding
+              Still to pay
             </Typography>
           </CardContent>
         </Card>
@@ -705,7 +722,7 @@ const PaymentPlanOverview = ({ paymentPlan, sale, onRefresh, onRecordPayment, fi
               {formatPercentage(completionPercentage)}
             </Typography>
             <Typography variant="body2" sx={{ opacity: 0.9 }}>
-              Completion
+              Paid
             </Typography>
           </CardContent>
         </Card>
@@ -716,9 +733,9 @@ const PaymentPlanOverview = ({ paymentPlan, sale, onRefresh, onRecordPayment, fi
         <Card>
           <CardContent>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-              <Typography variant="h6">Payment Progress</Typography>
+              <Typography variant="h6">How much is paid</Typography>
               <Typography variant="body2" color="textSecondary">
-                {formatPercentage(completionPercentage)} Complete
+                {formatPercentage(completionPercentage)} paid
               </Typography>
             </Box>
             <LinearProgress 
@@ -738,7 +755,7 @@ const PaymentPlanOverview = ({ paymentPlan, sale, onRefresh, onRecordPayment, fi
                 Paid: {formatCurrency(totalPaid)}
               </Typography>
               <Typography variant="body2" color="warning.main" fontWeight="medium">
-                Remaining: {formatCurrency(totalOutstanding)}
+                Still to pay: {formatCurrency(totalOutstanding)}
               </Typography>
             </Box>
           </CardContent>
@@ -748,13 +765,13 @@ const PaymentPlanOverview = ({ paymentPlan, sale, onRefresh, onRecordPayment, fi
       {/* Plan Details */}
       <Grid item xs={12} md={8}>
         <Card>
-          <CardHeader title="Payment Plan Details" />
+          <CardHeader title="About this plan" />
           <CardContent>
             <Grid container spacing={3}>
               <Grid item xs={12} sm={6}>
                 <Stack spacing={2}>
                   <Box>
-                    <Typography variant="body2" color="textSecondary">Plan Type</Typography>
+                    <Typography variant="body2" color="textSecondary">Plan type</Typography>
                     <Chip 
                       label={PLAN_TYPES.find(t => t.value === paymentPlan.planType)?.label || paymentPlan.planType} 
                       color="primary" 
@@ -762,13 +779,13 @@ const PaymentPlanOverview = ({ paymentPlan, sale, onRefresh, onRecordPayment, fi
                     />
                   </Box>
                   <Box>
-                    <Typography variant="body2" color="textSecondary">Template Used</Typography>
+                    <Typography variant="body2" color="textSecondary">Template</Typography>
                     <Typography variant="body1" fontWeight="medium">
-                      {paymentPlan.templateUsed || 'Custom Plan'}
+                      {paymentPlan.templateUsed || 'Custom plan'}
                     </Typography>
                   </Box>
                   <Box>
-                    <Typography variant="body2" color="textSecondary">Grace Period</Typography>
+                    <Typography variant="body2" color="textSecondary">Extra days to pay</Typography>
                     <Typography variant="body1" fontWeight="medium">
                       {paymentPlan.paymentTerms?.gracePeriodDays || 0} days
                     </Typography>
@@ -780,18 +797,18 @@ const PaymentPlanOverview = ({ paymentPlan, sale, onRefresh, onRecordPayment, fi
                   <Box>
                     <Typography variant="body2" color="textSecondary">Status</Typography>
                     <Chip 
-                      label={paymentPlan.status || 'Active'} 
+                      label={PLAN_STATUS_LABELS[paymentPlan.status] || paymentPlan.status || 'Active'} 
                       color={paymentPlan.status === 'completed' ? 'success' : 'primary'}
                     />
                   </Box>
                   <Box>
-                    <Typography variant="body2" color="textSecondary">Late Fee Rate</Typography>
+                    <Typography variant="body2" color="textSecondary">Late fee</Typography>
                     <Typography variant="body1" fontWeight="medium">
                       {formatPercentage(paymentPlan.paymentTerms?.lateFeeRate || 0)} per month
                     </Typography>
                   </Box>
                   <Box>
-                    <Typography variant="body2" color="textSecondary">Created Date</Typography>
+                    <Typography variant="body2" color="textSecondary">Added on</Typography>
                     <Typography variant="body1" fontWeight="medium">
                       {formatDate(paymentPlan.createdAt)}
                     </Typography>
@@ -807,7 +824,7 @@ const PaymentPlanOverview = ({ paymentPlan, sale, onRefresh, onRecordPayment, fi
       <Grid item xs={12} md={4}>
         <Card>
           <CardHeader 
-            title="Next Payment Due" 
+            title="Next payment due" 
             avatar={
               <Avatar sx={{ bgcolor: nextDueDate ? 'warning.main' : 'success.main' }}>
                 {nextDueDate ? <CalendarToday /> : <CheckCircle />}
@@ -832,17 +849,17 @@ const PaymentPlanOverview = ({ paymentPlan, sale, onRefresh, onRecordPayment, fi
                   fullWidth
                   onClick={onRecordPayment}
                 >
-                  Record Payment
+                  Enter payment
                 </Button>
               </Stack>
             ) : (
               <Stack spacing={2} sx={{ textAlign: 'center', py: 2 }}>
                 <CheckCircle sx={{ fontSize: 48, color: 'success.main', mx: 'auto' }} />
                 <Typography variant="body1" color="success.main" fontWeight="medium">
-                  All Current Payments Complete
+                  Nothing is due now
                 </Typography>
                 <Typography variant="body2" color="textSecondary">
-                  No pending payments at this time
+                  All instalments due so far are paid.
                 </Typography>
               </Stack>
             )}
@@ -884,11 +901,11 @@ const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }
         reason: formData.reason
       });
       
-      setSnackbar({ open: true, message: 'Installment updated successfully', severity: 'success' });
+      setSnackbar({ open: true, message: 'Instalment saved', severity: 'success' });
       setEditDialog(false);
       onRefresh();
     } catch (error) {
-      setSnackbar({ open: true, message: 'Failed to update installment', severity: 'error' });
+      setSnackbar({ open: true, message: serverReason(error, 'We could not save this instalment. Try again.'), severity: 'error' });
     } finally {
       setLoading(false);
     }
@@ -901,11 +918,11 @@ const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }
         reason: formData.reason
       });
       
-      setSnackbar({ open: true, message: 'Installment waived successfully', severity: 'success' });
+      setSnackbar({ open: true, message: 'Instalment waived', severity: 'success' });
       setWaiveDialog({ open: false, installment: null });
       onRefresh();
     } catch (error) {
-      setSnackbar({ open: true, message: 'Failed to waive installment', severity: 'error' });
+      setSnackbar({ open: true, message: serverReason(error, 'We could not waive this instalment. Try again.'), severity: 'error' });
     } finally {
       setLoading(false);
     }
@@ -927,7 +944,7 @@ const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }
     <Box>
       <Card>
         <CardHeader 
-          title={`Installment Schedule (${installments?.length || 0})`}
+          title={`Instalments (${installments?.length || 0})`}
           action={
             <Button
               variant="outlined"
@@ -948,8 +965,8 @@ const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }
                   <TableCell>Type</TableCell>
                   <TableCell align="right">Amount</TableCell>
                   <TableCell align="right">Paid</TableCell>
-                  <TableCell align="right">Pending</TableCell>
-                  <TableCell>Due Date</TableCell>
+                  <TableCell align="right">Still to pay</TableCell>
+                  <TableCell>Due date</TableCell>
                   <TableCell>Status</TableCell>
                   <TableCell>Actions</TableCell>
                 </TableRow>
@@ -959,7 +976,7 @@ const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }
                   <TableRow>
                     <TableCell colSpan={9} sx={{ textAlign: 'center', py: 4 }}>
                       <Typography variant="body2" color="textSecondary">
-                        No installments found
+                        No instalments yet.
                       </Typography>
                     </TableCell>
                   </TableRow>
@@ -984,7 +1001,7 @@ const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }
                       </TableCell>
                       <TableCell>
                         <Chip 
-                          label={installment.milestoneType?.replace('_', ' ')} 
+                          label={milestoneLabel(installment.milestoneType)} 
                           size="small" 
                           variant="outlined"
                         />
@@ -1010,7 +1027,7 @@ const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }
                         </Typography>
                         {installment.isOverdue && (
                           <Typography variant="caption" color="error">
-                            {installment.daysOverdue} days overdue
+                            {installment.daysOverdue} days late
                           </Typography>
                         )}
                       </TableCell>
@@ -1019,7 +1036,7 @@ const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }
                       </TableCell>
                       <TableCell>
                         <Box sx={{ display: 'flex', gap: 1 }}>
-                          <Tooltip title="Edit Installment">
+                          <Tooltip title="Change instalment">
                             <IconButton 
                               size="small" 
                               onClick={() => handleEditInstallment(installment)}
@@ -1029,7 +1046,7 @@ const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }
                             </IconButton>
                           </Tooltip>
                           {installment.canBeWaived && installment.status !== 'paid' && (
-                            <Tooltip title="Waive Installment">
+                            <Tooltip title="Waive instalment">
                               <IconButton 
                                 size="small" 
                                 color="secondary"
@@ -1052,7 +1069,7 @@ const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }
 
       {/* Edit Installment Dialog */}
       <Dialog open={editDialog} onClose={() => setEditDialog(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Edit Installment</DialogTitle>
+        <DialogTitle>Change instalment</DialogTitle>
         <DialogContent>
           <Stack spacing={3} sx={{ pt: 1 }}>
             <TextField
@@ -1067,7 +1084,7 @@ const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }
             />
             <LocalizationProvider dateAdapter={AdapterDateFns}>
               <DatePicker
-                label="Due Date"
+                label="Due date"
                 value={formData.dueDate}
                 onChange={(date) => setFormData(prev => ({ ...prev, dueDate: date }))}
                 slotProps={{ textField: { fullWidth: true } }}
@@ -1075,7 +1092,7 @@ const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }
             </LocalizationProvider>
             <TextField
               fullWidth
-              label="Reason for Change"
+              label="Why are you changing it?"
               multiline
               rows={3}
               value={formData.reason}
@@ -1091,21 +1108,21 @@ const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }
             variant="contained"
             disabled={loading || !formData.reason}
           >
-            {loading ? <CircularProgress size={20} /> : 'Save Changes'}
+            {loading ? <CircularProgress size={20} /> : 'Save changes'}
           </Button>
         </DialogActions>
       </Dialog>
 
       {/* Waive Installment Dialog */}
       <Dialog open={waiveDialog.open} onClose={() => setWaiveDialog({ open: false, installment: null })}>
-        <DialogTitle>Waive Installment</DialogTitle>
+        <DialogTitle>Waive instalment</DialogTitle>
         <DialogContent>
           <DialogContentText sx={{ mb: 2 }}>
-            Are you sure you want to waive this installment? This action cannot be undone.
+            Waive this instalment? The buyer will not have to pay it. You cannot undo this.
           </DialogContentText>
           <TextField
             fullWidth
-            label="Reason for Waiver"
+            label="Why are you waiving it?"
             multiline
             rows={3}
             value={formData.reason}
@@ -1121,7 +1138,7 @@ const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }
             variant="contained"
             disabled={loading || !formData.reason}
           >
-            {loading ? <CircularProgress size={20} /> : 'Waive Installment'}
+            {loading ? <CircularProgress size={20} /> : 'Waive instalment'}
           </Button>
         </DialogActions>
       </Dialog>
@@ -1179,14 +1196,14 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
     } catch (error) {
       setSnackbar({
         open: true,
-        message: await blobErrorMessage(error, 'Failed to download the receipt'),
+        message: await blobErrorMessage(error, 'We could not download the receipt. Try again.'),
         severity: 'error',
       });
     }
   };
 
   const apiMessage = (error, fallback) =>
-    error?.response?.data?.message || (error?.response ? fallback : 'Network error. Please check your connection.');
+    error?.response?.data?.message || (error?.response ? fallback : 'No internet. Check your connection and try again.');
 
   const closeEditDialog = () => setEditDialog({ open: false, transaction: null, amount: '', reason: '' });
   const closeVerifyDialog = () => setVerifyDialog({
@@ -1211,7 +1228,7 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
       closeEditDialog();
       onRefresh();
     } catch (error) {
-      setSnackbar({ open: true, message: apiMessage(error, 'Failed to update the payment'), severity: 'error' });
+      setSnackbar({ open: true, message: apiMessage(error, serverReason(error, 'We could not change this payment. Try again.')), severity: 'error' });
     } finally {
       setSaving(false);
     }
@@ -1228,14 +1245,14 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
       setSnackbar({
         open: true,
         message: verifyDialog.verificationStatus === 'verified'
-          ? 'Payment verified and marked as cleared'
-          : 'Discrepancy recorded on this payment',
+          ? 'Payment checked and marked as cleared'
+          : 'Saved. This payment is marked as not matching.',
         severity: 'success',
       });
       closeVerifyDialog();
       onRefresh();
     } catch (error) {
-      setSnackbar({ open: true, message: apiMessage(error, 'Failed to verify the payment'), severity: 'error' });
+      setSnackbar({ open: true, message: apiMessage(error, serverReason(error, 'We could not save the check. Try again.')), severity: 'error' });
     } finally {
       setSaving(false);
     }
@@ -1256,7 +1273,7 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
         paymentMethodDetails: paymentForm.methodDetails
       });
       
-      setSnackbar({ open: true, message: 'Payment recorded successfully', severity: 'success' });
+      setSnackbar({ open: true, message: 'Payment saved', severity: 'success' });
       setAddPaymentDialog(false);
       resetPaymentForm();
       
@@ -1264,7 +1281,7 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
       onRefresh();
       
     } catch (error) {
-      setSnackbar({ open: true, message: 'Failed to record payment', severity: 'error' });
+      setSnackbar({ open: true, message: serverReason(error, 'We could not save this payment. Check your internet and try again.'), severity: 'error' });
       console.error('Payment recording error:', error);
     } finally {
       setLoading(false);
@@ -1283,7 +1300,7 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
 
   const getPaymentMethodIcon = (method) => {
     const config = PAYMENT_METHODS.find(m => m.value === method);
-    return config?.icon || '💳';
+    return config?.icon || '';
   };
 
   const getTransactionStatusColor = (status) => {
@@ -1302,7 +1319,7 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
     <Box>
       <Card>
         <CardHeader 
-          title={`Payment History (${transactions?.length || 0})`}
+          title={`Payments received (${transactions?.length || 0})`}
           action={
             <Box sx={{ display: 'flex', gap: 1 }}>
               <Button
@@ -1317,7 +1334,7 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
                 startIcon={<Add />}
                 onClick={() => setAddPaymentDialog(true)}
               >
-                Record Payment
+                Enter payment
               </Button>
             </Box>
           }
@@ -1327,10 +1344,10 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
             <Table>
               <TableHead>
                 <TableRow>
-                  <TableCell>Transaction ID</TableCell>
+                  <TableCell>Payment no.</TableCell>
                   <TableCell align="right">Amount</TableCell>
-                  <TableCell>Payment Method</TableCell>
-                  <TableCell>Payment Date</TableCell>
+                  <TableCell>How paid</TableCell>
+                  <TableCell>Payment date</TableCell>
                   <TableCell>Status</TableCell>
                   <TableCell>Notes</TableCell>
                   <TableCell>Actions</TableCell>
@@ -1341,7 +1358,7 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
                   <TableRow>
                     <TableCell colSpan={7} sx={{ textAlign: 'center', py: 4 }}>
                       <Typography variant="body2" color="textSecondary">
-                        No payment transactions found
+                        No payments yet.
                       </Typography>
                       <Button
                         variant="contained"
@@ -1349,7 +1366,7 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
                         onClick={() => setAddPaymentDialog(true)}
                         sx={{ mt: 2 }}
                       >
-                        Record First Payment
+                        Enter first payment
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -1391,7 +1408,7 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
                       </TableCell>
                       <TableCell>
                         <Chip 
-                          label={transaction.status} 
+                          label={TRANSACTION_STATUS_LABELS[transaction.status] || transaction.status} 
                           color={getTransactionStatusColor(transaction.status)}
                           size="small"
                         />
@@ -1404,7 +1421,7 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
                       <TableCell>
                         <Box sx={{ display: 'flex', gap: 1 }}>
                           {!isClosed(transaction) && (
-                            <Tooltip title="Correct Amount">
+                            <Tooltip title="Correct the amount">
                               <IconButton
                                 size="small"
                                 onClick={() => setEditDialog({
@@ -1416,7 +1433,7 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
                             </Tooltip>
                           )}
                           {!isClosed(transaction) && !isVerified(transaction) && (
-                            <Tooltip title="Verify Payment">
+                            <Tooltip title="Check against bank statement">
                               <IconButton
                                 size="small"
                                 color="info"
@@ -1430,7 +1447,7 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
                             </Tooltip>
                           )}
                           {!['bounced', 'cancelled', 'refunded'].includes(transaction.status) && (
-                            <Tooltip title="Download Receipt (PDF)">
+                            <Tooltip title="Download receipt">
                               <IconButton size="small" onClick={() => handleDownloadReceipt(transaction)}>
                                 <Receipt fontSize="small" />
                               </IconButton>
@@ -1449,13 +1466,13 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
 
       {/* Add Payment Dialog */}
       <Dialog open={addPaymentDialog} onClose={() => setAddPaymentDialog(false)} maxWidth="md" fullWidth>
-        <DialogTitle>Record New Payment</DialogTitle>
+        <DialogTitle>Enter payment</DialogTitle>
         <DialogContent>
           <Grid container spacing={3} sx={{ pt: 1 }}>
             <Grid item xs={12} sm={6}>
               <TextField
                 fullWidth
-                label="Payment Amount"
+                label="Amount received"
                 type="number"
                 value={paymentForm.amount}
                 onChange={(e) => setPaymentForm(prev => ({ ...prev, amount: parseFloat(e.target.value) || 0 }))}
@@ -1468,7 +1485,7 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
             <Grid item xs={12} sm={6}>
               <LocalizationProvider dateAdapter={AdapterDateFns}>
                 <DatePicker
-                  label="Payment Date"
+                  label="Payment date"
                   value={paymentForm.paymentDate}
                   onChange={(date) => setPaymentForm(prev => ({ ...prev, paymentDate: date }))}
                   slotProps={{ textField: { fullWidth: true } }}
@@ -1477,10 +1494,10 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
             </Grid>
             <Grid item xs={12} sm={6}>
               <FormControl fullWidth>
-                <InputLabel>Payment Method</InputLabel>
+                <InputLabel>How it was paid</InputLabel>
                 <Select
                   value={paymentForm.paymentMethod}
-                  label="Payment Method"
+                  label="How it was paid"
                   onChange={(e) => setPaymentForm(prev => ({ ...prev, paymentMethod: e.target.value }))}
                 >
                   {PAYMENT_METHODS.map(method => (
@@ -1497,13 +1514,13 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
             <Grid item xs={12} sm={6}>
               <TextField
                 fullWidth
-                label="Reference Number"
+                label="Reference number"
                 value={paymentForm.methodDetails.referenceNumber || ''}
                 onChange={(e) => setPaymentForm(prev => ({ 
                   ...prev, 
                   methodDetails: { ...prev.methodDetails, referenceNumber: e.target.value }
                 }))}
-                placeholder="Transaction/Cheque number"
+                placeholder="UTR or cheque number"
               />
             </Grid>
             <Grid item xs={12}>
@@ -1514,7 +1531,7 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
                 rows={3}
                 value={paymentForm.notes}
                 onChange={(e) => setPaymentForm(prev => ({ ...prev, notes: e.target.value }))}
-                placeholder="Additional payment details..."
+                placeholder="Anything to remember about this payment"
               />
             </Grid>
           </Grid>
@@ -1526,23 +1543,23 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
             variant="contained"
             disabled={loading || paymentForm.amount <= 0}
           >
-            {loading ? <CircularProgress size={20} /> : 'Record Payment'}
+            {loading ? <CircularProgress size={20} /> : 'Save payment'}
           </Button>
         </DialogActions>
       </Dialog>
 
       {/* Correct Amount Dialog */}
       <Dialog open={editDialog.open} onClose={saving ? undefined : closeEditDialog} maxWidth="sm" fullWidth>
-        <DialogTitle>Correct Payment Amount</DialogTitle>
+        <DialogTitle>Correct the amount</DialogTitle>
         <DialogContent>
           <DialogContentText sx={{ mb: 2 }}>
-            Recorded amount: <strong>{formatCurrency(editDialog.transaction?.amount || 0)}</strong>.
-            The change is saved with your name and reason, and the payment plan is recalculated.
+            Amount entered: <strong>{formatCurrency(editDialog.transaction?.amount || 0)}</strong>.
+            We save the change with your name and reason, and update the payment plan.
           </DialogContentText>
           <Stack spacing={2}>
             <TextField
               fullWidth
-              label="Correct Amount"
+              label="Correct amount"
               type="number"
               value={editDialog.amount}
               onChange={(e) => setEditDialog(prev => ({ ...prev, amount: e.target.value }))}
@@ -1551,10 +1568,10 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
             />
             <TextField
               fullWidth
-              label="Reason for Correction"
+              label="Why are you correcting it?"
               value={editDialog.reason}
               onChange={(e) => setEditDialog(prev => ({ ...prev, reason: e.target.value }))}
-              helperText="Required. For example: typing error, cheque amount differed."
+              helperText="Needed. For example: typing mistake, cheque was for a different amount."
               multiline
               minRows={2}
               required
@@ -1564,19 +1581,19 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
         <DialogActions>
           <Button onClick={closeEditDialog} disabled={saving}>Cancel</Button>
           <Button variant="contained" onClick={handleSaveEdit} disabled={!editIsValid || saving}>
-            {saving ? 'Saving…' : 'Save Correction'}
+            {saving ? 'Saving…' : 'Save correction'}
           </Button>
         </DialogActions>
       </Dialog>
 
       {/* Verify Payment Dialog */}
       <Dialog open={verifyDialog.open} onClose={saving ? undefined : closeVerifyDialog} maxWidth="sm" fullWidth>
-        <DialogTitle>Verify Payment</DialogTitle>
+        <DialogTitle>Check this payment</DialogTitle>
         <DialogContent>
           <DialogContentText sx={{ mb: 2 }}>
             {formatCurrency(verifyDialog.transaction?.amount || 0)} received on{' '}
             {verifyDialog.transaction ? formatDate(verifyDialog.transaction.paymentDate) : ''}.
-            Confirm it against the bank statement.
+            Check it against the bank statement.
           </DialogContentText>
           <Stack spacing={2}>
             <FormControl fullWidth>
@@ -1590,8 +1607,8 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
                   bankStatementMatched: e.target.value === 'verified',
                 }))}
               >
-                <MenuItem value="verified">Verified — money received, mark as cleared</MenuItem>
-                <MenuItem value="discrepancy">Discrepancy — does not match the bank statement</MenuItem>
+                <MenuItem value="verified">Matches. Money received, mark as cleared</MenuItem>
+                <MenuItem value="discrepancy">Does not match the bank statement</MenuItem>
               </Select>
             </FormControl>
             <TextField
@@ -1599,7 +1616,7 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
               label="Notes"
               value={verifyDialog.verificationNotes}
               onChange={(e) => setVerifyDialog(prev => ({ ...prev, verificationNotes: e.target.value }))}
-              helperText={verifyDialog.verificationStatus === 'discrepancy' ? 'Required. Describe what does not match.' : 'Optional'}
+              helperText={verifyDialog.verificationStatus === 'discrepancy' ? 'Needed. Say what does not match.' : 'Optional'}
               multiline
               minRows={2}
               required={verifyDialog.verificationStatus === 'discrepancy'}
@@ -1706,7 +1723,7 @@ const PaymentPlanPage = () => {
 
     } catch (error) {
       console.error('Error loading payment plan data:', error);
-      setError('Failed to load payment plan data. Please try again.');
+      setError('We could not load the payment plan. Check your internet and try again.');
     } finally {
       setLoading(false);
       if (showRefreshing) setRefreshing(false);
@@ -1743,7 +1760,7 @@ const PaymentPlanPage = () => {
     return (
       <Box sx={{ p: 3 }}>
         <Alert severity="error">
-          You don't have permission to view payment plans.
+          You are not allowed to see payment plans. Ask your admin.
         </Alert>
       </Box>
     );
@@ -1756,7 +1773,7 @@ const PaymentPlanPage = () => {
         <Box sx={{ ml: 2 }}>
           <Typography variant="h6">Loading payment plan...</Typography>
           <Typography variant="body2" color="textSecondary">
-            Please wait while we fetch the data
+            Please wait
           </Typography>
         </Box>
       </Box>
@@ -1770,7 +1787,7 @@ const PaymentPlanPage = () => {
           {error}
         </Alert>
         <Button variant="contained" onClick={handleRefresh} startIcon={<Refresh />}>
-          Retry
+          Try again
         </Button>
       </Box>
     );
@@ -1780,7 +1797,7 @@ const PaymentPlanPage = () => {
     return (
       <Box sx={{ p: 3 }}>
         <Alert severity="warning">
-          Sale not found.
+          We could not find this booking.
         </Alert>
       </Box>
     );
@@ -1796,10 +1813,10 @@ const PaymentPlanPage = () => {
           </IconButton>
           <Box>
             <Typography variant="h4" component="h1" fontWeight="bold">
-              Payment Plan
+              Payment plan
             </Typography>
             <Typography variant="body1" color="textSecondary">
-              Sale #{sale.saleNumber || sale._id?.slice(-6)} • {sale.lead?.firstName} {sale.lead?.lastName}
+              {sale.saleNumber ? `Booking ${sale.saleNumber} • ` : ''}{sale.lead?.firstName} {sale.lead?.lastName}
             </Typography>
           </Box>
         </Box>
@@ -1818,7 +1835,7 @@ const PaymentPlanPage = () => {
             startIcon={<Receipt />}
             onClick={() => navigate(`/sales/${saleId}`)}
           >
-            View Sale
+            See booking
           </Button>
           {paymentPlan && (
             <Button
@@ -1842,8 +1859,8 @@ const PaymentPlanPage = () => {
           <Card sx={{ mb: 3 }}>
             <Tabs value={activeTab} onChange={(e, v) => setActiveTab(v)} variant="fullWidth">
               <Tab label="Overview" icon={<Assessment />} />
-              <Tab label="Installments" icon={<Schedule />} />
-              <Tab label="Transactions" icon={<AccountBalance />} />
+              <Tab label="Instalments" icon={<Schedule />} />
+              <Tab label="Payments" icon={<AccountBalance />} />
             </Tabs>
           </Card>
         )}
@@ -1889,7 +1906,7 @@ const PaymentPlanPage = () => {
       {isMobile && paymentPlan && canEditPayments && (
         <Fab
           color="primary"
-          aria-label="add payment"
+          aria-label="Enter payment"
           sx={{ position: 'fixed', bottom: 16, right: 16 }}
           onClick={handleRecordPayment}
         >

@@ -83,7 +83,6 @@ import {
   ExpandMore,
   Assessment,
   Payment,
-  Download,
   DeleteOutline,
 } from '@mui/icons-material';
 
@@ -91,6 +90,7 @@ import { useAuth } from '../../context/AuthContext';
 import { projectAPI, unitAPI, leadAPI, salesAPI, projectPaymentAPI } from '../../services/api';
 import { formatCurrency, formatDate, formatPhoneNumber, formatPercentage } from '../../utils/formatters';
 import ChannelPartnerAttributionFields from '../../components/channel-partners/ChannelPartnerAttributionFields';
+import { serverReason } from '../../utils/plainError';
 
 // ============================================================================
 // CONSTANTS AND CONFIGURATION
@@ -99,36 +99,36 @@ import ChannelPartnerAttributionFields from '../../components/channel-partners/C
 const SALE_STEPS = [
   {
     id: 'unit',
-    label: 'Select Unit',
-    description: 'Choose the unit to book',
+    label: 'Choose flat',
+    description: 'Pick the flat to book',
     icon: Home,
     required: true,
   },
   {
     id: 'customer',
-    label: 'Select Customer',
-    description: 'Choose or add customer',
+    label: 'Choose buyer',
+    description: 'Pick the lead who is booking',
     icon: Person,
     required: true,
   },
   {
     id: 'pricing',
-    label: 'Generate Cost Sheet',
-    description: 'Calculate detailed pricing',
+    label: 'Cost sheet',
+    description: 'Work out the price',
     icon: Calculate,
     required: true,
   },
   {
     id: 'payment',
-    label: 'Payment Plan',
-    description: 'Select payment schedule',
+    label: 'Payment plan',
+    description: 'Choose how the buyer pays',
     icon: Payment,
     required: true,
   },
   {
     id: 'review',
-    label: 'Review & Book',
-    description: 'Confirm and create sale',
+    label: 'Check and book',
+    description: 'Check details and save the booking',
     icon: CheckCircle,
     required: true,
   },
@@ -144,15 +144,15 @@ const UNIT_STATUSES = {
 const COST_COMPONENTS = [
   {
     id: 'basePrice',
-    label: 'Base Unit Price',
-    description: 'Standard unit price as per rate card',
+    label: 'Base flat price',
+    description: 'Flat price as per rate card',
     category: 'primary',
     included: true,
     editable: false,
   },
   {
     id: 'premiumCharges',
-    label: 'Premium Charges',
+    label: 'Premium charges',
     description: 'Floor premium, corner premium, park facing, etc.',
     category: 'primary',
     included: true,
@@ -160,47 +160,47 @@ const COST_COMPONENTS = [
   },
   {
     id: 'parkingCharges',
-    label: 'Parking Charges',
-    description: 'Covered/Open parking charges',
+    label: 'Parking charges',
+    description: 'Covered or open parking',
     category: 'primary',
     included: true,
     editable: true,
   },
   {
     id: 'clubMembership',
-    label: 'Club Membership',
-    description: 'Clubhouse and amenities access',
+    label: 'Club membership',
+    description: 'Use of the clubhouse',
     category: 'amenities',
     included: true,
     editable: true,
   },
   {
     id: 'infrastructureDevelopment',
-    label: 'Infrastructure Development Charges',
-    description: 'IDC for common infrastructure',
+    label: 'Infrastructure charges',
+    description: 'For shared roads, water and power lines',
     category: 'development',
     included: true,
     editable: false,
   },
   {
     id: 'powerBackup',
-    label: 'Power Backup Charges',
-    description: 'Generator and UPS infrastructure',
+    label: 'Power backup charges',
+    description: 'Generator and UPS',
     category: 'utilities',
     included: true,
     editable: true,
   },
   {
     id: 'maintenanceDeposit',
-    label: 'Maintenance Security Deposit',
-    description: 'Refundable maintenance deposit',
+    label: 'Maintenance deposit',
+    description: 'Returned to the buyer later',
     category: 'deposits',
     included: true,
     editable: true,
   },
   {
     id: 'legalCharges',
-    label: 'Legal & Documentation',
+    label: 'Legal and paperwork',
     description: 'Registration, stamp duty, legal fees',
     category: 'legal',
     included: true,
@@ -216,8 +216,8 @@ const COST_COMPONENTS = [
   },
   {
     id: 'registrationCharges',
-    label: 'Registration Charges',
-    description: 'Property registration fees',
+    label: 'Registration charges',
+    description: 'Fees to register the flat',
     category: 'legal',
     included: true,
     editable: false,
@@ -277,9 +277,9 @@ const getSafeDisplayValue = (value, fallback = '-') => {
 };
 
 const getCustomerDisplayName = (customer) => {
-  if (!customer) return 'Unknown Customer';
+  if (!customer) return 'Unknown buyer';
   const fullName = `${customer.firstName || ''} ${customer.lastName || ''}`.trim();
-  return fullName || customer.email || customer.phone || 'Unknown Customer';
+  return fullName || customer.email || customer.phone || 'Unknown buyer';
 };
 
 
@@ -424,9 +424,9 @@ const UnitSelection = ({
       <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
         <CircularProgress size={60} />
         <Box sx={{ ml: 2 }}>
-          <Typography variant="h6">Loading available units...</Typography>
+          <Typography variant="h6">Loading flats...</Typography>
           <Typography variant="body2" color="textSecondary">
-            Please wait while we fetch the latest unit availability
+            Getting the flats that are free to book
           </Typography>
         </Box>
       </Box>
@@ -438,8 +438,8 @@ const UnitSelection = ({
       {/* Search and Filters */}
       <Card sx={{ mb: 3 }}>
         <CardHeader
-          title="Find Your Perfect Unit"
-          subheader="Use the filters below to narrow down available units"
+          title="Choose a flat"
+          subheader="Search or filter to find the flat"
           action={
             <Badge badgeContent={filteredUnits.length} color="primary">
               <Home />
@@ -451,7 +451,7 @@ const UnitSelection = ({
             <Grid item xs={12} md={4}>
               <TextField
                 fullWidth
-                placeholder="Search by unit number, type, or address..."
+                placeholder="Search by flat no., type or address"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 InputProps={{
@@ -473,7 +473,7 @@ const UnitSelection = ({
                   label="Project"
                   onChange={(e) => onFilterChange('project', e.target.value)}
                 >
-                  <MenuItem value="all">All Projects</MenuItem>
+                  <MenuItem value="all">All projects</MenuItem>
                   {projects.map(project => (
                     <MenuItem key={project._id} value={project._id}>
                       {project.name}
@@ -485,13 +485,13 @@ const UnitSelection = ({
 
             <Grid item xs={12} md={2}>
               <FormControl fullWidth>
-                <InputLabel>Unit Type</InputLabel>
+                <InputLabel>Flat type</InputLabel>
                 <Select
                   value={filters.unitType || 'all'}
-                  label="Unit Type"
+                  label="Flat type"
                   onChange={(e) => onFilterChange('unitType', e.target.value)}
                 >
-                  <MenuItem value="all">All Types</MenuItem>
+                  <MenuItem value="all">All types</MenuItem>
                   {uniqueUnitTypes.map(type => (
                     <MenuItem key={type} value={type}>{type}</MenuItem>
                   ))}
@@ -507,7 +507,7 @@ const UnitSelection = ({
                   label="Tower"
                   onChange={(e) => onFilterChange('tower', e.target.value)}
                 >
-                  <MenuItem value="all">All Towers</MenuItem>
+                  <MenuItem value="all">All towers</MenuItem>
                   {uniqueTowers.map(tower => (
                     <MenuItem key={tower._id} value={tower._id}>
                       {getSafeDisplayValue(tower.towerName)}
@@ -536,18 +536,18 @@ const UnitSelection = ({
       {/* Units Display */}
       {filteredUnits.length === 0 ? (
         <Alert severity="info" sx={{ mb: 3 }}>
-          <Typography variant="h6">No units found</Typography>
+          <Typography variant="h6">No flats found</Typography>
           <Typography variant="body2">
-            No available units match your current search criteria. Try adjusting your filters or search terms.
+            No free flats match your search. Try changing the search or filters.
           </Typography>
         </Alert>
       ) : (
         <Card>
           <CardHeader
-            title={`Available Units (${filteredUnits.length})`}
+            title={`Flats free to book (${filteredUnits.length})`}
             action={
               <Box sx={{ display: 'flex', gap: 1 }}>
-                <Tooltip title="Table View">
+                <Tooltip title="Show as list">
                   <IconButton 
                     onClick={() => setViewMode('table')}
                     color={viewMode === 'table' ? 'primary' : 'default'}
@@ -555,7 +555,7 @@ const UnitSelection = ({
                     <ViewList />
                   </IconButton>
                 </Tooltip>
-                <Tooltip title="Grid View">
+                <Tooltip title="Show as cards">
                   <IconButton 
                     onClick={() => setViewMode('grid')}
                     color={viewMode === 'grid' ? 'primary' : 'default'}
@@ -571,12 +571,12 @@ const UnitSelection = ({
               <Table>
                 <TableHead>
                   <TableRow>
-                    <TableCell>Unit Details</TableCell>
+                    <TableCell>Flat</TableCell>
                     <TableCell>Project</TableCell>
-                    <TableCell>Specifications</TableCell>
+                    <TableCell>Size</TableCell>
                     <TableCell>Price</TableCell>
                     <TableCell>Status</TableCell>
-                    <TableCell>Action</TableCell>
+                    <TableCell></TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -607,10 +607,10 @@ const UnitSelection = ({
                               {getSafeDisplayValue(unit.tower?.towerName)} • Floor {unit.floor}
                             </Typography>
                             {unit.features?.isParkFacing && (
-                              <Chip label="Park Facing" size="small" color="success" sx={{ mt: 0.5, mr: 0.5 }} />
+                              <Chip label="Park facing" size="small" color="success" sx={{ mt: 0.5, mr: 0.5 }} />
                             )}
                             {unit.features?.isCornerUnit && (
-                              <Chip label="Corner Unit" size="small" color="info" sx={{ mt: 0.5, mr: 0.5 }} />
+                              <Chip label="Corner flat" size="small" color="info" sx={{ mt: 0.5, mr: 0.5 }} />
                             )}
                             {unit.features?.hasBalcony && (
                               <Chip label="Balcony" size="small" color="primary" sx={{ mt: 0.5, mr: 0.5 }} />
@@ -620,23 +620,23 @@ const UnitSelection = ({
                         <TableCell>
                           <Box>
                             <Typography variant="body2" fontWeight="medium">
-                              {project?.name || 'Unknown Project'}
+                              {project?.name || 'Project not set'}
                             </Typography>
                             <Typography variant="caption" color="textSecondary">
-                              {project?.location?.city || project?.location || 'Unknown Location'}
+                              {project?.location?.city || project?.location || 'Location not set'}
                             </Typography>
                           </Box>
                         </TableCell>
                         <TableCell>
                           <Box>
                             <Typography variant="body2" fontWeight="medium">
-                              {unit.unitType || unit.type || 'N/A'}
+                              {unit.unitType || unit.type || '-'}
                             </Typography>
                             <Typography variant="caption" color="textSecondary" display="block">
-                              {unit.areaSqft || unit.builtupArea || unit.area || 'N/A'} sq ft
+                              {unit.areaSqft || unit.builtupArea || unit.area || '-'} sq ft
                             </Typography>
                             <Typography variant="caption" color="textSecondary">
-                              {unit.specifications?.bedrooms || 'N/A'}BR • {unit.specifications?.bathrooms || 'N/A'}BA
+                              {unit.specifications?.bedrooms || '-'} bed • {unit.specifications?.bathrooms || '-'} bath
                             </Typography>
                           </Box>
                         </TableCell>
@@ -691,7 +691,7 @@ const UnitSelection = ({
             <Grid container spacing={3}>
               <Grid item xs={12} sm={6} md={3}>
                 <Typography variant="body2" color="textSecondary" gutterBottom>
-                  Unit Number
+                  Flat no.
                 </Typography>
                 <Typography variant="h6" fontWeight="medium">
                   {selectedUnit.unitNumber}
@@ -705,15 +705,15 @@ const UnitSelection = ({
                   Project
                 </Typography>
                 <Typography variant="h6" fontWeight="medium">
-                  {getUnitProject(selectedUnit, projects)?.name || 'Unknown Project'}
+                  {getUnitProject(selectedUnit, projects)?.name || 'Project not set'}
                 </Typography>
                 <Typography variant="caption" color="textSecondary">
-                  {getUnitProject(selectedUnit, projects)?.location?.city || 'Unknown Location'}
+                  {getUnitProject(selectedUnit, projects)?.location?.city || 'Location not set'}
                 </Typography>
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
                 <Typography variant="body2" color="textSecondary" gutterBottom>
-                  Configuration
+                  Type
                 </Typography>
                 <Typography variant="h6" fontWeight="medium">
                   {selectedUnit.unitType || selectedUnit.type}
@@ -724,7 +724,7 @@ const UnitSelection = ({
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
                 <Typography variant="body2" color="textSecondary" gutterBottom>
-                  Base Price
+                  Base price
                 </Typography>
                 <Typography variant="h6" fontWeight="medium" color="primary">
                   {formatCurrency(selectedUnit.currentPrice || selectedUnit.basePrice)}
@@ -735,7 +735,7 @@ const UnitSelection = ({
               {selectedUnit.specifications && (
                 <Grid item xs={12} sm={6} md={3}>
                   <Typography variant="body2" color="textSecondary" gutterBottom>
-                    Room Details
+                    Rooms
                   </Typography>
                   <Typography variant="body1" fontWeight="medium">
                     {selectedUnit.specifications.bedrooms}BR • {selectedUnit.specifications.bathrooms}BA • {selectedUnit.specifications.livingRooms}LR
@@ -746,29 +746,29 @@ const UnitSelection = ({
               {selectedUnit.features && Object.values(selectedUnit.features).some(Boolean) && (
                 <Grid item xs={12} sm={6} md={9}>
                   <Typography variant="body2" color="textSecondary" gutterBottom>
-                    Special Features
+                    Features
                   </Typography>
                   <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                     {selectedUnit.features.isParkFacing && (
-                      <Chip label="Park Facing" size="small" color="success" />
+                      <Chip label="Park facing" size="small" color="success" />
                     )}
                     {selectedUnit.features.isCornerUnit && (
-                      <Chip label="Corner Unit" size="small" color="info" />
+                      <Chip label="Corner flat" size="small" color="info" />
                     )}
                     {selectedUnit.features.hasBalcony && (
-                      <Chip label="Has Balcony" size="small" color="primary" />
+                      <Chip label="Balcony" size="small" color="primary" />
                     )}
                     {selectedUnit.features.hasServantRoom && (
-                      <Chip label="Servant Room" size="small" color="secondary" />
+                      <Chip label="Servant room" size="small" color="secondary" />
                     )}
                     {selectedUnit.features.hasStudyRoom && (
-                      <Chip label="Study Room" size="small" color="warning" />
+                      <Chip label="Study room" size="small" color="warning" />
                     )}
                     {selectedUnit.features.hasUtilityArea && (
-                      <Chip label="Utility Area" size="small" color="default" />
+                      <Chip label="Utility area" size="small" color="default" />
                     )}
                     {selectedUnit.features.hasParkingSlot && (
-                      <Chip label="Parking Included" size="small" color="success" />
+                      <Chip label="Parking included" size="small" color="success" />
                     )}
                   </Box>
                 </Grid>
@@ -813,9 +813,9 @@ const CustomerSelection = ({
       <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
         <CircularProgress size={60} />
         <Box sx={{ ml: 2 }}>
-          <Typography variant="h6">Loading customers...</Typography>
+          <Typography variant="h6">Loading leads...</Typography>
           <Typography variant="body2" color="textSecondary">
-            Fetching customer data from your CRM
+            Getting your leads
           </Typography>
         </Box>
       </Box>
@@ -827,8 +827,8 @@ const CustomerSelection = ({
       {/* Search and Actions */}
       <Card sx={{ mb: 3 }}>
         <CardHeader
-          title="Select Customer"
-          subheader="Choose an existing customer or create a new one"
+          title="Choose the buyer"
+          subheader="Pick the lead who is booking, or add a new lead"
           action={
             <Badge badgeContent={filteredLeads.length} color="primary">
               <Person />
@@ -840,7 +840,7 @@ const CustomerSelection = ({
             <Grid item xs={12} md={6}>
               <TextField
                 fullWidth
-                placeholder="Search by name, email, or phone number..."
+                placeholder="Search by name, email or phone"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 InputProps={{
@@ -861,7 +861,7 @@ const CustomerSelection = ({
                 onClick={() => window.open('/leads/create', '_blank')}
                 fullWidth
               >
-                Add New Customer
+                Add lead
               </Button>
             </Grid>
 
@@ -872,7 +872,7 @@ const CustomerSelection = ({
                 onClick={onRefresh}
                 fullWidth
               >
-                Refresh List
+                Refresh list
               </Button>
             </Grid>
           </Grid>
@@ -882,11 +882,11 @@ const CustomerSelection = ({
       {/* Customers Display */}
       {filteredLeads.length === 0 ? (
         <Alert severity="info" sx={{ mb: 3 }}>
-          <Typography variant="h6">No customers found</Typography>
+          <Typography variant="h6">No leads found</Typography>
           <Typography variant="body2">
             {searchQuery ? 
-              'No customers match your search criteria. Try a different search term.' :
-              'No customers available. Add a new customer to get started.'
+              'No leads match your search. Try another name or number.' :
+              'No leads yet. Add your first lead.'
             }
           </Typography>
           <Button 
@@ -895,16 +895,16 @@ const CustomerSelection = ({
             startIcon={<Add />}
             onClick={() => window.open('/leads/create', '_blank')}
           >
-            Add Your First Customer
+            Add lead
           </Button>
         </Alert>
       ) : (
         <Card>
           <CardHeader
-            title={`Choose Customer (${filteredLeads.length})`}
+            title={`Leads (${filteredLeads.length})`}
             action={
               <Typography variant="body2" color="textSecondary">
-                Click on a customer to select them
+                Tap a lead to choose them
               </Typography>
             }
           />
@@ -943,13 +943,13 @@ const CustomerSelection = ({
                               <Chip label="Critical" color="error" size="small" />
                             )}
                             {lead.priority === 'High' && (
-                              <Chip label="High Priority" color="warning" size="small" />
+                              <Chip label="High priority" color="warning" size="small" />
                             )}
                             {lead.score && lead.score >= 90 && (
                               <Chip label={`Score: ${lead.score} (${lead.scoreGrade})`} color="success" size="small" />
                             )}
                             {lead.qualificationStatus === 'Pre-Approved' && (
-                              <Chip label="Pre-Approved" color="info" size="small" />
+                              <Chip label="Loan pre-approved" color="info" size="small" />
                             )}
                           </Box>
                         }
@@ -995,7 +995,7 @@ const CustomerSelection = ({
                               )}
                               {lead.followUpSchedule?.isOverdue && (
                                 <Chip 
-                                  label={`Overdue: ${lead.followUpSchedule.overdueBy}d`} 
+                                  label={`Follow-up late by ${lead.followUpSchedule.overdueBy} days`} 
                                   size="small" 
                                   color="error"
                                 />
@@ -1007,14 +1007,14 @@ const CustomerSelection = ({
                       <ListItemSecondaryAction>
                         <Box sx={{ display: 'flex', gap: 1 }}>
                           {lead.phone && (
-                            <Tooltip title="Call Customer">
+                            <Tooltip title="Call">
                               <IconButton size="small" href={`tel:${lead.phone}`}>
                                 <Phone fontSize="small" />
                               </IconButton>
                             </Tooltip>
                           )}
                           {lead.email && (
-                            <Tooltip title="Email Customer">
+                            <Tooltip title="Send email">
                               <IconButton size="small" href={`mailto:${lead.email}`}>
                                 <Email fontSize="small" />
                               </IconButton>
@@ -1058,7 +1058,7 @@ const CustomerSelection = ({
             <Grid container spacing={3}>
               <Grid item xs={12} sm={6} md={3}>
                 <Typography variant="body2" color="textSecondary" gutterBottom>
-                  Customer Name
+                  Name
                 </Typography>
                 <Typography variant="h6" fontWeight="medium">
                   {getCustomerDisplayName(selectedCustomer)}
@@ -1066,7 +1066,7 @@ const CustomerSelection = ({
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
                 <Typography variant="body2" color="textSecondary" gutterBottom>
-                  Email Address
+                  Email
                 </Typography>
                 <Typography variant="h6" fontWeight="medium">
                   {selectedCustomer.email || '-'}
@@ -1074,7 +1074,7 @@ const CustomerSelection = ({
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
                 <Typography variant="body2" color="textSecondary" gutterBottom>
-                  Phone Number
+                  Phone
                 </Typography>
                 <Typography variant="h6" fontWeight="medium">
                   {formatPhoneNumber(selectedCustomer.phone) || '-'}
@@ -1082,7 +1082,7 @@ const CustomerSelection = ({
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
                 <Typography variant="body2" color="textSecondary" gutterBottom>
-                  Lead Source
+                  Lead came from
                 </Typography>
                 <Typography variant="h6" fontWeight="medium">
                   {selectedCustomer.source || selectedCustomer.leadSource || '-'}
@@ -1095,7 +1095,7 @@ const CustomerSelection = ({
                   {selectedCustomer.score && (
                     <Grid item xs={12} sm={6} md={3}>
                       <Typography variant="body2" color="textSecondary" gutterBottom>
-                        Lead Score
+                        Lead score
                       </Typography>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <Typography variant="h6" fontWeight="medium" color="success.main">
@@ -1111,7 +1111,7 @@ const CustomerSelection = ({
                   {selectedCustomer.priority && (
                     <Grid item xs={12} sm={6} md={3}>
                       <Typography variant="body2" color="textSecondary" gutterBottom>
-                        Priority Level
+                        Priority
                       </Typography>
                       <Chip 
                         label={selectedCustomer.priority} 
@@ -1127,7 +1127,7 @@ const CustomerSelection = ({
                   {selectedCustomer.status && (
                     <Grid item xs={12} sm={6} md={3}>
                       <Typography variant="body2" color="textSecondary" gutterBottom>
-                        Current Status
+                        Lead status
                       </Typography>
                       <Chip 
                         label={selectedCustomer.status} 
@@ -1140,13 +1140,13 @@ const CustomerSelection = ({
                   {selectedCustomer.project && (
                     <Grid item xs={12} sm={6} md={3}>
                       <Typography variant="body2" color="textSecondary" gutterBottom>
-                        Interested Project
+                        Interested in
                       </Typography>
                       <Typography variant="body1" fontWeight="medium">
-                        {getProjectInfo(selectedCustomer.project._id || selectedCustomer.project, projects)?.name || 'Unknown Project'}
+                        {getProjectInfo(selectedCustomer.project._id || selectedCustomer.project, projects)?.name || 'Project not set'}
                       </Typography>
                       <Typography variant="caption" color="textSecondary">
-                        {getProjectInfo(selectedCustomer.project._id || selectedCustomer.project, projects)?.location?.city || 'Unknown Location'}
+                        {getProjectInfo(selectedCustomer.project._id || selectedCustomer.project, projects)?.location?.city || 'Location not set'}
                       </Typography>
                     </Grid>
                   )}
@@ -1154,24 +1154,24 @@ const CustomerSelection = ({
                   {selectedCustomer.engagementMetrics && (
                     <Grid item xs={12}>
                       <Typography variant="body2" color="textSecondary" gutterBottom>
-                        Engagement Details
+                        Contact
                       </Typography>
                       <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
                         <Chip 
-                          label={`Response Rate: ${selectedCustomer.engagementMetrics.responseRate}%`} 
+                          label={`Replies to ${selectedCustomer.engagementMetrics.responseRate}% of messages`} 
                           size="small" 
                           color="info" 
                           variant="outlined"
                         />
                         <Chip 
-                          label={`Preferred: ${selectedCustomer.engagementMetrics.preferredContactMethod}`} 
+                          label={`Prefers ${selectedCustomer.engagementMetrics.preferredContactMethod}`} 
                           size="small" 
                           color="primary" 
                           variant="outlined"
                         />
                         {selectedCustomer.followUpSchedule?.isOverdue && (
                           <Chip 
-                            label={`Follow-up Overdue: ${selectedCustomer.followUpSchedule.overdueBy} days`} 
+                            label={`Follow-up late by ${selectedCustomer.followUpSchedule.overdueBy} days`} 
                             size="small" 
                             color="error"
                           />
@@ -1346,7 +1346,7 @@ const EnhancedCostSheet = ({
         unitDetails: {
           unitId: selectedUnit._id,
           unitNumber: selectedUnit.unitNumber,
-          project: project?.name || 'Unknown Project',
+          project: project?.name || 'Project not set',
           area: selectedUnit.areaSqft || selectedUnit.builtupArea || selectedUnit.area,
           type: selectedUnit.unitType || selectedUnit.type,
           floor: selectedUnit.floor,
@@ -1388,9 +1388,9 @@ const EnhancedCostSheet = ({
   if (!selectedUnit || !selectedCustomer) {
     return (
       <Alert severity="info" sx={{ mb: 3 }}>
-        <Typography variant="h6">Complete Previous Steps</Typography>
+        <Typography variant="h6">Finish the earlier steps first</Typography>
         <Typography variant="body2">
-          Please select both a unit and customer before generating the cost sheet.
+          Choose a flat and a buyer before making the cost sheet.
         </Typography>
       </Alert>
     );
@@ -1401,8 +1401,8 @@ const EnhancedCostSheet = ({
       {/* Cost Sheet Header */}
       <Card sx={{ mb: 3 }}>
         <CardHeader
-          title="Detailed Cost Sheet Generation"
-          subheader="Configure all cost components and generate comprehensive pricing"
+          title="Cost sheet"
+          subheader="Check each charge, then make the cost sheet"
           action={
             <Box sx={{ display: 'flex', gap: 1 }}>
               <FormControlLabel
@@ -1412,7 +1412,7 @@ const EnhancedCostSheet = ({
                     onChange={(e) => setShowAdvanced(e.target.checked)}
                   />
                 }
-                label="Advanced Mode"
+                label="Edit amounts"
               />
               <Button
                 variant="contained"
@@ -1421,7 +1421,7 @@ const EnhancedCostSheet = ({
                 disabled={loading}
                 size="large"
               >
-                {loading ? 'Generating...' : 'Generate Cost Sheet'}
+                {loading ? 'Making cost sheet...' : 'Make cost sheet'}
               </Button>
             </Box>
           }
@@ -1433,23 +1433,23 @@ const EnhancedCostSheet = ({
         {/* Unit & Customer Summary */}
         <Grid item xs={12} md={4}>
           <Card>
-            <CardHeader title="Unit Summary" />
+            <CardHeader title="Flat and buyer" />
             <CardContent>
               <Stack spacing={2}>
                 <Box>
-                  <Typography variant="body2" color="textSecondary">Unit</Typography>
+                  <Typography variant="body2" color="textSecondary">Flat</Typography>
                   <Typography variant="h6">{selectedUnit.unitNumber}</Typography>
-                  <Typography variant="caption">{project?.name || 'Unknown Project'}</Typography>
+                  <Typography variant="caption">{project?.name || 'Project not set'}</Typography>
                 </Box>
                 <Box>
-                  <Typography variant="body2" color="textSecondary">Configuration</Typography>
+                  <Typography variant="body2" color="textSecondary">Type</Typography>
                   <Typography variant="body1">{selectedUnit.unitType || selectedUnit.type}</Typography>
                   <Typography variant="caption">
                     {selectedUnit.areaSqft || selectedUnit.area} sq ft • Floor {selectedUnit.floor} • {selectedUnit.facing}
                   </Typography>
                 </Box>
                 <Box>
-                  <Typography variant="body2" color="textSecondary">Customer</Typography>
+                  <Typography variant="body2" color="textSecondary">Buyer</Typography>
                   <Typography variant="body1">
                     {`${selectedCustomer.firstName || ''} ${selectedCustomer.lastName || ''}`.trim()}
                   </Typography>
@@ -1457,7 +1457,7 @@ const EnhancedCostSheet = ({
                 </Box>
                 <Divider />
                 <Box sx={{ bgcolor: 'primary.50', p: 2, borderRadius: 1 }}>
-                  <Typography variant="body2" color="textSecondary">Total Amount</Typography>
+                  <Typography variant="body2" color="textSecondary">Total amount</Typography>
                   <Typography variant="h5" color="primary" fontWeight="bold">
                     {formatCurrency(totals.total)}
                   </Typography>
@@ -1476,11 +1476,11 @@ const EnhancedCostSheet = ({
         <Grid item xs={12} md={8}>
           <Card>
             <CardHeader 
-              title="Cost Components" 
+              title="Charges" 
               action={
                 <Tabs value={activeTab} onChange={(e, v) => setActiveTab(v)}>
-                  <Tab label="By Category" />
-                  <Tab label="All Components" />
+                  <Tab label="By group" />
+                  <Tab label="All charges" />
                 </Tabs>
               }
             />
@@ -1557,10 +1557,10 @@ const EnhancedCostSheet = ({
                   <Table>
                     <TableHead>
                       <TableRow>
-                        <TableCell>Component</TableCell>
+                        <TableCell>Charge</TableCell>
                         <TableCell>Amount</TableCell>
-                        <TableCell>Calculation</TableCell>
-                        <TableCell>Category</TableCell>
+                        <TableCell>How it is worked out</TableCell>
+                        <TableCell>Group</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
@@ -1615,26 +1615,26 @@ const EnhancedCostSheet = ({
         {/* Discount Configuration */}
         <Grid item xs={12}>
           <Card>
-            <CardHeader title="Discount Configuration" />
+            <CardHeader title="Discount" />
             <CardContent>
               <Grid container spacing={3}>
                 <Grid item xs={12} md={3}>
                   <FormControl fullWidth>
-                    <InputLabel>Discount Type</InputLabel>
+                    <InputLabel>Discount type</InputLabel>
                     <Select
                       value={discount.type}
-                      label="Discount Type"
+                      label="Discount type"
                       onChange={(e) => onDiscountChange(e.target.value, discount.value)}
                     >
                       <MenuItem value="percentage">Percentage (%)</MenuItem>
-                      <MenuItem value="amount">Fixed Amount (₹)</MenuItem>
+                      <MenuItem value="amount">Fixed amount (₹)</MenuItem>
                     </Select>
                   </FormControl>
                 </Grid>
                 <Grid item xs={12} md={3}>
                   <TextField
                     fullWidth
-                    label="Discount Value"
+                    label="Discount"
                     type="number"
                     value={discount.value}
                     onChange={(e) => onDiscountChange(discount.type, e.target.value)}
@@ -1649,12 +1649,12 @@ const EnhancedCostSheet = ({
                 </Grid>
                 <Grid item xs={12} md={6}>
                   <Box sx={{ bgcolor: 'success.50', p: 2, borderRadius: 1 }}>
-                    <Typography variant="body2" color="textSecondary">Discount Amount</Typography>
+                    <Typography variant="body2" color="textSecondary">Discount amount</Typography>
                     <Typography variant="h6" color="success.main" fontWeight="bold">
                       {formatCurrency(totals.discountAmount)}
                     </Typography>
                     <Typography variant="caption">
-                      Customer saves {formatPercentage((totals.discountAmount / totals.subtotal) * 100)} on total
+                      Buyer saves {formatPercentage((totals.discountAmount / totals.subtotal) * 100)} on total
                     </Typography>
                   </Box>
                 </Grid>
@@ -1668,31 +1668,18 @@ const EnhancedCostSheet = ({
       {costSheet && (
         <Card sx={{ mt: 3 }}>
           <CardHeader
-            title="Generated Cost Sheet"
-            subheader={`Generated on ${formatDate(new Date())}`}
-            action={
-              <Box sx={{ display: 'flex', gap: 1 }}>
-                <Button variant="outlined" startIcon={<Print />} size="small">
-                  Print
-                </Button>
-                <Button variant="outlined" startIcon={<Email />} size="small">
-                  Email
-                </Button>
-                <Button variant="outlined" startIcon={<Download />} size="small">
-                  Export PDF
-                </Button>
-              </Box>
-            }
+            title="Cost sheet"
+            subheader={`Made on ${formatDate(new Date())}`}
           />
           <CardContent>
             <TableContainer component={Paper} variant="outlined">
               <Table>
                 <TableHead>
                   <TableRow>
-                    <TableCell>Component</TableCell>
+                    <TableCell>Charge</TableCell>
                     <TableCell>Description</TableCell>
                     <TableCell align="right">Amount</TableCell>
-                    <TableCell align="center">Category</TableCell>
+                    <TableCell align="center">Group</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -1749,7 +1736,7 @@ const EnhancedCostSheet = ({
                         <Typography variant="body1" fontWeight="medium" color="success.main">
                           Discount ({costSheet.discountDetails.type === 'percentage' ? 
                             `${costSheet.discountDetails.value}%` : 
-                            'Fixed Amount'})
+                            'fixed amount'})
                         </Typography>
                       </TableCell>
                       <TableCell align="right">
@@ -1764,7 +1751,7 @@ const EnhancedCostSheet = ({
                   {/* Final Total */}
                   <TableRow sx={{ bgcolor: 'primary.50' }}>
                     <TableCell colSpan={2}>
-                      <Typography variant="h6" fontWeight="bold">Total Payable Amount</Typography>
+                      <Typography variant="h6" fontWeight="bold">Total to pay</Typography>
                     </TableCell>
                     <TableCell align="right">
                       <Typography variant="h6" fontWeight="bold" color="primary">
@@ -1836,7 +1823,7 @@ const PaymentPlanSelection = ({
         ...f.installments,
         {
           installmentNumber: f.installments.length + 1,
-          description: `Installment ${f.installments.length + 1}`,
+          description: `Instalment ${f.installments.length + 1}`,
           percentage: 0,
           dueAfterDays: 0,
           milestoneType: 'time_based',
@@ -1859,7 +1846,7 @@ const PaymentPlanSelection = ({
     setCustomPlanError('');
     const projectId = project?._id;
     if (!projectId) {
-      setCustomPlanError('Cannot identify the project. Try selecting the unit again.');
+      setCustomPlanError('We could not find the project. Choose the flat again.');
       return;
     }
     try {
@@ -1875,9 +1862,7 @@ const PaymentPlanSelection = ({
       setShowCustomPlan(false);
     } catch (err) {
       console.error('Failed to create custom payment plan:', err);
-      setCustomPlanError(
-        err.response?.data?.message || err.message || 'Failed to save the plan. Please try again.'
-      );
+      setCustomPlanError(serverReason(err, 'We could not save this payment plan. Check the details and try again.'));
     } finally {
       setSavingCustomPlan(false);
     }
@@ -1991,9 +1976,9 @@ const PaymentPlanSelection = ({
   if (!selectedUnit || !selectedCustomer || !costSheet) {
     return (
       <Alert severity="info" sx={{ mb: 3 }}>
-        <Typography variant="h6">Complete Previous Steps</Typography>
+        <Typography variant="h6">Finish the earlier steps first</Typography>
         <Typography variant="body2">
-          Please complete unit selection, customer selection, and cost sheet generation before setting up payment plan.
+          Choose a flat and a buyer, and make the cost sheet, before choosing a payment plan.
         </Typography>
       </Alert>
     );
@@ -2004,9 +1989,9 @@ const PaymentPlanSelection = ({
       <Box sx={{ display: 'flex', justifyContent: 'center', p: 4 }}>
         <CircularProgress size={60} />
         <Box sx={{ ml: 2 }}>
-          <Typography variant="h6">Loading payment plan templates...</Typography>
+          <Typography variant="h6">Loading payment plans...</Typography>
           <Typography variant="body2" color="textSecondary">
-            Fetching available payment schedules for this project
+            Getting the payment plans for this project
           </Typography>
         </Box>
       </Box>
@@ -2018,12 +2003,12 @@ const PaymentPlanSelection = ({
       {/* Payment Plan Header */}
       <Card sx={{ mb: 3 }}>
         <CardHeader
-          title="Select Payment Plan"
-          subheader={`Choose a payment schedule for ${project?.name || 'this project'} that works best for your customer`}
+          title="Choose a payment plan"
+          subheader={`Pick how the buyer will pay for ${project?.name || 'this project'}`}
           action={
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
               <Typography variant="body2" color="textSecondary">
-                Project: {project?.name || 'Unknown Project'}
+                Project: {project?.name || 'Project not set'}
               </Typography>
               <Typography variant="h6" color="primary">
                 Total: {formatCurrency(costSheet.totals?.finalAmount || costSheet.finalPayableAmount)}
@@ -2038,7 +2023,7 @@ const PaymentPlanSelection = ({
         <Grid item xs={12} md={8}>
           <Card>
             <CardHeader 
-              title={`Available Payment Plans (${paymentTemplates.length})`}
+              title={`Payment plans (${paymentTemplates.length})`}
               subheader={`For ${project?.name || 'this project'}`}
               action={
                 <Button
@@ -2046,7 +2031,7 @@ const PaymentPlanSelection = ({
                   startIcon={<Add />}
                   onClick={() => setShowCustomPlan(true)}
                 >
-                  Create Custom Plan
+                  New payment plan
                 </Button>
               }
             />
@@ -2055,9 +2040,9 @@ const PaymentPlanSelection = ({
                 <Alert severity="warning">
                   <Typography variant="h6">No payment plan set up yet</Typography>
                   <Typography variant="body2" sx={{ mb: 2 }}>
-                    {project?.name || 'This project'} does not have a payment plan yet. A payment plan
-                    must be set up before you can complete this booking. You can set one up on the
-                    Payment Plans screen, or create a one-time plan just for this booking.
+                    {project?.name || 'This project'} has no payment plan yet. You need one to
+                    finish this booking. Add one on the Payment plans screen, or make a plan
+                    here.
                   </Typography>
 
                   <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
@@ -2068,14 +2053,14 @@ const PaymentPlanSelection = ({
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      Open Payment Plans (new tab)
+                      Open Payment plans
                     </Button>
                     <Button
                       variant="outlined"
                       startIcon={<Add />}
                       onClick={() => setShowCustomPlan(true)}
                     >
-                      Create Custom Payment Plan
+                      New payment plan
                     </Button>
                   </Box>
                 </Alert>
@@ -2107,24 +2092,24 @@ const PaymentPlanSelection = ({
                           />
                           <CardContent>
                             <Typography variant="body2" color="textSecondary" gutterBottom>
-                              {template.description || 'Payment plan with structured installments'}
+                              {template.description || 'Payment in instalments'}
                             </Typography>
                             
                             <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
                               <Chip 
-                                label={`${template.installments?.length || 0} installments`} 
+                                label={`${template.installments?.length || 0} instalments`} 
                                 size="small" 
                                 variant="outlined"
                               />
                               <Chip 
-                                label={`${template.gracePeriodDays || 0} days grace`} 
+                                label={`${template.gracePeriodDays || 0} extra days allowed`} 
                                 size="small" 
                                 variant="outlined"
                               />
                             </Stack>
 
                             <Typography variant="caption" color="textSecondary" gutterBottom>
-                              Key Installments:
+                              First instalments:
                             </Typography>
                             {template.installments?.slice(0, 3).map((installment, index) => (
                               <Box key={index} sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
@@ -2138,7 +2123,7 @@ const PaymentPlanSelection = ({
                             ))}
                             {(template.installments?.length || 0) > 3 && (
                               <Typography variant="caption" color="textSecondary">
-                                +{(template.installments?.length || 0) - 3} more...
+                                +{(template.installments?.length || 0) - 3} more
                               </Typography>
                             )}
 
@@ -2152,7 +2137,7 @@ const PaymentPlanSelection = ({
                                 handleTemplateSelect(template);
                               }}
                             >
-                              {isSelected ? 'Selected' : 'Select Plan'}
+                              {isSelected ? 'Selected' : 'Use this plan'}
                             </Button>
                           </CardContent>
                         </Card>
@@ -2169,7 +2154,7 @@ const PaymentPlanSelection = ({
         <Grid item xs={12} md={4}>
           <Card>
             <CardHeader 
-              title="Payment Summary"
+              title="Payment summary"
               avatar={
                 <Avatar sx={{ bgcolor: 'success.main' }}>
                   <Assessment />
@@ -2180,7 +2165,7 @@ const PaymentPlanSelection = ({
               {selectedPaymentPlan ? (
                 <Stack spacing={2}>
                   <Box>
-                    <Typography variant="body2" color="textSecondary">Selected Plan</Typography>
+                    <Typography variant="body2" color="textSecondary">Chosen plan</Typography>
                     <Typography variant="h6" fontWeight="bold">
                       {selectedPaymentPlan.name}
                     </Typography>
@@ -2192,15 +2177,15 @@ const PaymentPlanSelection = ({
                   <Divider />
 
                   <Box>
-                    <Typography variant="body2" color="textSecondary">Plan Details</Typography>
+                    <Typography variant="body2" color="textSecondary">Plan details</Typography>
                     <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
                       <Chip 
-                        label={`${selectedPaymentPlan.installments?.length} installments`} 
+                        label={`${selectedPaymentPlan.installments?.length} instalments`} 
                         size="small" 
                         color="primary"
                       />
                       <Chip 
-                        label={`${selectedPaymentPlan.gracePeriodDays} days grace`} 
+                        label={`${selectedPaymentPlan.gracePeriodDays} extra days allowed`} 
                         size="small" 
                         color="info"
                       />
@@ -2215,7 +2200,7 @@ const PaymentPlanSelection = ({
                   <Divider />
 
                   <Box>
-                    <Typography variant="body2" color="textSecondary" gutterBottom>Total Amount</Typography>
+                    <Typography variant="body2" color="textSecondary" gutterBottom>Total amount</Typography>
                     <Typography variant="h5" color="primary" fontWeight="bold">
                       {formatCurrency(costSheet.totals?.finalAmount || costSheet.finalPayableAmount)}
                     </Typography>
@@ -2226,7 +2211,7 @@ const PaymentPlanSelection = ({
                       <Divider />
                       <Box>
                         <Typography variant="body2" color="textSecondary" gutterBottom>
-                          Next Payment Due
+                          First payment due
                         </Typography>
                         <Typography variant="h6" color="warning.main" fontWeight="bold">
                           {formatCurrency(paymentSchedule[0]?.amount)}
@@ -2242,11 +2227,11 @@ const PaymentPlanSelection = ({
                 <Box sx={{ textAlign: 'center', py: 3 }}>
                   <Payment sx={{ fontSize: 48, color: 'grey.400', mb: 2 }} />
                   <Typography variant="body1" color="textSecondary">
-                    Select a payment plan to see details
+                    Choose a payment plan to see the details
                   </Typography>
                   {paymentTemplates.length === 0 && (
                     <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>
-                      No templates available for {project?.name || 'this project'}
+                      No payment plans yet for {project?.name || 'this project'}
                     </Typography>
                   )}
                 </Box>
@@ -2260,18 +2245,8 @@ const PaymentPlanSelection = ({
           <Grid item xs={12}>
             <Card>
               <CardHeader 
-                title="Payment Schedule"
-                subheader="Detailed installment breakdown"
-                action={
-                  <Box sx={{ display: 'flex', gap: 1 }}>
-                    <Button variant="outlined" startIcon={<Print />} size="small">
-                      Print Schedule
-                    </Button>
-                    <Button variant="outlined" startIcon={<Email />} size="small">
-                      Email to Customer
-                    </Button>
-                  </Box>
-                }
+                title="Payment schedule"
+                subheader="Each instalment and when it is due"
               />
               <CardContent>
                 <TableContainer component={Paper} variant="outlined">
@@ -2280,10 +2255,10 @@ const PaymentPlanSelection = ({
                       <TableRow>
                         <TableCell>#</TableCell>
                         <TableCell>Description</TableCell>
-                        <TableCell>Milestone</TableCell>
-                        <TableCell align="right">Percentage</TableCell>
+                        <TableCell>Due on</TableCell>
+                        <TableCell align="right">Share</TableCell>
                         <TableCell align="right">Amount</TableCell>
-                        <TableCell>Due Date</TableCell>
+                        <TableCell>Due date</TableCell>
                         <TableCell>Status</TableCell>
                       </TableRow>
                     </TableHead>
@@ -2369,9 +2344,9 @@ const PaymentPlanSelection = ({
       ──────────────────────────────────────────────────────────────── */}
       <Dialog open={showCustomPlan} onClose={() => setShowCustomPlan(false)} maxWidth="md" fullWidth>
         <DialogTitle sx={{ pb: 1 }}>
-          Create Custom Payment Plan
+          New payment plan
           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            For {project?.name || 'this project'}. Saved as a reusable template — you can edit it later in Payment Plan Management.
+            For {project?.name || 'this project'}. You can use it again and edit it later on the Payment plans screen.
           </Typography>
         </DialogTitle>
         <DialogContent dividers>
@@ -2398,9 +2373,9 @@ const PaymentPlanSelection = ({
                   value={customForm.planType}
                   onChange={(e) => setCustomForm((f) => ({ ...f, planType: e.target.value }))}
                 >
-                  <MenuItem value="construction_linked">Construction-Linked</MenuItem>
-                  <MenuItem value="time_based">Time-Based</MenuItem>
-                  <MenuItem value="milestone_based">Milestone-Based</MenuItem>
+                  <MenuItem value="construction_linked">Linked to construction</MenuItem>
+                  <MenuItem value="time_based">By date</MenuItem>
+                  <MenuItem value="milestone_based">By stage of work</MenuItem>
                   <MenuItem value="custom">Custom</MenuItem>
                 </Select>
               </FormControl>
@@ -2416,7 +2391,7 @@ const PaymentPlanSelection = ({
             </Grid>
             <Grid item xs={6} md={3}>
               <TextField
-                label="Grace period (days)"
+                label="Extra days allowed"
                 type="number"
                 fullWidth
                 size="small"
@@ -2428,7 +2403,7 @@ const PaymentPlanSelection = ({
             </Grid>
             <Grid item xs={6} md={3}>
               <TextField
-                label="Late fee (%/month)"
+                label="Late fee (% per month)"
                 type="number"
                 fullWidth
                 size="small"
@@ -2450,7 +2425,7 @@ const PaymentPlanSelection = ({
                 }}
               >
                 <Typography variant="subtitle1" fontWeight={600}>
-                  Installments
+                  Instalments
                 </Typography>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                   <Chip
@@ -2460,7 +2435,7 @@ const PaymentPlanSelection = ({
                     variant={Math.abs(totalCustomPct - 100) < 0.01 ? 'filled' : 'outlined'}
                   />
                   <Button size="small" variant="outlined" startIcon={<Add />} onClick={addInstallment}>
-                    Add row
+                    Add instalment
                   </Button>
                 </Box>
               </Box>
@@ -2517,7 +2492,7 @@ const PaymentPlanSelection = ({
                               onChange={(e) => updateInstallment(idx, 'milestoneType', e.target.value)}
                             >
                               <MenuItem value="booking">Booking</MenuItem>
-                              <MenuItem value="time_based">Time-based</MenuItem>
+                              <MenuItem value="time_based">By date</MenuItem>
                               <MenuItem value="construction">Construction</MenuItem>
                               <MenuItem value="possession">Possession</MenuItem>
                               <MenuItem value="custom">Custom</MenuItem>
@@ -2544,7 +2519,7 @@ const PaymentPlanSelection = ({
               </TableContainer>
               {Math.abs(totalCustomPct - 100) >= 0.01 && (
                 <Typography variant="caption" color="error" sx={{ mt: 1, display: 'block' }}>
-                  Adjust the percentages so they total exactly 100%.
+                  The percentages must add up to exactly 100%.
                 </Typography>
               )}
             </Grid>
@@ -2560,7 +2535,7 @@ const PaymentPlanSelection = ({
             disabled={!canSaveCustom}
             startIcon={savingCustomPlan ? <CircularProgress size={16} color="inherit" /> : <Save />}
           >
-            {savingCustomPlan ? 'Saving…' : 'Save & use this plan'}
+            {savingCustomPlan ? 'Saving…' : 'Save and use this plan'}
           </Button>
         </DialogActions>
       </Dialog>
@@ -2587,15 +2562,15 @@ const EnhancedReviewAndBook = ({
   if (!selectedUnit || !selectedCustomer || !costSheet || !selectedPaymentPlan) {
     return (
       <Alert severity="warning" sx={{ mb: 3 }}>
-        <Typography variant="h6">Complete All Steps</Typography>
+        <Typography variant="h6">Finish the earlier steps first</Typography>
         <Typography variant="body2">
-          Please complete all previous steps before reviewing the sale:
+          Before you check the booking, do these:
         </Typography>
         <Box component="ul" sx={{ mt: 1, mb: 0 }}>
-          <li>Unit selection</li>
-          <li>Customer selection</li>
-          <li>Cost sheet generation</li>
-          <li>Payment plan selection</li>
+          <li>Choose a flat</li>
+          <li>Choose a buyer</li>
+          <li>Make the cost sheet</li>
+          <li>Choose a payment plan</li>
         </Box>
       </Alert>
     );
@@ -2618,16 +2593,16 @@ const EnhancedReviewAndBook = ({
         <CardContent sx={{ p: 4 }}>
           <Box sx={{ textAlign: 'center' }}>
             <Typography variant="h4" fontWeight="bold" gutterBottom>
-              Sale Summary
+              Booking summary
             </Typography>
             <Typography variant="h5" sx={{ mb: 2 }}>
               {formatCurrency(costSheet.totals?.finalAmount || costSheet.finalPayableAmount)}
             </Typography>
             <Typography variant="body1" sx={{ opacity: 0.9 }}>
-              {customerName} • {selectedUnit.unitNumber} • {project?.name || 'Unknown Project'}
+              {customerName} • {selectedUnit.unitNumber} • {project?.name || 'Project not set'}
             </Typography>
             <Typography variant="body2" sx={{ opacity: 0.8, mt: 1 }}>
-              Payment Plan: {selectedPaymentPlan.name} • {paymentSchedule?.length} installments
+              Payment plan: {selectedPaymentPlan.name} • {paymentSchedule?.length} instalments
             </Typography>
           </Box>
         </CardContent>
@@ -2636,15 +2611,15 @@ const EnhancedReviewAndBook = ({
       {/* Tabbed Review Content */}
       <Card>
         <CardHeader
-          title="Review Sale Details"
-          subheader="Please review all details carefully before confirming the booking"
+          title="Check the booking"
+          subheader="Check every detail before you save"
         />
         <CardContent>
           <Tabs value={activeTab} onChange={(e, v) => setActiveTab(v)} variant="fullWidth">
-            <Tab label="Property Details" icon={<Home />} />
-            <Tab label="Customer Details" icon={<Person />} />
-            <Tab label="Cost Breakdown" icon={<Receipt />} />
-            <Tab label="Payment Schedule" icon={<Payment />} />
+            <Tab label="Flat" icon={<Home />} />
+            <Tab label="Buyer" icon={<Person />} />
+            <Tab label="Cost sheet" icon={<Receipt />} />
+            <Tab label="Payment schedule" icon={<Payment />} />
           </Tabs>
 
           {/* Property Details Tab */}
@@ -2652,21 +2627,21 @@ const EnhancedReviewAndBook = ({
             <Grid container spacing={3}>
               <Grid item xs={12} md={6}>
                 <Paper sx={{ p: 3 }}>
-                  <Typography variant="h6" gutterBottom>Project Information</Typography>
+                  <Typography variant="h6" gutterBottom>Project</Typography>
                   <Stack spacing={2}>
                     <Box>
-                      <Typography variant="body2" color="textSecondary">Project Name</Typography>
-                      <Typography variant="h6">{project?.name || 'Unknown Project'}</Typography>
+                      <Typography variant="body2" color="textSecondary">Project name</Typography>
+                      <Typography variant="h6">{project?.name || 'Project not set'}</Typography>
                     </Box>
                     <Box>
                       <Typography variant="body2" color="textSecondary">Location</Typography>
                       <Typography variant="body1">
-                        {project?.location?.city || 'Unknown City'}, {project?.location?.state || project?.location?.area || 'Unknown Location'}
+                        {project?.location?.city || 'City not set'}, {project?.location?.state || project?.location?.area || 'Location not set'}
                       </Typography>
                     </Box>
                     <Box>
-                      <Typography variant="body2" color="textSecondary">Project Type</Typography>
-                      <Chip label={project?.type || 'Unknown Type'} color="primary" />
+                      <Typography variant="body2" color="textSecondary">Project type</Typography>
+                      <Chip label={project?.type || 'Type not set'} color="primary" />
                     </Box>
                   </Stack>
                 </Paper>
@@ -2674,32 +2649,32 @@ const EnhancedReviewAndBook = ({
               
               <Grid item xs={12} md={6}>
                 <Paper sx={{ p: 3 }}>
-                  <Typography variant="h6" gutterBottom>Unit Specifications</Typography>
+                  <Typography variant="h6" gutterBottom>Flat</Typography>
                   <Stack spacing={2}>
                     <Box>
-                      <Typography variant="body2" color="textSecondary">Unit Number</Typography>
+                      <Typography variant="body2" color="textSecondary">Flat no.</Typography>
                       <Typography variant="h6">{selectedUnit.unitNumber}</Typography>
                     </Box>
                     <Box>
-                      <Typography variant="body2" color="textSecondary">Configuration</Typography>
+                      <Typography variant="body2" color="textSecondary">Type</Typography>
                       <Typography variant="body1">{selectedUnit.unitType || selectedUnit.type}</Typography>
                       <Typography variant="caption">
-                        {selectedUnit.specifications?.bedrooms || 'N/A'}BR • {selectedUnit.specifications?.bathrooms || 'N/A'}BA
+                        {selectedUnit.specifications?.bedrooms || '-'} bed • {selectedUnit.specifications?.bathrooms || '-'} bath
                       </Typography>
                     </Box>
                     <Box>
-                      <Typography variant="body2" color="textSecondary">Area & Floor</Typography>
+                      <Typography variant="body2" color="textSecondary">Area and floor</Typography>
                       <Typography variant="body1">
-                        {selectedUnit.areaSqft || selectedUnit.area || 'N/A'} sq ft • Floor {selectedUnit.floor}
+                        {selectedUnit.areaSqft || selectedUnit.area || '-'} sq ft • Floor {selectedUnit.floor}
                       </Typography>
                       <Typography variant="caption">{selectedUnit.facing} facing</Typography>
                     </Box>
                     {selectedUnit.features && Object.values(selectedUnit.features).some(Boolean) && (
                       <Box>
-                        <Typography variant="body2" color="textSecondary">Special Features</Typography>
+                        <Typography variant="body2" color="textSecondary">Features</Typography>
                         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 1 }}>
-                          {selectedUnit.features.isParkFacing && <Chip label="Park View" size="small" color="success" />}
-                          {selectedUnit.features.isCornerUnit && <Chip label="Corner Unit" size="small" color="info" />}
+                          {selectedUnit.features.isParkFacing && <Chip label="Park facing" size="small" color="success" />}
+                          {selectedUnit.features.isCornerUnit && <Chip label="Corner flat" size="small" color="info" />}
                           {selectedUnit.features.hasBalcony && <Chip label="Balcony" size="small" color="primary" />}
                           {selectedUnit.features.hasParkingSlot && <Chip label="Parking" size="small" color="success" />}
                         </Box>
@@ -2714,20 +2689,20 @@ const EnhancedReviewAndBook = ({
           {/* Customer Details Tab */}
           <TabPanel value={activeTab} index={1}>
             <Paper sx={{ p: 3 }}>
-              <Typography variant="h6" gutterBottom>Customer Information</Typography>
+              <Typography variant="h6" gutterBottom>Buyer</Typography>
               <Grid container spacing={3}>
                 <Grid item xs={12} md={6}>
                   <Stack spacing={2}>
                     <Box>
-                      <Typography variant="body2" color="textSecondary">Full Name</Typography>
+                      <Typography variant="body2" color="textSecondary">Full name</Typography>
                       <Typography variant="h6">{customerName}</Typography>
                     </Box>
                     <Box>
-                      <Typography variant="body2" color="textSecondary">Email Address</Typography>
+                      <Typography variant="body2" color="textSecondary">Email</Typography>
                       <Typography variant="body1">{selectedCustomer.email || '-'}</Typography>
                     </Box>
                     <Box>
-                      <Typography variant="body2" color="textSecondary">Phone Number</Typography>
+                      <Typography variant="body2" color="textSecondary">Phone</Typography>
                       <Typography variant="body1">{formatPhoneNumber(selectedCustomer.phone) || '-'}</Typography>
                     </Box>
                   </Stack>
@@ -2735,16 +2710,16 @@ const EnhancedReviewAndBook = ({
                 <Grid item xs={12} md={6}>
                   <Stack spacing={2}>
                     <Box>
-                      <Typography variant="body2" color="textSecondary">Lead Source</Typography>
+                      <Typography variant="body2" color="textSecondary">Lead came from</Typography>
                       <Typography variant="body1">{selectedCustomer.source || selectedCustomer.leadSource || '-'}</Typography>
                     </Box>
                     <Box>
-                      <Typography variant="body2" color="textSecondary">Current Status</Typography>
+                      <Typography variant="body2" color="textSecondary">Lead status</Typography>
                       <Chip label={selectedCustomer.status || 'Active'} color="primary" />
                     </Box>
                     {selectedCustomer.score && (
                       <Box>
-                        <Typography variant="body2" color="textSecondary">Lead Score</Typography>
+                        <Typography variant="body2" color="textSecondary">Lead score</Typography>
                         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
                           <Chip label={`${selectedCustomer.score} (${selectedCustomer.scoreGrade})`} color="success" />
                           {selectedCustomer.priority && (
@@ -2765,10 +2740,10 @@ const EnhancedReviewAndBook = ({
               <Table>
                 <TableHead>
                   <TableRow>
-                    <TableCell>Cost Component</TableCell>
+                    <TableCell>Charge</TableCell>
                     <TableCell>Description</TableCell>
                     <TableCell align="right">Amount</TableCell>
-                    <TableCell align="center">Category</TableCell>
+                    <TableCell align="center">Group</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -2819,7 +2794,7 @@ const EnhancedReviewAndBook = ({
                       <TableCell colSpan={2}>
                         <Typography color="success.main" fontWeight="medium">
                           Discount ({costSheet.discountDetails.type === 'percentage' ? 
-                            `${costSheet.discountDetails.value}%` : 'Fixed Amount'})
+                            `${costSheet.discountDetails.value}%` : 'fixed amount'})
                         </Typography>
                       </TableCell>
                       <TableCell align="right">
@@ -2833,7 +2808,7 @@ const EnhancedReviewAndBook = ({
                   
                   <TableRow sx={{ bgcolor: 'primary.50' }}>
                     <TableCell colSpan={2}>
-                      <Typography variant="h6" fontWeight="bold">Total Payable Amount</Typography>
+                      <Typography variant="h6" fontWeight="bold">Total to pay</Typography>
                     </TableCell>
                     <TableCell align="right">
                       <Typography variant="h6" fontWeight="bold" color="primary">
@@ -2852,10 +2827,10 @@ const EnhancedReviewAndBook = ({
             <Box sx={{ mb: 3 }}>
               <Alert severity="info">
                 <Typography variant="body2">
-                  <strong>Payment Plan:</strong> {selectedPaymentPlan.name} • 
-                  <strong> Grace Period:</strong> {selectedPaymentPlan.gracePeriodDays} days • 
+                  <strong>Payment plan:</strong> {selectedPaymentPlan.name} • 
+                  <strong> Extra days allowed:</strong> {selectedPaymentPlan.gracePeriodDays} days • 
                   {selectedPaymentPlan.lateFeeRate > 0 && (
-                    <><strong> Late Fee:</strong> {formatPercentage(selectedPaymentPlan.lateFeeRate)}/month</>
+                    <><strong> Late fee:</strong> {formatPercentage(selectedPaymentPlan.lateFeeRate)}/month</>
                   )}
                 </Typography>
               </Alert>
@@ -2865,12 +2840,12 @@ const EnhancedReviewAndBook = ({
               <Table>
                 <TableHead>
                   <TableRow>
-                    <TableCell>Installment</TableCell>
+                    <TableCell>Instalment</TableCell>
                     <TableCell>Description</TableCell>
-                    <TableCell>Milestone</TableCell>
-                    <TableCell align="right">Percentage</TableCell>
+                    <TableCell>Due on</TableCell>
+                    <TableCell align="right">Share</TableCell>
                     <TableCell align="right">Amount</TableCell>
-                    <TableCell>Due Date</TableCell>
+                    <TableCell>Due date</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -2923,11 +2898,11 @@ const EnhancedReviewAndBook = ({
           <Box sx={{ textAlign: 'center', py: 3 }}>
             <CheckCircle sx={{ fontSize: 64, color: 'success.main', mb: 2 }} />
             <Typography variant="h5" gutterBottom fontWeight="bold">
-              Ready to Confirm This Booking?
+              Ready to save this booking?
             </Typography>
             <Typography variant="body1" color="textSecondary" sx={{ mb: 4, maxWidth: 600, mx: 'auto' }}>
-              Please review all details above carefully. Once confirmed, this unit will be marked as sold,
-              a sale record will be created, and the payment plan will be activated for this customer.
+              Check the details above. When you save, the flat is marked as sold and the
+              payment plan starts for this buyer.
             </Typography>
             
             <Box sx={{ display: 'flex', gap: 2, justifyContent: 'center', alignItems: 'center' }}>
@@ -2937,7 +2912,7 @@ const EnhancedReviewAndBook = ({
                 startIcon={<Print />}
                 onClick={() => window.print()}
               >
-                Print Summary
+                Print summary
               </Button>
               
               <Button
@@ -2955,17 +2930,16 @@ const EnhancedReviewAndBook = ({
                 {loading ? (
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <CircularProgress size={20} color="inherit" />
-                    Creating Sale...
+                    Saving booking...
                   </Box>
                 ) : (
-                  'Confirm & Book Unit'
+                  'Save booking'
                 )}
               </Button>
             </Box>
 
             <Typography variant="caption" color="textSecondary" sx={{ mt: 2, display: 'block' }}>
-              By clicking "Confirm & Book Unit", you acknowledge that all information is correct
-              and authorize the booking with the selected payment plan.
+              By saving, you confirm these details are correct.
             </Typography>
           </Box>
         </CardContent>
@@ -3056,11 +3030,11 @@ const StickyNavBar = ({ activeStep, totalSteps, canProceed, onBack, onNext, onSu
         )}
         {!isLastStep ? (
           <Button variant="contained" onClick={onNext} disabled={!canProceed} endIcon={<ArrowBack sx={{ transform: 'rotate(180deg)' }} />} size={isMobile ? 'medium' : 'large'} sx={{ minWidth: isMobile ? 'auto' : 140 }}>
-            {isMobile ? 'Next' : 'Next Step'}
+            {isMobile ? 'Next' : 'Next step'}
           </Button>
         ) : (
           <Button variant="contained" onClick={onSubmit} disabled={!canProceed || submitting} startIcon={submitting ? <CircularProgress size={20} color="inherit" /> : <Save />} size={isMobile ? 'medium' : 'large'} sx={{ minWidth: isMobile ? 'auto' : 160, bgcolor: 'success.main', '&:hover': { bgcolor: 'success.dark' } }}>
-            {submitting ? 'Creating...' : (isMobile ? 'Create' : 'Create Sale')}
+            {submitting ? 'Saving...' : (isMobile ? 'Save' : 'Save booking')}
           </Button>
         )}
       </Box>
@@ -3409,7 +3383,7 @@ const CreateSalePage = () => {
 
     } catch (error) {
       console.error('❌ Error fetching data:', error);
-      setError('Failed to load data. Please try again.');
+      setError('We could not load flats and leads. Check your internet and try again.');
     } finally {
       setLoading({ projects: false, units: false, leads: false, costSheet: false });
     }
@@ -3420,9 +3394,9 @@ const CreateSalePage = () => {
     return (
       <Box sx={{ p: 3 }}>
         <Alert severity="error">
-          <Typography variant="h6">Access Denied</Typography>
+          <Typography variant="h6">You cannot add bookings</Typography>
           <Typography variant="body2">
-            You don't have permission to create sales. Please contact your administrator.
+            Your login is not allowed to add bookings. Ask your admin.
           </Typography>
         </Alert>
         <Button
@@ -3431,7 +3405,7 @@ const CreateSalePage = () => {
           onClick={() => navigate('/sales')}
           sx={{ mt: 2 }}
         >
-          Back to Sales
+          Back to bookings
         </Button>
       </Box>
     );
@@ -3481,7 +3455,7 @@ const CreateSalePage = () => {
       );
       const cpaShareSum = cpaValidPartners.reduce((a, p) => a + Number(p.sharePct), 0);
       if (cpaValidPartners.length === 0 || Math.abs(cpaShareSum - 100) > 0.01) {
-        setError('Channel partner commission split must total 100% across selected partners.');
+        setError('The broker commission shares must add up to 100%.');
         return;
       }
     }
@@ -3527,19 +3501,19 @@ const CreateSalePage = () => {
       // Check if sale requires approval (e.g., discount exceeds user's limit)
       if (responseData.pendingApproval) {
         navigate('/sales', {
-          state: { message: responseData.message || 'Sale submitted for approval' }
+          state: { message: 'Booking sent for approval' }
         });
         return;
       }
 
       // Navigate to sale detail page
       navigate(`/sales/${createdSale._id}`, {
-        state: { message: 'Sale created successfully with payment plan!' }
+        state: { message: 'Booking saved' }
       });
       
     } catch (error) {
       console.error('Error creating sale:', error);
-      setError('Failed to create sale. Please try again.');
+      setError(serverReason(error, 'We could not save this booking. Check your internet and try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -3574,7 +3548,7 @@ const CreateSalePage = () => {
             />
             <Box sx={{ mt: 2 }}>
               <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
-                Channel partner
+                Broker
               </Typography>
               {/* 2026-05-24 lifecycle-repair (F3): when the source lead was
                   CP-attributed, surface a clear banner so the dev knows the
@@ -3582,8 +3556,8 @@ const CreateSalePage = () => {
                   manually re-tag, and they should not silently untick. */}
               {selectedCustomer?.channelPartnerAttribution?.viaChannelPartner === true && (
                 <Alert severity="info" sx={{ mb: 2 }}>
-                  Channel partner attribution has been auto-inherited from the lead.
-                  Untick only if this booking is genuinely not via a channel partner.
+                  The broker is filled in from the lead.
+                  Untick only if this booking did not come through a broker.
                 </Alert>
               )}
               <ChannelPartnerAttributionFields
@@ -3647,7 +3621,7 @@ const CreateSalePage = () => {
             <ArrowBack />
           </IconButton>
           <Typography variant="h5" component="h1" fontWeight="bold">
-            Create New Sale
+            New booking
           </Typography>
         </Box>
         <CompactStepper

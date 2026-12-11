@@ -9,6 +9,7 @@ import {
   CircularProgress, Dialog, DialogTitle, DialogContent, DialogActions, Autocomplete,
 } from '@mui/material';
 import { channelPartnerAPI, projectAPI } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 
 const emptyForm = {
   firmName: '', reraRegistrationNumber: '', pan: '', gstin: '',
@@ -18,6 +19,8 @@ const emptyForm = {
   bankDetails: { accountName: '', accountNumber: '', ifsc: '', bankName: '' },
   agreementNotes: '',
 };
+
+const AGENT_STATUS_LABEL = { active: 'Active', inactive: 'Not active', suspended: 'On hold', blacklisted: 'Blocked' };
 
 const ChannelPartnerFormPage = () => {
   const { id } = useParams();
@@ -54,7 +57,7 @@ const ChannelPartnerFormPage = () => {
       });
       setAgents(d.agents || []);
     } catch (e) {
-      setError(e.response?.data?.message || 'Failed to load partner.');
+      setError('We could not load this broker. Check your internet and try again.');
     } finally {
       setLoading(false);
     }
@@ -76,7 +79,7 @@ const ChannelPartnerFormPage = () => {
 
   const save = async () => {
     if (!form.firmName.trim()) {
-      setError('Firm name is required.');
+      setError('Enter the firm name.');
       return;
     }
     setSaving(true);
@@ -91,7 +94,7 @@ const ChannelPartnerFormPage = () => {
         navigate(created?._id ? `/channel-partners/${created._id}` : '/channel-partners');
       }
     } catch (e) {
-      setError(e.response?.data?.message || 'Failed to save partner.');
+      setError(serverReason(e, 'We could not save this broker. Check the details and try again.'));
     } finally {
       setSaving(false);
     }
@@ -105,7 +108,7 @@ const ChannelPartnerFormPage = () => {
       setAgentDialog(false);
       setAgentForm({ name: '', email: '', phone: '', reraAgentNumber: '' });
     } catch (e) {
-      setError(e.response?.data?.message || 'Failed to add agent.');
+      setError(serverReason(e, 'We could not add this agent. Check the details and try again.'));
     }
   };
 
@@ -120,7 +123,7 @@ const ChannelPartnerFormPage = () => {
   return (
     <Box sx={{ p: 3 }}>
       <Typography variant="h4" sx={{ fontWeight: 700, mb: 3 }}>
-        {isEdit ? 'Edit Channel Partner' : 'Add Channel Partner'}
+        {isEdit ? 'Edit broker' : 'Add broker'}
       </Typography>
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
@@ -137,17 +140,17 @@ const ChannelPartnerFormPage = () => {
               <TextField fullWidth select label="Status" value={form.status}
                 onChange={(e) => setField('status', e.target.value)}>
                 <MenuItem value="active">Active</MenuItem>
-                <MenuItem value="suspended">Suspended</MenuItem>
-                <MenuItem value="blacklisted">Blacklisted</MenuItem>
+                <MenuItem value="suspended">On hold</MenuItem>
+                <MenuItem value="blacklisted">Blocked</MenuItem>
               </TextField>
             </Grid>
             <Grid item xs={12} sm={6}>
-              <TextField fullWidth select label="Category" value={form.category}
+              <TextField fullWidth select label="Type of broker" value={form.category}
                 onChange={(e) => setField('category', e.target.value)}>
-                <MenuItem value="broker_firm">Broker Firm</MenuItem>
-                <MenuItem value="individual_agent">Individual Agent</MenuItem>
-                <MenuItem value="corporate">Corporate</MenuItem>
-                <MenuItem value="digital_aggregator">Digital Aggregator</MenuItem>
+                <MenuItem value="broker_firm">Broker firm</MenuItem>
+                <MenuItem value="individual_agent">Single agent</MenuItem>
+                <MenuItem value="corporate">Company</MenuItem>
+                <MenuItem value="digital_aggregator">Property website</MenuItem>
               </TextField>
             </Grid>
             <Grid item xs={12} sm={4}>
@@ -175,35 +178,35 @@ const ChannelPartnerFormPage = () => {
                 isOptionEqualToValue={(o, v) => o._id === v._id}
                 onChange={(e, vals) => setField('approvedProjects', vals.map((v) => v._id))}
                 renderInput={(params) => (
-                  <TextField {...params} label="Approved projects"
-                    placeholder="Projects this partner may sell" />
+                  <TextField {...params} label="Projects they can sell"
+                    placeholder="Choose projects" />
                 )}
               />
             </Grid>
           </Grid>
 
           <Divider sx={{ my: 2 }} />
-          <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>Primary contact</Typography>
+          <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>Main contact</Typography>
           <Grid container spacing={2}>
             <Grid item xs={12} sm={4}>
-              <TextField fullWidth label="Contact name" value={form.primaryContact.name}
+              <TextField fullWidth label="Name" value={form.primaryContact.name}
                 onChange={(e) => setField('primaryContact.name', e.target.value)} />
             </Grid>
             <Grid item xs={12} sm={4}>
-              <TextField fullWidth label="Contact email" value={form.primaryContact.email}
+              <TextField fullWidth label="Email" value={form.primaryContact.email}
                 onChange={(e) => setField('primaryContact.email', e.target.value)} />
             </Grid>
             <Grid item xs={12} sm={4}>
-              <TextField fullWidth label="Contact phone" value={form.primaryContact.phone}
+              <TextField fullWidth label="Phone" value={form.primaryContact.phone}
                 onChange={(e) => setField('primaryContact.phone', e.target.value)} />
             </Grid>
           </Grid>
 
           <Divider sx={{ my: 2 }} />
-          <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>Bank details (for payouts)</Typography>
+          <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>Bank details (to pay commission)</Typography>
           <Grid container spacing={2}>
             <Grid item xs={12} sm={6}>
-              <TextField fullWidth label="Account name" value={form.bankDetails.accountName}
+              <TextField fullWidth label="Account holder name" value={form.bankDetails.accountName}
                 onChange={(e) => setField('bankDetails.accountName', e.target.value)} />
             </Grid>
             <Grid item xs={12} sm={6}>
@@ -211,7 +214,7 @@ const ChannelPartnerFormPage = () => {
                 onChange={(e) => setField('bankDetails.accountNumber', e.target.value)} />
             </Grid>
             <Grid item xs={12} sm={6}>
-              <TextField fullWidth label="IFSC" value={form.bankDetails.ifsc}
+              <TextField fullWidth label="IFSC code" value={form.bankDetails.ifsc}
                 onChange={(e) => setField('bankDetails.ifsc', e.target.value)} />
             </Grid>
             <Grid item xs={12} sm={6}>
@@ -226,7 +229,7 @@ const ChannelPartnerFormPage = () => {
 
           <Stack direction="row" spacing={2} sx={{ mt: 3 }}>
             <Button variant="contained" onClick={save} disabled={saving}>
-              {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create partner'}
+              {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Add broker'}
             </Button>
             <Button onClick={() => navigate('/channel-partners')} disabled={saving}>Cancel</Button>
           </Stack>
@@ -262,7 +265,7 @@ const ChannelPartnerFormPage = () => {
                       <TableCell>{a.phone || '—'}</TableCell>
                       <TableCell>{a.email || '—'}</TableCell>
                       <TableCell>{a.reraAgentNumber || '—'}</TableCell>
-                      <TableCell>{a.status || '—'}</TableCell>
+                      <TableCell>{AGENT_STATUS_LABEL[a.status] || a.status || '—'}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -288,7 +291,7 @@ const ChannelPartnerFormPage = () => {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setAgentDialog(false)}>Cancel</Button>
-          <Button variant="contained" onClick={addAgent}>Add</Button>
+          <Button variant="contained" onClick={addAgent}>Add agent</Button>
         </DialogActions>
       </Dialog>
     </Box>

@@ -11,6 +11,7 @@ import { Add } from '@mui/icons-material';
 import { channelPartnerAPI } from '../../services/api';
 
 const STATUS_COLOR = { active: 'success', suspended: 'warning', blacklisted: 'error' };
+const STATUS_LABEL = { active: 'Active', suspended: 'On hold', blacklisted: 'Blocked' };
 
 const ChannelPartnerListPage = () => {
   const navigate = useNavigate();
@@ -30,7 +31,7 @@ const ChannelPartnerListPage = () => {
       const res = await channelPartnerAPI.getChannelPartners(params);
       setPartners(res.data.data || []);
     } catch (e) {
-      setError(e.response?.data?.message || 'Failed to load channel partners.');
+      setError('We could not load brokers. Check your internet and try again.');
     } finally {
       setLoading(false);
     }
@@ -44,14 +45,14 @@ const ChannelPartnerListPage = () => {
     <Box sx={{ p: 3 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
         <Typography variant="h4" sx={{ fontWeight: 700 }}>
-          Channel Partners
+          Brokers
         </Typography>
         <Button
           variant="contained"
           startIcon={<Add />}
           onClick={() => navigate('/channel-partners/create')}
         >
-          Add Partner
+          Add broker
         </Button>
       </Box>
 
@@ -72,8 +73,8 @@ const ChannelPartnerListPage = () => {
         >
           <MenuItem value="">All</MenuItem>
           <MenuItem value="active">Active</MenuItem>
-          <MenuItem value="suspended">Suspended</MenuItem>
-          <MenuItem value="blacklisted">Blacklisted</MenuItem>
+          <MenuItem value="suspended">On hold</MenuItem>
+          <MenuItem value="blacklisted">Blocked</MenuItem>
         </TextField>
       </Stack>
 
@@ -84,15 +85,15 @@ const ChannelPartnerListPage = () => {
           <CircularProgress />
         </Box>
       ) : partners.length === 0 ? (
-        <Alert severity="info">No channel partners yet. Add your first partner firm.</Alert>
+        <Alert severity="info">No brokers yet. Add your first broker.</Alert>
       ) : (
         <Table size="small">
           <TableHead>
             <TableRow>
               <TableCell>Firm</TableCell>
-              <TableCell>RERA No.</TableCell>
-              <TableCell>Primary contact</TableCell>
-              <TableCell>Approved projects</TableCell>
+              <TableCell>RERA no.</TableCell>
+              <TableCell>Main contact</TableCell>
+              <TableCell>Projects</TableCell>
               <TableCell>Status</TableCell>
             </TableRow>
           </TableHead>
@@ -111,7 +112,7 @@ const ChannelPartnerListPage = () => {
                 <TableCell>
                   <Chip
                     size="small"
-                    label={p.status}
+                    label={STATUS_LABEL[p.status] || p.status}
                     color={STATUS_COLOR[p.status] || 'default'}
                   />
                 </TableCell>

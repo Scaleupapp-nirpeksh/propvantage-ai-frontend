@@ -86,6 +86,7 @@ import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { invoiceAPI } from '../../services/api';
 import { downloadFromApi, blobErrorMessage } from '../../utils/downloadFile';
 import { formatCurrency, formatDate, formatDateTime } from '../../utils/formatters';
+import { serverReason } from '../../utils/plainError';
 
 // ============================================================================
 // CONSTANTS AND CONFIGURATIONS
@@ -101,7 +102,7 @@ const INVOICE_STATUS_CONFIG = {
     textColor: '#757575'
   },
   generated: { 
-    label: 'Generated', 
+    label: 'Ready', 
     color: 'info', 
     icon: Receipt,
     bgColor: '#e3f2fd',
@@ -122,14 +123,14 @@ const INVOICE_STATUS_CONFIG = {
     textColor: '#2e7d32'
   },
   overdue: { 
-    label: 'Overdue', 
+    label: 'Late', 
     color: 'error', 
     icon: Warning,
     bgColor: '#ffebee',
     textColor: '#c62828'
   },
   partially_paid: { 
-    label: 'Partially Paid', 
+    label: 'Part paid', 
     color: 'warning', 
     icon: Schedule,
     bgColor: '#fff3e0',
@@ -148,18 +149,18 @@ const INVOICE_STATUS_CONFIG = {
 const PAYMENT_METHODS = [
   { value: 'cash', label: 'Cash' },
   { value: 'cheque', label: 'Cheque' },
-  { value: 'bank_transfer', label: 'Bank Transfer' },
-  { value: 'card', label: 'Credit/Debit Card' },
-  { value: 'online', label: 'Online Payment' },
+  { value: 'bank_transfer', label: 'Bank transfer' },
+  { value: 'card', label: 'Card' },
+  { value: 'online', label: 'Online (UPI, net banking)' },
   { value: 'other', label: 'Other' },
 ];
 
 // Tab configuration
 const TAB_CONFIG = [
   { id: 'overview', label: 'Overview', icon: Info },
-  { id: 'line-items', label: 'Line Items', icon: Assignment },
-  { id: 'payments', label: 'Payment History', icon: Payment },
-  { id: 'timeline', label: 'Timeline', icon: History },
+  { id: 'line-items', label: 'Charges', icon: Assignment },
+  { id: 'payments', label: 'Payments', icon: Payment },
+  { id: 'timeline', label: 'History', icon: History },
 ];
 
 // ============================================================================
@@ -168,14 +169,14 @@ const TAB_CONFIG = [
 
 // Get customer display name
 const getCustomerName = (customer) => {
-  if (!customer) return 'Unknown Customer';
+  if (!customer) return 'Unknown buyer';
   const { firstName, lastName, email, phone } = customer;
   if (firstName && lastName) return `${firstName} ${lastName}`;
   if (firstName) return firstName;
   if (lastName) return lastName;
   if (email) return email;
   if (phone) return phone;
-  return 'Unknown Customer';
+  return 'Unknown buyer';
 };
 
 // Calculate payment progress
@@ -264,7 +265,7 @@ const InvoiceDetailPage = () => {
       console.error('Error fetching invoice:', error);
       setSnackbar({
         open: true,
-        message: 'Failed to load invoice details. Please try again.',
+        message: 'We could not load this bill. Check your internet and try again.',
         severity: 'error'
       });
     } finally {
@@ -338,11 +339,13 @@ const InvoiceDetailPage = () => {
 
       const amount = parseFloat(paymentData.amount);
       if (amount <= 0) {
-        throw new Error('Payment amount must be greater than 0');
+        setSnackbar({ open: true, message: 'Enter an amount more than 0.', severity: 'error' });
+        return;
       }
 
       if (amount > invoice.paymentDetails.pendingAmount) {
-        throw new Error('Payment amount cannot exceed pending amount');
+        setSnackbar({ open: true, message: 'The amount is more than what is still to be paid.', severity: 'error' });
+        return;
       }
 
       await invoiceAPI.recordPayment(invoiceId, {
@@ -354,7 +357,7 @@ const InvoiceDetailPage = () => {
 
       setSnackbar({
         open: true,
-        message: `Payment of ${formatCurrency(amount)} recorded successfully!`,
+        message: `Payment of ${formatCurrency(amount)} saved`,
         severity: 'success'
       });
 
@@ -364,7 +367,7 @@ const InvoiceDetailPage = () => {
       console.error('Error recording payment:', error);
       setSnackbar({
         open: true,
-        message: error.response?.data?.message || error.message || 'Failed to record payment',
+        message: serverReason(error, 'We could not save this payment. Check your internet and try again.'),
         severity: 'error'
       });
     } finally {
@@ -393,7 +396,7 @@ const InvoiceDetailPage = () => {
 
       setSnackbar({
         open: true,
-        message: 'Invoice cancelled successfully',
+        message: 'Bill cancelled',
         severity: 'success'
       });
 
@@ -403,7 +406,7 @@ const InvoiceDetailPage = () => {
       console.error('Error cancelling invoice:', error);
       setSnackbar({
         open: true,
-        message: error.response?.data?.message || 'Failed to cancel invoice',
+        message: serverReason(error, 'We could not cancel this bill. Try again.'),
         severity: 'error'
       });
     } finally {
@@ -433,7 +436,7 @@ const InvoiceDetailPage = () => {
     } catch (error) {
       setSnackbar({
         open: true,
-        message: await blobErrorMessage(error, 'Failed to download the invoice PDF'),
+        message: await blobErrorMessage(error, 'We could not download the bill. Try again.'),
         severity: 'error'
       });
     }
@@ -473,30 +476,30 @@ const InvoiceDetailPage = () => {
       {/* Invoice Information Card */}
       <Grid item xs={12} md={6}>
         <Card>
-          <CardHeader title="Invoice Information" />
+          <CardHeader title="Bill" />
           <CardContent>
             <Stack spacing={2}>
               <Box>
-                <Typography variant="body2" color="text.secondary">Invoice Number</Typography>
+                <Typography variant="body2" color="text.secondary">Bill no.</Typography>
                 <Typography variant="h6" fontWeight="bold">
                   {invoice.invoiceNumber}
                 </Typography>
               </Box>
               
               <Box>
-                <Typography variant="body2" color="text.secondary">Invoice Date</Typography>
+                <Typography variant="body2" color="text.secondary">Bill date</Typography>
                 <Typography variant="body1">
                   {formatDate(invoice.invoiceDate)}
                 </Typography>
               </Box>
               
               <Box>
-                <Typography variant="body2" color="text.secondary">Due Date</Typography>
+                <Typography variant="body2" color="text.secondary">Due date</Typography>
                 <Typography variant="body1">
                   {formatDate(invoice.dueDate)}
                   {getDaysOverdue(invoice) > 0 && (
                     <Chip
-                      label={`${getDaysOverdue(invoice)} days overdue`}
+                      label={`${getDaysOverdue(invoice)} days late`}
                       color="error"
                       size="small"
                       sx={{ ml: 1 }}
@@ -513,7 +516,7 @@ const InvoiceDetailPage = () => {
               </Box>
               
               <Box>
-                <Typography variant="body2" color="text.secondary">Generated By</Typography>
+                <Typography variant="body2" color="text.secondary">Made by</Typography>
                 <Typography variant="body1">
                   {invoice.generatedBy?.firstName} {invoice.generatedBy?.lastName}
                 </Typography>
@@ -526,7 +529,7 @@ const InvoiceDetailPage = () => {
       {/* Customer Information Card */}
       <Grid item xs={12} md={6}>
         <Card>
-          <CardHeader title="Customer Information" />
+          <CardHeader title="Buyer" />
           <CardContent>
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
               <Avatar sx={{ mr: 2, bgcolor: 'primary.main' }}>
@@ -546,14 +549,14 @@ const InvoiceDetailPage = () => {
               <Box>
                 <Typography variant="body2" color="text.secondary">Phone</Typography>
                 <Typography variant="body1">
-                  {invoice.customer?.phone || 'N/A'}
+                  {invoice.customer?.phone || 'Not set'}
                 </Typography>
               </Box>
               
               <Box>
                 <Typography variant="body2" color="text.secondary">Address</Typography>
                 <Typography variant="body1">
-                  {invoice.customer?.address || 'N/A'}
+                  {invoice.customer?.address || 'Not set'}
                 </Typography>
               </Box>
             </Stack>
@@ -564,7 +567,7 @@ const InvoiceDetailPage = () => {
       {/* Property Information Card */}
       <Grid item xs={12} md={6}>
         <Card>
-          <CardHeader title="Property Information" />
+          <CardHeader title="Flat" />
           <CardContent>
             <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
               <Avatar sx={{ mr: 2, bgcolor: 'secondary.main' }}>
@@ -582,7 +585,7 @@ const InvoiceDetailPage = () => {
             
             <Stack spacing={1}>
               <Box>
-                <Typography variant="body2" color="text.secondary">Unit Number</Typography>
+                <Typography variant="body2" color="text.secondary">Flat no.</Typography>
                 <Typography variant="body1">
                   {invoice.unit?.unitNumber}
                 </Typography>
@@ -598,7 +601,7 @@ const InvoiceDetailPage = () => {
               <Box>
                 <Typography variant="body2" color="text.secondary">Address</Typography>
                 <Typography variant="body1">
-                  {invoice.unit?.fullAddress || 'N/A'}
+                  {invoice.unit?.fullAddress || 'Not set'}
                 </Typography>
               </Box>
             </Stack>
@@ -609,7 +612,7 @@ const InvoiceDetailPage = () => {
       {/* Financial Summary Card */}
       <Grid item xs={12} md={6}>
         <Card>
-          <CardHeader title="Financial Summary" />
+          <CardHeader title="Amount" />
           <CardContent>
             <Stack spacing={2}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -629,7 +632,7 @@ const InvoiceDetailPage = () => {
               )}
               
               <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Typography variant="body2" color="text.secondary">GST Amount</Typography>
+                <Typography variant="body2" color="text.secondary">GST</Typography>
                 <Typography variant="body1" fontWeight="medium">
                   {formatCurrency(invoice.financialSummary.totalGstAmount)}
                 </Typography>
@@ -638,21 +641,21 @@ const InvoiceDetailPage = () => {
               <Divider />
               
               <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Typography variant="h6" fontWeight="bold">Total Amount</Typography>
+                <Typography variant="h6" fontWeight="bold">Total amount</Typography>
                 <Typography variant="h6" fontWeight="bold" color="primary.main">
                   {formatCurrency(invoice.financialSummary.totalAmount)}
                 </Typography>
               </Box>
               
               <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Typography variant="body2" color="text.secondary">Amount Paid</Typography>
+                <Typography variant="body2" color="text.secondary">Paid</Typography>
                 <Typography variant="body1" fontWeight="medium" color="success.main">
                   {formatCurrency(invoice.paymentDetails.totalPaid)}
                 </Typography>
               </Box>
               
               <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                <Typography variant="body2" color="text.secondary">Pending Amount</Typography>
+                <Typography variant="body2" color="text.secondary">Still to pay</Typography>
                 <Typography variant="body1" fontWeight="medium" color="warning.main">
                   {formatCurrency(invoice.paymentDetails.pendingAmount)}
                 </Typography>
@@ -661,7 +664,7 @@ const InvoiceDetailPage = () => {
               {/* Payment Progress */}
               <Box>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
-                  <Typography variant="body2" color="text.secondary">Payment Progress</Typography>
+                  <Typography variant="body2" color="text.secondary">Paid so far</Typography>
                   <Typography variant="body2" color="text.secondary">
                     {getPaymentProgress(invoice)}%
                   </Typography>
@@ -682,12 +685,12 @@ const InvoiceDetailPage = () => {
       {(invoice.notes?.customerNotes || invoice.notes?.paymentInstructions) && (
         <Grid item xs={12}>
           <Card>
-            <CardHeader title="Notes & Instructions" />
+            <CardHeader title="Notes" />
             <CardContent>
               <Grid container spacing={2}>
                 {invoice.notes?.customerNotes && (
                   <Grid item xs={12} md={6}>
-                    <Typography variant="subtitle2" gutterBottom>Customer Notes</Typography>
+                    <Typography variant="subtitle2" gutterBottom>Notes for the buyer</Typography>
                     <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
                       {invoice.notes.customerNotes}
                     </Typography>
@@ -696,7 +699,7 @@ const InvoiceDetailPage = () => {
                 
                 {invoice.notes?.paymentInstructions && (
                   <Grid item xs={12} md={6}>
-                    <Typography variant="subtitle2" gutterBottom>Payment Instructions</Typography>
+                    <Typography variant="subtitle2" gutterBottom>How to pay</Typography>
                     <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
                       {invoice.notes.paymentInstructions}
                     </Typography>
@@ -712,18 +715,18 @@ const InvoiceDetailPage = () => {
 
   const renderLineItemsTab = () => (
     <Card>
-      <CardHeader title="Invoice Line Items" />
+      <CardHeader title="Charges" />
       <CardContent>
         <TableContainer>
           <Table>
             <TableHead>
               <TableRow>
                 <TableCell>Description</TableCell>
-                <TableCell>Category</TableCell>
+                <TableCell>Group</TableCell>
                 <TableCell align="right">Quantity</TableCell>
-                <TableCell align="right">Unit Price</TableCell>
-                <TableCell align="right">GST Rate</TableCell>
-                <TableCell align="right">GST Amount</TableCell>
+                <TableCell align="right">Rate</TableCell>
+                <TableCell align="right">GST %</TableCell>
+                <TableCell align="right">GST</TableCell>
                 <TableCell align="right">Total</TableCell>
               </TableRow>
             </TableHead>
@@ -774,7 +777,7 @@ const InvoiceDetailPage = () => {
   const renderPaymentsTab = () => (
     <Card>
       <CardHeader 
-        title="Payment History" 
+        title="Payments" 
         action={
           invoice.status !== 'paid' && invoice.status !== 'cancelled' && (
             <Button
@@ -783,7 +786,7 @@ const InvoiceDetailPage = () => {
               onClick={handleRecordPaymentOpen}
               disabled={invoice.paymentDetails.pendingAmount <= 0}
             >
-              Record Payment
+              Enter payment
             </Button>
           )
         }
@@ -797,7 +800,7 @@ const InvoiceDetailPage = () => {
                 {formatCurrency(invoice.financialSummary.totalAmount)}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Total Invoice Amount
+                Bill amount
               </Typography>
             </Paper>
           </Grid>
@@ -807,7 +810,7 @@ const InvoiceDetailPage = () => {
                 {formatCurrency(invoice.paymentDetails.totalPaid)}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Amount Paid
+                Paid
               </Typography>
             </Paper>
           </Grid>
@@ -817,7 +820,7 @@ const InvoiceDetailPage = () => {
                 {formatCurrency(invoice.paymentDetails.pendingAmount)}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Pending Amount
+                Still to pay
               </Typography>
             </Paper>
           </Grid>
@@ -825,10 +828,10 @@ const InvoiceDetailPage = () => {
 
         {/* Payment History Table */}
         <Typography variant="h6" gutterBottom>
-          Payment Transactions
+          Payments received
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          No payment transactions recorded yet.
+          No payments entered yet.
         </Typography>
       </CardContent>
     </Card>
@@ -836,7 +839,7 @@ const InvoiceDetailPage = () => {
 
   const renderTimelineTab = () => (
     <Card>
-      <CardHeader title="Invoice Timeline" />
+      <CardHeader title="History" />
       <CardContent>
         <Timeline>
           <TimelineItem>
@@ -848,13 +851,13 @@ const InvoiceDetailPage = () => {
             </TimelineSeparator>
             <TimelineContent>
               <Typography variant="h6" component="span">
-                Invoice Generated
+                Bill made
               </Typography>
               <Typography color="text.secondary">
                 {formatDateTime(invoice.createdAt)}
               </Typography>
               <Typography variant="body2">
-                Invoice {invoice.invoiceNumber} was generated by {invoice.generatedBy?.firstName} {invoice.generatedBy?.lastName}
+                Bill {invoice.invoiceNumber} was made by {invoice.generatedBy?.firstName} {invoice.generatedBy?.lastName}
               </Typography>
             </TimelineContent>
           </TimelineItem>
@@ -869,13 +872,13 @@ const InvoiceDetailPage = () => {
               </TimelineSeparator>
               <TimelineContent>
                 <Typography variant="h6" component="span">
-                  Invoice Sent
+                  Bill sent
                 </Typography>
                 <Typography color="text.secondary">
                   {formatDateTime(invoice.sentDate)}
                 </Typography>
                 <Typography variant="body2">
-                  Invoice was sent to customer
+                  The bill was sent to the buyer
                 </Typography>
               </TimelineContent>
             </TimelineItem>
@@ -890,7 +893,7 @@ const InvoiceDetailPage = () => {
               </TimelineSeparator>
               <TimelineContent>
                 <Typography variant="h6" component="span">
-                  Payment Received
+                  Payment received
                 </Typography>
                 <Typography color="text.secondary">
                   {formatDateTime(invoice.paidDate)}
@@ -911,7 +914,7 @@ const InvoiceDetailPage = () => {
               </TimelineSeparator>
               <TimelineContent>
                 <Typography variant="h6" component="span">
-                  Invoice Cancelled
+                  Bill cancelled
                 </Typography>
                 <Typography color="text.secondary">
                   {formatDateTime(invoice.cancellationDetails.cancelledAt)}
@@ -943,7 +946,7 @@ const InvoiceDetailPage = () => {
     return (
       <Box sx={{ p: 3 }}>
         <Alert severity="error">
-          Invoice not found. Please check the invoice ID and try again.
+          We could not find this bill. Go back and open it from the list.
         </Alert>
       </Box>
     );
@@ -964,12 +967,12 @@ const InvoiceDetailPage = () => {
           
           <Box sx={{ flex: 1 }}>
             <Typography variant="h4" component="h1" gutterBottom>
-              Invoice {invoice.invoiceNumber}
+              Bill {invoice.invoiceNumber}
             </Typography>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
               {renderInvoiceStatusChip(invoice.status)}
               <Typography variant="body2" color="text.secondary">
-                Created {formatDate(invoice.createdAt)}
+                Made on {formatDate(invoice.createdAt)}
               </Typography>
             </Box>
           </Box>
@@ -981,7 +984,7 @@ const InvoiceDetailPage = () => {
                 startIcon={<Visibility />}
                 onClick={handleViewSale}
               >
-                View Sale
+                View booking
               </Button>
             )}
             
@@ -1027,7 +1030,7 @@ const InvoiceDetailPage = () => {
                       onClick={handleRecordPaymentOpen}
                       disabled={invoice.paymentDetails.pendingAmount <= 0}
                     >
-                      Record Payment
+                      Enter payment
                     </Button>
                   )}
                   
@@ -1084,17 +1087,12 @@ const InvoiceDetailPage = () => {
             <ListItemText>Download PDF</ListItemText>
           </MenuItem>
           
-          <MenuItem onClick={() => console.log('Edit invoice')}>
-            <ListItemIcon><Edit fontSize="small" /></ListItemIcon>
-            <ListItemText>Edit Invoice</ListItemText>
-          </MenuItem>
-          
           <Divider />
           
           {invoice.status !== 'paid' && invoice.status !== 'cancelled' && (
             <MenuItem onClick={handleCancelInvoiceOpen} sx={{ color: 'error.main' }}>
               <ListItemIcon><Cancel fontSize="small" color="error" /></ListItemIcon>
-              <ListItemText>Cancel Invoice</ListItemText>
+              <ListItemText>Cancel bill</ListItemText>
             </MenuItem>
           )}
         </Menu>
@@ -1106,28 +1104,28 @@ const InvoiceDetailPage = () => {
           maxWidth="sm"
           fullWidth
         >
-          <DialogTitle>Record Payment</DialogTitle>
+          <DialogTitle>Enter payment</DialogTitle>
           <DialogContent>
             <Grid container spacing={2} sx={{ mt: 1 }}>
               <Grid item xs={12}>
                 <TextField
                   fullWidth
-                  label="Payment Amount"
+                  label="Amount"
                   type="number"
                   value={paymentData.amount}
                   onChange={(e) => setPaymentData(prev => ({ ...prev, amount: e.target.value }))}
                   inputProps={{ min: 0, max: invoice.paymentDetails.pendingAmount }}
-                  helperText={`Maximum: ${formatCurrency(invoice.paymentDetails.pendingAmount)}`}
+                  helperText={`Still to pay: ${formatCurrency(invoice.paymentDetails.pendingAmount)}`}
                 />
               </Grid>
               
               <Grid item xs={12}>
                 <FormControl fullWidth>
-                  <InputLabel>Payment Method</InputLabel>
+                  <InputLabel>Paid by</InputLabel>
                   <Select
                     value={paymentData.paymentMethod}
                     onChange={(e) => setPaymentData(prev => ({ ...prev, paymentMethod: e.target.value }))}
-                    label="Payment Method"
+                    label="Paid by"
                   >
                     {PAYMENT_METHODS.map((method) => (
                       <MenuItem key={method.value} value={method.value}>
@@ -1141,16 +1139,16 @@ const InvoiceDetailPage = () => {
               <Grid item xs={12}>
                 <TextField
                   fullWidth
-                  label="Payment Reference"
+                  label="Reference no."
                   value={paymentData.paymentReference}
                   onChange={(e) => setPaymentData(prev => ({ ...prev, paymentReference: e.target.value }))}
-                  placeholder="Transaction ID, Cheque Number, etc."
+                  placeholder="Cheque no. or bank reference no."
                 />
               </Grid>
               
               <Grid item xs={12}>
                 <DatePicker
-                  label="Payment Date"
+                  label="Payment date"
                   value={paymentData.paymentDate}
                   onChange={(date) => setPaymentData(prev => ({ ...prev, paymentDate: date }))}
                   renderInput={(params) => <TextField {...params} fullWidth />}
@@ -1165,7 +1163,7 @@ const InvoiceDetailPage = () => {
               variant="contained"
               disabled={recordingPayment || !paymentData.amount || parseFloat(paymentData.amount) <= 0}
             >
-              {recordingPayment ? <CircularProgress size={20} /> : 'Record Payment'}
+              {recordingPayment ? <CircularProgress size={20} /> : 'Save payment'}
             </Button>
           </DialogActions>
         </Dialog>
@@ -1177,30 +1175,30 @@ const InvoiceDetailPage = () => {
           maxWidth="sm"
           fullWidth
         >
-          <DialogTitle>Cancel Invoice</DialogTitle>
+          <DialogTitle>Cancel bill</DialogTitle>
           <DialogContent>
             <DialogContentText sx={{ mb: 2 }}>
-              Are you sure you want to cancel this invoice? This action cannot be undone.
+              Cancel this bill? You cannot undo this.
             </DialogContentText>
             <TextField
               fullWidth
               multiline
               rows={3}
-              label="Cancellation Reason"
+              label="Reason"
               value={cancellationReason}
               onChange={(e) => setCancellationReason(e.target.value)}
-              placeholder="Please provide a reason for cancellation..."
+              placeholder="Why are you cancelling this bill?"
             />
           </DialogContent>
           <DialogActions>
-            <Button onClick={handleCancelInvoiceClose}>Cancel</Button>
+            <Button onClick={handleCancelInvoiceClose}>Keep bill</Button>
             <Button 
               onClick={handleCancelInvoice}
               color="error"
               variant="contained"
               disabled={cancelling}
             >
-              {cancelling ? <CircularProgress size={20} /> : 'Cancel Invoice'}
+              {cancelling ? <CircularProgress size={20} /> : 'Cancel bill'}
             </Button>
           </DialogActions>
         </Dialog>

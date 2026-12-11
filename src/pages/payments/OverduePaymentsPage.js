@@ -86,6 +86,7 @@ import { useAuth } from '../../context/AuthContext';
 import { paymentAPI } from '../../services/api';
 import { formatCurrency, formatDate, formatPhoneNumber } from '../../utils/formatters';
 import { downloadCsv } from '../../utils/exportCsv';
+import { serverReason } from '../../utils/plainError';
 
 // ============================================================================
 // CONSTANTS AND CONFIGURATIONS
@@ -97,35 +98,35 @@ import { downloadCsv } from '../../utils/exportCsv';
 const AGING_BUCKETS = [
   {
     id: 'recent',
-    label: '1-30 Days',
+    label: '1 to 30 days late',
     range: [1, 30],
     color: 'warning',
     icon: Schedule,
-    description: 'Recently overdue - immediate follow-up needed',
+    description: 'Just became late. Follow up now.',
   },
   {
     id: 'moderate',
-    label: '31-60 Days',
+    label: '31 to 60 days late',
     range: [31, 60],
     color: 'error',
     icon: ErrorOutline,
-    description: 'Moderately overdue - urgent attention required',
+    description: 'Late for over a month. Follow up now.',
   },
   {
     id: 'severe',
-    label: '61-90 Days',
+    label: '61 to 90 days late',
     range: [61, 90],
     color: 'error',
     icon: Warning,
-    description: 'Severely overdue - escalation needed',
+    description: 'Late for over two months. Tell your manager.',
   },
   {
     id: 'critical',
-    label: '90+ Days',
+    label: 'More than 90 days late',
     range: [91, 999],
     color: 'error',
     icon: Campaign,
-    description: 'Critical overdue - legal action consideration',
+    description: 'Late for over three months. May need a legal notice.',
   },
 ];
 
@@ -142,12 +143,12 @@ const CONTACT_METHODS = [
  * Table column configurations
  */
 const TABLE_COLUMNS = [
-  { id: 'customer', label: 'Customer', sortable: true, width: '200px' },
+  { id: 'customer', label: 'Buyer', sortable: true, width: '200px' },
   { id: 'project', label: 'Project', sortable: true, width: '150px' },
-  { id: 'unit', label: 'Unit', sortable: false, width: '100px' },
+  { id: 'unit', label: 'Flat', sortable: false, width: '100px' },
   { id: 'amount', label: 'Amount', sortable: true, width: '120px' },
-  { id: 'dueDate', label: 'Due Date', sortable: true, width: '110px' },
-  { id: 'overdueDays', label: 'Days Overdue', sortable: true, width: '120px' },
+  { id: 'dueDate', label: 'Due date', sortable: true, width: '110px' },
+  { id: 'overdueDays', label: 'Days late', sortable: true, width: '120px' },
   { id: 'contact', label: 'Contact', sortable: false, width: '100px' },
   { id: 'actions', label: 'Actions', sortable: false, width: '120px' },
 ];
@@ -157,18 +158,18 @@ const TABLE_COLUMNS = [
  */
 const FILTER_OPTIONS = {
   agingBucket: [
-    { value: 'all', label: 'All Overdue' },
-    { value: 'recent', label: '1-30 Days' },
-    { value: 'moderate', label: '31-60 Days' },
-    { value: 'severe', label: '61-90 Days' },
-    { value: 'critical', label: '90+ Days' },
+    { value: 'all', label: 'All late payments' },
+    { value: 'recent', label: '1 to 30 days' },
+    { value: 'moderate', label: '31 to 60 days' },
+    { value: 'severe', label: '61 to 90 days' },
+    { value: 'critical', label: 'More than 90 days' },
   ],
   amountRange: [
-    { value: 'all', label: 'All Amounts' },
-    { value: 'low', label: 'Under ₹1L' },
-    { value: 'medium', label: '₹1L - ₹5L' },
-    { value: 'high', label: '₹5L - ₹10L' },
-    { value: 'premium', label: 'Above ₹10L' },
+    { value: 'all', label: 'All amounts' },
+    { value: 'low', label: 'Under ₹1 lakh' },
+    { value: 'medium', label: '₹1 lakh to ₹5 lakh' },
+    { value: 'high', label: '₹5 lakh to ₹10 lakh' },
+    { value: 'premium', label: 'Above ₹10 lakh' },
   ],
 };
 
@@ -205,10 +206,10 @@ const getAgingBucket = (daysOverdue) => {
  * @returns {string} Formatted customer name
  */
 const formatCustomerName = (customer) => {
-  if (!customer) return 'Unknown Customer';
+  if (!customer) return 'Name not set';
   const firstName = customer.firstName || '';
   const lastName = customer.lastName || '';
-  return `${firstName} ${lastName}`.trim() || customer.email || 'Unknown Customer';
+  return `${firstName} ${lastName}`.trim() || customer.email || 'Name not set';
 };
 
 /**
@@ -217,7 +218,7 @@ const formatCustomerName = (customer) => {
  * @returns {string} Formatted project name
  */
 const formatProjectName = (project) => {
-  return project?.name || 'Unknown Project';
+  return project?.name || 'Not set';
 };
 
 /**
@@ -226,7 +227,7 @@ const formatProjectName = (project) => {
  * @returns {string} Formatted unit name
  */
 const formatUnitName = (unit) => {
-  return unit?.unitNumber || unit?.name || 'Unknown Unit';
+  return unit?.unitNumber || unit?.name || 'Not set';
 };
 
 // ============================================================================
@@ -325,7 +326,7 @@ const OverdueAgingSummary = ({ overduePayments, loading }) => {
                 {percentage > 0 && (
                   <Box sx={{ mt: 1 }}>
                     <Typography variant="caption" color="text.secondary">
-                      {percentage.toFixed(1)}% of total overdue
+                      {percentage.toFixed(1)}% of all late money
                     </Typography>
                   </Box>
                 )}
@@ -479,10 +480,10 @@ const OverduePaymentsTable = ({
         <CardContent sx={{ textAlign: 'center', py: 6 }}>
           <CheckCircle sx={{ fontSize: 64, color: 'success.main', mb: 2 }} />
           <Typography variant="h6" gutterBottom>
-            No Overdue Payments
+            No late payments
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Great! All payments are up to date.
+            Every buyer has paid on time.
           </Typography>
         </CardContent>
       </Card>
@@ -495,7 +496,7 @@ const OverduePaymentsTable = ({
         title={
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <Typography variant="h6">
-              Overdue Payments ({payments.length})
+              Late payments ({payments.length})
             </Typography>
             {selectedPayments.length > 0 && (
               <Chip 
@@ -660,7 +661,7 @@ const OverduePaymentsTable = ({
                   {/* Actions */}
                   <TableCell>
                     <Stack direction="row" spacing={0.5}>
-                      <Tooltip title="Record Payment">
+                      <Tooltip title="Enter payment">
                         <IconButton
                           size="small"
                           color="primary"
@@ -669,7 +670,7 @@ const OverduePaymentsTable = ({
                           <Payment fontSize="small" />
                         </IconButton>
                       </Tooltip>
-                      <Tooltip title="View Details">
+                      <Tooltip title="See payment plan">
                         <IconButton
                           size="small"
                           onClick={() => onActionClick('view-details', payment)}
@@ -710,15 +711,15 @@ const OverduePaymentsTable = ({
       >
         <MenuItem onClick={() => handleAction('record-payment')}>
           <ListItemIcon><Payment fontSize="small" /></ListItemIcon>
-          <ListItemText>Record Payment</ListItemText>
+          <ListItemText>Enter payment</ListItemText>
         </MenuItem>
         <MenuItem onClick={() => handleAction('view-details')}>
           <ListItemIcon><Visibility fontSize="small" /></ListItemIcon>
-          <ListItemText>View Payment Plan</ListItemText>
+          <ListItemText>See payment plan</ListItemText>
         </MenuItem>
         <MenuItem onClick={() => handleAction('contact-customer')}>
           <ListItemIcon><ContactPhone fontSize="small" /></ListItemIcon>
-          <ListItemText>Contact Customer</ListItemText>
+          <ListItemText>Call buyer</ListItemText>
         </MenuItem>
       </Menu>
     </Card>
@@ -753,12 +754,12 @@ const OverdueFiltersSection = ({ filters, onFilterChange, onClear }) => {
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
             <FilterList color="primary" />
             <Typography variant="h6">
-              Filters & Search
+              Search and filter
             </Typography>
             {hasActiveFilters && (
               <Chip 
                 size="small" 
-                label="Filters Active" 
+                label="Filters on" 
                 color="primary" 
                 variant="outlined"
               />
@@ -773,7 +774,7 @@ const OverdueFiltersSection = ({ filters, onFilterChange, onClear }) => {
                     onClear();
                   }}
                 >
-                  Clear All
+                  Clear filters
                 </Button>
               )}
             </Box>
@@ -787,7 +788,7 @@ const OverdueFiltersSection = ({ filters, onFilterChange, onClear }) => {
               <TextField
                 fullWidth
                 label="Search"
-                placeholder="Customer name, project, unit..."
+                placeholder="Buyer name, project or flat"
                 value={filters.search || ''}
                 onChange={(e) => handleFilterChange('search', e.target.value)}
                 InputProps={{
@@ -803,10 +804,10 @@ const OverdueFiltersSection = ({ filters, onFilterChange, onClear }) => {
             {/* Aging Bucket */}
             <Grid item xs={12} md={4}>
               <FormControl fullWidth>
-                <InputLabel>Aging Bucket</InputLabel>
+                <InputLabel>How late</InputLabel>
                 <Select
                   value={filters.agingBucket || 'all'}
-                  label="Aging Bucket"
+                  label="How late"
                   onChange={(e) => handleFilterChange('agingBucket', e.target.value)}
                 >
                   {FILTER_OPTIONS.agingBucket.map((option) => (
@@ -821,10 +822,10 @@ const OverdueFiltersSection = ({ filters, onFilterChange, onClear }) => {
             {/* Amount Range */}
             <Grid item xs={12} md={4}>
               <FormControl fullWidth>
-                <InputLabel>Amount Range</InputLabel>
+                <InputLabel>Amount</InputLabel>
                 <Select
                   value={filters.amountRange || 'all'}
-                  label="Amount Range"
+                  label="Amount"
                   onChange={(e) => handleFilterChange('amountRange', e.target.value)}
                 >
                   {FILTER_OPTIONS.amountRange.map((option) => (
@@ -915,7 +916,7 @@ const OverduePaymentsPage = () => {
 
     } catch (err) {
       console.error('❌ Error fetching overdue payments:', err);
-      setError(err.response?.data?.message || 'Failed to load overdue payments');
+      setError('We could not load the late payments. Check your internet and try again.');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -1099,18 +1100,18 @@ const OverduePaymentsPage = () => {
     if (!exportRows.length) return;
     try {
       const columns = [
-        { header: 'Customer', value: (p) => formatCustomerName(p.customer) },
+        { header: 'Buyer', value: (p) => formatCustomerName(p.customer) },
         { header: 'Phone', value: (p) => p.customer?.phone || '' },
         { header: 'Email', value: (p) => p.customer?.email || '' },
         { header: 'Project', value: (p) => formatProjectName(p.project) },
-        { header: 'Unit', value: (p) => formatUnitName(p.unit) },
-        { header: 'Amount Overdue (Rs)', value: (p) => p.pendingAmount || p.currentAmount || 0 },
-        { header: 'Due Date', value: (p) => (p.currentDueDate ? formatDate(p.currentDueDate) : '') },
-        { header: 'Days Overdue', value: (p) => calculateDaysOverdue(p.currentDueDate) },
+        { header: 'Flat', value: (p) => formatUnitName(p.unit) },
+        { header: 'Amount late (Rs)', value: (p) => p.pendingAmount || p.currentAmount || 0 },
+        { header: 'Due date', value: (p) => (p.currentDueDate ? formatDate(p.currentDueDate) : '') },
+        { header: 'Days late', value: (p) => calculateDaysOverdue(p.currentDueDate) },
       ];
       const today = new Date();
       const stamp = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-      downloadCsv(`overdue-payments-${stamp}.csv`, columns, exportRows);
+      downloadCsv(`late-payments-${stamp}.csv`, columns, exportRows);
       setSnackbar({
         open: true,
         message: `Saved ${exportRows.length} ${exportRows.length === 1 ? 'payment' : 'payments'} to a file. Check your Downloads folder.`,
@@ -1118,7 +1119,7 @@ const OverduePaymentsPage = () => {
       });
     } catch (err) {
       console.error('Error exporting overdue payments:', err);
-      setSnackbar({ open: true, message: 'Could not create the file. Please try again.', severity: 'error' });
+      setSnackbar({ open: true, message: serverReason(err, 'We could not make the file. Try again.'), severity: 'error' });
     }
   };
 
@@ -1145,7 +1146,7 @@ const OverduePaymentsPage = () => {
     return (
       <Box sx={{ p: 3 }}>
         <Alert severity="error">
-          You don't have permission to view overdue payments.
+          You are not allowed to see payments. Ask your admin.
         </Alert>
       </Box>
     );
@@ -1159,7 +1160,7 @@ const OverduePaymentsPage = () => {
           severity="error" 
           action={
             <Button color="inherit" size="small" onClick={handleRefresh}>
-              Retry
+              Try again
             </Button>
           }
         >
@@ -1175,10 +1176,10 @@ const OverduePaymentsPage = () => {
       <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <Box>
           <Typography variant="h4" fontWeight="bold" gutterBottom>
-            Overdue Payments
+            Late payments
           </Typography>
           <Typography variant="body1" color="text.secondary">
-            Manage overdue payments, contact customers, and track collection progress
+            See who is late, call them and enter what they pay
           </Typography>
         </Box>
         <Stack direction="row" spacing={2} alignItems="center">
@@ -1196,14 +1197,14 @@ const OverduePaymentsPage = () => {
             onClick={handleExport}
             disabled={loading || exportRows.length === 0}
           >
-            {selectedPayments.length > 0 ? `Export Selected (${exportRows.length})` : 'Export'}
+            {selectedPayments.length > 0 ? `Download selected (${exportRows.length})` : 'Download list'}
           </Button>
           <Button
             variant="contained"
             startIcon={<Payment />}
             onClick={() => navigate('/payments/record')}
           >
-            Record Payment
+            Enter payment
           </Button>
         </Stack>
       </Box>
@@ -1213,7 +1214,7 @@ const OverduePaymentsPage = () => {
         {/* Aging Summary */}
         <Box>
           <Typography variant="h6" fontWeight="bold" gutterBottom>
-            Overdue Aging Analysis
+            How late the payments are
           </Typography>
           <OverdueAgingSummary 
             overduePayments={filteredPayments} 

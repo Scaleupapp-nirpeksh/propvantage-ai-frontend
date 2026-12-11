@@ -20,12 +20,12 @@ import { useAuth } from '../../context/AuthContext';
 import { importAPI } from '../../services/api';
 import { PageHeader } from '../../components/common';
 
-const FORMAT_LABEL = { developer_mis: 'Sales & CRM register', stacking_sheet: 'Stacking sheet', propvantage_template: 'PropVantage template', unrecognised: 'Not recognised' };
+const FORMAT_LABEL = { developer_mis: 'Sales register', stacking_sheet: 'Stacking sheet', propvantage_template: 'PropVantage template', unrecognised: 'Not recognised' };
 const STATUS = {
-  validated: { label: 'Checked', color: 'info' }, importing: { label: 'Importing…', color: 'warning' }, completed: { label: 'Imported', color: 'success' },
-  completed_with_issues: { label: 'Imported with issues', color: 'warning' }, failed: { label: 'Failed', color: 'error' },
+  validated: { label: 'Checked', color: 'info' }, importing: { label: 'Bringing in…', color: 'warning' }, completed: { label: 'Brought in', color: 'success' },
+  completed_with_issues: { label: 'Brought in, with problems', color: 'warning' }, failed: { label: 'Did not work', color: 'error' },
 };
-const SEVERITY = { error: { icon: ErrorOutline, color: 'error.main', label: 'Must fix' }, warning: { icon: WarningAmber, color: 'warning.main', label: 'Check' }, info: { icon: InfoOutlined, color: 'info.main', label: 'For your information' } };
+const SEVERITY = { error: { icon: ErrorOutline, color: 'error.main', label: 'Must fix' }, warning: { icon: WarningAmber, color: 'warning.main', label: 'Check' }, info: { icon: InfoOutlined, color: 'info.main', label: 'Good to know' } };
 
 const fmtWhen = (iso) => { try { return new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }); } catch { return ''; } };
 const fmtSize = (b) => (b > 1048576 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round((b || 0) / 1024))} KB`);
@@ -46,20 +46,20 @@ const BatchReport = ({ batch }) => {
 
   return (
     <Box>
-      {batch.status === 'failed' && <Alert severity="error" sx={{ mb: 2 }}>{batch.error || 'The run failed.'}</Alert>}
+      {batch.status === 'failed' && <Alert severity="error" sx={{ mb: 2 }}>{batch.error || 'This did not work. Check the files and try again.'}</Alert>}
       {batch.status !== 'failed' && (
         <Alert severity={rej || batch.issueTotals?.errors ? 'warning' : 'success'} icon={dry ? <FactCheck /> : <CheckCircle />} sx={{ mb: 2 }}>
           {dry
-            ? <>Check complete — <b>nothing has been written yet</b>. Importing would add <b>{created.toLocaleString('en-IN')}</b> records{dup ? <>, skip <b>{dup.toLocaleString('en-IN')}</b> that already exist</> : null}{rej ? <>, and leave out <b>{rej}</b> that cannot be placed</> : null}.</>
-            : <>Import finished — <b>{created.toLocaleString('en-IN')}</b> records added{dup ? <>, <b>{dup.toLocaleString('en-IN')}</b> already existed and were left untouched</> : null}{rej ? <>, <b>{rej}</b> could not be placed</> : null}.</>}
+            ? <>Check done — <b>nothing has been added yet</b>. Bringing in these files would add <b>{created.toLocaleString('en-IN')}</b> items{dup ? <>, skip <b>{dup.toLocaleString('en-IN')}</b> that already exist</> : null}{rej ? <>, and leave out <b>{rej}</b> that cannot be placed</> : null}.</>
+            : <>Done — <b>{created.toLocaleString('en-IN')}</b> items added{dup ? <>, <b>{dup.toLocaleString('en-IN')}</b> were already here and were not changed</> : null}{rej ? <>, <b>{rej}</b> could not be placed</> : null}.</>}
         </Alert>
       )}
 
       {batch.intelligence && (
         <Alert severity="info" icon={<Insights />} sx={{ mb: 2 }}>
-          Intelligence updated — <b>{(batch.intelligence.clientsScored || 0).toLocaleString('en-IN')}</b> clients scored from their meeting history and stage (average {batch.intelligence.averageScore}).
-          {batch.intelligence.undated?.clients || batch.intelligence.undated?.meetings ? ` ${(batch.intelligence.undated.clients || 0) + (batch.intelligence.undated.meetings || 0)} records with no date in the files were dated at the earliest record rather than today.` : ''}
-          {' '}<Link component="button" onClick={() => navigate('/analytics/intelligence')} sx={{ verticalAlign: 'baseline' }}>Open Sales Intelligence</Link>
+          Lead scores updated — <b>{(batch.intelligence.clientsScored || 0).toLocaleString('en-IN')}</b> leads scored from their meetings and stage (average {batch.intelligence.averageScore}).
+          {batch.intelligence.undated?.clients || batch.intelligence.undated?.meetings ? ` ${(batch.intelligence.undated.clients || 0) + (batch.intelligence.undated.meetings || 0)} items had no date in the files, so they got the earliest date in the files, not today's date.` : ''}
+          {' '}<Link component="button" onClick={() => navigate('/analytics/intelligence')} sx={{ verticalAlign: 'baseline' }}>See lead scores</Link>
         </Alert>
       )}
 
@@ -67,9 +67,9 @@ const BatchReport = ({ batch }) => {
         <Grid container spacing={1.5} sx={{ mb: 2 }}>
           {[
             { l: 'Project', v: sm.project || '—', s: (sm.towers || []).map((t) => `${t.code} ${t.units}`).join(' · ') },
-            { l: 'Apartments', v: sum(Object.entries(sm.unitsByStatus || {}).map(([, n]) => ({ n })), 'n').toLocaleString('en-IN'), s: Object.entries(sm.unitsByStatus || {}).map(([k, n]) => `${n} ${k}`).join(' · ') },
+            { l: 'Flats', v: sum(Object.entries(sm.unitsByStatus || {}).map(([, n]) => ({ n })), 'n').toLocaleString('en-IN'), s: Object.entries(sm.unitsByStatus || {}).map(([k, n]) => `${n} ${k}`).join(' · ') },
             { l: 'Booked value', v: fmtCr(sm.bookedValue), s: Object.entries(sm.bookingsByStatus || {}).map(([k, n]) => `${n} ${k}`).join(' · ') },
-            { l: 'On hold (EOI / blocked)', v: fmtCr(sm.holdValue), s: Object.entries(sm.holdsByType || {}).map(([k, n]) => `${n} ${k}`).join(' · ') },
+            { l: 'On hold (EOI or blocked)', v: fmtCr(sm.holdValue), s: Object.entries(sm.holdsByType || {}).map(([k, n]) => `${n} ${k}`).join(' · ') },
           ].map((t) => (
             <Grid item xs={6} md={3} key={t.l}>
               <Paper variant="outlined" sx={{ p: 1.5, height: '100%' }}>
@@ -88,8 +88,8 @@ const BatchReport = ({ batch }) => {
             <TableHead><TableRow>
               <TableCell>What</TableCell><TableCell align="right">Found in files</TableCell>
               <TableCell align="right">{dry ? 'Will be added' : 'Added'}</TableCell>
-              <TableCell align="right"><Tooltip title="Already in the platform — left exactly as they are"><span>Already exist (skipped)</span></Tooltip></TableCell>
-              <TableCell align="right"><Tooltip title="Could not be placed — see the notes below"><span>Left out</span></Tooltip></TableCell>
+              <TableCell align="right"><Tooltip title="Already in PropVantage. Not changed."><span>Already here (skipped)</span></Tooltip></TableCell>
+              <TableCell align="right"><Tooltip title="We could not place these. See the notes below."><span>Left out</span></Tooltip></TableCell>
             </TableRow></TableHead>
             <TableBody>
               {batch.counts.map((c) => (
@@ -108,7 +108,7 @@ const BatchReport = ({ batch }) => {
 
       {(batch.accounts || []).length > 0 && (
         <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
-          <Typography variant="subtitle2" sx={{ mb: 0.5 }}>{dry ? 'Login accounts that will be created' : 'Login accounts created'}</Typography>
+          <Typography variant="subtitle2" sx={{ mb: 0.5 }}>{dry ? 'Logins that will be created' : 'Logins created'}</Typography>
           <Typography variant="caption" color="text.secondary">Everyone signs in with the starting password you set. Placeholder accounts exist so each role&apos;s view can be opened until the real person is added.</Typography>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mt: 1.5 }}>
             {batch.accounts.map((a) => <Chip key={a.email} size="small" variant={a.placeholder ? 'outlined' : 'filled'} label={`${a.email} · ${a.role}`} />)}
@@ -144,7 +144,7 @@ const BatchReport = ({ batch }) => {
         <Paper variant="outlined" sx={{ mb: 1.5 }}>
           <Stack direction="row" alignItems="center" spacing={1} sx={{ p: 1.5, cursor: 'pointer' }} onClick={() => setOpen((o) => ({ ...o, skipped: !o.skipped }))}>
             <InfoOutlined sx={{ color: 'text.secondary' }} fontSize="small" />
-            <Typography variant="subtitle2" sx={{ flex: 1 }}>Not imported — no place for it in the platform yet · {(batch.unmappedColumns || []).length + (batch.skippedSheets || []).length}</Typography>
+            <Typography variant="subtitle2" sx={{ flex: 1 }}>Not brought in — PropVantage has no place for it yet · {(batch.unmappedColumns || []).length + (batch.skippedSheets || []).length}</Typography>
             {open.skipped ? <ExpandLess fontSize="small" /> : <ExpandMore fontSize="small" />}
           </Stack>
           <Collapse in={open.skipped}>
@@ -191,7 +191,7 @@ const ImportDataPage = () => {
   const addFiles = (list) => {
     const incoming = Array.from(list || []);
     const bad = incoming.filter((f) => !/\.xlsx$/i.test(f.name));
-    if (bad.length) enqueueSnackbar(`Only Excel workbooks (.xlsx) can be imported — skipped ${bad.map((b) => b.name).join(', ')}`, { variant: 'warning' });
+    if (bad.length) enqueueSnackbar(`Only Excel files (.xlsx) work here. Skipped ${bad.map((b) => b.name).join(', ')}`, { variant: 'warning' });
     setFiles((cur) => { const seen = new Set(cur.map((f) => `${f.name}:${f.size}`)); return [...cur, ...incoming.filter((f) => /\.xlsx$/i.test(f.name) && !seen.has(`${f.name}:${f.size}`))].slice(0, 12); });
     setBatch(null);
   };
@@ -211,7 +211,7 @@ const ImportDataPage = () => {
         const res = await importAPI.get(id); const b = res.data?.data; setBatch(b);
         if (b && b.status !== 'importing') {
           clearInterval(pollRef.current); setBusy(null); loadHistory();
-          enqueueSnackbar(b.status === 'failed' ? 'Import failed — see the report' : 'Import finished', { variant: b.status === 'failed' ? 'error' : 'success' });
+          enqueueSnackbar(b.status === 'failed' ? 'This did not work. Open the report to see why.' : 'Done. Your data is in.', { variant: b.status === 'failed' ? 'error' : 'success' });
         }
       } catch { /* keep polling */ }
     }, 2000);
@@ -225,19 +225,19 @@ const ImportDataPage = () => {
       if (mode === 'dry_run') { setCheckedKey(b?.status === 'validated' ? fileKey : ''); setBusy(null); loadHistory(); } else if (b?.status === 'importing') poll(b._id); else { setBusy(null); loadHistory(); }
     } catch (err) {
       setBusy(null);
-      enqueueSnackbar(err.response?.data?.message || err.message || 'Could not process the files', { variant: 'error' });
+      enqueueSnackbar(err.response?.data?.message || 'We could not read these files. Check them and try again.', { variant: 'error' });
     }
   };
 
   const openHistory = async (id) => {
-    try { const res = await importAPI.get(id); setViewing(res.data?.data); } catch (err) { enqueueSnackbar(err.response?.data?.message || 'Could not open that run', { variant: 'error' }); }
+    try { const res = await importAPI.get(id); setViewing(res.data?.data); } catch (err) { enqueueSnackbar(err.response?.data?.message || 'We could not open this report. Try again.', { variant: 'error' }); }
   };
 
   if (!canImport) {
     return (
       <Box>
-        <PageHeader title="Import data" subtitle="Bring your existing sales, inventory and client records into PropVantage." icon={CloudUpload} />
-        <Alert severity="info" icon={<Lock />}>Importing data is limited to the organisation owner and roles with the “Import data” permission.</Alert>
+        <PageHeader title="Bring in data" subtitle="Load leads, flats and bookings from Excel." icon={CloudUpload} />
+        <Alert severity="info" icon={<Lock />}>Only the owner, or a role allowed to bring in data, can use this page.</Alert>
       </Box>
     );
   }
@@ -249,13 +249,13 @@ const ImportDataPage = () => {
   return (
     <Box>
       <PageHeader
-        title="Import data"
-        subtitle="Bring your existing sales register, stacking sheets and client records into PropVantage. Check the files first, then import."
+        title="Bring in data"
+        subtitle="Load leads, flats and bookings from Excel. First check the files, then bring them in."
         icon={CloudUpload}
       />
 
       <Alert severity="info" sx={{ mb: 2 }}>
-        Imports only <b>add</b> records. Anything already in the platform — including anything you have edited here — is skipped and left exactly as it is, so the same files can be imported again safely. Files are read in memory and are not stored. PAN numbers are encrypted; Aadhaar numbers are reduced to their last four digits.
+        This only <b>adds</b> new items. Anything already in PropVantage, including what you have changed here, is skipped and not touched. So you can safely load the same files again. We do not keep your files. PAN numbers are locked away, and only the last four digits of Aadhaar numbers are kept.
       </Alert>
 
       <Grid container spacing={2}>
@@ -267,8 +267,8 @@ const ImportDataPage = () => {
             sx={{ p: 3, textAlign: 'center', borderStyle: 'dashed', borderWidth: 2, borderColor: dragging ? 'primary.main' : 'divider', bgcolor: dragging ? 'action.hover' : 'background.paper', transition: 'all .15s' }}
           >
             <CloudUpload sx={{ fontSize: 40, color: 'text.secondary' }} />
-            <Typography variant="subtitle1" sx={{ fontWeight: 700, mt: 1 }}>Drop Excel workbooks here</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>Sales &amp; CRM register, tower stacking sheets, or the PropVantage intake template · .xlsx · up to 12 files</Typography>
+            <Typography variant="subtitle1" sx={{ fontWeight: 700, mt: 1 }}>Drop Excel files here</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>Sales register, tower stacking sheets, or the PropVantage template · .xlsx · up to 12 files</Typography>
             <Button variant="outlined" onClick={() => inputRef.current?.click()} disabled={!!busy}>Choose files</Button>
             <input ref={inputRef} type="file" accept=".xlsx" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
           </Paper>
@@ -295,23 +295,23 @@ const ImportDataPage = () => {
 
         <Grid item xs={12} md={5}>
           <Paper variant="outlined" sx={{ p: 2 }}>
-            <Typography variant="subtitle2" sx={{ mb: 1.5 }}>Options</Typography>
+            <Typography variant="subtitle2" sx={{ mb: 1.5 }}>Choices</Typography>
             <Stack spacing={1.5}>
               <TextField size="small" label="Project name" placeholder="Taken from the files if left empty" value={opts.projectName} onChange={(e) => setOpts((o) => ({ ...o, projectName: e.target.value }))} disabled={!!busy} />
-              <FormControlLabel control={<Switch checked={opts.createTeam} onChange={(e) => setOpts((o) => ({ ...o, createTeam: e.target.checked }))} disabled={!!busy} />} label={<Typography variant="body2">Create login accounts for team members named in the files</Typography>} />
-              <FormControlLabel control={<Switch checked={opts.createPlaceholders} onChange={(e) => setOpts((o) => ({ ...o, createPlaceholders: e.target.checked }))} disabled={!!busy} />} label={<Typography variant="body2">Add a placeholder account for every role nobody holds yet</Typography>} />
+              <FormControlLabel control={<Switch checked={opts.createTeam} onChange={(e) => setOpts((o) => ({ ...o, createTeam: e.target.checked }))} disabled={!!busy} />} label={<Typography variant="body2">Create logins for the team named in the files</Typography>} />
+              <FormControlLabel control={<Switch checked={opts.createPlaceholders} onChange={(e) => setOpts((o) => ({ ...o, createPlaceholders: e.target.checked }))} disabled={!!busy} />} label={<Typography variant="body2">Add an empty login for each role that nobody has yet</Typography>} />
               {wantsAccounts && (
                 <>
-                  <TextField size="small" label="Email domain for new accounts" placeholder="yourcompany.com" value={opts.emailDomain} onChange={(e) => setOpts((o) => ({ ...o, emailDomain: e.target.value }))} disabled={!!busy}
+                  <TextField size="small" label="Email ending for new logins" placeholder="yourcompany.com" value={opts.emailDomain} onChange={(e) => setOpts((o) => ({ ...o, emailDomain: e.target.value }))} disabled={!!busy}
                     InputProps={{ startAdornment: <InputAdornment position="start">name@</InputAdornment> }} />
                   <TextField size="small" label="Starting password" type={showPw ? 'text' : 'password'} value={opts.defaultPassword} onChange={(e) => setOpts((o) => ({ ...o, defaultPassword: e.target.value }))} disabled={!!busy} autoComplete="new-password"
-                    error={!!opts.defaultPassword && !passwordOk(opts.defaultPassword)} helperText="8+ characters with upper and lower case, a number and a symbol. Never stored in the import history."
+                    error={!!opts.defaultPassword && !passwordOk(opts.defaultPassword)} helperText="8 or more characters, with capital and small letters, a number and a symbol. We do not keep it in the history."
                     InputProps={{ endAdornment: <InputAdornment position="end"><IconButton size="small" onClick={() => setShowPw((s) => !s)}>{showPw ? <VisibilityOff fontSize="small" /> : <Visibility fontSize="small" />}</IconButton></InputAdornment> }} />
                 </>
               )}
               <Divider />
               <FormControlLabel control={<Switch checked={opts.applyNewBookings} onChange={(e) => setOpts((o) => ({ ...o, applyNewBookings: e.target.checked }))} disabled={!!busy} />}
-                label={<Box><Typography variant="body2">Apply new bookings to apartments that already exist</Typography><Typography variant="caption" color="text.secondary">Off by default. When on, a new booking in the files moves an existing available apartment to booked / sold — the only case where an import touches an existing record.</Typography></Box>} />
+                label={<Box><Typography variant="body2">Mark flats already in PropVantage as booked</Typography><Typography variant="caption" color="text.secondary">Normally off. When on, a new booking in the files changes an available flat here to booked or sold. This is the only time existing data is changed.</Typography></Box>} />
             </Stack>
           </Paper>
         </Grid>
@@ -319,17 +319,17 @@ const ImportDataPage = () => {
 
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'center' }} sx={{ my: 2 }}>
         <Button variant="contained" startIcon={busy === 'dry_run' ? <CircularProgress size={16} color="inherit" /> : <FactCheck />} disabled={!files.length || !!busy} onClick={() => run('dry_run')}>1 · Check files</Button>
-        <Button variant="contained" color="success" startIcon={busy === 'commit' ? <CircularProgress size={16} color="inherit" /> : <PlaylistAddCheck />} disabled={!checked || !!busy || !willAdd || !accountsReady} onClick={() => setConfirm(true)}>2 · Import{checked && willAdd ? ` ${willAdd.toLocaleString('en-IN')} records` : ''}</Button>
+        <Button variant="contained" color="success" startIcon={busy === 'commit' ? <CircularProgress size={16} color="inherit" /> : <PlaylistAddCheck />} disabled={!checked || !!busy || !willAdd || !accountsReady} onClick={() => setConfirm(true)}>2 · Bring in{checked && willAdd ? ` ${willAdd.toLocaleString('en-IN')} items` : ''}</Button>
         <Typography variant="caption" color="text.secondary">
-          {!files.length ? 'Add at least one workbook to begin.' : !checked ? 'Check the files first — nothing is written until you import.' : !willAdd ? 'Everything in these files is already in the platform — nothing to import.' : !accountsReady ? 'Give an email domain and a valid starting password to create accounts, or switch account creation off.' : 'Ready to import.'}
+          {!files.length ? 'Add at least one Excel file to begin.' : !checked ? 'Check the files first. Nothing is added until you press "Bring in".' : !willAdd ? 'Everything in these files is already in PropVantage. Nothing to add.' : !accountsReady ? 'Enter an email ending and a starting password to create logins, or switch off creating logins.' : 'Ready to bring in.'}
         </Typography>
       </Stack>
 
       {busy === 'commit' && (
         <Paper variant="outlined" sx={{ p: 2, mb: 2 }}>
-          <Typography variant="body2" sx={{ mb: 1 }}>Importing… {prog?.stage ? `${prog.stage}${prog.total > 1 ? ` (${prog.done.toLocaleString('en-IN')} of ${prog.total.toLocaleString('en-IN')})` : ''}` : ''}</Typography>
+          <Typography variant="body2" sx={{ mb: 1 }}>Bringing in… {prog?.stage ? `${prog.stage}${prog.total > 1 ? ` (${prog.done.toLocaleString('en-IN')} of ${prog.total.toLocaleString('en-IN')})` : ''}` : ''}</Typography>
           <LinearProgress variant={prog?.total > 1 ? 'determinate' : 'indeterminate'} value={prog?.total > 1 ? Math.min(100, (prog.done / prog.total) * 100) : undefined} />
-          <Typography variant="caption" color="text.secondary">You can leave this page — the import carries on and will appear in the history.</Typography>
+          <Typography variant="caption" color="text.secondary">You can leave this page. The work carries on and will show in the history below.</Typography>
         </Paper>
       )}
 
@@ -338,16 +338,16 @@ const ImportDataPage = () => {
       <Paper variant="outlined" sx={{ mt: 3 }}>
         <Stack direction="row" alignItems="center" spacing={1} sx={{ p: 2 }}>
           <History fontSize="small" color="action" />
-          <Typography variant="subtitle1" sx={{ fontWeight: 700, flex: 1 }}>Import history</Typography>
+          <Typography variant="subtitle1" sx={{ fontWeight: 700, flex: 1 }}>History</Typography>
           <Tooltip title="Refresh"><IconButton size="small" onClick={loadHistory}><Refresh fontSize="small" /></IconButton></Tooltip>
         </Stack>
         <Divider />
         {historyLoading ? <Box sx={{ p: 3, textAlign: 'center' }}><CircularProgress size={22} /></Box> : history.length === 0 ? (
-          <Typography variant="body2" color="text.secondary" sx={{ p: 3, textAlign: 'center' }}>No imports yet. Every check and import you run will be listed here.</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ p: 3, textAlign: 'center' }}>Nothing yet. Every check and every load will be listed here.</Typography>
         ) : (
           <Box sx={{ overflowX: 'auto' }}>
             <Table size="small">
-              <TableHead><TableRow><TableCell>When</TableCell><TableCell>By</TableCell><TableCell>Run</TableCell><TableCell>Files</TableCell><TableCell align="right">Added</TableCell><TableCell align="right">Skipped</TableCell><TableCell align="right">Left out</TableCell><TableCell>Result</TableCell></TableRow></TableHead>
+              <TableHead><TableRow><TableCell>When</TableCell><TableCell>By</TableCell><TableCell>Type</TableCell><TableCell>Files</TableCell><TableCell align="right">Added</TableCell><TableCell align="right">Skipped</TableCell><TableCell align="right">Left out</TableCell><TableCell>Result</TableCell></TableRow></TableHead>
               <TableBody>
                 {history.map((h) => {
                   const st = STATUS[h.status] || { label: h.status, color: 'default' }; const dry = h.mode === 'dry_run';
@@ -355,7 +355,7 @@ const ImportDataPage = () => {
                     <TableRow key={h._id} hover sx={{ cursor: 'pointer' }} onClick={() => openHistory(h._id)}>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>{fmtWhen(h.createdAt)}</TableCell>
                       <TableCell sx={{ whiteSpace: 'nowrap' }}>{h.uploadedBy ? `${h.uploadedBy.firstName} ${h.uploadedBy.lastName}` : '—'}</TableCell>
-                      <TableCell><Chip size="small" variant="outlined" label={dry ? 'Check only' : 'Import'} /></TableCell>
+                      <TableCell><Chip size="small" variant="outlined" label={dry ? 'Check only' : 'Brought in'} /></TableCell>
                       <TableCell sx={{ maxWidth: 280 }}><Typography variant="body2" noWrap>{(h.files || []).map((f) => f.name).join(', ')}</Typography></TableCell>
                       <TableCell align="right">{dry ? <Typography variant="caption" color="text.secondary">—</Typography> : sum(h.counts, 'created').toLocaleString('en-IN')}</TableCell>
                       <TableCell align="right">{sum(h.counts, 'duplicates').toLocaleString('en-IN')}</TableCell>
@@ -371,16 +371,16 @@ const ImportDataPage = () => {
       </Paper>
 
       <Dialog open={confirm} onClose={() => setConfirm(false)} maxWidth="xs" fullWidth>
-        <DialogTitle>Import {willAdd.toLocaleString('en-IN')} records?</DialogTitle>
+        <DialogTitle>Bring in {willAdd.toLocaleString('en-IN')} items?</DialogTitle>
         <DialogContent>
-          <Typography variant="body2" sx={{ mb: 1 }}>This adds the new records from {files.length} file{files.length > 1 ? 's' : ''} to your organisation. Records that already exist are skipped and never changed.</Typography>
-          {(batch?.accounts || []).length > 0 && <Typography variant="body2">{batch.accounts.length} login accounts will be created with the starting password you entered.</Typography>}
+          <Typography variant="body2" sx={{ mb: 1 }}>This adds the new items from {files.length} file{files.length > 1 ? 's' : ''} to your company. Items already here are skipped and never changed.</Typography>
+          {(batch?.accounts || []).length > 0 && <Typography variant="body2">{batch.accounts.length} logins will be created with the starting password you entered.</Typography>}
         </DialogContent>
-        <DialogActions><Button onClick={() => setConfirm(false)}>Cancel</Button><Button variant="contained" color="success" onClick={() => run('commit')}>Import</Button></DialogActions>
+        <DialogActions><Button onClick={() => setConfirm(false)}>Cancel</Button><Button variant="contained" color="success" onClick={() => run('commit')}>Bring in</Button></DialogActions>
       </Dialog>
 
       <Dialog open={!!viewing} onClose={() => setViewing(null)} maxWidth="md" fullWidth>
-        <DialogTitle>{viewing?.mode === 'dry_run' ? 'Check' : 'Import'} · {viewing ? fmtWhen(viewing.createdAt) : ''}</DialogTitle>
+        <DialogTitle>{viewing?.mode === 'dry_run' ? 'Check' : 'Brought in'} · {viewing ? fmtWhen(viewing.createdAt) : ''}</DialogTitle>
         <DialogContent dividers>
           {viewing && (
             <>

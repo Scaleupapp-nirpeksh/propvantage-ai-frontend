@@ -43,12 +43,13 @@ import {
 
 import { useAuth } from '../../context/AuthContext';
 import { projectAPI, towerAPI } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 
 // Tower types and configurations
 const TOWER_TYPES = [
   { value: 'residential', label: 'Residential' },
   { value: 'commercial', label: 'Commercial' },
-  { value: 'mixed_use', label: 'Mixed Use' },
+  { value: 'mixed_use', label: 'Mixed use' },
   { value: 'parking', label: 'Parking' },
 ];
 
@@ -91,7 +92,7 @@ const CreateTowerBreadcrumbs = ({ project }) => {
       </Link>
       <Typography color="text.primary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
         <Domain fontSize="small" />
-        Create Tower
+        New tower
       </Typography>
     </Breadcrumbs>
   );
@@ -181,7 +182,7 @@ const CreateTowerPage = () => {
       
     } catch (error) {
       console.error('Error fetching project:', error);
-      setError('Failed to load project details');
+      setError('We could not open this project. Check your internet and try again.');
     } finally {
       setProjectLoading(false);
     }
@@ -241,18 +242,18 @@ const CreateTowerPage = () => {
     
     for (const field of requiredFields) {
       if (!formData[field]) {
-        setError(`${field.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())} is required`);
+        setError('Fill in the tower name, tower code, total floors and flats per floor.');
         return false;
       }
     }
 
     if (formData.totalFloors < 1 || formData.totalFloors > 100) {
-      setError('Total floors must be between 1 and 100');
+      setError('Total floors must be between 1 and 100.');
       return false;
     }
 
     if (formData.unitsPerFloor < 1 || formData.unitsPerFloor > 20) {
-      setError('Units per floor must be between 1 and 20');
+      setError('Flats per floor must be between 1 and 20.');
       return false;
     }
 
@@ -284,7 +285,7 @@ const CreateTowerPage = () => {
 
     } catch (error) {
       console.error('❌ Tower creation failed:', error);
-      setError(error.response?.data?.message || 'Failed to create tower. Please try again.');
+      setError(serverReason(error, 'We could not create this tower. Check the details and try again.'));
     } finally {
       setLoading(false);
     }
@@ -301,7 +302,7 @@ const CreateTowerPage = () => {
   if (!project) {
     return (
       <Alert severity="error">
-        Project not found
+        We could not find this project.
       </Alert>
     );
   }
@@ -320,11 +321,11 @@ const CreateTowerPage = () => {
               onClick={() => navigate(`/projects/${projectId}`)}
               sx={{ mb: 2 }}
             >
-              Back to Project
+              Back to project
             </Button>
           </Box>
           <Typography variant="h4" sx={{ fontWeight: 700, mb: 1 }}>
-            Create New Tower
+            New tower
           </Typography>
           <Typography variant="body1" color="text.secondary">
             Add a new tower to {project.name}
@@ -335,10 +336,10 @@ const CreateTowerPage = () => {
         {success && (
           <Alert severity="success" sx={{ mb: 3 }}>
             <Typography variant="h6" gutterBottom>
-              Tower Created Successfully! 🎉
+              Tower created
             </Typography>
             <Typography>
-              Tower "{formData.towerName}" has been created. Redirecting to project details...
+              Tower "{formData.towerName}" is saved. Opening the project...
             </Typography>
           </Alert>
         )}
@@ -357,39 +358,39 @@ const CreateTowerPage = () => {
               {/* Basic Information */}
               <Grid item xs={12}>
                 <Typography variant="h6" sx={{ fontWeight: 600, mb: 3 }}>
-                  Basic Information
+                  Basic details
                 </Typography>
                 
                 <Grid container spacing={3}>
                   <Grid item xs={12} md={6}>
                     <TextField
                       fullWidth
-                      label="Tower Name *"
+                      label="Tower name *"
                       value={formData.towerName}
                       onChange={(e) => handleInputChange('towerName', e.target.value)}
                       placeholder="e.g., Tower A"
-                      helperText="Provide a name for this tower"
+                      helperText="The name staff use for this tower"
                     />
                   </Grid>
                   
                   <Grid item xs={12} md={6}>
                     <TextField
                       fullWidth
-                      label="Tower Code *"
+                      label="Tower code *"
                       value={formData.towerCode}
                       onChange={(e) => handleInputChange('towerCode', e.target.value.toUpperCase())}
                       placeholder="e.g., T1"
-                      helperText="Unique identifier for this tower"
+                      helperText="A short code for this tower, like T1"
                     />
                   </Grid>
                   
                   <Grid item xs={12} md={4}>
                     <FormControl fullWidth>
-                      <InputLabel>Tower Type</InputLabel>
+                      <InputLabel>Tower type</InputLabel>
                       <Select
                         value={formData.towerType}
                         onChange={(e) => handleInputChange('towerType', e.target.value)}
-                        label="Tower Type"
+                        label="Tower type"
                       >
                         {TOWER_TYPES.map(type => (
                           <MenuItem key={type.value} value={type.value}>
@@ -404,12 +405,12 @@ const CreateTowerPage = () => {
                     <TextField
                       fullWidth
                       type="number"
-                      label="Total Floors *"
+                      label="Total floors *"
                       value={formData.totalFloors}
                       onChange={(e) => handleInputChange('totalFloors', parseInt(e.target.value) || '')}
                       placeholder="e.g., 25"
                       inputProps={{ min: 1, max: 100 }}
-                      helperText="Number of floors in the tower"
+                      helperText="How many floors in this tower"
                     />
                   </Grid>
                   
@@ -417,12 +418,12 @@ const CreateTowerPage = () => {
                     <TextField
                       fullWidth
                       type="number"
-                      label="Units Per Floor *"
+                      label="Flats per floor *"
                       value={formData.unitsPerFloor}
                       onChange={(e) => handleInputChange('unitsPerFloor', parseInt(e.target.value) || '')}
                       placeholder="e.g., 4"
                       inputProps={{ min: 1, max: 20 }}
-                      helperText="Number of units on each floor"
+                      helperText="How many flats on each floor"
                     />
                   </Grid>
                   
@@ -431,11 +432,11 @@ const CreateTowerPage = () => {
                       fullWidth
                       multiline
                       rows={3}
-                      label="Description"
+                      label="About the tower"
                       value={formData.description}
                       onChange={(e) => handleInputChange('description', e.target.value)}
-                      placeholder="Describe the tower features, specifications, etc."
-                      helperText="Optional: Provide additional details about this tower"
+                      placeholder="Anything special about this tower?"
+                      helperText="You can leave this empty"
                     />
                   </Grid>
                 </Grid>
@@ -448,10 +449,10 @@ const CreateTowerPage = () => {
               {/* Unit Configuration */}
               <Grid item xs={12}>
                 <Typography variant="h6" sx={{ fontWeight: 600, mb: 3 }}>
-                  Unit Configuration
+                  Flat types
                 </Typography>
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-                  Define the types and quantities of units in this tower
+                  How many flats of each type are in this tower?
                 </Typography>
                 
                 {Object.entries(formData.configuration).map(([unitType, count]) => (
@@ -459,7 +460,7 @@ const CreateTowerPage = () => {
                     <Chip label={unitType} color="primary" variant="outlined" />
                     <TextField
                       type="number"
-                      label="Count"
+                      label="How many"
                       value={count}
                       onChange={(e) => handleConfigurationChange(unitType, e.target.value)}
                       sx={{ width: 100 }}
@@ -476,7 +477,7 @@ const CreateTowerPage = () => {
                 ))}
                 
                 <FormControl sx={{ minWidth: 200, mr: 2 }}>
-                  <InputLabel>Add Unit Type</InputLabel>
+                  <InputLabel>Add flat type</InputLabel>
                   <Select
                     value=""
                     onChange={(e) => {
@@ -484,7 +485,7 @@ const CreateTowerPage = () => {
                         handleConfigurationChange(e.target.value, 1);
                       }
                     }}
-                    label="Add Unit Type"
+                    label="Add flat type"
                   >
                     {UNIT_TYPES
                       .filter(type => !formData.configuration[type])
@@ -504,7 +505,7 @@ const CreateTowerPage = () => {
               {/* Amenities */}
               <Grid item xs={12}>
                 <Typography variant="h6" sx={{ fontWeight: 600, mb: 3 }}>
-                  Tower Amenities
+                  Amenities
                 </Typography>
                 <Paper sx={{ p: 2, bgcolor: 'grey.50' }}>
                   <Stack direction="row" spacing={1} flexWrap="wrap" gap={1}>
@@ -531,7 +532,7 @@ const CreateTowerPage = () => {
                 <Accordion>
                   <AccordionSummary expandIcon={<ExpandMore />}>
                     <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                      Pricing Configuration (Optional)
+                      Prices (you can fill this later)
                     </Typography>
                   </AccordionSummary>
                   <AccordionDetails>
@@ -540,7 +541,7 @@ const CreateTowerPage = () => {
                         <TextField
                           fullWidth
                           type="number"
-                          label="Base Price"
+                          label="Base price"
                           value={formData.pricingConfiguration.basePrice}
                           onChange={(e) => handleInputChange('pricingConfiguration.basePrice', e.target.value)}
                           InputProps={{
@@ -554,7 +555,7 @@ const CreateTowerPage = () => {
                         <TextField
                           fullWidth
                           type="number"
-                          label="Floor Rise Charge"
+                          label="Floor rise charge"
                           value={formData.pricingConfiguration.floorRiseCharge}
                           onChange={(e) => handleInputChange('pricingConfiguration.floorRiseCharge', e.target.value)}
                           InputProps={{
@@ -566,7 +567,7 @@ const CreateTowerPage = () => {
                       
                       <Grid item xs={12}>
                         <Typography variant="subtitle1" gutterBottom>
-                          PLC Charges
+                          Extra charge for location (PLC)
                         </Typography>
                       </Grid>
                       
@@ -574,7 +575,7 @@ const CreateTowerPage = () => {
                         <TextField
                           fullWidth
                           type="number"
-                          label="Park Facing"
+                          label="Park facing"
                           value={formData.pricingConfiguration.plcCharges.parkFacing}
                           onChange={(e) => handleInputChange('pricingConfiguration.plcCharges.parkFacing', e.target.value)}
                           InputProps={{
@@ -587,7 +588,7 @@ const CreateTowerPage = () => {
                         <TextField
                           fullWidth
                           type="number"
-                          label="Road Facing"
+                          label="Road facing"
                           value={formData.pricingConfiguration.plcCharges.roadFacing}
                           onChange={(e) => handleInputChange('pricingConfiguration.plcCharges.roadFacing', e.target.value)}
                           InputProps={{
@@ -600,7 +601,7 @@ const CreateTowerPage = () => {
                         <TextField
                           fullWidth
                           type="number"
-                          label="Corner Unit"
+                          label="Corner flat"
                           value={formData.pricingConfiguration.plcCharges.cornerUnit}
                           onChange={(e) => handleInputChange('pricingConfiguration.plcCharges.cornerUnit', e.target.value)}
                           InputProps={{
@@ -630,7 +631,7 @@ const CreateTowerPage = () => {
                 startIcon={loading ? <CircularProgress size={20} /> : <Save />}
                 size="large"
               >
-                {loading ? 'Creating Tower...' : 'Create Tower'}
+                {loading ? 'Creating tower...' : 'Create tower'}
               </Button>
             </Box>
           </CardContent>

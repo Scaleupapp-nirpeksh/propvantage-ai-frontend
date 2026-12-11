@@ -54,7 +54,7 @@ const CreateEditTemplatePage = () => {
         }
       } catch {
         if (!cancelled) {
-          enqueueSnackbar('Failed to load template', { variant: 'error' });
+          enqueueSnackbar('We could not open this template. Try again.', { variant: 'error' });
           navigate('/tasks/templates');
         }
       } finally {
@@ -67,8 +67,8 @@ const CreateEditTemplatePage = () => {
 
   const validate = () => {
     const next = {};
-    if (!name.trim()) next.name = 'Template name is required';
-    if (!category) next.category = 'Category is required';
+    if (!name.trim()) next.name = 'Enter a name for the template';
+    if (!category) next.category = 'Choose a category';
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -94,15 +94,14 @@ const CreateEditTemplatePage = () => {
 
       if (isEditMode) {
         await tasksAPI.updateTemplate(templateId, payload);
-        enqueueSnackbar('Template updated', { variant: 'success' });
+        enqueueSnackbar('Template saved', { variant: 'success' });
       } else {
         await tasksAPI.createTemplate(payload);
-        enqueueSnackbar('Template created', { variant: 'success' });
+        enqueueSnackbar('Template added', { variant: 'success' });
       }
       navigate('/tasks/templates');
-    } catch (err) {
-      const msg = err.response?.data?.message || err.response?.data?.error || 'Something went wrong';
-      enqueueSnackbar(msg, { variant: 'error' });
+    } catch {
+      enqueueSnackbar('We could not save this template. Check your internet and try again.', { variant: 'error' });
     } finally {
       setSubmitting(false);
     }
@@ -129,7 +128,7 @@ const CreateEditTemplatePage = () => {
   if (loading) {
     return (
       <Box>
-        <PageHeader title={isEditMode ? 'Edit Template' : 'Create Template'} loading />
+        <PageHeader title={isEditMode ? 'Edit template' : 'New template'} loading />
         <DetailPageSkeleton />
       </Box>
     );
@@ -138,8 +137,8 @@ const CreateEditTemplatePage = () => {
   return (
     <Box>
       <PageHeader
-        title={isEditMode ? 'Edit Template' : 'Create Template'}
-        subtitle={isEditMode ? 'Update template settings' : 'Define a reusable task template'}
+        title={isEditMode ? 'Edit template' : 'New template'}
+        subtitle={isEditMode ? 'Change this template' : 'A ready-made task you can use again'}
         actions={
           <Button startIcon={<ArrowBack />} onClick={() => navigate('/tasks/templates')} sx={{ textTransform: 'none' }}>
             Back
@@ -149,11 +148,11 @@ const CreateEditTemplatePage = () => {
 
       {/* Basic info */}
       <Paper elevation={0} sx={{ border: `1px solid ${theme.palette.divider}`, borderRadius: 2, p: 3, mb: 3 }}>
-        <Typography variant="subtitle1" fontWeight={600} sx={{ mb: 2.5 }}>Template Info</Typography>
+        <Typography variant="subtitle1" fontWeight={600} sx={{ mb: 2.5 }}>About the template</Typography>
         <Grid container spacing={3}>
           <Grid item xs={12} md={6}>
             <TextField
-              label="Template Name"
+              label="Template name"
               value={name}
               onChange={(e) => { setName(e.target.value); if (errors.name) setErrors((p) => ({ ...p, name: '' })); }}
               required
@@ -189,10 +188,10 @@ const CreateEditTemplatePage = () => {
 
       {/* Defaults */}
       <Paper elevation={0} sx={{ border: `1px solid ${theme.palette.divider}`, borderRadius: 2, p: 3, mb: 3 }}>
-        <Typography variant="subtitle1" fontWeight={600} sx={{ mb: 2.5 }}>Default Values</Typography>
+        <Typography variant="subtitle1" fontWeight={600} sx={{ mb: 2.5 }}>What each new task starts with</Typography>
         <Grid container spacing={3}>
           <Grid item xs={12} md={6}>
-            <TextField label="Default Title" value={defaultTitle} onChange={(e) => setDefaultTitle(e.target.value)} fullWidth size="small" disabled={submitting} />
+            <TextField label="Task name" value={defaultTitle} onChange={(e) => setDefaultTitle(e.target.value)} fullWidth size="small" disabled={submitting} />
           </Grid>
           <Grid item xs={6} md={3}>
             <FormControl fullWidth size="small">
@@ -207,7 +206,7 @@ const CreateEditTemplatePage = () => {
           </Grid>
           <Grid item xs={12}>
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-              <TextField placeholder="Add tag..." value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (tagInput.trim()) { setDefaultTags((p) => [...p, tagInput.trim()]); setTagInput(''); } } }} size="small" sx={{ width: 180 }} disabled={submitting} />
+              <TextField placeholder="Add a tag" value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (tagInput.trim()) { setDefaultTags((p) => [...p, tagInput.trim()]); setTagInput(''); } } }} size="small" sx={{ width: 180 }} disabled={submitting} />
               {defaultTags.map((tag) => (
                 <Box key={tag} component="span">
                   <Typography variant="body2" component="span" sx={{ mr: 0.5 }}>{tag}</Typography>
@@ -223,9 +222,9 @@ const CreateEditTemplatePage = () => {
 
       {/* Checklist template */}
       <Paper elevation={0} sx={{ border: `1px solid ${theme.palette.divider}`, borderRadius: 2, p: 3, mb: 3 }}>
-        <Typography variant="subtitle1" fontWeight={600} sx={{ mb: 2 }}>Checklist Template</Typography>
+        <Typography variant="subtitle1" fontWeight={600} sx={{ mb: 2 }}>Checklist</Typography>
         <Box sx={{ display: 'flex', gap: 1, mb: 2 }}>
-          <TextField placeholder="Add checklist item..." value={checklistInput} onChange={(e) => setChecklistInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addChecklistItem(); } }} size="small" fullWidth disabled={submitting} />
+          <TextField placeholder="Add a step" value={checklistInput} onChange={(e) => setChecklistInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addChecklistItem(); } }} size="small" fullWidth disabled={submitting} />
           <Button startIcon={<Add />} onClick={addChecklistItem} disabled={!checklistInput.trim()} sx={{ textTransform: 'none' }}>Add</Button>
         </Box>
         {checklistTemplate.map((item, idx) => (
@@ -241,20 +240,20 @@ const CreateEditTemplatePage = () => {
       {/* Sub-task definitions */}
       <Paper elevation={0} sx={{ border: `1px solid ${theme.palette.divider}`, borderRadius: 2, p: 3, mb: 3 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
-          <Typography variant="subtitle1" fontWeight={600}>Sub-Task Definitions</Typography>
+          <Typography variant="subtitle1" fontWeight={600}>Smaller tasks</Typography>
           <Button size="small" startIcon={<Add />} onClick={addSubTaskDef} sx={{ textTransform: 'none' }}>
-            Add Sub-Task
+            Add smaller task
           </Button>
         </Box>
         {subTaskDefs.map((def, idx) => (
           <Box key={idx} sx={{ display: 'flex', gap: 1.5, mb: 1.5, alignItems: 'center' }}>
-            <TextField placeholder="Sub-task title" value={def.title} onChange={(e) => updateSubTaskDef(idx, 'title', e.target.value)} size="small" sx={{ flex: 1 }} disabled={submitting} />
+            <TextField placeholder="Name of smaller task" value={def.title} onChange={(e) => updateSubTaskDef(idx, 'title', e.target.value)} size="small" sx={{ flex: 1 }} disabled={submitting} />
             <FormControl size="small" sx={{ width: 120 }}>
               <Select value={def.priority} onChange={(e) => updateSubTaskDef(idx, 'priority', e.target.value)} disabled={submitting}>
                 {TASK_PRIORITIES.map((p) => <MenuItem key={p} value={p}>{p}</MenuItem>)}
               </Select>
             </FormControl>
-            <TextField label="Days" type="number" value={def.dueDaysOffset || 0} onChange={(e) => updateSubTaskDef(idx, 'dueDaysOffset', Number(e.target.value))} size="small" sx={{ width: 80 }} InputProps={{ inputProps: { min: 0 } }} disabled={submitting} />
+            <TextField label="Due in (days)" type="number" value={def.dueDaysOffset || 0} onChange={(e) => updateSubTaskDef(idx, 'dueDaysOffset', Number(e.target.value))} size="small" sx={{ width: 80 }} InputProps={{ inputProps: { min: 0 } }} disabled={submitting} />
             <IconButton size="small" color="error" onClick={() => removeSubTaskDef(idx)}>
               <Delete sx={{ fontSize: 18 }} />
             </IconButton>
@@ -268,7 +267,7 @@ const CreateEditTemplatePage = () => {
           Cancel
         </Button>
         <Button variant="contained" startIcon={<Save />} onClick={handleSubmit} disabled={submitting} sx={{ textTransform: 'none', minWidth: 140 }}>
-          {submitting ? 'Saving...' : isEditMode ? 'Save Template' : 'Create Template'}
+          {submitting ? 'Saving...' : isEditMode ? 'Save template' : 'Add template'}
         </Button>
       </Box>
     </Box>

@@ -10,10 +10,10 @@ import MoralePanel from '../../components/people/MoralePanel';
 import MemberDetailDrawer from '../../components/people/MemberDetailDrawer';
 
 const RANGES = [
-  { value: 'this_week',    label: 'This Week'    },
-  { value: 'last_week',    label: 'Last Week'    },
-  { value: 'last_2_weeks', label: 'Last 2 Weeks' },
-  { value: 'this_month',   label: 'This Month'   },
+  { value: 'this_week',    label: 'This week'    },
+  { value: 'last_week',    label: 'Last week'    },
+  { value: 'last_2_weeks', label: 'Last 2 weeks' },
+  { value: 'this_month',   label: 'This month'   },
 ];
 
 const TeamPerformancePage = () => {
@@ -37,7 +37,7 @@ const TeamPerformancePage = () => {
       setMorale(moraleRes.data?.data || moraleRes.data);
     } catch (e) {
       if (e.response?.status === 403) { setAccess(false); }
-      else enqueueSnackbar(e.response?.data?.message || 'Failed to load team data.', { variant: 'error' });
+      else enqueueSnackbar('We could not load the numbers. Check your internet and try again.', { variant: 'error' });
     } finally {
       setLoading(false);
     }
@@ -45,7 +45,7 @@ const TeamPerformancePage = () => {
 
   useEffect(() => { loadData(); }, [loadData]);
 
-  if (!access) return <Alert severity="error">You don&apos;t have access to Team Performance.</Alert>;
+  if (!access) return <Alert severity="error">You do not have access to team numbers. Ask your admin.</Alert>;
   if (loading) return <CircularProgress size={32} sx={{ display: 'block', mx: 'auto', mt: 6 }} />;
 
   const members = teamData?.members || [];
@@ -53,7 +53,7 @@ const TeamPerformancePage = () => {
   return (
     <Box>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
-        <Typography variant="h5" sx={{ fontWeight: 700 }}>Team Performance</Typography>
+        <Typography variant="h5" sx={{ fontWeight: 700 }}>Team numbers</Typography>
         <ToggleButtonGroup value={range} exclusive onChange={(_, v) => v && setRange(v)} size="small">
           {RANGES.map(r => <ToggleButton key={r.value} value={r.value}>{r.label}</ToggleButton>)}
         </ToggleButtonGroup>
@@ -61,7 +61,7 @@ const TeamPerformancePage = () => {
 
       {morale && (
         <Paper sx={{ p: 2, mb: 3 }}>
-          <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1.5 }}>Team Morale</Typography>
+          <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1.5 }}>Team mood</Typography>
           <MoralePanel data={morale} />
         </Paper>
       )}
@@ -85,7 +85,7 @@ const TeamPerformancePage = () => {
         ))}
         {members.length === 0 && (
           <Grid item xs={12}>
-            <Alert severity="info">No team members found.</Alert>
+            <Alert severity="info">No one in your team yet.</Alert>
           </Grid>
         )}
       </Grid>

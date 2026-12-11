@@ -122,11 +122,11 @@ const FilterBar = ({ filters = [], values = {}, onChange, onClear, extraActions 
           <Box sx={{ display: 'flex', gap: 1, mt: 3 }}>
             {onClear && (
               <Button variant="outlined" fullWidth onClick={() => { onClear(); setDrawerOpen(false); }}>
-                Clear All
+                Clear all
               </Button>
             )}
             <Button variant="contained" fullWidth onClick={() => setDrawerOpen(false)}>
-              Apply
+              Show results
             </Button>
           </Box>
         </Drawer>

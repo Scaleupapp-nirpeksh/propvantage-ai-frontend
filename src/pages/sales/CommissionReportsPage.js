@@ -90,45 +90,45 @@ import { formatCurrency, formatPercentage } from '../../utils/formatters';
 
 // Report time periods
 const TIME_PERIODS = [
-  { value: 'current_month', label: 'Current Month' },
-  { value: 'last_month', label: 'Last Month' },
-  { value: 'current_quarter', label: 'Current Quarter' },
-  { value: 'last_quarter', label: 'Last Quarter' },
-  { value: 'current_year', label: 'Current Year' },
-  { value: 'last_year', label: 'Last Year' },
-  { value: 'custom', label: 'Custom Range' },
+  { value: 'current_month', label: 'This month' },
+  { value: 'last_month', label: 'Last month' },
+  { value: 'current_quarter', label: 'This quarter' },
+  { value: 'last_quarter', label: 'Last quarter' },
+  { value: 'current_year', label: 'This year' },
+  { value: 'last_year', label: 'Last year' },
+  { value: 'custom', label: 'Choose dates' },
 ];
 
 // Report types
 const REPORT_TYPES = [
   {
     id: 'overview',
-    title: 'Commission Overview',
-    description: 'Overall commission performance and metrics',
+    title: 'Overview',
+    description: 'All commission numbers',
     icon: Dashboard,
   },
   {
     id: 'partner_performance',
-    title: 'Partner Performance',
-    description: 'Individual partner commission analysis',
+    title: 'By broker',
+    description: 'Commission for each broker',
     icon: Person,
   },
   {
     id: 'project_analysis',
-    title: 'Project Analysis',
-    description: 'Commission breakdown by project',
+    title: 'By project',
+    description: 'Commission for each project',
     icon: Business,
   },
   {
     id: 'trends',
-    title: 'Commission Trends',
-    description: 'Time-based commission trend analysis',
+    title: 'Over time',
+    description: 'Commission month by month',
     icon: ShowChart,
   },
   {
     id: 'payment_status',
-    title: 'Payment Status Report',
-    description: 'Commission payment status analysis',
+    title: 'Paid and not paid',
+    description: 'Which commissions are paid',
     icon: AccountBalance,
   },
 ];
@@ -141,9 +141,9 @@ const CHART_COLORS = [
 
 // Export formats
 const EXPORT_FORMATS = [
-  { value: 'pdf', label: 'PDF Report', icon: PictureAsPdf },
-  { value: 'excel', label: 'Excel Spreadsheet', icon: TableChart },
-  { value: 'csv', label: 'CSV Data', icon: Description },
+  { value: 'pdf', label: 'PDF', icon: PictureAsPdf },
+  { value: 'excel', label: 'Excel', icon: TableChart },
+  { value: 'csv', label: 'CSV', icon: Description },
 ];
 
 // ============================================================================
@@ -337,7 +337,7 @@ const ReportFilters = ({
         title={
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <FilterList />
-            <Typography variant="h6">Report Filters</Typography>
+            <Typography variant="h6">Filter</Typography>
           </Box>
         }
         action={
@@ -347,7 +347,7 @@ const ReportFilters = ({
             onClick={onGenerateReport}
             disabled={isLoading}
           >
-            Generate Report
+            Show report
           </Button>
         }
       />
@@ -356,11 +356,11 @@ const ReportFilters = ({
           {/* Time Period */}
           <Grid item xs={12} md={3}>
             <FormControl fullWidth>
-              <InputLabel>Time Period</InputLabel>
+              <InputLabel>Period</InputLabel>
               <Select
                 value={filters.period}
                 onChange={(e) => onFilterChange('period', e.target.value)}
-                label="Time Period"
+                label="Period"
               >
                 {TIME_PERIODS.map((period) => (
                   <MenuItem key={period.value} value={period.value}>
@@ -377,7 +377,7 @@ const ReportFilters = ({
               <Grid item xs={12} md={2}>
                 <LocalizationProvider dateAdapter={AdapterDateFns}>
                   <DatePicker
-                    label="Start Date"
+                    label="From date"
                     value={filters.startDate}
                     onChange={(date) => onFilterChange('startDate', date)}
                     renderInput={(params) => <TextField {...params} fullWidth />}
@@ -387,7 +387,7 @@ const ReportFilters = ({
               <Grid item xs={12} md={2}>
                 <LocalizationProvider dateAdapter={AdapterDateFns}>
                   <DatePicker
-                    label="End Date"
+                    label="To date"
                     value={filters.endDate}
                     onChange={(date) => onFilterChange('endDate', date)}
                     renderInput={(params) => <TextField {...params} fullWidth />}
@@ -406,7 +406,7 @@ const ReportFilters = ({
                 onChange={(e) => onFilterChange('projectId', e.target.value === 'all' ? null : e.target.value)}
                 label="Project"
               >
-                <MenuItem value="all">All Projects</MenuItem>
+                <MenuItem value="all">All projects</MenuItem>
                 {projects.map((project) => (
                   <MenuItem key={project._id} value={project._id}>
                     {project.name}
@@ -419,13 +419,13 @@ const ReportFilters = ({
           {/* Partner Filter */}
           <Grid item xs={12} md={filters.period === 'custom' ? 2 : 3}>
             <FormControl fullWidth>
-              <InputLabel>Partner</InputLabel>
+              <InputLabel>Broker</InputLabel>
               <Select
                 value={filters.partnerId || 'all'}
                 onChange={(e) => onFilterChange('partnerId', e.target.value === 'all' ? null : e.target.value)}
-                label="Partner"
+                label="Broker"
               >
-                <MenuItem value="all">All Partners</MenuItem>
+                <MenuItem value="all">All brokers</MenuItem>
                 {partners.map((partner) => (
                   <MenuItem key={partner._id} value={partner._id}>
                     {partner.firstName} {partner.lastName}
@@ -438,11 +438,11 @@ const ReportFilters = ({
           {/* Report Type */}
           <Grid item xs={12} md={filters.period === 'custom' ? 2 : 3}>
             <FormControl fullWidth>
-              <InputLabel>Report Type</InputLabel>
+              <InputLabel>Report</InputLabel>
               <Select
                 value={filters.reportType}
                 onChange={(e) => onFilterChange('reportType', e.target.value)}
-                label="Report Type"
+                label="Report"
               >
                 {REPORT_TYPES.map((type) => (
                   <MenuItem key={type.id} value={type.id}>
@@ -475,7 +475,7 @@ const CommissionTrendChart = ({ data, isLoading }) => {
       <Box sx={{ textAlign: 'center', py: 4 }}>
         <ShowChart sx={{ fontSize: 48, color: 'text.secondary', mb: 2 }} />
         <Typography variant="h6" color="text.secondary">
-          No trend data available
+          No commissions in this period
         </Typography>
       </Box>
     );
@@ -491,7 +491,7 @@ const CommissionTrendChart = ({ data, isLoading }) => {
         <RechartsTooltip 
           formatter={(value, name) => [
             name === 'amount' ? formatCurrency(value) : value,
-            name === 'amount' ? 'Commission Amount' : 'Commission Count'
+            name === 'amount' ? 'Commission amount' : 'No. of commissions'
           ]}
         />
         <Legend />
@@ -503,7 +503,7 @@ const CommissionTrendChart = ({ data, isLoading }) => {
           stroke="#8884d8"
           fill="#8884d8"
           fillOpacity={0.6}
-          name="Commission Amount"
+          name="Commission amount"
         />
         <Line
           yAxisId="right"
@@ -511,7 +511,7 @@ const CommissionTrendChart = ({ data, isLoading }) => {
           dataKey="commissions"
           stroke="#82ca9d"
           strokeWidth={2}
-          name="Commission Count"
+          name="No. of commissions"
         />
       </AreaChart>
     </ResponsiveContainer>
@@ -535,7 +535,7 @@ const PartnerPerformanceChart = ({ data, isLoading }) => {
       <Box sx={{ textAlign: 'center', py: 4 }}>
         <BarChart sx={{ fontSize: 48, color: 'text.secondary', mb: 2 }} />
         <Typography variant="h6" color="text.secondary">
-          No partner data available
+          No broker commissions in this period
         </Typography>
       </Box>
     );
@@ -550,12 +550,12 @@ const PartnerPerformanceChart = ({ data, isLoading }) => {
         <RechartsTooltip 
           formatter={(value, name) => [
             name === 'amount' ? formatCurrency(value) : value,
-            name === 'amount' ? 'Total Commission' : 'Commission Count'
+            name === 'amount' ? 'Total commission' : 'No. of commissions'
           ]}
         />
         <Legend />
-        <Bar dataKey="amount" fill="#8884d8" name="Total Commission" />
-        <Bar dataKey="commissions" fill="#82ca9d" name="Commission Count" />
+        <Bar dataKey="amount" fill="#8884d8" name="Total commission" />
+        <Bar dataKey="commissions" fill="#82ca9d" name="No. of commissions" />
       </RechartsBarChart>
     </ResponsiveContainer>
   );
@@ -578,7 +578,7 @@ const ProjectDistributionChart = ({ data, isLoading }) => {
       <Box sx={{ textAlign: 'center', py: 4 }}>
         <PieChart sx={{ fontSize: 48, color: 'text.secondary', mb: 2 }} />
         <Typography variant="h6" color="text.secondary">
-          No project data available
+          No commissions in this period
         </Typography>
       </Box>
     );
@@ -588,7 +588,7 @@ const ProjectDistributionChart = ({ data, isLoading }) => {
     <ResponsiveContainer width="100%" height={300}>
       <RechartsPieChart>
         <RechartsTooltip 
-          formatter={(value, name) => [formatCurrency(value), 'Commission Amount']}
+          formatter={(value, name) => [formatCurrency(value), 'Commission amount']}
         />
         <Legend />
         <RechartsPieChart
@@ -626,7 +626,7 @@ const CommissionSummaryTable = ({ data, type, isLoading }) => {
       <Box sx={{ textAlign: 'center', py: 4 }}>
         <TableChart sx={{ fontSize: 48, color: 'text.secondary', mb: 2 }} />
         <Typography variant="h6" color="text.secondary">
-          No data available
+          Nothing to show for this period
         </Typography>
       </Box>
     );
@@ -636,27 +636,27 @@ const CommissionSummaryTable = ({ data, type, isLoading }) => {
     switch (type) {
       case 'partner_performance':
         return [
-          { id: 'name', label: 'Partner Name' },
-          { id: 'commissions', label: 'Total Commissions', align: 'right' },
-          { id: 'amount', label: 'Total Amount', align: 'right', format: formatCurrency },
-          { id: 'rate', label: 'Avg Rate', align: 'right', format: formatPercentage },
+          { id: 'name', label: 'Broker' },
+          { id: 'commissions', label: 'No. of commissions', align: 'right' },
+          { id: 'amount', label: 'Total amount', align: 'right', format: formatCurrency },
+          { id: 'rate', label: 'Average rate', align: 'right', format: formatPercentage },
         ];
       case 'project_analysis':
         return [
-          { id: 'name', label: 'Project Name' },
+          { id: 'name', label: 'Project' },
           { id: 'commissions', label: 'Commissions', align: 'right' },
-          { id: 'value', label: 'Total Amount', align: 'right', format: formatCurrency },
+          { id: 'value', label: 'Total amount', align: 'right', format: formatCurrency },
         ];
       case 'payment_status':
         return [
           { id: 'name', label: 'Status' },
-          { id: 'value', label: 'Count', align: 'right' },
+          { id: 'value', label: 'Number', align: 'right' },
           { id: 'amount', label: 'Amount', align: 'right', format: formatCurrency },
         ];
       default:
         return [
           { id: 'name', label: 'Name' },
-          { id: 'value', label: 'Value', align: 'right' },
+          { id: 'value', label: 'Number', align: 'right' },
         ];
     }
   };
@@ -709,16 +709,16 @@ const ExportDialog = ({ open, onClose, onExport, reportData }) => {
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>Export Commission Report</DialogTitle>
+      <DialogTitle>Download commission report</DialogTitle>
       <DialogContent>
         <Stack spacing={3} sx={{ mt: 2 }}>
           {/* Export Format */}
           <FormControl fullWidth>
-            <InputLabel>Export Format</InputLabel>
+            <InputLabel>File type</InputLabel>
             <Select
               value={exportFormat}
               onChange={(e) => setExportFormat(e.target.value)}
-              label="Export Format"
+              label="File type"
             >
               {EXPORT_FORMATS.map((format) => (
                 <MenuItem key={format.value} value={format.value}>
@@ -734,7 +734,7 @@ const ExportDialog = ({ open, onClose, onExport, reportData }) => {
           {/* Export Options */}
           <Box>
             <Typography variant="subtitle1" gutterBottom>
-              Include in Export
+              Include
             </Typography>
             <Stack spacing={1}>
               <FormControlLabel
@@ -747,7 +747,7 @@ const ExportDialog = ({ open, onClose, onExport, reportData }) => {
                     }))}
                   />
                 }
-                label="Summary Metrics"
+                label="Summary numbers"
               />
               <FormControlLabel
                 control={
@@ -759,7 +759,7 @@ const ExportDialog = ({ open, onClose, onExport, reportData }) => {
                     }))}
                   />
                 }
-                label="Charts and Visualizations"
+                label="Charts"
               />
               <FormControlLabel
                 control={
@@ -771,7 +771,7 @@ const ExportDialog = ({ open, onClose, onExport, reportData }) => {
                     }))}
                   />
                 }
-                label="Detailed Data Tables"
+                label="Tables"
               />
             </Stack>
           </Box>
@@ -780,7 +780,7 @@ const ExportDialog = ({ open, onClose, onExport, reportData }) => {
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
         <Button onClick={handleExport} variant="contained" startIcon={<Download />}>
-          Export Report
+          Download report
         </Button>
       </DialogActions>
     </Dialog>
@@ -842,7 +842,7 @@ const CommissionReportsPage = () => {
       totalCommissions: reportData.overview.totalCommissions || 0,
       totalAmount: reportData.overview.totalCommissionAmount || 0,
       averageCommission: reportData.overview.averageCommissionAmount || 0,
-      topPerformer: reportData.overview.topPerformingPartner?.name || 'N/A',
+      topPerformer: reportData.overview.topPerformingPartner?.name || 'Not set',
       approvedCommissions: reportData.overview.approvedCommissions || 0,
       pendingCommissions: reportData.overview.pendingCommissions || 0,
       paidCommissions: reportData.overview.paidCommissions || 0,
@@ -916,7 +916,7 @@ const CommissionReportsPage = () => {
 
     } catch (err) {
       console.error('Error generating commission report:', err);
-      setError(err.response?.data?.message || 'Failed to generate commission report');
+      setError('We could not load the commission report. Check your internet and try again.');
     } finally {
       setLoading(false);
     }
@@ -952,7 +952,7 @@ const CommissionReportsPage = () => {
       // This would typically call a backend endpoint to generate the export
       setSnackbar({
         open: true,
-        message: `Export in ${format.toUpperCase()} format will be implemented`,
+        message: 'Download is not ready yet.',
         severity: 'info',
       });
 
@@ -970,7 +970,7 @@ const CommissionReportsPage = () => {
     } catch (err) {
       setSnackbar({
         open: true,
-        message: 'Export failed. Please try again.',
+        message: 'We could not download the file. Try again.',
         severity: 'error',
       });
     }
@@ -987,10 +987,10 @@ const CommissionReportsPage = () => {
       <Box sx={{ textAlign: 'center', py: 4 }}>
         <Warning sx={{ fontSize: 64, color: 'warning.main', mb: 2 }} />
         <Typography variant="h5" color="warning.main" gutterBottom>
-          Access Restricted
+          You cannot see commission reports
         </Typography>
         <Typography variant="body1" color="text.secondary">
-          You don't have permission to view commission reports.
+          Your login is not allowed to see commission reports. Ask your admin.
         </Typography>
       </Box>
     );
@@ -1002,10 +1002,10 @@ const CommissionReportsPage = () => {
       <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <Box>
           <Typography variant="h4" fontWeight="bold" gutterBottom>
-            Commission Reports & Analytics
+            Commission reports
           </Typography>
           <Typography variant="body1" color="text.secondary">
-            Comprehensive commission performance analysis and reporting
+            Commission by broker, project and month
           </Typography>
         </Box>
         <Box sx={{ display: 'flex', gap: 1 }}>
@@ -1016,14 +1016,6 @@ const CommissionReportsPage = () => {
             disabled={loading}
           >
             Refresh
-          </Button>
-          <Button
-            variant="outlined"
-            startIcon={<Download />}
-            onClick={() => setExportDialog(true)}
-            disabled={!reportData.overview}
-          >
-            Export
           </Button>
           <Button
             variant="contained"
@@ -1059,12 +1051,12 @@ const CommissionReportsPage = () => {
       {/* Overview Metrics */}
       <Box sx={{ mb: 4 }}>
         <Typography variant="h6" gutterBottom>
-          Key Performance Indicators
+          Main numbers
         </Typography>
         <Grid container spacing={3}>
           <Grid item xs={12} sm={6} md={3}>
             <MetricCard
-              title="Total Commissions"
+              title="Total commissions"
               value={overviewMetrics.totalCommissions?.toLocaleString() || '0'}
               icon={Assignment}
               color="primary"
@@ -1073,7 +1065,7 @@ const CommissionReportsPage = () => {
           </Grid>
           <Grid item xs={12} sm={6} md={3}>
             <MetricCard
-              title="Total Amount"
+              title="Total amount"
               value={formatCurrency(overviewMetrics.totalAmount || 0)}
               icon={MonetizationOn}
               color="success"
@@ -1082,7 +1074,7 @@ const CommissionReportsPage = () => {
           </Grid>
           <Grid item xs={12} sm={6} md={3}>
             <MetricCard
-              title="Average Commission"
+              title="Average commission"
               value={formatCurrency(overviewMetrics.averageCommission || 0)}
               icon={TrendingUp}
               color="info"
@@ -1091,7 +1083,7 @@ const CommissionReportsPage = () => {
           </Grid>
           <Grid item xs={12} sm={6} md={3}>
             <MetricCard
-              title="Approval Rate"
+              title="Approved"
               value={formatPercentage(overviewMetrics.conversionRate || 0)}
               icon={CheckCircle}
               color="warning"
@@ -1107,8 +1099,8 @@ const CommissionReportsPage = () => {
         <Grid item xs={12} lg={8}>
           <Card>
             <CardHeader 
-              title="Commission Trends"
-              subheader="Monthly commission performance over time"
+              title="Commission over time"
+              subheader="Month by month"
             />
             <CardContent>
               <CommissionTrendChart data={reportData.trends} isLoading={loading} />
@@ -1120,8 +1112,8 @@ const CommissionReportsPage = () => {
         <Grid item xs={12} lg={4}>
           <Card>
             <CardHeader 
-              title="Payment Status"
-              subheader="Commission payment status distribution"
+              title="Paid and not paid"
+              subheader="Commissions by payment status"
             />
             <CardContent>
               <ProjectDistributionChart data={reportData.paymentStatus} isLoading={loading} />
@@ -1133,8 +1125,8 @@ const CommissionReportsPage = () => {
         <Grid item xs={12}>
           <Card>
             <CardHeader 
-              title="Partner Performance"
-              subheader="Top performing partners by commission amount"
+              title="Top brokers"
+              subheader="Brokers with the most commission"
             />
             <CardContent>
               <PartnerPerformanceChart data={reportData.partnerPerformance} isLoading={loading} />
@@ -1148,7 +1140,7 @@ const CommissionReportsPage = () => {
         {/* Partner Performance Table */}
         <Grid item xs={12} md={6}>
           <Card>
-            <CardHeader title="Partner Performance Details" />
+            <CardHeader title="Commission by broker" />
             <CardContent sx={{ p: 0 }}>
               <CommissionSummaryTable 
                 data={reportData.partnerPerformance} 
@@ -1162,7 +1154,7 @@ const CommissionReportsPage = () => {
         {/* Project Analysis Table */}
         <Grid item xs={12} md={6}>
           <Card>
-            <CardHeader title="Project Commission Analysis" />
+            <CardHeader title="Commission by project" />
             <CardContent sx={{ p: 0 }}>
               <CommissionSummaryTable 
                 data={reportData.projectAnalysis} 

@@ -49,49 +49,50 @@ import {
  import AdapterDateFns from '@mui/lab/AdapterDateFns';
 import { useAuth } from '../../context/AuthContext';
 import { projectAPI } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 
 // Project creation steps
 const STEPS = [
   {
-    label: 'Basic Information',
-    description: 'Project name, type, and description',
+    label: 'Basic details',
+    description: 'Name and type of project',
     icon: <Business />,
   },
   {
-    label: 'Location Details',
-    description: 'Project location and address',
+    label: 'Location',
+    description: 'City, area and address',
     icon: <LocationOn />,
   },
   {
-    label: 'Project Specifications',
-    description: 'Units, area, pricing, and timeline',
+    label: 'Size and dates',
+    description: 'Flats, area, prices and dates',
     icon: <Settings />,
   },
   {
-    label: 'Financial Configuration',
-    description: 'Pricing rules and charges',
+    label: 'Prices and charges',
+    description: 'Taxes and extra charges',
     icon: <AttachMoney />,
   },
   {
-    label: 'Review & Submit',
-    description: 'Review all details and create project',
+    label: 'Check and create',
+    description: 'Check the details, then create the project',
     icon: <CheckCircle />,
   },
 ];
 
 // Project types and statuses
 const PROJECT_TYPES = [
-  { value: 'apartment', label: 'Apartment Complex' },
-  { value: 'villa', label: 'Villa Community' },
-  { value: 'plot', label: 'Plot Development' },
-  { value: 'commercial', label: 'Commercial Space' },
+  { value: 'apartment', label: 'Apartments' },
+  { value: 'villa', label: 'Villas' },
+  { value: 'plot', label: 'Plots' },
+  { value: 'commercial', label: 'Commercial' },
 ];
 
 const PROJECT_STATUSES = [
-  { value: 'planning', label: 'Planning Phase' },
-  { value: 'pre-launch', label: 'Pre-Launch' },
+  { value: 'planning', label: 'Planning' },
+  { value: 'pre-launch', label: 'Pre-launch' },
   { value: 'launched', label: 'Launched' },
-  { value: 'under-construction', label: 'Under Construction' },
+  { value: 'under-construction', label: 'Under construction' },
 ];
 
 // Common amenities
@@ -313,7 +314,7 @@ const CreateProjectPage = () => {
 
     } catch (error) {
       console.error('❌ Project creation failed:', error);
-      setError(error.response?.data?.message || 'Failed to create project. Please try again.');
+      setError(serverReason(error, 'We could not create this project. Check the details and try again.'));
     } finally {
       setLoading(false);
     }
@@ -324,31 +325,31 @@ const CreateProjectPage = () => {
     <Grid container spacing={3}>
       <Grid item xs={12}>
         <Typography variant="h6" gutterBottom>
-          Project Basic Information
+          Basic details
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-          Provide the fundamental details about your project
+          Give the project a name and a type.
         </Typography>
       </Grid>
       
       <Grid item xs={12} md={8}>
         <TextField
           fullWidth
-          label="Project Name *"
+          label="Project name *"
           value={formData.name}
           onChange={(e) => handleInputChange('name', e.target.value)}
-          placeholder="Enter project name (e.g., Skyline Towers Premium)"
-          helperText="Choose a memorable and descriptive name for your project"
+          placeholder="e.g., Skyline Towers"
+          helperText="The name buyers know this project by"
         />
       </Grid>
       
       <Grid item xs={12} md={4}>
         <FormControl fullWidth>
-          <InputLabel>Project Type *</InputLabel>
+          <InputLabel>Project type *</InputLabel>
           <Select
             value={formData.type}
             onChange={(e) => handleInputChange('type', e.target.value)}
-            label="Project Type *"
+            label="Project type *"
           >
             {PROJECT_TYPES.map(type => (
               <MenuItem key={type.value} value={type.value}>
@@ -361,11 +362,11 @@ const CreateProjectPage = () => {
       
       <Grid item xs={12} md={6}>
         <FormControl fullWidth>
-          <InputLabel>Project Status</InputLabel>
+          <InputLabel>Project stage</InputLabel>
           <Select
             value={formData.status}
             onChange={(e) => handleInputChange('status', e.target.value)}
-            label="Project Status"
+            label="Project stage"
           >
             {PROJECT_STATUSES.map(status => (
               <MenuItem key={status.value} value={status.value}>
@@ -381,11 +382,11 @@ const CreateProjectPage = () => {
           fullWidth
           multiline
           rows={3}
-          label="Project Description"
+          label="About the project"
           value={formData.description}
           onChange={(e) => handleInputChange('description', e.target.value)}
-          placeholder="Describe your project, its unique features, and target audience..."
-          helperText="Optional: Provide a detailed description of the project"
+          placeholder="What is special about this project?"
+          helperText="You can leave this empty"
         />
       </Grid>
     </Grid>
@@ -396,10 +397,10 @@ const CreateProjectPage = () => {
     <Grid container spacing={3}>
       <Grid item xs={12}>
         <Typography variant="h6" gutterBottom>
-          Project Location
+          Location
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-          Specify the complete address and location details
+          Where is the project?
         </Typography>
       </Grid>
       
@@ -416,7 +417,7 @@ const CreateProjectPage = () => {
       <Grid item xs={12} md={6}>
         <TextField
           fullWidth
-          label="Area/Locality *"
+          label="Area *"
           value={formData.location.area}
           onChange={(e) => handleInputChange('location.area', e.target.value)}
           placeholder="e.g., Bandra West"
@@ -426,7 +427,7 @@ const CreateProjectPage = () => {
       <Grid item xs={12} md={4}>
         <TextField
           fullWidth
-          label="Pincode"
+          label="PIN code"
           value={formData.location.pincode}
           onChange={(e) => handleInputChange('location.pincode', e.target.value)}
           placeholder="e.g., 400050"
@@ -460,10 +461,10 @@ const CreateProjectPage = () => {
     <Grid container spacing={3}>
       <Grid item xs={12}>
         <Typography variant="h6" gutterBottom>
-          Project Specifications
+          Size and dates
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-          Define the size, capacity, and timeline of your project
+          How big is the project, and when does it start and finish?
         </Typography>
       </Grid>
       
@@ -472,11 +473,11 @@ const CreateProjectPage = () => {
         <TextField
           fullWidth
           type="number"
-          label="Total Units *"
+          label="Total flats *"
           value={formData.totalUnits}
           onChange={(e) => handleInputChange('totalUnits', parseInt(e.target.value) || '')}
           placeholder="e.g., 480"
-          helperText="Total number of units in the project"
+          helperText="How many flats in the whole project"
         />
       </Grid>
       
@@ -484,18 +485,18 @@ const CreateProjectPage = () => {
         <TextField
           fullWidth
           type="number"
-          label="Total Area (sq ft)"
+          label="Total area (sq ft)"
           value={formData.totalArea}
           onChange={(e) => handleInputChange('totalArea', parseInt(e.target.value) || '')}
           placeholder="e.g., 500000"
-          helperText="Total built-up area in square feet"
+          helperText="Total built-up area"
         />
       </Grid>
       
       {/* Price Range */}
       <Grid item xs={12}>
         <Typography variant="subtitle1" gutterBottom sx={{ mt: 2 }}>
-          Price Range
+          Price range
         </Typography>
       </Grid>
       
@@ -503,14 +504,14 @@ const CreateProjectPage = () => {
         <TextField
           fullWidth
           type="number"
-          label="Minimum Price *"
+          label="Lowest price *"
           value={formData.priceRange.min}
           onChange={(e) => handleInputChange('priceRange.min', parseInt(e.target.value) || '')}
           InputProps={{
             startAdornment: <InputAdornment position="start">₹</InputAdornment>,
           }}
           placeholder="e.g., 5000000"
-          helperText="Starting price per unit"
+          helperText="Price of the cheapest flat"
         />
       </Grid>
       
@@ -518,14 +519,14 @@ const CreateProjectPage = () => {
         <TextField
           fullWidth
           type="number"
-          label="Maximum Price *"
+          label="Highest price *"
           value={formData.priceRange.max}
           onChange={(e) => handleInputChange('priceRange.max', parseInt(e.target.value) || '')}
           InputProps={{
             startAdornment: <InputAdornment position="start">₹</InputAdornment>,
           }}
           placeholder="e.g., 50000000"
-          helperText="Maximum price per unit"
+          helperText="Price of the costliest flat"
         />
       </Grid>
       
@@ -533,28 +534,28 @@ const CreateProjectPage = () => {
         <TextField
           fullWidth
           type="number"
-          label="Target Revenue *"
+          label="Sales target *"
           value={formData.targetRevenue}
           onChange={(e) => handleInputChange('targetRevenue', parseInt(e.target.value) || '')}
           InputProps={{
             startAdornment: <InputAdornment position="start">₹</InputAdornment>,
           }}
           placeholder="e.g., 14400000000"
-          helperText={`Total expected revenue: ${formatCurrency(formData.targetRevenue)}`}
+          helperText={`Total you expect to sell: ${formatCurrency(formData.targetRevenue)}`}
         />
       </Grid>
       
       {/* Timeline */}
       <Grid item xs={12}>
         <Typography variant="subtitle1" gutterBottom sx={{ mt: 2 }}>
-          Project Timeline
+          Dates
         </Typography>
       </Grid>
       
       <LocalizationProvider dateAdapter={AdapterDateFns}>
         <Grid item xs={12} md={6}>
         <DatePicker
-    label="Launch Date"
+    label="Launch date"
     value={formData.launchDate}
     onChange={(date) => handleInputChange('launchDate', date)}
     renderInput={(params) => <TextField fullWidth {...params} />}
@@ -563,7 +564,7 @@ const CreateProjectPage = () => {
         
         <Grid item xs={12} md={6}>
           <DatePicker
-            label="Expected Completion"
+            label="Expected completion"
             value={formData.expectedCompletionDate}
             onChange={(date) => handleInputChange('expectedCompletionDate', date)}
             renderInput={(params) => <TextField fullWidth {...params} />}
@@ -599,10 +600,10 @@ const CreateProjectPage = () => {
     <Grid container spacing={3}>
       <Grid item xs={12}>
         <Typography variant="h6" gutterBottom>
-          Financial Configuration
+          Prices and charges
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-          Set up pricing rules, taxes, and additional charges
+          Set the taxes and extra charges for this project.
         </Typography>
       </Grid>
       
@@ -610,7 +611,7 @@ const CreateProjectPage = () => {
       <Grid item xs={12}>
         <Accordion defaultExpanded>
           <AccordionSummary expandIcon={<ExpandMore />}>
-            <Typography variant="subtitle1">Pricing Rules</Typography>
+            <Typography variant="subtitle1">Taxes and floor rise</Typography>
           </AccordionSummary>
           <AccordionDetails>
             <Grid container spacing={2}>
@@ -618,7 +619,7 @@ const CreateProjectPage = () => {
                 <TextField
                   fullWidth
                   type="number"
-                  label="GST Rate (%)"
+                  label="GST (%)"
                   value={formData.pricingRules.gstRate}
                   onChange={(e) => handleInputChange('pricingRules.gstRate', parseFloat(e.target.value) || 0)}
                   InputProps={{
@@ -630,7 +631,7 @@ const CreateProjectPage = () => {
                 <TextField
                   fullWidth
                   type="number"
-                  label="TDS Rate (%)"
+                  label="TDS (%)"
                   value={formData.pricingRules.tdsRate}
                   onChange={(e) => handleInputChange('pricingRules.tdsRate', parseFloat(e.target.value) || 0)}
                   InputProps={{
@@ -642,7 +643,7 @@ const CreateProjectPage = () => {
                 <TextField
                   fullWidth
                   type="number"
-                  label="Floor Rise Charge"
+                  label="Floor rise charge"
                   value={formData.pricingRules.floorRiseCharge}
                   onChange={(e) => handleInputChange('pricingRules.floorRiseCharge', parseInt(e.target.value) || 0)}
                   InputProps={{
@@ -659,7 +660,7 @@ const CreateProjectPage = () => {
       <Grid item xs={12}>
         <Accordion>
           <AccordionSummary expandIcon={<ExpandMore />}>
-            <Typography variant="subtitle1">Preferential Location Charges (PLC)</Typography>
+            <Typography variant="subtitle1">Extra charge for location (PLC)</Typography>
           </AccordionSummary>
           <AccordionDetails>
             <Grid container spacing={2}>
@@ -667,7 +668,7 @@ const CreateProjectPage = () => {
                 <TextField
                   fullWidth
                   type="number"
-                  label="Park Facing"
+                  label="Park facing"
                   value={formData.pricingRules.plcCharges.parkFacing}
                   onChange={(e) => handleInputChange('pricingRules.plcCharges.parkFacing', parseInt(e.target.value) || 0)}
                   InputProps={{
@@ -679,7 +680,7 @@ const CreateProjectPage = () => {
                 <TextField
                   fullWidth
                   type="number"
-                  label="Sea Facing"
+                  label="Sea facing"
                   value={formData.pricingRules.plcCharges.seaFacing}
                   onChange={(e) => handleInputChange('pricingRules.plcCharges.seaFacing', parseInt(e.target.value) || 0)}
                   InputProps={{
@@ -691,7 +692,7 @@ const CreateProjectPage = () => {
                 <TextField
                   fullWidth
                   type="number"
-                  label="Road Facing"
+                  label="Road facing"
                   value={formData.pricingRules.plcCharges.roadFacing}
                   onChange={(e) => handleInputChange('pricingRules.plcCharges.roadFacing', parseInt(e.target.value) || 0)}
                   InputProps={{
@@ -703,7 +704,7 @@ const CreateProjectPage = () => {
                 <TextField
                   fullWidth
                   type="number"
-                  label="Corner Unit"
+                  label="Corner flat"
                   value={formData.pricingRules.plcCharges.cornerUnit}
                   onChange={(e) => handleInputChange('pricingRules.plcCharges.cornerUnit', parseInt(e.target.value) || 0)}
                   InputProps={{
@@ -721,7 +722,7 @@ const CreateProjectPage = () => {
         <Accordion>
           <AccordionSummary expandIcon={<ExpandMore />}>
             <Typography variant="subtitle1">
-              Additional Charges ({formData.additionalCharges.length})
+              Other charges ({formData.additionalCharges.length})
             </Typography>
           </AccordionSummary>
           <AccordionDetails>
@@ -731,7 +732,7 @@ const CreateProjectPage = () => {
                   <Grid item xs={4}>
                     <TextField
                       fullWidth
-                      label="Charge Name"
+                      label="Charge name"
                       value={charge.name}
                       onChange={(e) => handleAdditionalChargeChange(index, 'name', e.target.value)}
                       placeholder="e.g., Parking"
@@ -751,15 +752,15 @@ const CreateProjectPage = () => {
                   </Grid>
                   <Grid item xs={3}>
                     <FormControl fullWidth>
-                      <InputLabel>Type</InputLabel>
+                      <InputLabel>How often</InputLabel>
                       <Select
                         value={charge.type}
                         onChange={(e) => handleAdditionalChargeChange(index, 'type', e.target.value)}
-                        label="Type"
+                        label="How often"
                       >
-                        <MenuItem value="one-time">One-time</MenuItem>
-                        <MenuItem value="monthly">Monthly</MenuItem>
-                        <MenuItem value="yearly">Yearly</MenuItem>
+                        <MenuItem value="one-time">One time</MenuItem>
+                        <MenuItem value="monthly">Every month</MenuItem>
+                        <MenuItem value="yearly">Every year</MenuItem>
                       </Select>
                     </FormControl>
                   </Grid>
@@ -779,7 +780,7 @@ const CreateProjectPage = () => {
                 variant="outlined"
                 size="small"
               >
-                Add Charge
+                Add charge
               </Button>
             </Box>
           </AccordionDetails>
@@ -793,10 +794,10 @@ const CreateProjectPage = () => {
     <Grid container spacing={3}>
       <Grid item xs={12}>
         <Typography variant="h6" gutterBottom>
-          Review Project Details
+          Check the details
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-          Please review all information before creating the project
+          Check everything before you create the project.
         </Typography>
       </Grid>
       
@@ -804,10 +805,10 @@ const CreateProjectPage = () => {
         <Grid item xs={12}>
           <Alert severity="success" sx={{ mb: 3 }}>
             <Typography variant="h6" gutterBottom>
-              Project Created Successfully! 🎉
+              Project created
             </Typography>
             <Typography>
-              Your project "{formData.name}" has been created. Redirecting to project details...
+              "{formData.name}" is saved. Opening the project...
             </Typography>
           </Alert>
         </Grid>
@@ -840,17 +841,17 @@ const CreateProjectPage = () => {
                   </Typography>
                 </Grid>
                 <Grid item xs={6}>
-                  <Typography variant="subtitle2">Total Units</Typography>
+                  <Typography variant="subtitle2">Total flats</Typography>
                   <Typography variant="body2">{formData.totalUnits}</Typography>
                 </Grid>
                 <Grid item xs={6}>
-                  <Typography variant="subtitle2">Price Range</Typography>
+                  <Typography variant="subtitle2">Price range</Typography>
                   <Typography variant="body2">
                     {formatCurrency(formData.priceRange.min)} - {formatCurrency(formData.priceRange.max)}
                   </Typography>
                 </Grid>
                 <Grid item xs={6}>
-                  <Typography variant="subtitle2">Target Revenue</Typography>
+                  <Typography variant="subtitle2">Sales target</Typography>
                   <Typography variant="body2">
                     {formatCurrency(formData.targetRevenue)}
                   </Typography>
@@ -894,10 +895,10 @@ const CreateProjectPage = () => {
             </IconButton>
             <Box>
               <Typography variant="h4" sx={{ fontWeight: 700 }}>
-                Create New Project
+                New project
               </Typography>
               <Typography variant="body1" color="text.secondary">
-                Set up a new real estate project with complete configuration
+                Fill in the details step by step.
               </Typography>
             </Box>
           </Box>
@@ -910,7 +911,7 @@ const CreateProjectPage = () => {
             <Card sx={{ position: 'sticky', top: 20 }}>
               <CardContent>
                 <Typography variant="h6" gutterBottom>
-                  Project Setup
+                  Steps
                 </Typography>
                 <Stepper activeStep={activeStep} orientation="vertical">
                   {STEPS.map((step, index) => (
@@ -960,7 +961,7 @@ const CreateProjectPage = () => {
                         startIcon={loading ? <CircularProgress size={20} /> : <Save />}
                         size="large"
                       >
-                        {loading ? 'Creating Project...' : 'Create Project'}
+                        {loading ? 'Creating project...' : 'Create project'}
                       </Button>
                     ) : (
                       <Button

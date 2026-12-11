@@ -58,7 +58,6 @@ import {
   Cancel,
   Schedule,
   Payment,
-  Download,
   Refresh,
   Clear,
   ExpandMore,
@@ -83,22 +82,22 @@ import { formatCurrency, formatDate } from '../../utils/formatters';
 
 // Commission status configurations
 const COMMISSION_STATUSES = [
-  { value: 'all', label: 'All Status', color: 'default' },
-  { value: 'pending', label: 'Pending Approval', color: 'warning' },
+  { value: 'all', label: 'All statuses', color: 'default' },
+  { value: 'pending', label: 'Waiting for approval', color: 'warning' },
   { value: 'approved', label: 'Approved', color: 'success' },
   { value: 'paid', label: 'Paid', color: 'info' },
   { value: 'rejected', label: 'Rejected', color: 'error' },
-  { value: 'on_hold', label: 'On Hold', color: 'default' },
+  { value: 'on_hold', label: 'On hold', color: 'default' },
 ];
 
 // Sort options for commission list
 const SORT_OPTIONS = [
-  { value: 'createdAt', label: 'Created Date' },
-  { value: 'commissionAmount', label: 'Commission Amount' },
-  { value: 'saleAmount', label: 'Sale Amount' },
+  { value: 'createdAt', label: 'Date added' },
+  { value: 'commissionAmount', label: 'Commission amount' },
+  { value: 'saleAmount', label: 'Booking amount' },
   { value: 'status', label: 'Status' },
-  { value: 'partnerName', label: 'Partner Name' },
-  { value: 'dueDate', label: 'Due Date' },
+  { value: 'partnerName', label: 'Broker name' },
+  { value: 'dueDate', label: 'Due date' },
 ];
 
 // Page size options for pagination
@@ -106,10 +105,7 @@ const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 
 // Bulk action options
 const BULK_ACTIONS = [
-  { id: 'approve', label: 'Approve Selected', icon: CheckCircle, color: 'success' },
-  { id: 'reject', label: 'Reject Selected', icon: Cancel, color: 'error' },
-  { id: 'hold', label: 'Put on Hold', icon: Schedule, color: 'warning' },
-  { id: 'export', label: 'Export Selected', icon: Download, color: 'primary' },
+  { id: 'approve', label: 'Approve selected', icon: CheckCircle, color: 'success' },
 ];
 
 // ============================================================================
@@ -202,12 +198,11 @@ const CommissionRowActions = ({ commission, onAction, canEdit, canApprove, canPa
   };
 
   const actions = [
-    { id: 'view', label: 'View Details', icon: Visibility, show: true },
-    { id: 'edit', label: 'Edit Commission', icon: Edit, show: canEdit },
+    { id: 'view', label: 'View commission', icon: Visibility, show: true },
+    { id: 'edit', label: 'Edit commission', icon: Edit, show: canEdit },
     { id: 'approve', label: 'Approve', icon: CheckCircle, show: canApprove && commission.status === 'pending' },
     { id: 'reject', label: 'Reject', icon: Cancel, show: canApprove && commission.status === 'pending' },
-    { id: 'payment', label: 'Record Payment', icon: Payment, show: canPayment && commission.status === 'approved' },
-    { id: 'hold', label: 'Put on Hold', icon: Schedule, show: canApprove && commission.status !== 'on_hold' },
+    { id: 'payment', label: 'Enter payment', icon: Payment, show: canPayment && commission.status === 'approved' },
   ].filter(action => action.show);
 
   return (
@@ -259,10 +254,10 @@ const CommissionFilters = ({
         title={
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <FilterList />
-            <Typography variant="h6">Filters</Typography>
+            <Typography variant="h6">Filter</Typography>
             {activeFilterCount > 0 && (
               <Badge badgeContent={activeFilterCount} color="primary">
-                <Chip size="small" label="Active" />
+                <Chip size="small" label="On" />
               </Badge>
             )}
           </Box>
@@ -294,7 +289,7 @@ const CommissionFilters = ({
                 label="Search"
                 value={filters.search || ''}
                 onChange={(e) => onFilterChange('search', e.target.value)}
-                placeholder="Partner name, email..."
+                placeholder="Broker name or email"
                 InputProps={{
                   startAdornment: (
                     <InputAdornment position="start">
@@ -333,7 +328,7 @@ const CommissionFilters = ({
                   label="Project"
                   disabled={isLoading}
                 >
-                  <MenuItem value="all">All Projects</MenuItem>
+                  <MenuItem value="all">All projects</MenuItem>
                   {projects.map((project) => (
                     <MenuItem key={project._id} value={project._id}>
                       {project.name}
@@ -346,14 +341,14 @@ const CommissionFilters = ({
             {/* Partner Filter */}
             <Grid item xs={12} md={2}>
               <FormControl fullWidth>
-                <InputLabel>Partner</InputLabel>
+                <InputLabel>Broker</InputLabel>
                 <Select
                   value={filters.partnerId || 'all'}
                   onChange={(e) => onFilterChange('partnerId', e.target.value)}
-                  label="Partner"
+                  label="Broker"
                   disabled={isLoading}
                 >
-                  <MenuItem value="all">All Partners</MenuItem>
+                  <MenuItem value="all">All brokers</MenuItem>
                   {partners.map((partner) => (
                     <MenuItem key={partner._id} value={partner._id}>
                       {partner.firstName} {partner.lastName}
@@ -367,7 +362,7 @@ const CommissionFilters = ({
             <Grid item xs={12} md={1.5}>
               <LocalizationProvider dateAdapter={AdapterDateFns}>
                 <DatePicker
-                  label="From Date"
+                  label="From date"
                   value={filters.dateFrom}
                   onChange={(date) => onFilterChange('dateFrom', date)}
                   renderInput={(params) => <TextField {...params} fullWidth />}
@@ -379,7 +374,7 @@ const CommissionFilters = ({
             <Grid item xs={12} md={1.5}>
               <LocalizationProvider dateAdapter={AdapterDateFns}>
                 <DatePicker
-                  label="To Date"
+                  label="To date"
                   value={filters.dateTo}
                   onChange={(date) => onFilterChange('dateTo', date)}
                   renderInput={(params) => <TextField {...params} fullWidth />}
@@ -448,7 +443,7 @@ const BulkActionsToolbar = ({
             size="small"
             onClick={onClearSelection}
           >
-            Clear Selection
+            Clear selection
           </Button>
         </Box>
       </Box>
@@ -554,7 +549,7 @@ const CommissionListPage = () => {
 
     } catch (err) {
       console.error('Error fetching commissions:', err);
-      setError(err.response?.data?.message || 'Failed to load commissions');
+      setError('We could not load commissions. Check your internet and try again.');
     } finally {
       setLoading(false);
     }
@@ -672,8 +667,8 @@ const CommissionListPage = () => {
       case 'approve':
         setConfirmDialog({
           open: true,
-          title: 'Approve Commission',
-          message: `Are you sure you want to approve this commission of ${formatCurrency(commission.commissionCalculation?.netCommission || 0)}?`,
+          title: 'Approve commission',
+          message: `Approve this commission of ${formatCurrency(commission.commissionCalculation?.netCommission || 0)}?`,
           action: 'approve',
           data: commission,
         });
@@ -681,8 +676,8 @@ const CommissionListPage = () => {
       case 'reject':
         setConfirmDialog({
           open: true,
-          title: 'Reject Commission',
-          message: 'Are you sure you want to reject this commission? Please provide a reason.',
+          title: 'Reject commission',
+          message: 'Reject this commission?',
           action: 'reject',
           data: commission,
         });
@@ -693,8 +688,8 @@ const CommissionListPage = () => {
       case 'hold':
         setConfirmDialog({
           open: true,
-          title: 'Put Commission on Hold',
-          message: 'Are you sure you want to put this commission on hold?',
+          title: 'Put commission on hold',
+          message: 'Put this commission on hold?',
           action: 'hold',
           data: commission,
         });
@@ -714,8 +709,8 @@ const CommissionListPage = () => {
       case 'approve':
         setConfirmDialog({
           open: true,
-          title: 'Approve Selected Commissions',
-          message: `Are you sure you want to approve ${selectedCommissions.length} commission(s)?`,
+          title: 'Approve selected commissions',
+          message: `Approve ${selectedCommissions.length} commission${selectedCommissions.length === 1 ? '' : 's'}?`,
           action: 'bulk_approve',
           data: selectedCommissions,
         });
@@ -723,8 +718,8 @@ const CommissionListPage = () => {
       case 'reject':
         setConfirmDialog({
           open: true,
-          title: 'Reject Selected Commissions',
-          message: `Are you sure you want to reject ${selectedCommissions.length} commission(s)?`,
+          title: 'Reject selected commissions',
+          message: `Reject ${selectedCommissions.length} commission${selectedCommissions.length === 1 ? '' : 's'}?`,
           action: 'bulk_reject',
           data: selectedCommissions,
         });
@@ -747,13 +742,13 @@ const CommissionListPage = () => {
       // Implement export functionality based on your backend API
       setSnackbar({
         open: true,
-        message: 'Export functionality will be implemented',
+        message: 'Download is not ready yet.',
         severity: 'info',
       });
     } catch (err) {
       setSnackbar({
         open: true,
-        message: 'Export failed',
+        message: 'We could not download the file. Try again.',
         severity: 'error',
       });
     }
@@ -769,20 +764,20 @@ const CommissionListPage = () => {
       switch (action) {
         case 'approve':
           await commissionAPI.approveCommission(data._id);
-          setSnackbar({ open: true, message: 'Commission approved successfully', severity: 'success' });
+          setSnackbar({ open: true, message: 'Commission approved', severity: 'success' });
           break;
         case 'reject':
           await commissionAPI.rejectCommission(data._id, { reason: 'Rejected from list' });
-          setSnackbar({ open: true, message: 'Commission rejected successfully', severity: 'success' });
+          setSnackbar({ open: true, message: 'Commission rejected', severity: 'success' });
           break;
         case 'bulk_approve':
           await commissionAPI.bulkApproveCommissions(data);
-          setSnackbar({ open: true, message: `${data.length} commission(s) approved successfully`, severity: 'success' });
+          setSnackbar({ open: true, message: `${data.length} commission${data.length === 1 ? '' : 's'} approved`, severity: 'success' });
           setSelectedCommissions([]);
           break;
         case 'bulk_reject':
           // Implement bulk reject API call
-          setSnackbar({ open: true, message: `${data.length} commission(s) rejected successfully`, severity: 'success' });
+          setSnackbar({ open: true, message: `${data.length} commission${data.length === 1 ? '' : 's'} rejected`, severity: 'success' });
           setSelectedCommissions([]);
           break;
         default:
@@ -794,7 +789,7 @@ const CommissionListPage = () => {
     } catch (err) {
       setSnackbar({
         open: true,
-        message: err.response?.data?.message || 'Action failed',
+        message: 'We could not do that. Check your internet and try again.',
         severity: 'error',
       });
     }
@@ -812,10 +807,10 @@ const CommissionListPage = () => {
       <Box sx={{ mb: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <Box>
           <Typography variant="h4" fontWeight="bold" gutterBottom>
-            Commission Management
+            All commissions
           </Typography>
           <Typography variant="body1" color="text.secondary">
-            Manage and track all commission records
+            Approve, reject and pay broker commissions
           </Typography>
         </Box>
         <Box sx={{ display: 'flex', gap: 1 }}>
@@ -832,7 +827,7 @@ const CommissionListPage = () => {
             startIcon={<Analytics />}
             onClick={() => navigate('/sales/commissions/reports')}
           >
-            View Reports
+            View reports
           </Button>
         </Box>
       </Box>
@@ -870,7 +865,7 @@ const CommissionListPage = () => {
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Assignment />
               <Typography variant="h6">
-                Commission Records ({pagination.total})
+                Commissions ({pagination.total})
               </Typography>
             </Box>
           }
@@ -907,13 +902,13 @@ const CommissionListPage = () => {
                       onChange={(e) => handleSelectAll(e.target.checked)}
                     />
                   </TableCell>
-                  <TableCell>Partner</TableCell>
+                  <TableCell>Broker</TableCell>
                   <TableCell>Project</TableCell>
-                  <TableCell align="right">Sale Amount</TableCell>
+                  <TableCell align="right">Booking amount</TableCell>
                   <TableCell align="right">Commission</TableCell>
                   <TableCell>Status</TableCell>
-                  <TableCell>Created</TableCell>
-                  <TableCell align="right">Actions</TableCell>
+                  <TableCell>Date</TableCell>
+                  <TableCell align="right"></TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -925,7 +920,7 @@ const CommissionListPage = () => {
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, py: 1 }}>
                           <CircularProgress size={20} />
                           <Typography variant="body2" color="text.secondary">
-                            Loading commission data...
+                            Loading commissions...
                           </Typography>
                         </Box>
                       </TableCell>
@@ -941,8 +936,8 @@ const CommissionListPage = () => {
                         </Typography>
                         <Typography variant="body2" color="text.secondary">
                           {Object.values(filters).some(v => v && v !== 'all') 
-                            ? 'Try adjusting your filters' 
-                            : 'Commission records will appear here once sales are made'}
+                            ? 'Try changing the filters.' 
+                            : 'Commissions show here after a booking is made through a broker.'}
                         </Typography>
                       </Box>
                     </TableCell>
@@ -977,7 +972,7 @@ const CommissionListPage = () => {
                       </TableCell>
                       <TableCell>
                         <Typography variant="body2" fontWeight="medium">
-                          {commission.project?.name || 'Unknown Project'}
+                          {commission.project?.name || 'Project not set'}
                         </Typography>
                       </TableCell>
                       <TableCell align="right">
@@ -1044,10 +1039,10 @@ const CommissionListPage = () => {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setConfirmDialog(prev => ({ ...prev, open: false }))}>
-            Cancel
+            Go back
           </Button>
           <Button onClick={handleConfirmAction} variant="contained" autoFocus>
-            Confirm
+            {confirmDialog.title}
           </Button>
         </DialogActions>
       </Dialog>

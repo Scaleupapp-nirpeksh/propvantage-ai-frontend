@@ -39,14 +39,14 @@ import { DetailPageSkeleton } from '../../components/common/LoadingSkeleton';
 
 // ─── Authority level groups ────────────────────────────────────────
 const LEVEL_GROUPS = [
-  { key: 'owner',      label: 'Owner',       range: [0, 0],    color: '#D32F2F', desc: 'Full organization control' },
-  { key: 'executive',  label: 'Executive',   range: [1, 5],    color: '#E64A19', desc: 'Strategic leadership' },
-  { key: 'director',   label: 'Director',    range: [6, 15],   color: '#F57C00', desc: 'Department oversight' },
-  { key: 'head',       label: 'Head',        range: [16, 25],  color: '#EF6C00', desc: 'Team leadership' },
-  { key: 'manager',    label: 'Manager',     range: [26, 40],  color: '#388E3C', desc: 'Operational management' },
-  { key: 'senior',     label: 'Senior',      range: [41, 60],  color: '#1976D2', desc: 'Senior contributors' },
-  { key: 'associate',  label: 'Associate',   range: [61, 80],  color: '#5C6BC0', desc: 'Team members' },
-  { key: 'entry',      label: 'Entry Level', range: [81, 100], color: '#78909C', desc: 'Individual contributors' },
+  { key: 'owner',      label: 'Owner',       range: [0, 0],    color: '#D32F2F', desc: 'Can do everything' },
+  { key: 'executive',  label: 'Executive',   range: [1, 5],    color: '#E64A19', desc: 'Top management' },
+  { key: 'director',   label: 'Director',    range: [6, 15],   color: '#F57C00', desc: 'Runs a department' },
+  { key: 'head',       label: 'Head',        range: [16, 25],  color: '#EF6C00', desc: 'Leads a team' },
+  { key: 'manager',    label: 'Manager',     range: [26, 40],  color: '#388E3C', desc: 'Manages daily work' },
+  { key: 'senior',     label: 'Senior',      range: [41, 60],  color: '#1976D2', desc: 'Senior staff' },
+  { key: 'associate',  label: 'Associate',   range: [61, 80],  color: '#5C6BC0', desc: 'Staff' },
+  { key: 'entry',      label: 'Junior', range: [81, 100], color: '#78909C', desc: 'New staff' },
 ];
 
 const getGroupForLevel = (level) =>
@@ -73,9 +73,9 @@ const StatsBar = ({ roles, users }) => {
 
   const stats = [
     { label: 'Roles',       value: roles.length,                              color: theme.palette.primary.main,  icon: AdminPanelSettings },
-    { label: 'Active Users', value: users.length,                             color: theme.palette.success.main,  icon: People },
+    { label: 'People', value: users.length,                             color: theme.palette.success.main,  icon: People },
     { label: 'Levels',      value: new Set(roles.map(r => r.level)).size,     color: theme.palette.warning.main,  icon: Shield },
-    { label: 'Permissions',  value: totalPerms,                               color: theme.palette.info.main,     icon: Lock },
+    { label: 'Things roles can do',  value: totalPerms,                               color: theme.palette.info.main,     icon: Lock },
   ];
 
   return (
@@ -165,7 +165,7 @@ const RoleCard = ({ role, users, canEdit, navigate }) => {
             </Typography>
             {role.isOwnerRole && <Star sx={{ fontSize: 15, color: 'warning.main' }} />}
             {role.isDefault && (
-              <Chip label="Default" size="small" variant="outlined" sx={{ height: 18, fontSize: '0.6rem', display: { xs: 'none', sm: 'inline-flex' } }} />
+              <Chip label="Built in" size="small" variant="outlined" sx={{ height: 18, fontSize: '0.6rem', display: { xs: 'none', sm: 'inline-flex' } }} />
             )}
           </Box>
           {!isMobile && role.description && (
@@ -189,7 +189,7 @@ const RoleCard = ({ role, users, canEdit, navigate }) => {
               ))}
             </AvatarGroup>
           ) : (
-            <Tooltip title={`${roleUsers.length} user${roleUsers.length !== 1 ? 's' : ''}`}>
+            <Tooltip title={`${roleUsers.length} ${roleUsers.length !== 1 ? 'people' : 'person'}`}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                 <People sx={{ fontSize: 16, color: 'text.secondary' }} />
                 <Typography variant="caption" fontWeight={600}>{roleUsers.length}</Typography>
@@ -197,7 +197,7 @@ const RoleCard = ({ role, users, canEdit, navigate }) => {
             </Tooltip>
           )}
 
-          <Tooltip title={role.isOwnerRole ? 'Full access' : `${permCount} permissions`}>
+          <Tooltip title={role.isOwnerRole ? 'Can do everything' : `Can do ${permCount} things`}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
               <Shield sx={{ fontSize: 16, color: 'text.secondary' }} />
               <Typography variant="caption" fontWeight={600}>
@@ -230,7 +230,7 @@ const RoleCard = ({ role, users, canEdit, navigate }) => {
               </Typography>
               {roleUsers.length === 0 ? (
                 <Typography variant="body2" color="text.disabled" fontSize="0.75rem">
-                  No users assigned
+                  Nobody has this role yet
                 </Typography>
               ) : (
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -267,12 +267,12 @@ const RoleCard = ({ role, users, canEdit, navigate }) => {
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 0.5 }}>
                   <Lock sx={{ fontSize: 16, color: 'warning.main' }} />
                   <Typography variant="body2" color="warning.main" fontWeight={500} fontSize="0.75rem">
-                    Full access — bypasses all permission checks
+                    Can do everything
                   </Typography>
                 </Box>
               ) : Object.keys(permGroups).length === 0 ? (
                 <Typography variant="body2" color="text.disabled" fontSize="0.75rem">
-                  No permissions assigned
+                  This role cannot do anything yet
                 </Typography>
               ) : (
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
@@ -306,11 +306,11 @@ const RoleCard = ({ role, users, canEdit, navigate }) => {
           {/* Actions */}
           <Box sx={{ display: 'flex', gap: 1, mt: 2, pt: 1.5, borderTop: '1px solid', borderColor: 'divider' }}>
             <Button size="small" startIcon={<Visibility />} onClick={() => navigate(`/roles/${role._id}`)}>
-              View Details
+              Open role
             </Button>
             {canEdit && !role.isOwnerRole && (
               <Button size="small" startIcon={<EditIcon />} onClick={() => navigate(`/roles/${role._id}/edit`)}>
-                Edit Role
+                Edit role
               </Button>
             )}
           </Box>
@@ -348,9 +348,9 @@ const AccessOverview = ({ roles }) => {
         }}
       >
         <Box>
-          <Typography variant="subtitle2" fontWeight={600}>Access Overview</Typography>
+          <Typography variant="subtitle2" fontWeight={600}>Who can do what</Typography>
           <Typography variant="caption" color="text.secondary">
-            {modules.length} modules across {displayRoles.length} roles
+            {modules.length} areas, {displayRoles.length} roles
           </Typography>
         </Box>
         <IconButton size="small" sx={{ transition: 'transform 200ms', transform: open ? 'rotate(180deg)' : 'none' }}>
@@ -410,7 +410,7 @@ const AccessOverview = ({ roles }) => {
               >
                 {/* Header row */}
                 <Box sx={{ p: 1.25, bgcolor: 'grey.50', borderBottom: '1px solid', borderColor: 'divider', position: 'sticky', left: 0, zIndex: 1 }}>
-                  <Typography variant="caption" fontWeight={600} color="text.secondary">Module</Typography>
+                  <Typography variant="caption" fontWeight={600} color="text.secondary">Area</Typography>
                 </Box>
                 {displayRoles.map(r => {
                   const group = getGroupForLevel(r.level);
@@ -487,7 +487,7 @@ const OrgHierarchyPage = () => {
         setRoles(fetchedRoles.sort((a, b) => a.level - b.level));
         setUsers(fetchedUsers.filter(u => u.isActive));
       } catch {
-        enqueueSnackbar('Failed to load organization data', { variant: 'error' });
+        enqueueSnackbar('We could not open this page. Check your internet and try again.', { variant: 'error' });
       } finally {
         setLoading(false);
       }
@@ -514,12 +514,12 @@ const OrgHierarchyPage = () => {
   return (
     <Box>
       <PageHeader
-        title="Organization Hierarchy"
-        subtitle={`${roles.length} roles · ${users.length} active users`}
+        title="Company structure"
+        subtitle={`${roles.length} roles · ${users.length} people`}
         icon={AdminPanelSettings}
         actions={canEdit ? (
           <Button size="small" startIcon={<ArrowBack />} onClick={() => navigate('/roles')}>
-            Manage Roles
+            Change roles
           </Button>
         ) : null}
       />
@@ -530,10 +530,10 @@ const OrgHierarchyPage = () => {
       {groupedRoles.length === 0 ? (
         <Paper sx={{ p: 4, textAlign: 'center', borderRadius: 2, border: '1px solid', borderColor: 'divider' }}>
           <AdminPanelSettings sx={{ fontSize: 48, color: 'text.disabled', mb: 1 }} />
-          <Typography color="text.secondary">No roles found{canEdit ? '. Create your first role to see the hierarchy.' : '.'}</Typography>
+          <Typography color="text.secondary">No roles yet{canEdit ? '. Add your first role to see the structure.' : '.'}</Typography>
           {canEdit && (
             <Button variant="contained" size="small" sx={{ mt: 2 }} onClick={() => navigate('/roles/create')}>
-              Create Role
+              New role
             </Button>
           )}
         </Paper>

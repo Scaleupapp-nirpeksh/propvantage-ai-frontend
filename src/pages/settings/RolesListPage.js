@@ -37,6 +37,7 @@ import { useAuth } from '../../context/AuthContext';
 import { rolesAPI } from '../../services/api';
 import { PageHeader, ConfirmDialog, EmptyState } from '../../components/common';
 import { CardGridSkeleton } from '../../components/common/LoadingSkeleton';
+import { serverReason } from '../../utils/plainError';
 
 // -- Helpers ----------------------------------------------------------------
 
@@ -51,12 +52,12 @@ const getLevelColor = (level, theme) => {
 
 /** Returns a human-readable label for a given level. */
 const getLevelLabel = (level) => {
-  if (level === 0) return 'Super';
+  if (level === 0) return 'Owner';
   if (level === 1) return 'Admin';
   if (level === 2) return 'Manager';
   if (level === 3) return 'Lead';
-  if (level <= 5) return 'Standard';
-  return 'Basic';
+  if (level <= 5) return 'Staff';
+  return 'Junior';
 };
 
 // -- Role Card Component ----------------------------------------------------
@@ -203,7 +204,7 @@ const RoleCard = ({
                 minHeight: 40,
               }}
             >
-              {description || 'No description provided'}
+              {description || 'No description yet'}
             </Typography>
           </Box>
 
@@ -232,7 +233,7 @@ const RoleCard = ({
                 <ListItemIcon>
                   <ContentCopy fontSize="small" />
                 </ListItemIcon>
-                <ListItemText>Duplicate</ListItemText>
+                <ListItemText>Make a copy</ListItemText>
               </MenuItem>
             )}
             <MenuItem
@@ -277,7 +278,7 @@ const RoleCard = ({
             )}
             {isDefault && !isOwnerRole && (
               <Chip
-                label="Default"
+                label="Built in"
                 size="small"
                 sx={{
                   bgcolor: alpha(theme.palette.info.main, 0.1),
@@ -290,7 +291,7 @@ const RoleCard = ({
             )}
             {!isDefault && !isOwnerRole && (
               <Chip
-                label="Custom"
+                label="Made by you"
                 size="small"
                 sx={{
                   bgcolor: alpha(theme.palette.primary.main, 0.1),
@@ -303,7 +304,7 @@ const RoleCard = ({
             )}
           </Box>
 
-          <Tooltip title={`${userCount} user${userCount !== 1 ? 's' : ''} assigned`}>
+          <Tooltip title={`${userCount} ${userCount !== 1 ? 'people have' : 'person has'} this role`}>
             <Box
               sx={{
                 display: 'flex',
@@ -352,7 +353,7 @@ const RolesListPage = () => {
       setRoles(data);
     } catch (err) {
       console.error('Failed to fetch roles:', err);
-      enqueueSnackbar('Failed to load roles', { variant: 'error' });
+      enqueueSnackbar('We could not open the roles. Check your internet and try again.', { variant: 'error' });
     } finally {
       setLoading(false);
     }
@@ -375,14 +376,14 @@ const RolesListPage = () => {
     async (roleId, roleName) => {
       try {
         await rolesAPI.duplicateRole(roleId);
-        enqueueSnackbar(`"${roleName}" duplicated successfully`, {
+        enqueueSnackbar(`"${roleName}" copied`, {
           variant: 'success',
         });
         fetchRoles();
       } catch (err) {
         console.error('Failed to duplicate role:', err);
         enqueueSnackbar(
-          err.response?.data?.message || 'Failed to duplicate role',
+          serverReason(err, 'We could not copy this role. Try again.'),
           { variant: 'error' }
         );
       }
@@ -400,7 +401,7 @@ const RolesListPage = () => {
     // Guard: cannot delete if users are assigned
     if (deleteTarget.userCount > 0) {
       enqueueSnackbar(
-        `Reassign ${deleteTarget.userCount} user${deleteTarget.userCount !== 1 ? 's' : ''} first`,
+        `${deleteTarget.userCount} ${deleteTarget.userCount !== 1 ? 'people have' : 'person has'} this role. Give them another role first.`,
         { variant: 'error' }
       );
       setDeleteTarget(null);
@@ -418,7 +419,7 @@ const RolesListPage = () => {
     } catch (err) {
       console.error('Failed to delete role:', err);
       enqueueSnackbar(
-        err.response?.data?.message || 'Failed to delete role',
+        serverReason(err, 'We could not delete this role. Try again.'),
         { variant: 'error' }
       );
     } finally {
@@ -440,8 +441,8 @@ const RolesListPage = () => {
     <Box>
       <PageHeader
         icon={AdminPanelSettings}
-        title="Roles & Permissions"
-        subtitle="Manage organization roles and access levels"
+        title="Roles"
+        subtitle="Decide what each role can see and do"
         actions={
           canCreate && (
             <Button
@@ -450,7 +451,7 @@ const RolesListPage = () => {
               onClick={handleCreate}
               size={isMobile ? 'small' : 'medium'}
             >
-              Create Role
+              New role
             </Button>
           )
         }
@@ -463,12 +464,12 @@ const RolesListPage = () => {
       {!loading && roles.length === 0 && (
         <EmptyState
           icon={Shield}
-          title="No roles found"
-          description="Create your first role to start managing access levels and permissions for your organization."
+          title="No roles yet"
+          description="Add your first role to decide what people can see and do."
           action={
             canCreate
               ? {
-                  label: 'Create Role',
+                  label: 'New role',
                   onClick: handleCreate,
                   icon: <Add />,
                 }
@@ -505,10 +506,10 @@ const RolesListPage = () => {
       {/* Delete confirmation dialog */}
       <ConfirmDialog
         open={Boolean(deleteTarget)}
-        title="Delete Role"
+        title="Delete role"
         message={
           deleteTarget
-            ? `Are you sure you want to permanently delete the "${deleteTarget.name}" role? This action cannot be undone.`
+            ? `Delete the role "${deleteTarget.name}"? You cannot undo this.`
             : ''
         }
         confirmLabel="Delete"

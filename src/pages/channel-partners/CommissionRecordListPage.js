@@ -11,12 +11,28 @@ import {
 import { KeyboardArrowDown, KeyboardArrowUp } from '@mui/icons-material';
 import { channelPartnerAPI } from '../../services/api';
 import ChannelPartnerAttributionFields from '../../components/channel-partners/ChannelPartnerAttributionFields';
+import { serverReason } from '../../utils/plainError';
 
 const STATUS_COLOR = {
   accrued: 'default',
   partially_paid: 'warning',
   paid: 'success',
   cancelled: 'error',
+};
+
+const STATUS_LABEL = {
+  accrued: 'Due',
+  partially_paid: 'Part paid',
+  paid: 'Paid',
+  cancelled: 'Cancelled',
+  pending: 'Due',
+};
+
+const TRIGGER_LABEL = {
+  on_booking: 'On booking',
+  on_agreement: 'On agreement',
+  on_registration: 'On registration',
+  on_possession: 'On possession',
 };
 
 const inr = (n) =>
@@ -38,19 +54,19 @@ const RecordRow = ({ record, onPay, payingKey, onEditAttribution }) => {
         <TableCell align="right">{inr(record.grossAmount)}</TableCell>
         <TableCell align="right">{inr(record.netAmount)}</TableCell>
         <TableCell>
-          <Chip size="small" label={record.status} color={STATUS_COLOR[record.status] || 'default'} />
+          <Chip size="small" label={STATUS_LABEL[record.status] || record.status} color={STATUS_COLOR[record.status] || 'default'} />
         </TableCell>
       </TableRow>
       <TableRow>
         <TableCell colSpan={7} sx={{ py: 0, border: open ? undefined : 0 }}>
           <Collapse in={open} timeout="auto" unmountOnExit>
             <Box sx={{ p: 2 }}>
-              <Typography variant="subtitle2" sx={{ mb: 1 }}>Payouts</Typography>
+              <Typography variant="subtitle2" sx={{ mb: 1 }}>Payments</Typography>
               <Table size="small">
                 <TableHead>
                   <TableRow>
-                    <TableCell>Label</TableCell>
-                    <TableCell>Trigger</TableCell>
+                    <TableCell>Name</TableCell>
+                    <TableCell>Paid when</TableCell>
                     <TableCell align="right">Amount</TableCell>
                     <TableCell>Status</TableCell>
                     <TableCell />
@@ -60,10 +76,10 @@ const RecordRow = ({ record, onPay, payingKey, onEditAttribution }) => {
                   {(record.payouts || []).map((p, i) => (
                     <TableRow key={i}>
                       <TableCell>{p.label}</TableCell>
-                      <TableCell>{p.trigger}</TableCell>
+                      <TableCell>{TRIGGER_LABEL[p.trigger] || p.trigger}</TableCell>
                       <TableCell align="right">{inr(p.amount)}</TableCell>
                       <TableCell>
-                        <Chip size="small" label={p.status}
+                        <Chip size="small" label={STATUS_LABEL[p.status] || p.status}
                           color={p.status === 'paid' ? 'success' : 'default'} />
                       </TableCell>
                       <TableCell align="right">
@@ -89,7 +105,7 @@ const RecordRow = ({ record, onPay, payingKey, onEditAttribution }) => {
                       onEditAttribution(record.sale?._id || record.sale, record.sale?.project?.name)
                     }
                   >
-                    Edit this booking's channel partners
+                    Change brokers for this booking
                   </Button>
                 </Box>
               )}
@@ -138,7 +154,7 @@ const CommissionRecordListPage = () => {
       const res = await channelPartnerAPI.getCommissionRecords(params);
       setRecords(res.data?.data || []);
     } catch (e) {
-      setError(e.response?.data?.message || 'Failed to load commission records.');
+      setError('We could not load commission. Check your internet and try again.');
     } finally {
       setLoading(false);
     }
@@ -154,7 +170,7 @@ const CommissionRecordListPage = () => {
     );
     const sum = validPartners.reduce((a, p) => a + Number(p.sharePct), 0);
     if (editValue.viaChannelPartner && (validPartners.length === 0 || Math.abs(sum - 100) > 0.01)) {
-      setEditError('Commission split must total 100% across selected partners.');
+      setEditError('The shares must add up to 100%.');
       return;
     }
     setSavingEdit(true);
@@ -171,7 +187,7 @@ const CommissionRecordListPage = () => {
       await fetchRecords();
       setEditSale(null);
     } catch (e) {
-      setEditError(e.response?.data?.message || 'Failed to update attribution.');
+      setEditError(serverReason(e, 'We could not save the brokers for this booking. Try again.'));
     } finally {
       setSavingEdit(false);
     }
@@ -183,7 +199,7 @@ const CommissionRecordListPage = () => {
       await channelPartnerAPI.markPayoutPaid(recordId, index);
       await fetchRecords();
     } catch (e) {
-      setError(e.response?.data?.message || 'Failed to mark payout paid.');
+      setError(serverReason(e, 'We could not mark this payment as paid. Try again.'));
     } finally {
       setPayingKey(null);
     }
@@ -192,7 +208,7 @@ const CommissionRecordListPage = () => {
   return (
     <Box sx={{ p: 3 }}>
       <Typography variant="h4" sx={{ fontWeight: 700, mb: 3 }}>
-        Commission Records
+        Commission paid and due
       </Typography>
 
       <Stack direction="row" spacing={2} sx={{ mb: 2 }}>
@@ -205,8 +221,8 @@ const CommissionRecordListPage = () => {
           sx={{ minWidth: 180 }}
         >
           <MenuItem value="">All</MenuItem>
-          <MenuItem value="accrued">Accrued</MenuItem>
-          <MenuItem value="partially_paid">Partially paid</MenuItem>
+          <MenuItem value="accrued">Due</MenuItem>
+          <MenuItem value="partially_paid">Part paid</MenuItem>
           <MenuItem value="paid">Paid</MenuItem>
           <MenuItem value="cancelled">Cancelled</MenuItem>
         </TextField>
@@ -220,19 +236,18 @@ const CommissionRecordListPage = () => {
         </Box>
       ) : records.length === 0 ? (
         <Alert severity="info">
-          No commission records yet. They are generated when a booking with a
-          channel-partner attribution is created.
+          No commission yet. It shows here when a booking has a broker.
         </Alert>
       ) : (
         <Table size="small">
           <TableHead>
             <TableRow>
               <TableCell />
-              <TableCell>Channel partner</TableCell>
+              <TableCell>Broker</TableCell>
               <TableCell>Project</TableCell>
               <TableCell align="right">Share</TableCell>
-              <TableCell align="right">Gross</TableCell>
-              <TableCell align="right">Net</TableCell>
+              <TableCell align="right">Commission</TableCell>
+              <TableCell align="right">After TDS</TableCell>
               <TableCell>Status</TableCell>
             </TableRow>
           </TableHead>
@@ -252,7 +267,7 @@ const CommissionRecordListPage = () => {
 
       <Dialog open={Boolean(editSale)} onClose={() => setEditSale(null)} fullWidth maxWidth="sm">
         <DialogTitle>
-          Edit attribution{editSale?.projectName ? ` — ${editSale.projectName}` : ''}
+          Change brokers{editSale?.projectName ? ` — ${editSale.projectName}` : ''}
         </DialogTitle>
         <DialogContent>
           <Box sx={{ mt: 1 }}>
@@ -263,7 +278,7 @@ const CommissionRecordListPage = () => {
         <DialogActions>
           <Button onClick={() => setEditSale(null)} disabled={savingEdit}>Cancel</Button>
           <Button variant="contained" onClick={saveEdit} disabled={savingEdit}>
-            {savingEdit ? 'Saving…' : 'Save'}
+            {savingEdit ? 'Saving…' : 'Save brokers'}
           </Button>
         </DialogActions>
       </Dialog>

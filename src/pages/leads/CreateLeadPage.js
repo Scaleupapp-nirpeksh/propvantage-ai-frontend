@@ -58,6 +58,7 @@ import { useAuth } from '../../context/AuthContext';
 import { leadAPI, projectAPI, amenityAPI, userAPI } from '../../services/api';
 import ChannelPartnerAttributionFields from '../../components/channel-partners/ChannelPartnerAttributionFields';
 import { BUDGET_RANGES, budgetRangeToNumbers, priorityFromTimeline } from '../../utils/leadForm';
+import { serverReason } from '../../utils/plainError';
 
 // =============================================================================
 // CONSTANTS - ALIGNED WITH LEAD MODEL (2026-06 refactor)
@@ -71,6 +72,9 @@ const LEAD_SOURCES = [
   'Marketing',
   'Cold Calling',
 ];
+
+// Plain names shown for lead sources (the saved values stay as they are).
+const SOURCE_LABELS = { 'Channel Partner': 'Broker', 'Cold Calling': 'Cold call' };
 
 const PROPERTY_TYPES = [
   '1 BHK',
@@ -90,19 +94,19 @@ const PROPERTY_TYPES = [
 
 // Timeline options matching model enum exactly
 const TIMELINE_OPTIONS = [
-  { value: 'immediate', label: 'Immediate (Within 1 month)' },
-  { value: '1-3_months', label: '1-3 Months' },
-  { value: '3-6_months', label: '3-6 Months' },
-  { value: '6-12_months', label: '6-12 Months' },
-  { value: '12+_months', label: 'More than 12 Months' }
+  { value: 'immediate', label: 'Within 1 month' },
+  { value: '1-3_months', label: '1 to 3 months' },
+  { value: '3-6_months', label: '3 to 6 months' },
+  { value: '6-12_months', label: '6 to 12 months' },
+  { value: '12+_months', label: 'After 12 months' }
 ];
 
 // Floor preferences — category-only labels (no specific floor number)
 const FLOOR_PREFERENCES = [
-  { value: 'any', label: 'Any Floor' },
-  { value: 'low', label: 'Lower Floors' },
-  { value: 'medium', label: 'Mid Floors' },
-  { value: 'high', label: 'Higher Floors' },
+  { value: 'any', label: 'Any floor' },
+  { value: 'low', label: 'Lower floors' },
+  { value: 'medium', label: 'Middle floors' },
+  { value: 'high', label: 'Higher floors' },
 ];
 
 // Facing directions matching model
@@ -113,8 +117,8 @@ const FACING_DIRECTIONS = [
 
 // Budget source options matching model (2 options)
 const BUDGET_SOURCES = [
-  { value: 'self_funded', label: 'Self Funded' },
-  { value: 'bank_loan', label: 'Bank Loan' },
+  { value: 'self_funded', label: 'Own money' },
+  { value: 'bank_loan', label: 'Bank loan' },
 ];
 
 // Follow-up types — lowercase values (backend enum is lowercase)
@@ -122,7 +126,7 @@ const FOLLOW_UP_TYPES = [
   { value: 'call', label: 'Call' },
   { value: 'email', label: 'Email' },
   { value: 'meeting', label: 'Meeting' },
-  { value: 'text', label: 'Text' },
+  { value: 'text', label: 'Message' },
 ];
 
 // Map derived priority → MUI color for the live badge
@@ -136,18 +140,18 @@ const PRIORITY_COLORS = {
 // Form steps configuration (3 tabs)
 const STEPS = [
   {
-    label: 'Contact Information',
-    description: 'Basic contact details and source',
+    label: 'Name and phone',
+    description: 'Who the lead is and how they came',
     icon: <Person />,
   },
   {
-    label: 'Requirements',
-    description: 'Project, budget, and property preferences',
+    label: 'What they want',
+    description: 'Project, budget and type of home',
     icon: <Home />,
   },
   {
-    label: 'Lead Summary and Follow up',
-    description: 'Review and schedule follow-up',
+    label: 'Check and save',
+    description: 'Check the details and set a follow-up',
     icon: <Schedule />,
   },
 ];
@@ -171,21 +175,21 @@ const validateContactInfo = (data) => {
   const errors = {};
 
   if (!data.firstName?.trim()) {
-    errors.firstName = 'First name is required';
+    errors.firstName = 'Enter the first name';
   }
 
   if (!data.phone?.trim()) {
-    errors.phone = 'Phone number is required';
+    errors.phone = 'Enter the phone number';
   } else if (!/^[+]?[\d\s\-()]{10,}$/.test(data.phone.trim())) {
-    errors.phone = 'Please enter a valid phone number';
+    errors.phone = 'Enter a phone number with at least 10 digits';
   }
 
   if (data.email && !/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(data.email)) {
-    errors.email = 'Please enter a valid email address';
+    errors.email = 'Enter a full email, like name@example.com';
   }
 
   if (!data.source) {
-    errors.source = 'Lead source is required';
+    errors.source = 'Choose how this lead came to you';
   }
 
   // When the source is Channel Partner the sub-fields auto-show, so always
@@ -198,7 +202,7 @@ const validateContactInfo = (data) => {
     const sum = validPartners.reduce((a, p) => a + Number(p.sharePct), 0);
     if (validPartners.length === 0 || Math.abs(sum - 100) > 0.01) {
       errors.channelPartner =
-        'Select at least one channel partner with shares totalling 100%.';
+        'Choose at least one broker. The shares must add up to 100%.';
     }
   }
 
@@ -212,23 +216,23 @@ const validateRequirements = (data) => {
   const errors = {};
 
   if (!data.project) {
-    errors.project = 'Primary project interest is required';
+    errors.project = 'Choose a project';
   }
 
   if (!data.interestedPropertyTypes?.length) {
-    errors.interestedPropertyTypes = 'Please select at least one property type';
+    errors.interestedPropertyTypes = 'Choose at least one type';
   }
 
   if (!data.budgetRange) {
-    errors.budgetRange = 'Budget range is required';
+    errors.budgetRange = 'Choose a budget';
   }
 
   if (!data.requirements.timeline) {
-    errors.timeline = 'Occupancy timeline is required (it sets the lead priority)';
+    errors.timeline = 'Choose when they want to move in';
   }
 
   if (!data.assignedTo) {
-    errors.assignedTo = 'Please assign this lead to a team member';
+    errors.assignedTo = 'Choose who will handle this lead';
   }
 
   return {
@@ -367,7 +371,7 @@ const CreateLeadPage = () => {
 
     } catch (error) {
       console.error('Error loading initial data:', error);
-      enqueueSnackbar('Failed to load form data. Please refresh the page.', {
+      enqueueSnackbar('We could not load this form. Check your internet and open the page again.', {
         variant: 'error',
       });
     } finally {
@@ -481,7 +485,7 @@ const CreateLeadPage = () => {
       });
     } catch (error) {
       console.error('Error creating amenity:', error);
-      enqueueSnackbar('Could not save the new amenity to the catalog, but it is added to this lead.', {
+      enqueueSnackbar('We added this amenity to the lead, but could not save it to the list for next time.', {
         variant: 'warning',
       });
     }
@@ -524,7 +528,7 @@ const CreateLeadPage = () => {
       const cpaSum = cpaValid.reduce((a, p) => a + Number(p.sharePct), 0);
       if (cpaValid.length === 0 || Math.abs(cpaSum - 100) > 0.01) {
         enqueueSnackbar(
-          'Channel partner commission split must total 100% across selected partners.',
+          'The broker shares must add up to 100%.',
           { variant: 'error' }
         );
         return;
@@ -668,7 +672,7 @@ const CreateLeadPage = () => {
 
       console.log('✅ Lead created successfully:', response.data);
 
-      enqueueSnackbar('Lead created successfully!', {
+      enqueueSnackbar('Lead added', {
         variant: 'success',
         autoHideDuration: 5000,
       });
@@ -679,11 +683,7 @@ const CreateLeadPage = () => {
     } catch (error) {
       console.error('❌ Error creating lead:', error);
 
-      let errorMessage = 'Failed to create lead. Please try again.';
-
-      if (error.response?.data?.message) {
-        errorMessage = error.response.data.message;
-      }
+      const errorMessage = serverReason(error, 'We could not save this lead. Check the details and try again.');
 
       if (error.response?.data?.errors) {
         setErrors(error.response.data.errors);
@@ -714,7 +714,7 @@ const CreateLeadPage = () => {
       return (
         <Grid item xs={12}>
           <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
-            Channel partner
+            Broker
           </Typography>
           <ChannelPartnerAttributionFields
             hideToggle
@@ -741,8 +741,8 @@ const CreateLeadPage = () => {
           <Grid item xs={12} sm={6}>
             <TextField
               fullWidth
-              label="Promoter / investor / management contact"
-              placeholder="Name of the contact"
+              label="Who in management sent this lead"
+              placeholder="Their name"
               value={formData.sourceDetail.management.contactName}
               onChange={(e) => setFormData(prev => ({
                 ...prev,
@@ -758,7 +758,6 @@ const CreateLeadPage = () => {
             <TextField
               fullWidth
               label="Note (optional)"
-              placeholder="Any context about this referral"
               value={formData.sourceDetail.management.note}
               onChange={(e) => setFormData(prev => ({
                 ...prev,
@@ -786,15 +785,14 @@ const CreateLeadPage = () => {
                 disabled={isLoading}
               />
             }
-            label="Add source details"
+            label="Add more about how they came"
           />
         </Grid>
         {formData.addSourceDetails && (
           <Grid item xs={12}>
             <TextField
               fullWidth
-              label="Source details"
-              placeholder="Specific details about the source (optional)"
+              label="How they came"
               value={formData.sourceDetail.text}
               onChange={(e) => setFormData(prev => ({
                 ...prev,
@@ -803,7 +801,7 @@ const CreateLeadPage = () => {
               disabled={isLoading}
               multiline
               rows={2}
-              helperText="e.g., 'From John's referral' or 'Facebook ad campaign'"
+              helperText="For example: 'Sent by Mr Shah' or 'Facebook ad'"
             />
           </Grid>
         )}
@@ -815,15 +813,14 @@ const CreateLeadPage = () => {
     <Grid container spacing={3}>
       <Grid item xs={12}>
         <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: 'primary.main' }}>
-          Contact Information
+          Name and phone
         </Typography>
       </Grid>
 
       <Grid item xs={12} sm={6}>
         <TextField
           fullWidth
-          label="First Name"
-          placeholder="Enter first name"
+          label="First name"
           value={formData.firstName}
           onChange={handleInputChange('firstName')}
           error={!!errors.firstName}
@@ -842,8 +839,7 @@ const CreateLeadPage = () => {
       <Grid item xs={12} sm={6}>
         <TextField
           fullWidth
-          label="Last Name"
-          placeholder="Enter last name (optional)"
+          label="Last name (optional)"
           value={formData.lastName}
           onChange={handleInputChange('lastName')}
           error={!!errors.lastName}
@@ -855,8 +851,7 @@ const CreateLeadPage = () => {
       <Grid item xs={12} sm={6}>
         <TextField
           fullWidth
-          label="Phone Number"
-          placeholder="Enter phone number"
+          label="Phone number"
           value={formData.phone}
           onChange={handleInputChange('phone')}
           error={!!errors.phone}
@@ -875,9 +870,8 @@ const CreateLeadPage = () => {
       <Grid item xs={12} sm={6}>
         <TextField
           fullWidth
-          label="Email Address"
+          label="Email (optional)"
           type="email"
-          placeholder="Enter email (optional)"
           value={formData.email}
           onChange={handleInputChange('email')}
           error={!!errors.email}
@@ -895,16 +889,16 @@ const CreateLeadPage = () => {
 
       <Grid item xs={12} sm={6}>
         <FormControl fullWidth error={!!errors.source}>
-          <InputLabel>Lead Source</InputLabel>
+          <InputLabel>How they came</InputLabel>
           <Select
             value={formData.source}
             onChange={handleInputChange('source')}
-            label="Lead Source"
+            label="How they came"
             disabled={isLoading}
           >
             {LEAD_SOURCES.map(source => (
               <MenuItem key={source} value={source}>
-                {source}
+                {SOURCE_LABELS[source] || source}
               </MenuItem>
             ))}
           </Select>
@@ -924,10 +918,10 @@ const CreateLeadPage = () => {
           <AccordionSummary expandIcon={<ExpandMore />}>
             <Box>
               <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-                Research sources (optional)
+                Web links about this lead (optional)
               </Typography>
               <Typography variant="caption" color="text.secondary">
-                Add public links and the AI will build a short brief on this lead in the background.
+                Add links and we will prepare a short note about this lead.
               </Typography>
             </Box>
           </AccordionSummary>
@@ -936,7 +930,7 @@ const CreateLeadPage = () => {
               <Grid item xs={12}>
                 <TextField
                   fullWidth
-                  label="LinkedIn profile URL"
+                  label="LinkedIn link"
                   placeholder="https://www.linkedin.com/in/..."
                   value={formData.researchSources.linkedinUrl}
                   onChange={(e) => handleResearchSourceChange('linkedinUrl', e.target.value)}
@@ -946,7 +940,7 @@ const CreateLeadPage = () => {
               <Grid item xs={12}>
                 <TextField
                   fullWidth
-                  label="Company website URL"
+                  label="Company website"
                   placeholder="https://company.com"
                   value={formData.researchSources.companyWebsite}
                   onChange={(e) => handleResearchSourceChange('companyWebsite', e.target.value)}
@@ -957,7 +951,7 @@ const CreateLeadPage = () => {
                 <Grid item xs={12} key={index}>
                   <TextField
                     fullWidth
-                    label={`News article URL ${index + 1}`}
+                    label={`News link ${index + 1}`}
                     placeholder="https://..."
                     value={url}
                     onChange={(e) => handleArticleUrlChange(index, e.target.value)}
@@ -967,7 +961,7 @@ const CreateLeadPage = () => {
               ))}
               <Grid item xs={12}>
                 <Button size="small" onClick={addArticleUrlField} disabled={isLoading}>
-                  + Add another article
+                  Add another link
                 </Button>
               </Grid>
             </Grid>
@@ -983,7 +977,7 @@ const CreateLeadPage = () => {
     <Grid container spacing={3}>
       <Grid item xs={12}>
         <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: 'primary.main' }}>
-          Property Requirements
+          What they want
         </Typography>
       </Grid>
 
@@ -999,10 +993,9 @@ const CreateLeadPage = () => {
             renderInput={(params) => (
               <TextField
                 {...params}
-                label="Primary Project Interest"
-                placeholder="Select the main project they're interested in"
+                label="Project"
                 error={!!errors.project}
-                helperText={errors.project || 'Select the primary project this lead is interested in (required)'}
+                helperText={errors.project || 'The project this lead likes most.'}
               />
             )}
             renderOption={(props, option) => (
@@ -1060,10 +1053,10 @@ const CreateLeadPage = () => {
             renderInput={(params) => (
               <TextField
                 {...params}
-                label="Interested Property Types"
-                placeholder="Select property types"
+                label="What they want to buy"
+                placeholder="Choose one or more"
                 error={!!errors.interestedPropertyTypes}
-                helperText={errors.interestedPropertyTypes || 'Select all property types the lead is interested in'}
+                helperText={errors.interestedPropertyTypes}
               />
             )}
           />
@@ -1073,7 +1066,7 @@ const CreateLeadPage = () => {
       {/* Primary Unit Type Selection */}
       <Grid item xs={12} sm={6}>
         <FormControl fullWidth>
-          <InputLabel>Primary Unit Type</InputLabel>
+          <InputLabel>Main choice</InputLabel>
           <Select
             value={formData.requirements.unitType}
             onChange={(e) => setFormData(prev => ({
@@ -1083,7 +1076,7 @@ const CreateLeadPage = () => {
                 unitType: e.target.value
               }
             }))}
-            label="Primary Unit Type"
+            label="Main choice"
             disabled={isLoading}
           >
             {formData.interestedPropertyTypes.map(type => (
@@ -1093,7 +1086,7 @@ const CreateLeadPage = () => {
             ))}
           </Select>
           <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, ml: 2 }}>
-            Select the main unit type they're most interested in
+            The one they want most.
           </Typography>
         </FormControl>
       </Grid>
@@ -1101,7 +1094,7 @@ const CreateLeadPage = () => {
       {/* Budget Range Selection */}
       <Grid item xs={12} sm={6}>
         <FormControl fullWidth error={!!errors.budgetRange}>
-          <InputLabel>Budget Range</InputLabel>
+          <InputLabel>Budget</InputLabel>
           <Select
             value={formData.budgetRange}
             onChange={(e) => {
@@ -1120,7 +1113,7 @@ const CreateLeadPage = () => {
                 setErrors(prev => ({ ...prev, budgetRange: '' }));
               }
             }}
-            label="Budget Range"
+            label="Budget"
             disabled={isLoading}
           >
             {BUDGET_RANGES.map(range => (
@@ -1140,7 +1133,7 @@ const CreateLeadPage = () => {
       {/* Budget Source */}
       <Grid item xs={12} sm={6}>
         <FormControl fullWidth>
-          <InputLabel>Budget Source</InputLabel>
+          <InputLabel>How they will pay</InputLabel>
           <Select
             value={formData.budget.budgetSource}
             onChange={(e) => setFormData(prev => ({
@@ -1150,7 +1143,7 @@ const CreateLeadPage = () => {
                 budgetSource: e.target.value
               }
             }))}
-            label="Budget Source"
+            label="How they will pay"
             disabled={isLoading}
           >
             {BUDGET_SOURCES.map(source => (
@@ -1165,7 +1158,7 @@ const CreateLeadPage = () => {
       {/* Floor Preferences */}
       <Grid item xs={12} sm={6}>
         <FormControl fullWidth>
-          <InputLabel>Floor Preference</InputLabel>
+          <InputLabel>Floor</InputLabel>
           <Select
             value={formData.requirements.floor.preference}
             onChange={(e) => setFormData(prev => ({
@@ -1178,7 +1171,7 @@ const CreateLeadPage = () => {
                 }
               }
             }))}
-            label="Floor Preference"
+            label="Floor"
             disabled={isLoading}
           >
             {FLOOR_PREFERENCES.map(option => (
@@ -1193,7 +1186,7 @@ const CreateLeadPage = () => {
       {/* Occupancy Timeline + live priority badge */}
       <Grid item xs={12} sm={6}>
         <FormControl fullWidth error={!!errors.timeline}>
-          <InputLabel>Occupancy Timeline</InputLabel>
+          <InputLabel>When they want to move in</InputLabel>
           <Select
             value={formData.requirements.timeline}
             onChange={(e) => {
@@ -1209,7 +1202,7 @@ const CreateLeadPage = () => {
                 setErrors(prev => ({ ...prev, timeline: '' }));
               }
             }}
-            label="Occupancy Timeline"
+            label="When they want to move in"
             disabled={isLoading}
           >
             {TIMELINE_OPTIONS.map(option => (
@@ -1232,14 +1225,14 @@ const CreateLeadPage = () => {
           />
         </Box>
         <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
-          Priority is set automatically from the occupancy timeline.
+          Priority comes from how soon they want to move in.
         </Typography>
       </Grid>
 
       {/* Facing Direction */}
       <Grid item xs={12} sm={6}>
         <FormControl fullWidth>
-          <InputLabel>Facing Direction</InputLabel>
+          <InputLabel>Facing</InputLabel>
           <Select
             value={formData.requirements.facing}
             onChange={(e) => setFormData(prev => ({
@@ -1249,7 +1242,7 @@ const CreateLeadPage = () => {
                 facing: e.target.value
               }
             }))}
-            label="Facing Direction"
+            label="Facing"
             disabled={isLoading}
           >
             {FACING_DIRECTIONS.map(direction => (
@@ -1302,9 +1295,9 @@ const CreateLeadPage = () => {
             renderInput={(params) => (
               <TextField
                 {...params}
-                label="Preferred Amenities (Optional)"
-                placeholder="Select or add amenities"
-                helperText="Pick from the catalog, or type a new one and press Enter to add it"
+                label="Amenities they want (optional)"
+                placeholder="Choose or type"
+                helperText="Choose from the list, or type a new one and press Enter."
               />
             )}
           />
@@ -1323,10 +1316,10 @@ const CreateLeadPage = () => {
             renderInput={(params) => (
               <TextField
                 {...params}
-                label="Assign To"
-                placeholder="Select sales team member"
+                label="Assign to"
+                placeholder="Choose a team member"
                 error={!!errors.assignedTo}
-                helperText={errors.assignedTo || 'Assign this lead to a sales team member (required)'}
+                helperText={errors.assignedTo || 'Who will handle this lead.'}
               />
             )}
             renderOption={(props, option) => (
@@ -1353,13 +1346,12 @@ const CreateLeadPage = () => {
         <TextField
           fullWidth
           label="Notes"
-          placeholder="Add any additional notes about this lead..."
           value={formData.notes}
           onChange={handleInputChange('notes')}
           disabled={isLoading}
           multiline
           rows={4}
-          helperText="Include any relevant information about the lead's preferences, conversation details, etc."
+          helperText="Anything useful from your talk with the lead."
         />
       </Grid>
     </Grid>
@@ -1369,7 +1361,7 @@ const CreateLeadPage = () => {
   const selectedProject = projects.find(p => p._id === formData.project);
   const assignee = salesTeam.find(member => member._id === formData.assignedTo);
   const sourceDetailSummary = () => {
-    if (formData.source === 'Channel Partner') return 'Via channel partner';
+    if (formData.source === 'Channel Partner') return 'Through a broker';
     if (formData.source === 'Management') return formData.sourceDetail.management.contactName;
     if (!formData.addSourceDetails) return '';
     return formData.sourceDetail.text;
@@ -1379,7 +1371,7 @@ const CreateLeadPage = () => {
     <Grid container spacing={3}>
       <Grid item xs={12}>
         <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, color: 'primary.main' }}>
-          Lead Summary and Follow up
+          Check and save
         </Typography>
       </Grid>
 
@@ -1388,11 +1380,11 @@ const CreateLeadPage = () => {
         <Paper sx={{ p: 3, bgcolor: 'primary.50', border: '1px solid', borderColor: 'primary.200' }}>
           <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2, color: 'primary.main' }}>
             <CheckCircle sx={{ mr: 1, verticalAlign: 'middle' }} />
-            Lead Summary
+            Lead details
           </Typography>
           <Grid container spacing={2}>
             <Grid item xs={12} sm={6}>
-              <Typography variant="body2" color="text.secondary">Contact:</Typography>
+              <Typography variant="body2" color="text.secondary">Lead:</Typography>
               <Typography variant="body1" sx={{ fontWeight: 500 }}>
                 {formData.firstName} {formData.lastName}
               </Typography>
@@ -1401,31 +1393,31 @@ const CreateLeadPage = () => {
               </Typography>
             </Grid>
             <Grid item xs={12} sm={6}>
-              <Typography variant="body2" color="text.secondary">Source:</Typography>
+              <Typography variant="body2" color="text.secondary">How they came:</Typography>
               <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                {formData.source || 'Not selected'}
+                {SOURCE_LABELS[formData.source] || formData.source || 'Not set'}
               </Typography>
               {sourceDetailSummary() && (
                 <Typography variant="body2">{sourceDetailSummary()}</Typography>
               )}
             </Grid>
             <Grid item xs={12} sm={6}>
-              <Typography variant="body2" color="text.secondary">Primary Project:</Typography>
+              <Typography variant="body2" color="text.secondary">Project:</Typography>
               <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                {selectedProject?.name || 'Not selected'}
+                {selectedProject?.name || 'Not set'}
               </Typography>
             </Grid>
             <Grid item xs={12} sm={6}>
-              <Typography variant="body2" color="text.secondary">Budget Range:</Typography>
+              <Typography variant="body2" color="text.secondary">Budget:</Typography>
               <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                {formData.budgetRange || 'Not selected'}
+                {formData.budgetRange || 'Not set'}
               </Typography>
             </Grid>
             <Grid item xs={12} sm={6}>
-              <Typography variant="body2" color="text.secondary">Timeline &amp; Priority:</Typography>
+              <Typography variant="body2" color="text.secondary">Move-in and priority:</Typography>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
                 <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                  {TIMELINE_OPTIONS.find(t => t.value === formData.requirements.timeline)?.label || 'Not selected'}
+                  {TIMELINE_OPTIONS.find(t => t.value === formData.requirements.timeline)?.label || 'Not set'}
                 </Typography>
                 <Chip
                   size="small"
@@ -1435,9 +1427,9 @@ const CreateLeadPage = () => {
               </Box>
             </Grid>
             <Grid item xs={12} sm={6}>
-              <Typography variant="body2" color="text.secondary">Assigned To:</Typography>
+              <Typography variant="body2" color="text.secondary">Assigned to:</Typography>
               <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                {assignee ? `${assignee.firstName} ${assignee.lastName}` : 'Unassigned'}
+                {assignee ? `${assignee.firstName} ${assignee.lastName}` : 'No one yet'}
               </Typography>
             </Grid>
             {formData.requirements.amenities.length > 0 && (
@@ -1468,7 +1460,7 @@ const CreateLeadPage = () => {
               disabled={isLoading}
             />
           }
-          label="Schedule follow-up"
+          label="Set a follow-up"
         />
       </Grid>
 
@@ -1477,7 +1469,7 @@ const CreateLeadPage = () => {
           <Grid item xs={12} sm={6}>
             <TextField
               fullWidth
-              label="Follow-up Date & Time"
+              label="Follow-up date and time"
               type="datetime-local"
               value={formData.followUpDate ?
                 new Date(formData.followUpDate.getTime() - formData.followUpDate.getTimezoneOffset() * 60000)
@@ -1485,7 +1477,6 @@ const CreateLeadPage = () => {
               }
               onChange={(e) => handleInputChange('followUpDate')(e.target.value ? new Date(e.target.value) : null)}
               disabled={isLoading}
-              helperText="When should the follow-up be done?"
               InputLabelProps={{
                 shrink: true,
               }}
@@ -1494,11 +1485,11 @@ const CreateLeadPage = () => {
 
           <Grid item xs={12} sm={6}>
             <FormControl fullWidth>
-              <InputLabel>Follow-up Type</InputLabel>
+              <InputLabel>How to follow up</InputLabel>
               <Select
                 value={formData.followUpType}
                 onChange={handleInputChange('followUpType')}
-                label="Follow-up Type"
+                label="How to follow up"
                 disabled={isLoading}
               >
                 {FOLLOW_UP_TYPES.map(type => (
@@ -1513,8 +1504,7 @@ const CreateLeadPage = () => {
           <Grid item xs={12}>
             <TextField
               fullWidth
-              label="Follow-up Agenda"
-              placeholder="What should be covered in the follow-up..."
+              label="What to talk about"
               value={formData.followUpNotes}
               onChange={handleInputChange('followUpNotes')}
               disabled={isLoading}
@@ -1532,7 +1522,7 @@ const CreateLeadPage = () => {
       <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 400 }}>
         <CircularProgress size={50} />
         <Typography variant="h6" sx={{ ml: 2 }}>
-          Loading form data...
+          Loading...
         </Typography>
       </Box>
     );
@@ -1553,7 +1543,7 @@ const CreateLeadPage = () => {
         </Link>
         <Typography color="text.primary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
           <ContactPhone fontSize="small" />
-          Create New Lead
+          Add lead
         </Typography>
       </Breadcrumbs>
 
@@ -1568,10 +1558,10 @@ const CreateLeadPage = () => {
           </IconButton>
           <Box>
             <Typography variant="h4" sx={{ fontWeight: 700 }}>
-              Create New Lead
+              Add lead
             </Typography>
             <Typography variant="body1" color="text.secondary">
-              Capture and manage new leads with comprehensive details
+              Three short steps. You can edit the lead later.
             </Typography>
           </Box>
         </Box>
@@ -1618,7 +1608,7 @@ const CreateLeadPage = () => {
               {/* Error Alert */}
               {Object.keys(errors).length > 0 && (
                 <Alert severity="error" sx={{ mb: 3 }}>
-                  Please fix the errors below before proceeding.
+                  Some details are missing or wrong. Fix the fields marked in red.
                 </Alert>
               )}
 
@@ -1655,7 +1645,7 @@ const CreateLeadPage = () => {
                       startIcon={isLoading ? <CircularProgress size={20} /> : <Save />}
                       size="large"
                     >
-                      {isLoading ? 'Creating Lead...' : 'Create Lead'}
+                      {isLoading ? 'Saving...' : 'Save lead'}
                     </Button>
                   )}
                 </Box>

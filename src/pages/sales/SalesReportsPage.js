@@ -77,9 +77,9 @@ const aggregateByPeriod = (data, periodDays) => {
 
 const getCustomerName = (sale) => {
   const l = sale?.lead;
-  if (!l) return 'Unknown';
+  if (!l) return 'Unknown buyer';
   if (l.firstName && l.lastName) return `${l.firstName} ${l.lastName}`;
-  return l.firstName || l.lastName || l.email || l.phone || 'Unknown';
+  return l.firstName || l.lastName || l.email || l.phone || 'Unknown buyer';
 };
 
 // ---------------------------------------------------------------------------
@@ -87,15 +87,15 @@ const getCustomerName = (sale) => {
 // ---------------------------------------------------------------------------
 
 const exportToCSV = (salesData) => {
-  const headers = ['Customer', 'Project', 'Unit', 'Sale Price', 'Status', 'Booking Date', 'Salesperson'];
+  const headers = ['Buyer', 'Project', 'Flat', 'Price', 'Status', 'Booking date', 'Salesperson'];
   const rows = salesData.map(s => [
     getCustomerName(s),
-    s.project?.name || 'Unknown',
-    s.unit?.unitNumber || s.unit?.fullAddress || 'Unknown',
+    s.project?.name || 'Not set',
+    s.unit?.unitNumber || s.unit?.fullAddress || 'Not set',
     s.salePrice || 0,
-    s.status || 'Unknown',
+    s.status || 'Not set',
     s.bookingDate ? formatDate(s.bookingDate) : '',
-    s.salesPerson ? `${s.salesPerson.firstName || ''} ${s.salesPerson.lastName || ''}`.trim() : 'Unassigned',
+    s.salesPerson ? `${s.salesPerson.firstName || ''} ${s.salesPerson.lastName || ''}`.trim() : 'Not assigned',
   ]);
   const csv = [headers, ...rows].map(r => r.map(v => `"${v}"`).join(',')).join('\n');
   const blob = new Blob([csv], { type: 'text/csv' });
@@ -141,7 +141,7 @@ const OverviewTab = ({ salesData, period, loading }) => {
 
   const statusBreakdown = useMemo(() => {
     const counts = {};
-    salesData.forEach(s => { counts[s.status || 'Unknown'] = (counts[s.status || 'Unknown'] || 0) + 1; });
+    salesData.forEach(s => { counts[s.status || 'Not set'] = (counts[s.status || 'Not set'] || 0) + 1; });
     return Object.entries(counts).map(([name, value], i) => ({
       name, value, fill: CHART_COLORS[i % CHART_COLORS.length],
     }));
@@ -172,8 +172,8 @@ const OverviewTab = ({ salesData, period, loading }) => {
       return (
         <ComposedChart data={trendData}>
           {common.children}
-          <Area type="monotone" dataKey="sales" name="Sales" fill={theme.palette.primary.main} fillOpacity={0.15} stroke={theme.palette.primary.main} strokeWidth={2} />
-          <Bar dataKey="revenue" name="Revenue" fill={alpha(theme.palette.success.main, 0.7)} radius={[3, 3, 0, 0]} />
+          <Area type="monotone" dataKey="sales" name="Bookings" fill={theme.palette.primary.main} fillOpacity={0.15} stroke={theme.palette.primary.main} strokeWidth={2} />
+          <Bar dataKey="revenue" name="Value" fill={alpha(theme.palette.success.main, 0.7)} radius={[3, 3, 0, 0]} />
         </ComposedChart>
       );
     }
@@ -181,16 +181,16 @@ const OverviewTab = ({ salesData, period, loading }) => {
       return (
         <RechartsBarChart data={trendData}>
           {common.children}
-          <Bar dataKey="sales" name="Sales" fill={theme.palette.primary.main} radius={[3, 3, 0, 0]} />
-          <Bar dataKey="revenue" name="Revenue" fill={theme.palette.success.main} radius={[3, 3, 0, 0]} />
+          <Bar dataKey="sales" name="Bookings" fill={theme.palette.primary.main} radius={[3, 3, 0, 0]} />
+          <Bar dataKey="revenue" name="Value" fill={theme.palette.success.main} radius={[3, 3, 0, 0]} />
         </RechartsBarChart>
       );
     }
     return (
       <LineChart data={trendData}>
         {common.children}
-        <Line type="monotone" dataKey="sales" name="Sales" stroke={theme.palette.primary.main} strokeWidth={2} dot={{ r: 3 }} />
-        <Line type="monotone" dataKey="revenue" name="Revenue" stroke={theme.palette.success.main} strokeWidth={2} dot={{ r: 3 }} />
+        <Line type="monotone" dataKey="sales" name="Bookings" stroke={theme.palette.primary.main} strokeWidth={2} dot={{ r: 3 }} />
+        <Line type="monotone" dataKey="revenue" name="Value" stroke={theme.palette.success.main} strokeWidth={2} dot={{ r: 3 }} />
       </LineChart>
     );
   };
@@ -201,19 +201,19 @@ const OverviewTab = ({ salesData, period, loading }) => {
       <Grid item xs={12} md={8}>
         <Card variant="outlined" sx={{ height: '100%' }}>
           <CardHeader
-            title={<Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Sales Trend</Typography>}
+            title={<Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Bookings over time</Typography>}
             action={
               <ToggleButtonGroup value={chartType} exclusive onChange={(e, v) => v && setChartType(v)} size="small">
-                <ToggleButton value="area"><Tooltip title="Area"><ShowChart sx={{ fontSize: 18 }} /></Tooltip></ToggleButton>
-                <ToggleButton value="bar"><Tooltip title="Bar"><BarChart sx={{ fontSize: 18 }} /></Tooltip></ToggleButton>
-                <ToggleButton value="line"><Tooltip title="Line"><TimelineIcon sx={{ fontSize: 18 }} /></Tooltip></ToggleButton>
+                <ToggleButton value="area"><Tooltip title="Area chart"><ShowChart sx={{ fontSize: 18 }} /></Tooltip></ToggleButton>
+                <ToggleButton value="bar"><Tooltip title="Bar chart"><BarChart sx={{ fontSize: 18 }} /></Tooltip></ToggleButton>
+                <ToggleButton value="line"><Tooltip title="Line chart"><TimelineIcon sx={{ fontSize: 18 }} /></Tooltip></ToggleButton>
               </ToggleButtonGroup>
             }
           />
           <CardContent sx={{ height: 320 }}>
             {trendData.length === 0 ? (
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
-                <Typography color="text.secondary">No trend data for this period</Typography>
+                <Typography color="text.secondary">No bookings in this period</Typography>
               </Box>
             ) : (
               <ResponsiveContainer>{renderChart()}</ResponsiveContainer>
@@ -225,11 +225,11 @@ const OverviewTab = ({ salesData, period, loading }) => {
       {/* Status pie */}
       <Grid item xs={12} md={4}>
         <Card variant="outlined" sx={{ height: '100%' }}>
-          <CardHeader title={<Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Status Breakdown</Typography>} />
+          <CardHeader title={<Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Bookings by status</Typography>} />
           <CardContent>
             {statusBreakdown.length === 0 ? (
               <Box sx={{ textAlign: 'center', py: 4 }}>
-                <Typography color="text.secondary">No data</Typography>
+                <Typography color="text.secondary">No bookings in this period</Typography>
               </Box>
             ) : (
               <>
@@ -290,11 +290,11 @@ const PerformanceTab = ({ salesData, loading }) => {
     view === 'salesperson'
       ? aggregate(
           s => s.salesPerson?._id || 'unassigned',
-          s => s.salesPerson ? `${s.salesPerson.firstName || ''} ${s.salesPerson.lastName || ''}`.trim() || 'Unassigned' : 'Unassigned',
+          s => s.salesPerson ? `${s.salesPerson.firstName || ''} ${s.salesPerson.lastName || ''}`.trim() || 'Not assigned' : 'Not assigned',
         )
       : aggregate(
           s => s.project?._id || 'unknown',
-          s => s.project?.name || 'Unknown Project',
+          s => s.project?.name || 'Project not set',
         ),
   [view, aggregate]);
 
@@ -305,7 +305,7 @@ const PerformanceTab = ({ salesData, loading }) => {
       <Grid item xs={12} md={8}>
         <Card variant="outlined">
           <CardHeader
-            title={<Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Performance Comparison</Typography>}
+            title={<Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Compare value booked</Typography>}
             action={
               <ToggleButtonGroup value={view} exclusive onChange={(e, v) => v && setView(v)} size="small">
                 <ToggleButton value="salesperson"><Person sx={{ fontSize: 18, mr: 0.5 }} /> People</ToggleButton>
@@ -316,7 +316,7 @@ const PerformanceTab = ({ salesData, loading }) => {
           <CardContent sx={{ height: 380 }}>
             {data.length === 0 ? (
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%' }}>
-                <Typography color="text.secondary">No performance data</Typography>
+                <Typography color="text.secondary">No bookings in this period</Typography>
               </Box>
             ) : (
               <ResponsiveContainer>
@@ -325,7 +325,7 @@ const PerformanceTab = ({ salesData, loading }) => {
                   <XAxis type="number" stroke={theme.palette.text.secondary} tick={{ fontSize: 11 }} />
                   <YAxis type="category" dataKey="name" width={120} stroke={theme.palette.text.secondary} tick={{ fontSize: 11 }} />
                   <RechartsTooltip content={<ChartTooltipContent />} />
-                  <Bar dataKey="revenue" name="Revenue" fill={view === 'salesperson' ? theme.palette.primary.main : theme.palette.success.main} radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="revenue" name="Value" fill={view === 'salesperson' ? theme.palette.primary.main : theme.palette.success.main} radius={[0, 4, 4, 0]} />
                 </RechartsBarChart>
               </ResponsiveContainer>
             )}
@@ -335,7 +335,7 @@ const PerformanceTab = ({ salesData, loading }) => {
 
       <Grid item xs={12} md={4}>
         <Card variant="outlined" sx={{ height: '100%' }}>
-          <CardHeader title={<Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Rankings</Typography>} />
+          <CardHeader title={<Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Ranking</Typography>} />
           <CardContent sx={{ p: 0, maxHeight: 420, overflow: 'auto' }}>
             {data.slice(0, 10).map((p, i) => (
               <Box key={p.id} sx={{ px: 2, py: 1.5, borderBottom: '1px solid', borderColor: 'divider', '&:hover': { bgcolor: 'action.hover' } }}>
@@ -343,12 +343,12 @@ const PerformanceTab = ({ salesData, loading }) => {
                   <Avatar sx={{ width: 28, height: 28, fontSize: '0.75rem', bgcolor: i < 3 ? 'primary.main' : 'grey.400' }}>{i + 1}</Avatar>
                   <Box sx={{ flex: 1, minWidth: 0 }}>
                     <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>{p.name}</Typography>
-                    <Typography variant="caption" color="text.secondary">{p.sales} sale{p.sales !== 1 ? 's' : ''}</Typography>
+                    <Typography variant="caption" color="text.secondary">{p.sales} booking{p.sales !== 1 ? 's' : ''}</Typography>
                   </Box>
                 </Box>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', pl: 5.5 }}>
                   <Typography variant="body2" sx={{ fontWeight: 700, color: 'primary.main' }}>{formatCurrency(p.revenue)}</Typography>
-                  <Typography variant="caption" color="text.secondary">Avg: {formatCurrency(p.avg)}</Typography>
+                  <Typography variant="caption" color="text.secondary">Average: {formatCurrency(p.avg)}</Typography>
                 </Box>
               </Box>
             ))}
@@ -374,17 +374,17 @@ const DetailsTab = ({ salesData, loading, onSaleClick }) => {
   return (
     <Card variant="outlined">
       <CardHeader
-        title={<Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Detailed Sales Data</Typography>}
-        subheader={`${salesData.length} records`}
+        title={<Typography variant="subtitle1" sx={{ fontWeight: 600 }}>All bookings</Typography>}
+        subheader={`${salesData.length} bookings`}
       />
       <TableContainer>
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>Customer</TableCell>
+              <TableCell>Buyer</TableCell>
               <TableCell>Project</TableCell>
-              <TableCell>Unit</TableCell>
-              <TableCell align="right">Sale Price</TableCell>
+              <TableCell>Flat</TableCell>
+              <TableCell align="right">Price</TableCell>
               <TableCell>Status</TableCell>
               <TableCell>Date</TableCell>
               <TableCell>Salesperson</TableCell>
@@ -395,7 +395,7 @@ const DetailsTab = ({ salesData, loading, onSaleClick }) => {
             {paginated.length === 0 ? (
               <TableRow>
                 <TableCell colSpan={8} sx={{ textAlign: 'center', py: 4 }}>
-                  <Typography color="text.secondary">No sales data for this period</Typography>
+                  <Typography color="text.secondary">No bookings in this period</Typography>
                 </TableCell>
               </TableRow>
             ) : paginated.map((sale) => (
@@ -403,7 +403,7 @@ const DetailsTab = ({ salesData, loading, onSaleClick }) => {
                 <TableCell>
                   <Typography variant="body2" sx={{ fontWeight: 500 }}>{getCustomerName(sale)}</Typography>
                 </TableCell>
-                <TableCell>{sale.project?.name || 'Unknown'}</TableCell>
+                <TableCell>{sale.project?.name || '-'}</TableCell>
                 <TableCell>{sale.unit?.unitNumber || sale.unit?.fullAddress || '-'}</TableCell>
                 <TableCell align="right" sx={{ fontWeight: 600, color: 'primary.main' }}>
                   {formatCurrency(sale.salePrice || 0)}
@@ -413,7 +413,7 @@ const DetailsTab = ({ salesData, loading, onSaleClick }) => {
                 <TableCell>
                   {sale.salesPerson
                     ? `${sale.salesPerson.firstName || ''} ${sale.salesPerson.lastName || ''}`.trim()
-                    : 'Unassigned'}
+                    : 'Not assigned'}
                 </TableCell>
                 <TableCell align="center">
                   <IconButton size="small"><Visibility sx={{ fontSize: 16 }} /></IconButton>
@@ -514,7 +514,7 @@ const SalesReportsPage = () => {
 
       setLoading(false);
     } catch (err) {
-      setError('Failed to load reports data. Please try again.');
+      setError('We could not load the reports. Check your internet and try again.');
       setLoading(false);
     } finally {
       if (showRefreshing) setRefreshing(false);
@@ -560,7 +560,7 @@ const SalesReportsPage = () => {
   // FilterBar config
   const salespeople = users.filter(u => u.role?.includes('Sales'));
   const filterConfig = [
-    { key: 'search', type: 'search', label: 'Sales', placeholder: 'Search sales...' },
+    { key: 'search', type: 'search', label: 'Bookings', placeholder: 'Search bookings' },
     { key: 'period', type: 'select', label: 'Period', options: TIME_PERIODS },
     { key: 'project', type: 'select', label: 'Project', options: projects.map(p => ({ value: p._id, label: p.name })) },
     ...(salespeople.length > 0 ? [{
@@ -576,7 +576,7 @@ const SalesReportsPage = () => {
   if (!canViewReports) {
     return (
       <Box sx={{ p: 3 }}>
-        <Alert severity="error">You don't have permission to view sales reports.</Alert>
+        <Alert severity="error">You do not have access to booking reports. Ask your admin.</Alert>
       </Box>
     );
   }
@@ -589,8 +589,8 @@ const SalesReportsPage = () => {
     <Box>
       {/* Header */}
       <PageHeader
-        title="Sales Reports"
-        subtitle="Analytics and performance insights"
+        title="Booking reports"
+        subtitle="See how bookings are going"
         icon={Analytics}
         actions={
           <>
@@ -606,7 +606,7 @@ const SalesReportsPage = () => {
               onClick={(e) => setExportAnchor(e.currentTarget)}
               sx={{ borderRadius: 2 }}
             >
-              {!isMobile && 'Export'}
+              {!isMobile && 'Download'}
             </Button>
           </>
         }
@@ -621,16 +621,16 @@ const SalesReportsPage = () => {
       {/* KPI Cards */}
       <Grid container spacing={2} sx={{ mb: 3 }}>
         <Grid item xs={6} sm={6} md={3}>
-          <KPICard title="Total Sales" value={totalSales} icon={Assessment} color="primary" loading={loading} />
+          <KPICard title="Total bookings" value={totalSales} icon={Assessment} color="primary" loading={loading} />
         </Grid>
         <Grid item xs={6} sm={6} md={3}>
-          <KPICard title="Total Revenue" value={formatCurrency(totalRevenue)} icon={MonetizationOn} color="success" loading={loading} />
+          <KPICard title="Total value" value={formatCurrency(totalRevenue)} icon={MonetizationOn} color="success" loading={loading} />
         </Grid>
         <Grid item xs={6} sm={6} md={3}>
-          <KPICard title="Average Value" value={formatCurrency(avgValue)} icon={TrendingUp} color="info" loading={loading} />
+          <KPICard title="Average booking value" value={formatCurrency(avgValue)} icon={TrendingUp} color="info" loading={loading} />
         </Grid>
         <Grid item xs={6} sm={6} md={3}>
-          <KPICard title="Completion Rate" value={`${completionRate}%`} icon={CheckCircle} color="warning" loading={loading} />
+          <KPICard title="Completed" value={`${completionRate}%`} icon={CheckCircle} color="warning" loading={loading} />
         </Grid>
       </Grid>
 
@@ -651,8 +651,8 @@ const SalesReportsPage = () => {
           sx={{ borderBottom: '1px solid', borderColor: 'divider', px: 2 }}
         >
           <Tab label="Overview" sx={{ textTransform: 'none', fontWeight: 600 }} />
-          <Tab label="Performance" sx={{ textTransform: 'none', fontWeight: 600 }} />
-          <Tab label="Details" sx={{ textTransform: 'none', fontWeight: 600 }} />
+          <Tab label="Compare" sx={{ textTransform: 'none', fontWeight: 600 }} />
+          <Tab label="All bookings" sx={{ textTransform: 'none', fontWeight: 600 }} />
         </Tabs>
 
         <Box sx={{ p: { xs: 2, md: 3 } }}>
@@ -672,11 +672,11 @@ const SalesReportsPage = () => {
       <Menu anchorEl={exportAnchor} open={Boolean(exportAnchor)} onClose={() => setExportAnchor(null)}>
         <MenuItem onClick={() => { exportToCSV(filteredSales); setExportAnchor(null); }}>
           <ListItemIcon><TableView fontSize="small" /></ListItemIcon>
-          <ListItemText primary="Export CSV" secondary="Spreadsheet data" />
+          <ListItemText primary="Download as Excel (CSV)" />
         </MenuItem>
         <MenuItem onClick={() => { window.print(); setExportAnchor(null); }}>
           <ListItemIcon><Print fontSize="small" /></ListItemIcon>
-          <ListItemText primary="Print Report" secondary="Print-friendly view" />
+          <ListItemText primary="Print report" />
         </MenuItem>
       </Menu>
     </Box>

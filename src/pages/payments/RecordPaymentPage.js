@@ -82,6 +82,7 @@ import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { useAuth } from '../../context/AuthContext';
 import { paymentAPI, salesAPI } from '../../services/api';
 import { formatCurrency, formatDate, formatPhoneNumber } from '../../utils/formatters';
+import { serverReason } from '../../utils/plainError';
 
 // ============================================================================
 // CONSTANTS AND CONFIGURATIONS
@@ -93,29 +94,29 @@ import { formatCurrency, formatDate, formatPhoneNumber } from '../../utils/forma
 const PAYMENT_STEPS = [
   {
     id: 'select-sale',
-    label: 'Select Sale/Customer',
-    description: 'Choose the sale or customer for payment',
+    label: 'Choose booking',
+    description: 'Choose the buyer and flat',
     icon: Person,
     required: true,
   },
   {
     id: 'payment-details',
-    label: 'Payment Details',
-    description: 'Enter payment amount and method',
+    label: 'Payment details',
+    description: 'Amount and how it was paid',
     icon: Payment,
     required: true,
   },
   {
     id: 'allocation',
-    label: 'Payment Allocation',
-    description: 'Allocate payment across installments',
+    label: 'Instalments',
+    description: 'Choose which instalments this pays',
     icon: Calculate,
     required: true,
   },
   {
     id: 'confirmation',
-    label: 'Confirmation',
-    description: 'Review and confirm payment',
+    label: 'Check and save',
+    description: 'Check the details, then save',
     icon: CheckCircle,
     required: true,
   },
@@ -129,15 +130,15 @@ const PAYMENT_METHODS = [
     id: 'cash',
     label: 'Cash',
     icon: MonetizationOn,
-    description: 'Cash payment',
+    description: 'Paid in cash',
     requiresReference: false,
     color: '#4caf50',
   },
   {
     id: 'bank_transfer',
-    label: 'Bank Transfer',
+    label: 'Bank transfer',
     icon: AccountBalance,
-    description: 'Bank transfer or NEFT/RTGS',
+    description: 'NEFT, RTGS or IMPS',
     requiresReference: true,
     color: '#2196f3',
   },
@@ -145,23 +146,23 @@ const PAYMENT_METHODS = [
     id: 'cheque',
     label: 'Cheque',
     icon: Receipt,
-    description: 'Cheque payment',
+    description: 'Paid by cheque',
     requiresReference: true,
     color: '#ff9800',
   },
   {
     id: 'credit_card',
-    label: 'Credit Card',
+    label: 'Card',
     icon: CreditCard,
-    description: 'Credit/Debit card payment',
+    description: 'Credit or debit card',
     requiresReference: true,
     color: '#9c27b0',
   },
   {
     id: 'online',
-    label: 'Online Payment',
+    label: 'Online payment',
     icon: Payment,
-    description: 'UPI, net banking, etc.',
+    description: 'UPI or net banking',
     requiresReference: true,
     color: '#00bcd4',
   },
@@ -171,9 +172,9 @@ const PAYMENT_METHODS = [
  * Payment status configurations
  */
 const PAYMENT_STATUS_OPTIONS = [
-  { value: 'completed', label: 'Completed', description: 'Payment completed and cleared' },
-  { value: 'pending', label: 'Pending', description: 'Payment received but pending clearance' },
-  { value: 'clearing', label: 'Clearing', description: 'Payment under clearing process' },
+  { value: 'completed', label: 'Cleared', description: 'The money is in the bank' },
+  { value: 'pending', label: 'Not cleared yet', description: 'Received, but not yet in the bank' },
+  { value: 'clearing', label: 'Clearing', description: 'The bank is clearing it' },
 ];
 
 // ============================================================================
@@ -206,10 +207,10 @@ const calculateTotalPending = (installments) => {
  * @returns {string} Formatted customer name
  */
 const formatCustomerName = (customer) => {
-  if (!customer) return 'Unknown Customer';
+  if (!customer) return 'Name not set';
   const firstName = customer.firstName || '';
   const lastName = customer.lastName || '';
-  return `${firstName} ${lastName}`.trim() || customer.email || 'Unknown Customer';
+  return `${firstName} ${lastName}`.trim() || customer.email || 'Name not set';
 };
 
 /**
@@ -286,7 +287,7 @@ const SaleSelectionStep = ({ selectedSaleId, onSaleSelect, saleData }) => {
     return (
       <Card>
         <CardHeader
-          title="Selected Sale"
+          title="Booking"
           avatar={
             <Avatar sx={{ bgcolor: 'primary.main' }}>
               <Business />
@@ -296,7 +297,7 @@ const SaleSelectionStep = ({ selectedSaleId, onSaleSelect, saleData }) => {
         <CardContent>
           <Grid container spacing={2}>
             <Grid item xs={12} md={6}>
-              <Typography variant="body2" color="textSecondary">Customer</Typography>
+              <Typography variant="body2" color="textSecondary">Buyer</Typography>
               <Typography variant="body1" fontWeight="medium">
                 {formatCustomerName(saleData.lead)}
               </Typography>
@@ -304,17 +305,17 @@ const SaleSelectionStep = ({ selectedSaleId, onSaleSelect, saleData }) => {
             <Grid item xs={12} md={6}>
               <Typography variant="body2" color="textSecondary">Project</Typography>
               <Typography variant="body1" fontWeight="medium">
-                {saleData.project?.name || 'Unknown Project'}
+                {saleData.project?.name || 'Not set'}
               </Typography>
             </Grid>
             <Grid item xs={12} md={6}>
-              <Typography variant="body2" color="textSecondary">Unit</Typography>
+              <Typography variant="body2" color="textSecondary">Flat</Typography>
               <Typography variant="body1" fontWeight="medium">
-                {saleData.unit?.unitNumber || saleData.unit?.name || 'Unknown Unit'}
+                {saleData.unit?.unitNumber || saleData.unit?.name || 'Not set'}
               </Typography>
             </Grid>
             <Grid item xs={12} md={6}>
-              <Typography variant="body2" color="textSecondary">Sale Amount</Typography>
+              <Typography variant="body2" color="textSecondary">Booking amount</Typography>
               <Typography variant="body1" fontWeight="medium" color="primary">
                 {formatCurrency(saleData.salePrice)}
               </Typography>
@@ -329,7 +330,7 @@ const SaleSelectionStep = ({ selectedSaleId, onSaleSelect, saleData }) => {
     <Box>
       <Card sx={{ mb: 3 }}>
         <CardHeader
-          title="Search Sales"
+          title="Find the booking"
           avatar={<Search color="primary" />}
         />
         <CardContent>
@@ -360,8 +361,8 @@ const SaleSelectionStep = ({ selectedSaleId, onSaleSelect, saleData }) => {
             renderInput={(params) => (
               <TextField
                 {...params}
-                label="Search by customer name, project, or unit"
-                placeholder="Type to search..."
+                label="Search by buyer name, project or flat"
+                placeholder="Start typing"
                 InputProps={{
                   ...params.InputProps,
                   endAdornment: (
@@ -384,7 +385,7 @@ const SaleSelectionStep = ({ selectedSaleId, onSaleSelect, saleData }) => {
       {selectedSale && (
         <Card>
           <CardHeader
-            title="Selected Sale Details"
+            title="Booking details"
             avatar={
               <Avatar sx={{ bgcolor: 'success.main' }}>
                 <CheckCircle />
@@ -394,7 +395,7 @@ const SaleSelectionStep = ({ selectedSaleId, onSaleSelect, saleData }) => {
           <CardContent>
             <Grid container spacing={2}>
               <Grid item xs={12} md={6}>
-                <Typography variant="body2" color="textSecondary">Customer</Typography>
+                <Typography variant="body2" color="textSecondary">Buyer</Typography>
                 <Typography variant="body1" fontWeight="medium">
                   {formatCustomerName(selectedSale.lead)}
                 </Typography>
@@ -407,23 +408,23 @@ const SaleSelectionStep = ({ selectedSaleId, onSaleSelect, saleData }) => {
               <Grid item xs={12} md={6}>
                 <Typography variant="body2" color="textSecondary">Project</Typography>
                 <Typography variant="body1" fontWeight="medium">
-                  {selectedSale.project?.name || 'Unknown Project'}
+                  {selectedSale.project?.name || 'Not set'}
                 </Typography>
               </Grid>
               <Grid item xs={12} md={6}>
-                <Typography variant="body2" color="textSecondary">Unit</Typography>
+                <Typography variant="body2" color="textSecondary">Flat</Typography>
                 <Typography variant="body1" fontWeight="medium">
-                  {selectedSale.unit?.unitNumber || selectedSale.unit?.name || 'Unknown Unit'}
+                  {selectedSale.unit?.unitNumber || selectedSale.unit?.name || 'Not set'}
                 </Typography>
               </Grid>
               <Grid item xs={12} md={6}>
-                <Typography variant="body2" color="textSecondary">Sale Amount</Typography>
+                <Typography variant="body2" color="textSecondary">Booking amount</Typography>
                 <Typography variant="h6" fontWeight="bold" color="primary">
                   {formatCurrency(selectedSale.salePrice)}
                 </Typography>
               </Grid>
               <Grid item xs={12} md={6}>
-                <Typography variant="body2" color="textSecondary">Sale Date</Typography>
+                <Typography variant="body2" color="textSecondary">Booking date</Typography>
                 <Typography variant="body1">
                   {formatDate(selectedSale.bookingDate)}
                 </Typography>
@@ -465,20 +466,20 @@ const PaymentDetailsStep = ({ paymentData, onPaymentDataChange, saleData }) => {
       {/* Payment Amount */}
       <Card>
         <CardHeader
-          title="Payment Amount"
+          title="Amount"
           avatar={<AttachMoney color="primary" />}
         />
         <CardContent>
           <TextField
             fullWidth
-            label="Payment Amount"
+            label="Amount received"
             type="number"
             value={paymentData.amount || ''}
             onChange={(e) => handleChange('amount', parseFloat(e.target.value) || 0)}
             InputProps={{
               startAdornment: <InputAdornment position="start">₹</InputAdornment>,
             }}
-            helperText="Enter the payment amount received"
+            helperText="How much the buyer paid"
             required
           />
         </CardContent>
@@ -487,7 +488,7 @@ const PaymentDetailsStep = ({ paymentData, onPaymentDataChange, saleData }) => {
       {/* Payment Method */}
       <Card>
         <CardHeader
-          title="Payment Method"
+          title="How it was paid"
           avatar={<Payment color="primary" />}
         />
         <CardContent>
@@ -531,17 +532,17 @@ const PaymentDetailsStep = ({ paymentData, onPaymentDataChange, saleData }) => {
       {selectedMethod.requiresReference && (
         <Card>
           <CardHeader
-            title="Payment Reference"
+            title="Reference number"
             avatar={<Receipt color="primary" />}
           />
           <CardContent>
             <TextField
               fullWidth
-              label="Reference Number"
+              label="Reference number"
               value={paymentData.paymentReference || ''}
               onChange={(e) => handleChange('paymentReference', e.target.value)}
-              placeholder="Enter transaction ID, cheque number, etc."
-              helperText={`Reference number for ${selectedMethod.label} payment`}
+              placeholder="UTR number, cheque number or receipt number"
+              helperText="The number on the bank slip, cheque or receipt"
               required={selectedMethod.requiresReference}
             />
           </CardContent>
@@ -551,17 +552,17 @@ const PaymentDetailsStep = ({ paymentData, onPaymentDataChange, saleData }) => {
       {/* Payment Date */}
       <Card>
         <CardHeader
-          title="Payment Date"
+          title="Payment date"
           avatar={<CalendarToday color="primary" />}
         />
         <CardContent>
           <LocalizationProvider dateAdapter={AdapterDateFns}>
             <DatePicker
-              label="Payment Date"
+              label="Payment date"
               value={paymentData.paymentDate || new Date()}
               onChange={(date) => handleChange('paymentDate', date)}
               renderInput={(params) => (
-                <TextField {...params} fullWidth helperText="Date when payment was received" />
+                <TextField {...params} fullWidth helperText="The day the money was received" />
               )}
               maxDate={new Date()}
             />
@@ -572,15 +573,15 @@ const PaymentDetailsStep = ({ paymentData, onPaymentDataChange, saleData }) => {
       {/* Payment Status */}
       <Card>
         <CardHeader
-          title="Payment Status"
+          title="Has it cleared?"
           avatar={<CheckCircle color="primary" />}
         />
         <CardContent>
           <FormControl fullWidth>
-            <InputLabel>Payment Status</InputLabel>
+            <InputLabel>Cleared or not</InputLabel>
             <Select
               value={paymentData.status || 'completed'}
-              label="Payment Status"
+              label="Cleared or not"
               onChange={(e) => handleChange('status', e.target.value)}
             >
               {PAYMENT_STATUS_OPTIONS.map((option) => (
@@ -601,7 +602,7 @@ const PaymentDetailsStep = ({ paymentData, onPaymentDataChange, saleData }) => {
       {/* Notes */}
       <Card>
         <CardHeader
-          title="Payment Notes"
+          title="Notes"
           avatar={<Edit color="primary" />}
         />
         <CardContent>
@@ -609,10 +610,10 @@ const PaymentDetailsStep = ({ paymentData, onPaymentDataChange, saleData }) => {
             fullWidth
             multiline
             rows={3}
-            label="Notes (Optional)"
+            label="Notes (optional)"
             value={paymentData.notes || ''}
             onChange={(e) => handleChange('notes', e.target.value)}
-            placeholder="Any additional notes about this payment..."
+            placeholder="Anything to remember about this payment"
           />
         </CardContent>
       </Card>
@@ -690,9 +691,9 @@ const PaymentAllocationStep = ({ installments, allocation, onAllocationChange, t
   if (!installments?.length) {
     return (
       <Alert severity="info">
-        <Typography variant="h6">No Installments Found</Typography>
+        <Typography variant="h6">No instalments yet</Typography>
         <Typography variant="body2">
-          This sale doesn't have payment plan installments configured. The payment will be recorded as a general payment.
+          This booking has no payment plan yet. The payment will be saved against the booking as a whole.
         </Typography>
       </Alert>
     );
@@ -703,25 +704,25 @@ const PaymentAllocationStep = ({ installments, allocation, onAllocationChange, t
       {/* Allocation Summary */}
       <Card>
         <CardHeader
-          title="Payment Allocation Summary"
+          title="How this payment is split"
           avatar={<Calculate color="primary" />}
         />
         <CardContent>
           <Grid container spacing={2}>
             <Grid item xs={12} sm={4}>
-              <Typography variant="body2" color="textSecondary">Payment Amount</Typography>
+              <Typography variant="body2" color="textSecondary">Amount received</Typography>
               <Typography variant="h6" fontWeight="bold" color="primary">
                 {formatCurrency(totalAmount)}
               </Typography>
             </Grid>
             <Grid item xs={12} sm={4}>
-              <Typography variant="body2" color="textSecondary">Total Allocated</Typography>
+              <Typography variant="body2" color="textSecondary">Set against instalments</Typography>
               <Typography variant="h6" fontWeight="bold" color="success.main">
                 {formatCurrency(totalAllocated)}
               </Typography>
             </Grid>
             <Grid item xs={12} sm={4}>
-              <Typography variant="body2" color="textSecondary">Remaining</Typography>
+              <Typography variant="body2" color="textSecondary">Left over</Typography>
               <Typography 
                 variant="h6" 
                 fontWeight="bold" 
@@ -738,8 +739,8 @@ const PaymentAllocationStep = ({ installments, allocation, onAllocationChange, t
               sx={{ mt: 2 }}
             >
               {remainingAmount > 0 
-                ? `Unallocated amount: ${formatCurrency(remainingAmount)}. This will be recorded as advance payment.`
-                : `Over-allocated by: ${formatCurrency(Math.abs(remainingAmount))}. Please adjust the allocation.`
+                ? `${formatCurrency(remainingAmount)} is left over. It will be kept as an advance payment.`
+                : `The amounts below add up to ${formatCurrency(Math.abs(remainingAmount))} more than the payment. Reduce them.`
               }
             </Alert>
           )}
@@ -757,21 +758,21 @@ const PaymentAllocationStep = ({ installments, allocation, onAllocationChange, t
                   onChange={(e) => setAutoAllocate(e.target.checked)}
                 />
               }
-              label="Auto-allocate to oldest dues first"
+              label="Pay the oldest instalments first"
             />
             <Button
               variant="outlined"
               onClick={handleAutoAllocate}
               disabled={autoAllocate}
             >
-              Auto Allocate
+              Fill oldest first
             </Button>
             <Button
               variant="outlined"
               color="error"
               onClick={handleClearAllocation}
             >
-              Clear All
+              Clear all
             </Button>
           </Stack>
         </CardContent>
@@ -780,17 +781,17 @@ const PaymentAllocationStep = ({ installments, allocation, onAllocationChange, t
       {/* Installments List */}
       <Card>
         <CardHeader
-          title="Installments"
-          subheader={`${installments.length} installments • Total pending: ${formatCurrency(totalPending)}`}
+          title="Instalments"
+          subheader={`${installments.length} instalments • Still to pay: ${formatCurrency(totalPending)}`}
         />
         <TableContainer>
           <Table>
             <TableHead>
               <TableRow>
-                <TableCell>Installment</TableCell>
-                <TableCell>Due Date</TableCell>
-                <TableCell>Pending Amount</TableCell>
-                <TableCell>Allocation</TableCell>
+                <TableCell>Instalment</TableCell>
+                <TableCell>Due date</TableCell>
+                <TableCell>Still to pay</TableCell>
+                <TableCell>Pay now</TableCell>
                 <TableCell>Status</TableCell>
               </TableRow>
             </TableHead>
@@ -806,7 +807,7 @@ const PaymentAllocationStep = ({ installments, allocation, onAllocationChange, t
                     <TableCell>
                       <Box>
                         <Typography variant="body2" fontWeight="medium">
-                          {installment.description || `Installment ${installment.installmentNumber}`}
+                          {installment.description || `Instalment ${installment.installmentNumber}`}
                         </Typography>
                         <Typography variant="caption" color="textSecondary">
                           #{installment.installmentNumber}
@@ -822,7 +823,7 @@ const PaymentAllocationStep = ({ installments, allocation, onAllocationChange, t
                         {formatDate(installment.currentDueDate)}
                       </Typography>
                       {isOverdue && (
-                        <Chip size="small" label="Overdue" color="error" />
+                        <Chip size="small" label="Late" color="error" />
                       )}
                     </TableCell>
                     
@@ -848,11 +849,11 @@ const PaymentAllocationStep = ({ installments, allocation, onAllocationChange, t
                     
                     <TableCell>
                       {isFullyAllocated ? (
-                        <Chip size="small" label="Fully Paid" color="success" icon={<CheckCircle />} />
+                        <Chip size="small" label="Paid in full" color="success" icon={<CheckCircle />} />
                       ) : allocatedAmount > 0 ? (
-                        <Chip size="small" label="Partial" color="warning" />
+                        <Chip size="small" label="Part paid" color="warning" />
                       ) : (
-                        <Chip size="small" label="Pending" color="default" />
+                        <Chip size="small" label="Not paid" color="default" />
                       )}
                     </TableCell>
                   </TableRow>
@@ -891,13 +892,13 @@ const PaymentConfirmationStep = ({ saleData, paymentData, allocation, installmen
       {/* Payment Summary */}
       <Card>
         <CardHeader
-          title="Payment Summary"
+          title="Check the payment"
           avatar={<Receipt color="primary" />}
         />
         <CardContent>
           <Grid container spacing={2}>
             <Grid item xs={12} sm={6}>
-              <Typography variant="body2" color="textSecondary">Customer</Typography>
+              <Typography variant="body2" color="textSecondary">Buyer</Typography>
               <Typography variant="body1" fontWeight="medium">
                 {formatCustomerName(saleData?.lead)}
               </Typography>
@@ -905,17 +906,17 @@ const PaymentConfirmationStep = ({ saleData, paymentData, allocation, installmen
             <Grid item xs={12} sm={6}>
               <Typography variant="body2" color="textSecondary">Project</Typography>
               <Typography variant="body1" fontWeight="medium">
-                {saleData?.project?.name || 'Unknown Project'}
+                {saleData?.project?.name || 'Not set'}
               </Typography>
             </Grid>
             <Grid item xs={12} sm={6}>
-              <Typography variant="body2" color="textSecondary">Payment Amount</Typography>
+              <Typography variant="body2" color="textSecondary">Amount received</Typography>
               <Typography variant="h6" fontWeight="bold" color="primary">
                 {formatCurrency(paymentData.amount)}
               </Typography>
             </Grid>
             <Grid item xs={12} sm={6}>
-              <Typography variant="body2" color="textSecondary">Payment Method</Typography>
+              <Typography variant="body2" color="textSecondary">How it was paid</Typography>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <paymentMethod.icon sx={{ color: paymentMethod.color, fontSize: 20 }} />
                 <Typography variant="body1" fontWeight="medium">
@@ -924,7 +925,7 @@ const PaymentConfirmationStep = ({ saleData, paymentData, allocation, installmen
               </Box>
             </Grid>
             <Grid item xs={12} sm={6}>
-              <Typography variant="body2" color="textSecondary">Payment Date</Typography>
+              <Typography variant="body2" color="textSecondary">Payment date</Typography>
               <Typography variant="body1">
                 {formatDate(paymentData.paymentDate)}
               </Typography>
@@ -933,13 +934,13 @@ const PaymentConfirmationStep = ({ saleData, paymentData, allocation, installmen
               <Typography variant="body2" color="textSecondary">Status</Typography>
               <Chip 
                 size="small" 
-                label={PAYMENT_STATUS_OPTIONS.find(opt => opt.value === paymentData.status)?.label || 'Completed'} 
+                label={PAYMENT_STATUS_OPTIONS.find(opt => opt.value === paymentData.status)?.label || 'Cleared'} 
                 color="success" 
               />
             </Grid>
             {paymentData.paymentReference && (
               <Grid item xs={12}>
-                <Typography variant="body2" color="textSecondary">Reference Number</Typography>
+                <Typography variant="body2" color="textSecondary">Reference number</Typography>
                 <Typography variant="body1" fontWeight="medium">
                   {paymentData.paymentReference}
                 </Typography>
@@ -961,16 +962,16 @@ const PaymentConfirmationStep = ({ saleData, paymentData, allocation, installmen
       {allocatedInstallments.length > 0 && (
         <Card>
           <CardHeader
-            title="Payment Allocation"
-            subheader={`${allocatedInstallments.length} installments • Total: ${formatCurrency(totalAllocated)}`}
+            title="Instalments this pays"
+            subheader={`${allocatedInstallments.length} instalments • Total: ${formatCurrency(totalAllocated)}`}
           />
           <TableContainer>
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  <TableCell>Installment</TableCell>
-                  <TableCell>Due Date</TableCell>
-                  <TableCell>Allocated Amount</TableCell>
+                  <TableCell>Instalment</TableCell>
+                  <TableCell>Due date</TableCell>
+                  <TableCell>Amount paid</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -978,7 +979,7 @@ const PaymentConfirmationStep = ({ saleData, paymentData, allocation, installmen
                   <TableRow key={installment._id}>
                     <TableCell>
                       <Typography variant="body2">
-                        {installment.description || `Installment ${installment.installmentNumber}`}
+                        {installment.description || `Instalment ${installment.installmentNumber}`}
                       </Typography>
                     </TableCell>
                     <TableCell>
@@ -1005,10 +1006,10 @@ const PaymentConfirmationStep = ({ saleData, paymentData, allocation, installmen
           <CardContent>
             <Alert severity="info">
               <Typography variant="subtitle2" gutterBottom>
-                Advance Payment
+                Advance payment
               </Typography>
               <Typography variant="body2">
-                {formatCurrency(advanceAmount)} will be recorded as advance payment and can be adjusted against future installments.
+                {formatCurrency(advanceAmount)} will be kept as an advance and can be used for later instalments.
               </Typography>
             </Alert>
           </CardContent>
@@ -1113,7 +1114,7 @@ const RecordPaymentPage = () => {
 
     } catch (err) {
       console.error('❌ Error fetching sale data:', err);
-      setError(err.response?.data?.message || 'Failed to load sale data');
+      setError('We could not open this booking. Check your internet and try again.');
     } finally {
       setLoading(false);
     }
@@ -1186,7 +1187,7 @@ const RecordPaymentPage = () => {
       } else {
         setSnackbar({
           open: true,
-          message: 'Please complete the current step before proceeding',
+          message: 'Fill in this step before you go on',
           severity: 'warning'
         });
       }
@@ -1274,23 +1275,23 @@ const RecordPaymentPage = () => {
 
       setSnackbar({
         open: true,
-        message: 'Payment recorded successfully!',
+        message: 'Payment saved',
         severity: 'success'
       });
 
       // Navigate to payment plan or success page
       setTimeout(() => {
         navigate(`/payments/plans/${selectedSale._id}`, {
-          state: { message: 'Payment recorded successfully' }
+          state: { message: 'Payment saved' }
         });
       }, 2000);
 
     } catch (err) {
       console.error('❌ Error recording payment:', err);
-      setError(err.response?.data?.message || 'Failed to record payment');
+      setError(serverReason(err, 'We could not save this payment. Check your internet and try again.'));
       setSnackbar({
         open: true,
-        message: err.response?.data?.message || 'Failed to record payment',
+        message: serverReason(err, 'We could not save this payment. Check your internet and try again.'),
         severity: 'error'
       });
     } finally {
@@ -1314,7 +1315,7 @@ const RecordPaymentPage = () => {
     return (
       <Box sx={{ p: 3 }}>
         <Alert severity="error">
-          You don't have permission to record payments.
+          You are not allowed to enter payments. Ask your admin.
         </Alert>
       </Box>
     );
@@ -1337,7 +1338,7 @@ const RecordPaymentPage = () => {
           severity="error" 
           action={
             <Button color="inherit" size="small" onClick={() => navigate('/payments/dashboard')}>
-              Back to Dashboard
+              Back to payments
             </Button>
           }
         >
@@ -1353,10 +1354,10 @@ const RecordPaymentPage = () => {
       <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <Box>
           <Typography variant="h4" fontWeight="bold" gutterBottom>
-            Record Payment
+            Enter payment
           </Typography>
           <Typography variant="body1" color="text.secondary">
-            Record customer payment and allocate across installments
+            Enter money a buyer has paid and choose which instalments it pays
           </Typography>
         </Box>
         <Button
@@ -1439,7 +1440,7 @@ const RecordPaymentPage = () => {
                               {submitting ? (
                                 <CircularProgress size={20} />
                               ) : activeStep === PAYMENT_STEPS.length - 1 ? (
-                                'Record Payment'
+                                'Save payment'
                               ) : (
                                 'Next'
                               )}
@@ -1505,7 +1506,7 @@ const RecordPaymentPage = () => {
               disabled={!isStepValid(activeStep) || submitting}
               endIcon={submitting ? <CircularProgress size={20} /> : activeStep === PAYMENT_STEPS.length - 1 ? <Save /> : <ArrowBack sx={{ transform: 'scaleX(-1)' }} />}
             >
-              {activeStep === PAYMENT_STEPS.length - 1 ? 'Record Payment' : 'Next'}
+              {activeStep === PAYMENT_STEPS.length - 1 ? 'Save payment' : 'Next'}
             </Button>
           </Box>
         </Box>

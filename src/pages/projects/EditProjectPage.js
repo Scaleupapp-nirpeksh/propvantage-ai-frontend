@@ -55,24 +55,25 @@ import {
 
 import { useAuth } from '../../context/AuthContext';
 import { projectAPI } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 
 // Project type configurations
 const PROJECT_TYPES = [
-  { value: 'apartment', label: 'Apartment Complex', icon: Apartment },
-  { value: 'villa', label: 'Villa Project', icon: Villa },
+  { value: 'apartment', label: 'Apartments', icon: Apartment },
+  { value: 'villa', label: 'Villas', icon: Villa },
   { value: 'township', label: 'Township', icon: Domain },
-  { value: 'plot', label: 'Plot Development', icon: Business },
+  { value: 'plot', label: 'Plots', icon: Business },
   { value: 'commercial', label: 'Commercial', icon: Business },
-  { value: 'mixed', label: 'Mixed Development', icon: Domain },
+  { value: 'mixed', label: 'Mixed', icon: Domain },
 ];
 
 const PROJECT_STATUSES = [
   { value: 'planning', label: 'Planning', color: 'info' },
-  { value: 'pre-launch', label: 'Pre-Launch', color: 'info' },
+  { value: 'pre-launch', label: 'Pre-launch', color: 'info' },
   { value: 'launched', label: 'Launched', color: 'primary' },
-  { value: 'under-construction', label: 'Under Construction', color: 'warning' },
+  { value: 'under-construction', label: 'Under construction', color: 'warning' },
   { value: 'completed', label: 'Completed', color: 'success' },
-  { value: 'on-hold', label: 'On Hold', color: 'error' },
+  { value: 'on-hold', label: 'On hold', color: 'error' },
 ];
 
 // Utility function to extract ID safely
@@ -111,7 +112,7 @@ const EditProjectBreadcrumbs = ({ project }) => {
       </Link>
       <Typography color="text.primary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
         <Edit fontSize="small" />
-        Edit Project
+        Edit project
       </Typography>
     </Breadcrumbs>
   );
@@ -133,38 +134,38 @@ const DeleteConfirmationDialog = ({ open, onClose, onConfirm, project, loading }
     >
       <DialogTitle sx={{ color: 'error.main', display: 'flex', alignItems: 'center', gap: 1 }}>
         <Warning />
-        Delete Project
+        Delete project
       </DialogTitle>
       <DialogContent>
         <DialogContentText sx={{ mb: 2 }}>
-          This action cannot be undone. This will permanently delete the project
-          <strong> "{project?.name}"</strong> and all associated data including:
+          You cannot undo this. It will delete the project
+          <strong> "{project?.name}"</strong> and everything in it:
         </DialogContentText>
         
         <Box sx={{ ml: 2, mb: 2 }}>
-          <Typography variant="body2" component="li">All towers and units</Typography>
-          <Typography variant="body2" component="li">All leads and sales data</Typography>
-          <Typography variant="body2" component="li">All financial records</Typography>
-          <Typography variant="body2" component="li">All documents and media</Typography>
+          <Typography variant="body2" component="li">All towers and flats</Typography>
+          <Typography variant="body2" component="li">All leads and bookings</Typography>
+          <Typography variant="body2" component="li">All payments and money details</Typography>
+          <Typography variant="body2" component="li">All documents and photos</Typography>
         </Box>
 
         <Alert severity="error" sx={{ mb: 2 }}>
           <Typography variant="subtitle2" gutterBottom>
-            This action is irreversible!
+            You cannot get this back
           </Typography>
           <Typography variant="body2">
-            Please type <strong>{expectedText}</strong> below to confirm deletion.
+            To delete, type <strong>{expectedText}</strong> below.
           </Typography>
         </Alert>
 
         <TextField
           fullWidth
-          label="Confirm project name"
+          label="Type the project name"
           value={confirmText}
           onChange={(e) => setConfirmText(e.target.value)}
           placeholder={expectedText}
           error={confirmText !== '' && !isConfirmValid}
-          helperText={confirmText !== '' && !isConfirmValid ? "Project name doesn't match" : ''}
+          helperText={confirmText !== '' && !isConfirmValid ? "This does not match the project name" : ''}
           sx={{ mt: 1 }}
         />
       </DialogContent>
@@ -182,7 +183,7 @@ const DeleteConfirmationDialog = ({ open, onClose, onConfirm, project, loading }
           disabled={!isConfirmValid || loading}
           startIcon={loading ? <CircularProgress size={20} /> : <Delete />}
         >
-          {loading ? 'Deleting...' : 'Delete Project'}
+          {loading ? 'Deleting...' : 'Delete project'}
         </Button>
       </DialogActions>
     </Dialog>
@@ -303,7 +304,7 @@ const EditProjectPage = () => {
 
     } catch (error) {
       console.error('Error fetching project:', error);
-      setError('Failed to load project details. Please try again.');
+      setError('We could not open this project. Check your internet and try again.');
     } finally {
       setLoading(false);
     }
@@ -333,13 +334,13 @@ const EditProjectPage = () => {
     
     for (const field of requiredFields) {
       if (!formData[field]) {
-        setError(`${field.charAt(0).toUpperCase() + field.slice(1)} is required`);
+        setError('Fill in the project name and type.');
         return false;
       }
     }
 
     if (formData.location.pincode && !/^\d{6}$/.test(formData.location.pincode)) {
-      setError('PIN code must be 6 digits');
+      setError('PIN code must have 6 digits.');
       return false;
     }
 
@@ -371,7 +372,7 @@ const EditProjectPage = () => {
 
     } catch (error) {
       console.error('❌ Project update failed:', error);
-      setError(error.response?.data?.message || 'Failed to update project. Please try again.');
+      setError(serverReason(error, 'We could not save your changes. Check the details and try again.'));
     } finally {
       setSaving(false);
     }
@@ -394,7 +395,7 @@ const EditProjectPage = () => {
 
     } catch (error) {
       console.error('❌ Project deletion failed:', error);
-      setError(error.response?.data?.message || 'Failed to delete project. Please try again.');
+      setError(serverReason(error, 'We could not delete this project. Check your internet and try again.'));
       setDeleteDialogOpen(false);
     } finally {
       setDeleting(false);
@@ -405,7 +406,7 @@ const EditProjectPage = () => {
   if (!validProjectId) {
     return (
       <Alert severity="error">
-        Invalid project ID in URL. Please check the URL and try again.
+        We could not find this project. Go back to Projects and open it again.
       </Alert>
     );
   }
@@ -424,7 +425,7 @@ const EditProjectPage = () => {
         severity="error"
         action={
           <Button color="inherit" size="small" onClick={fetchProject}>
-            Retry
+            Try again
           </Button>
         }
       >
@@ -436,7 +437,7 @@ const EditProjectPage = () => {
   if (!project) {
     return (
       <Alert severity="warning">
-        Project not found
+        We could not find this project.
       </Alert>
     );
   }
@@ -458,7 +459,7 @@ const EditProjectPage = () => {
               onClick={() => navigate(`/projects/${validProjectId}`)}
               sx={{ mb: 1 }}
             >
-              Back to Project
+              Back to project
             </Button>
           </Box>
           
@@ -470,7 +471,7 @@ const EditProjectPage = () => {
               onClick={() => setDeleteDialogOpen(true)}
               disabled={saving || deleting}
             >
-              Delete Project
+              Delete project
             </Button>
           )}
         </Box>
@@ -481,7 +482,7 @@ const EditProjectPage = () => {
           </Avatar>
           <Box>
             <Typography variant="h4" sx={{ fontWeight: 700, mb: 0.5 }}>
-              Edit Project
+              Edit project
             </Typography>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Typography variant="h6" color="text.secondary">
@@ -503,10 +504,10 @@ const EditProjectPage = () => {
       {success && (
         <Alert severity="success" sx={{ mb: 3 }}>
           <Typography variant="h6" gutterBottom>
-            Project Updated Successfully! 🎉
+            Changes saved
           </Typography>
           <Typography>
-            All changes have been saved. Redirecting to project details...
+            Opening the project...
           </Typography>
         </Alert>
       )}
@@ -526,29 +527,29 @@ const EditProjectPage = () => {
             <CardContent sx={{ p: 3 }}>
               <Typography variant="h6" sx={{ fontWeight: 600, mb: 3, display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Info color="primary" />
-                Basic Information
+                Basic details
               </Typography>
               
               <Grid container spacing={3}>
                 <Grid item xs={12} md={6}>
                   <TextField
                     fullWidth
-                    label="Project Name"
+                    label="Project name"
                     value={formData.name}
                     onChange={(e) => handleInputChange('name', e.target.value)}
                     required
                     error={!formData.name}
-                    helperText={!formData.name ? 'Project name is required' : ''}
+                    helperText={!formData.name ? 'Enter the project name' : ''}
                   />
                 </Grid>
                 
                 <Grid item xs={12} md={6}>
                   <FormControl fullWidth required>
-                    <InputLabel>Project Type</InputLabel>
+                    <InputLabel>Project type</InputLabel>
                     <Select
                       value={formData.type}
                       onChange={(e) => handleInputChange('type', e.target.value)}
-                      label="Project Type"
+                      label="Project type"
                     >
                       {PROJECT_TYPES.map((type) => (
                         <MenuItem key={type.value} value={type.value}>
@@ -564,11 +565,11 @@ const EditProjectPage = () => {
                 
                 <Grid item xs={12} md={6}>
                   <FormControl fullWidth>
-                    <InputLabel>Status</InputLabel>
+                    <InputLabel>Project stage</InputLabel>
                     <Select
                       value={formData.status}
                       onChange={(e) => handleInputChange('status', e.target.value)}
-                      label="Status"
+                      label="Project stage"
                     >
                       {PROJECT_STATUSES.map((status) => (
                         <MenuItem key={status.value} value={status.value}>
@@ -587,12 +588,12 @@ const EditProjectPage = () => {
                 <Grid item xs={12}>
                   <TextField
                     fullWidth
-                    label="Description"
+                    label="About the project"
                     value={formData.description}
                     onChange={(e) => handleInputChange('description', e.target.value)}
                     multiline
                     rows={3}
-                    placeholder="Enter project description..."
+                    placeholder="What is special about this project?"
                   />
                 </Grid>
               </Grid>
@@ -604,7 +605,7 @@ const EditProjectPage = () => {
             <AccordionSummary expandIcon={<ExpandMore />}>
               <Typography variant="h6" sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
                 <LocationOn color="primary" />
-                Location Details
+                Location
               </Typography>
             </AccordionSummary>
             <AccordionDetails>
@@ -615,14 +616,14 @@ const EditProjectPage = () => {
                     label="Address"
                     value={formData.location.address}
                     onChange={(e) => handleInputChange('location.address', e.target.value)}
-                    placeholder="Complete address"
+                    placeholder="Full address"
                   />
                 </Grid>
                 
                 <Grid item xs={12} md={6}>
                   <TextField
                     fullWidth
-                    label="Area/Locality"
+                    label="Area"
                     value={formData.location.area}
                     onChange={(e) => handleInputChange('location.area', e.target.value)}
                   />
@@ -649,7 +650,7 @@ const EditProjectPage = () => {
                 <Grid item xs={12} md={4}>
                   <TextField
                     fullWidth
-                    label="PIN Code"
+                    label="PIN code"
                     value={formData.location.pincode}
                     onChange={(e) => handleInputChange('location.pincode', e.target.value)}
                     inputProps={{ pattern: '[0-9]{6}', maxLength: 6 }}
@@ -673,7 +674,7 @@ const EditProjectPage = () => {
             <AccordionSummary expandIcon={<ExpandMore />}>
               <Typography variant="h6" sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
                 <AttachMoney color="primary" />
-                Financial Details
+                Money
               </Typography>
             </AccordionSummary>
             <AccordionDetails>
@@ -681,7 +682,7 @@ const EditProjectPage = () => {
                 <Grid item xs={12} md={4}>
                   <TextField
                     fullWidth
-                    label="Target Revenue"
+                    label="Sales target"
                     type="number"
                     value={formData.financials.targetRevenue}
                     onChange={(e) => handleInputChange('financials.targetRevenue', e.target.value)}
@@ -694,7 +695,7 @@ const EditProjectPage = () => {
                 <Grid item xs={12} md={4}>
                   <TextField
                     fullWidth
-                    label="Total Investment"
+                    label="Total investment"
                     type="number"
                     value={formData.financials.totalInvestment}
                     onChange={(e) => handleInputChange('financials.totalInvestment', e.target.value)}
@@ -707,7 +708,7 @@ const EditProjectPage = () => {
                 <Grid item xs={12} md={4}>
                   <TextField
                     fullWidth
-                    label="Expected ROI"
+                    label="Expected return"
                     type="number"
                     value={formData.financials.expectedROI}
                     onChange={(e) => handleInputChange('financials.expectedROI', e.target.value)}
@@ -725,7 +726,7 @@ const EditProjectPage = () => {
             <AccordionSummary expandIcon={<ExpandMore />}>
               <Typography variant="h6" sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Business color="primary" />
-                Timeline
+                Dates
               </Typography>
             </AccordionSummary>
             <AccordionDetails>
@@ -733,7 +734,7 @@ const EditProjectPage = () => {
                 <Grid item xs={12} md={4}>
                   <TextField
                     fullWidth
-                    label="Start Date"
+                    label="Start date"
                     type="date"
                     value={formData.timeline.startDate}
                     onChange={(e) => handleInputChange('timeline.startDate', e.target.value)}
@@ -744,7 +745,7 @@ const EditProjectPage = () => {
                 <Grid item xs={12} md={4}>
                   <TextField
                     fullWidth
-                    label="Expected Completion"
+                    label="Expected completion"
                     type="date"
                     value={formData.timeline.expectedCompletion}
                     onChange={(e) => handleInputChange('timeline.expectedCompletion', e.target.value)}
@@ -755,7 +756,7 @@ const EditProjectPage = () => {
                 <Grid item xs={12} md={4}>
                   <TextField
                     fullWidth
-                    label="Actual Completion"
+                    label="Actual completion"
                     type="date"
                     value={formData.timeline.actualCompletion}
                     onChange={(e) => handleInputChange('timeline.actualCompletion', e.target.value)}
@@ -784,7 +785,7 @@ const EditProjectPage = () => {
                   startIcon={saving ? <CircularProgress size={20} /> : <Save />}
                   fullWidth
                 >
-                  {saving ? 'Updating...' : 'Update Project'}
+                  {saving ? 'Saving...' : 'Save changes'}
                 </Button>
                 
                 <Button
@@ -795,19 +796,19 @@ const EditProjectPage = () => {
                   startIcon={<Cancel />}
                   fullWidth
                 >
-                  Cancel Changes
+                  Cancel
                 </Button>
 
                 <Divider sx={{ my: 2 }} />
                 
                 <Alert severity="info" sx={{ fontSize: '0.875rem' }}>
                   <Typography variant="subtitle2" gutterBottom>
-                    Quick Tips:
+                    Good to know
                   </Typography>
                   <Typography variant="body2">
-                    • All required fields must be filled
-                    • Changes are saved immediately
-                    • Timeline dates help track progress
+                    • Project name and type are needed
+                    • Press "Save changes" to keep your edits
+                    
                   </Typography>
                 </Alert>
               </Stack>

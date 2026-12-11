@@ -21,56 +21,57 @@ import { formatCurrency, formatDate } from '../../utils/formatters';
 import { PageHeader, KPICard, FilterBar, DataTable } from '../../components/common';
 import { downloadCsv } from '../../utils/exportCsv';
 import { useProjectContext } from '../../context/ProjectContext';
+import { serverReason } from '../../utils/plainError';
 
 // Status configs
 const SALE_STATUSES = [
-  { value: 'Pending Approval', label: 'Pending Approval', color: 'warning' },
+  { value: 'Pending Approval', label: 'Waiting for approval', color: 'warning' },
   { value: 'booked', label: 'Booked', color: 'success' },
-  { value: 'agreement_signed', label: 'Agreement Signed', color: 'info' },
-  { value: 'registration_pending', label: 'Registration Pending', color: 'warning' },
-  { value: 'registration_complete', label: 'Registration Complete', color: 'success' },
+  { value: 'agreement_signed', label: 'Agreement signed', color: 'info' },
+  { value: 'registration_pending', label: 'Registration pending', color: 'warning' },
+  { value: 'registration_complete', label: 'Registration done', color: 'success' },
   { value: 'cancelled', label: 'Cancelled', color: 'error' },
-  { value: 'on_hold', label: 'On Hold', color: 'default' },
+  { value: 'on_hold', label: 'On hold', color: 'default' },
   { value: 'pending', label: 'Pending', color: 'default' },
 ];
 
 const PAYMENT_STATUSES = [
-  { value: 'on_track', label: 'On Track', color: 'success' },
+  { value: 'on_track', label: 'On track', color: 'success' },
   { value: 'delayed', label: 'Delayed', color: 'warning' },
-  { value: 'overdue', label: 'Overdue', color: 'error' },
+  { value: 'overdue', label: 'Late', color: 'error' },
   { value: 'advance', label: 'Advance', color: 'info' },
   { value: 'pending', label: 'Pending', color: 'default' },
 ];
 
 // Helpers
 const getCustomerName = (sale) => {
-  if (!sale.lead) return 'Unknown Customer';
+  if (!sale.lead) return 'Unknown buyer';
   if (typeof sale.lead === 'object') {
     const { firstName, lastName, email, phone } = sale.lead;
     if (firstName && lastName) return `${firstName} ${lastName}`;
-    return firstName || lastName || email || phone || 'Unknown Customer';
+    return firstName || lastName || email || phone || 'Unknown buyer';
   }
-  return 'Unknown Customer';
+  return 'Unknown buyer';
 };
 
 const getUnitName = (sale) => {
-  if (typeof sale.unit === 'object') return sale.unit.unitNumber || sale.unit.fullAddress || 'Unknown Unit';
-  return 'Unknown Unit';
+  if (typeof sale.unit === 'object') return sale.unit.unitNumber || sale.unit.fullAddress || 'Flat not set';
+  return 'Flat not set';
 };
 
 const getProjectName = (sale) => {
-  if (typeof sale.project === 'object') return sale.project.name || 'Unknown Project';
-  return 'Unknown Project';
+  if (typeof sale.project === 'object') return sale.project.name || 'Project not set';
+  return 'Project not set';
 };
 
 const getSalespersonName = (sale) => {
-  if (!sale.salesPerson) return 'Unassigned';
+  if (!sale.salesPerson) return 'Not assigned';
   if (typeof sale.salesPerson === 'object') {
     const { firstName, lastName, email } = sale.salesPerson;
     if (firstName && lastName) return `${firstName} ${lastName}`;
-    return firstName || lastName || email || 'Unassigned';
+    return firstName || lastName || email || 'Not assigned';
   }
-  return 'Unassigned';
+  return 'Not assigned';
 };
 
 const getStatusConfig = (status, arr) => arr.find(s => s.value === status) || { label: status, color: 'default' };
@@ -120,29 +121,29 @@ const SaleActionMenu = ({ sale, anchorEl, onClose, onAction }) => (
   <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={onClose}>
     <MenuItem onClick={() => { onAction('view', sale); onClose(); }}>
       <ListItemIcon><Visibility fontSize="small" /></ListItemIcon>
-      <ListItemText>View Details</ListItemText>
+      <ListItemText>View booking</ListItemText>
     </MenuItem>
     <MenuItem onClick={() => { onAction('edit', sale); onClose(); }}>
       <ListItemIcon><Edit fontSize="small" /></ListItemIcon>
-      <ListItemText>Edit Sale</ListItemText>
+      <ListItemText>Edit booking</ListItemText>
     </MenuItem>
     <MenuItem onClick={() => { onAction('payment', sale); onClose(); }}>
       <ListItemIcon><AccountBalance fontSize="small" /></ListItemIcon>
-      <ListItemText>Payment Plan</ListItemText>
+      <ListItemText>Payment plan</ListItemText>
     </MenuItem>
     <Divider />
     <MenuItem onClick={() => { onAction('contact', sale); onClose(); }}>
       <ListItemIcon><Phone fontSize="small" /></ListItemIcon>
-      <ListItemText>Contact Customer</ListItemText>
+      <ListItemText>Call buyer</ListItemText>
     </MenuItem>
     <MenuItem onClick={() => { onAction('email', sale); onClose(); }}>
       <ListItemIcon><Email fontSize="small" /></ListItemIcon>
-      <ListItemText>Send Email</ListItemText>
+      <ListItemText>Email buyer</ListItemText>
     </MenuItem>
     <Divider />
     <MenuItem onClick={() => { onAction('cancel', sale); onClose(); }} sx={{ color: 'error.main' }}>
       <ListItemIcon><Delete fontSize="small" color="error" /></ListItemIcon>
-      <ListItemText>Cancel Sale</ListItemText>
+      <ListItemText>Cancel booking</ListItemText>
     </MenuItem>
   </Menu>
 );
@@ -238,7 +239,7 @@ const SalesListPage = () => {
         }
       } else {
         setSales([]);
-        setError('Failed to load sales data.');
+        setError('We could not load bookings. Check your internet and try again.');
       }
 
       if (projectsResult.status === 'fulfilled') {
@@ -258,7 +259,7 @@ const SalesListPage = () => {
 
       setLoading(false);
     } catch (err) {
-      setError('Failed to load sales data.');
+      setError('We could not load bookings. Check your internet and try again.');
       setLoading(false);
       setSales([]);
     } finally {
@@ -321,7 +322,7 @@ const SalesListPage = () => {
       } while (page <= totalPages && rows.length < MAX_ROWS);
 
       if (!rows.length) {
-        setSnackbar({ open: true, message: 'No sales to export', severity: 'info' });
+        setSnackbar({ open: true, message: 'No bookings to download', severity: 'info' });
         return;
       }
 
@@ -331,34 +332,34 @@ const SalesListPage = () => {
         return d && !Number.isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : '';
       };
       const columns = [
-        { header: 'Sale No.', value: s => s.saleNumber || s._id?.slice(-6)?.toUpperCase() },
-        { header: 'Booking Date', value: s => isoDate(s.bookingDate || s.createdAt) },
-        { header: 'Customer', value: getCustomerName },
+        { header: 'Booking no.', value: s => s.saleNumber || s._id?.slice(-6)?.toUpperCase() },
+        { header: 'Booking date', value: s => isoDate(s.bookingDate || s.createdAt) },
+        { header: 'Buyer', value: getCustomerName },
         { header: 'Phone', value: s => s.lead?.phone },
         { header: 'Email', value: s => s.lead?.email },
         { header: 'Project', value: getProjectName },
-        { header: 'Unit', value: getUnitName },
-        { header: 'Sale Price (INR)', value: s => s.salePrice ?? 0 },
+        { header: 'Flat', value: getUnitName },
+        { header: 'Price (INR)', value: s => s.salePrice ?? 0 },
         { header: 'Discount (INR)', value: s => s.discountAmount ?? 0 },
         { header: 'Status', value: s => label(s.status, SALE_STATUSES) },
-        { header: 'Payment Status', value: s => label(s.paymentStatus, PAYMENT_STATUSES) },
+        { header: 'Payment status', value: s => label(s.paymentStatus, PAYMENT_STATUSES) },
         { header: 'Salesperson', value: getSalespersonName },
         {
-          header: 'Channel Partner',
+          header: 'Broker',
           value: s => (s.channelPartnerAttribution?.viaChannelPartner ? s.channelPartnerAttribution.partners || [] : [])
             .map(p => p?.channelPartner?.firmName).filter(Boolean).join('; '),
         },
       ];
-      downloadCsv(`Sales-${new Date().toISOString().slice(0, 10)}.csv`, columns, rows);
+      downloadCsv(`Bookings-${new Date().toISOString().slice(0, 10)}.csv`, columns, rows);
       setSnackbar({
         open: true,
         message: rows.length >= MAX_ROWS
-          ? `Exported the first ${MAX_ROWS} sales. Narrow the filters to export the rest.`
-          : `Exported ${rows.length} sale${rows.length === 1 ? '' : 's'}`,
+          ? `Downloaded the first ${MAX_ROWS} bookings. Use the filters to download the rest.`
+          : `Downloaded ${rows.length} booking${rows.length === 1 ? '' : 's'}`,
         severity: 'success',
       });
     } catch (err) {
-      setSnackbar({ open: true, message: 'Export failed. Please try again.', severity: 'error' });
+      setSnackbar({ open: true, message: 'We could not download the file. Try again.', severity: 'error' });
     } finally {
       setExporting(false);
     }
@@ -380,27 +381,27 @@ const SalesListPage = () => {
     try {
       await salesAPI.cancelSale(cancelDialog.sale._id, { reason: 'Cancelled by user', cancelledBy: user._id });
       setCancelDialog({ open: false, sale: null });
-      setSnackbar({ open: true, message: 'Sale cancelled successfully', severity: 'success' });
+      setSnackbar({ open: true, message: 'Booking cancelled', severity: 'success' });
       fetchAllData(true);
-    } catch {
-      setSnackbar({ open: true, message: 'Failed to cancel sale', severity: 'error' });
+    } catch (err) {
+      setSnackbar({ open: true, message: serverReason(err, 'We could not cancel this booking. Try again.'), severity: 'error' });
     }
   };
 
   // Filter config
   const filterConfig = [
-    { key: 'search', type: 'search', label: 'Sales', placeholder: 'Search customer, sale number, unit...' },
+    { key: 'search', type: 'search', label: 'Bookings', placeholder: 'Search buyer, booking no. or flat' },
     { key: 'status', type: 'select', label: 'Status', options: SALE_STATUSES.map(s => ({ value: s.value, label: s.label })) },
     { key: 'paymentStatus', type: 'select', label: 'Payment', options: PAYMENT_STATUSES.map(s => ({ value: s.value, label: s.label })) },
     { key: 'project', type: 'select', label: 'Project', options: projects.map(p => ({ value: p._id, label: p.name })) },
     { key: 'salesperson', type: 'select', label: 'Salesperson', options: users.filter(u => u.role?.includes('Sales')).map(u => ({ value: u._id, label: `${u.firstName} ${u.lastName}` })) },
-    { key: 'channelPartner', type: 'select', label: 'Channel Partner', options: channelPartners.map(cp => ({ value: cp._id, label: cp.firmName })) },
+    { key: 'channelPartner', type: 'select', label: 'Broker', options: channelPartners.map(cp => ({ value: cp._id, label: cp.firmName })) },
   ];
 
   // Table columns
   const columns = [
     {
-      id: 'customer', label: 'Sale / Customer', sortable: true,
+      id: 'customer', label: 'Booking / Buyer', sortable: true,
       render: (_, sale) => (
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
@@ -413,7 +414,7 @@ const SalesListPage = () => {
       ),
     },
     {
-      id: 'project', label: 'Project / Unit', sortable: false, hideOnMobile: true,
+      id: 'project', label: 'Project / Flat', sortable: false, hideOnMobile: true,
       render: (_, sale) => (
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="body2" sx={{ fontWeight: 500 }} noWrap>{getProjectName(sale)}</Typography>
@@ -462,13 +463,13 @@ const SalesListPage = () => {
       },
     },
     {
-      id: 'channelPartner', label: 'Channel Partner', sortable: false, hideOnMobile: true,
+      id: 'channelPartner', label: 'Broker', sortable: false, hideOnMobile: true,
       render: (_, row) => {
         const a = row.channelPartnerAttribution;
         if (!a || !a.viaChannelPartner || !(a.partners || []).length) {
           return <Typography variant="body2" color="text.secondary">—</Typography>;
         }
-        const first = (a.partners[0]?.channelPartner?.firmName) || 'Channel partner';
+        const first = (a.partners[0]?.channelPartner?.firmName) || 'Broker';
         const extra = a.partners.length > 1 ? ` +${a.partners.length - 1}` : '';
         return <Chip size="small" label={`${first}${extra}`} />;
       },
@@ -496,12 +497,12 @@ const SalesListPage = () => {
       <Box>
         {/* Header */}
         <PageHeader
-          title="Sales Management"
-          subtitle="Manage all your property sales and bookings"
+          title="Bookings"
+          subtitle="All flats booked by buyers"
           icon={AttachMoney}
           actions={
             <>
-              <Tooltip title={exporting ? 'Preparing export…' : 'Export to Excel (CSV)'}>
+              <Tooltip title={exporting ? 'Preparing file…' : 'Download as Excel (CSV)'}>
                 <IconButton onClick={handleExport} disabled={!sales.length || exporting}>
                   <FileDownload />
                 </IconButton>
@@ -513,7 +514,7 @@ const SalesListPage = () => {
               </Tooltip>
               {canAccess.salesPipeline() && (
                 <Button variant="contained" startIcon={<Add />} onClick={() => navigate('/sales/create')} size="small">
-                  {!isMobile && 'New Sale'}
+                  {!isMobile && 'New booking'}
                 </Button>
               )}
             </>
@@ -527,18 +528,18 @@ const SalesListPage = () => {
         {/* KPI Cards */}
         <Grid container spacing={2} sx={{ mb: 3 }}>
           <Grid item xs={6} sm={6} md={3}>
-            <KPICard title="Total Sales" value={stats?.totalSales || 0} icon={AttachMoney} color="primary" loading={loading} />
+            <KPICard title="Total bookings" value={stats?.totalSales || 0} icon={AttachMoney} color="primary" loading={loading} />
           </Grid>
           <Grid item xs={6} sm={6} md={3}>
-            <KPICard title="Revenue" value={formatCurrency(stats?.totalRevenue || 0)} icon={TrendingUp} color="success" loading={loading}
+            <KPICard title="Total value" value={formatCurrency(stats?.totalRevenue || 0)} icon={TrendingUp} color="success" loading={loading}
               onClick={() => navigate('/analytics/revenue')} />
           </Grid>
           <Grid item xs={6} sm={6} md={3}>
-            <KPICard title="This Month" value={stats?.monthlyStats?.count || 0}
+            <KPICard title="This month" value={stats?.monthlyStats?.count || 0}
               subtitle={formatCurrency(stats?.monthlyStats?.revenue || 0)} icon={CalendarToday} color="info" loading={loading} />
           </Grid>
           <Grid item xs={6} sm={6} md={3}>
-            <KPICard title="Avg. Sale Value" value={formatCurrency(stats?.averageSaleValue || 0)} icon={Assessment} color="warning" loading={loading}
+            <KPICard title="Average booking value" value={formatCurrency(stats?.averageSaleValue || 0)} icon={Assessment} color="warning" loading={loading}
               onClick={() => navigate('/analytics/sales')} />
           </Grid>
         </Grid>
@@ -572,9 +573,9 @@ const SalesListPage = () => {
           }}
           emptyState={{
             icon: AttachMoney,
-            title: 'No sales found',
-            description: filters.search || filters.status ? 'Try adjusting your filters' : 'No sales recorded yet',
-            action: canAccess.salesPipeline() ? { label: 'Create Sale', onClick: () => navigate('/sales/create') } : undefined,
+            title: 'No bookings found',
+            description: filters.search || filters.status ? 'Try changing the filters.' : 'No bookings yet. Add your first booking.',
+            action: canAccess.salesPipeline() ? { label: 'New booking', onClick: () => navigate('/sales/create') } : undefined,
           }}
           mobileCardRenderer={(sale) => <SaleMobileCard sale={sale} onAction={handleAction} />}
           responsive="card"
@@ -597,23 +598,23 @@ const SalesListPage = () => {
 
         {/* Cancel dialog */}
         <Dialog open={cancelDialog.open} onClose={() => setCancelDialog({ open: false, sale: null })} maxWidth="sm" fullWidth>
-          <DialogTitle>Cancel Sale</DialogTitle>
+          <DialogTitle>Cancel booking</DialogTitle>
           <DialogContent>
             <DialogContentText>
-              Are you sure you want to cancel this sale? This action cannot be undone.
+              Cancel this booking? You cannot undo this.
               {cancelDialog.sale && (
                 <>
                   <br /><br />
-                  <strong>Sale:</strong> #{cancelDialog.sale.saleNumber || cancelDialog.sale._id?.slice(-6)?.toUpperCase()}<br />
-                  <strong>Customer:</strong> {getCustomerName(cancelDialog.sale)}<br />
+                  <strong>Booking:</strong> #{cancelDialog.sale.saleNumber || cancelDialog.sale._id?.slice(-6)?.toUpperCase()}<br />
+                  <strong>Buyer:</strong> {getCustomerName(cancelDialog.sale)}<br />
                   <strong>Amount:</strong> {formatCurrency(cancelDialog.sale.salePrice || 0)}
                 </>
               )}
             </DialogContentText>
           </DialogContent>
           <DialogActions>
-            <Button onClick={() => setCancelDialog({ open: false, sale: null })}>Keep Sale</Button>
-            <Button onClick={handleCancelSale} color="error" variant="contained">Cancel Sale</Button>
+            <Button onClick={() => setCancelDialog({ open: false, sale: null })}>Keep booking</Button>
+            <Button onClick={handleCancelSale} color="error" variant="contained">Cancel booking</Button>
           </DialogActions>
         </Dialog>
 

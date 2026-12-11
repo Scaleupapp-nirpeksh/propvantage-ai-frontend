@@ -9,6 +9,7 @@ import {
 } from '@mui/material';
 import { Delete, Add } from '@mui/icons-material';
 import { channelPartnerAPI, projectAPI } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 
 const TRIGGERS = [
   { value: 'on_booking', label: 'On booking' },
@@ -57,7 +58,7 @@ const CommissionRuleFormPage = () => {
         },
       });
     } catch (e) {
-      setError(e.response?.data?.message || 'Failed to load rule.');
+      setError('We could not load this rule. Check your internet and try again.');
     } finally {
       setLoading(false);
     }
@@ -91,11 +92,11 @@ const CommissionRuleFormPage = () => {
 
   const save = async () => {
     if (!form.name.trim()) {
-      setError('Rule name is required.');
+      setError('Enter a name for this rule.');
       return;
     }
     if (form.payout.schedule === 'tranches' && Math.abs(trancheSum - 100) > 0.01) {
-      setError(`Tranche percentages must sum to 100 (currently ${trancheSum}).`);
+      setError(`Instalments must add up to 100%. They now add up to ${trancheSum}%.`);
       return;
     }
     setSaving(true);
@@ -127,7 +128,7 @@ const CommissionRuleFormPage = () => {
       }
       navigate('/channel-partners/commission-rules');
     } catch (e) {
-      setError(e.response?.data?.message || 'Failed to save rule.');
+      setError(serverReason(e, 'We could not save this rule. Check the details and try again.'));
     } finally {
       setSaving(false);
     }
@@ -144,7 +145,7 @@ const CommissionRuleFormPage = () => {
   return (
     <Box sx={{ p: 3 }}>
       <Typography variant="h4" sx={{ fontWeight: 700, mb: 3 }}>
-        {isEdit ? 'Edit Commission Rule' : 'Add Commission Rule'}
+        {isEdit ? 'Edit commission rule' : 'Add commission rule'}
       </Typography>
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
@@ -160,11 +161,11 @@ const CommissionRuleFormPage = () => {
               <TextField fullWidth select label="Status" value={form.status}
                 onChange={(e) => setForm((p) => ({ ...p, status: e.target.value }))}>
                 <MenuItem value="active">Active</MenuItem>
-                <MenuItem value="inactive">Inactive</MenuItem>
+                <MenuItem value="inactive">Not in use</MenuItem>
               </TextField>
             </Grid>
             <Grid item xs={12}>
-              <TextField fullWidth label="Description" value={form.description}
+              <TextField fullWidth label="Note" value={form.description}
                 onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} />
             </Grid>
             <Grid item xs={12}>
@@ -175,20 +176,20 @@ const CommissionRuleFormPage = () => {
                 isOptionEqualToValue={(o, v) => o._id === v._id}
                 onChange={(e, val) => setForm((p) => ({ ...p, appliesToProject: val?._id || null }))}
                 renderInput={(params) => (
-                  <TextField {...params} label="Applies to project (leave blank = all projects)" />
+                  <TextField {...params} label="Project (leave empty for all projects)" />
                 )}
               />
             </Grid>
           </Grid>
 
           <Divider sx={{ my: 2 }} />
-          <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>Rate</Typography>
+          <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>How much</Typography>
           <Grid container spacing={2}>
             <Grid item xs={12} sm={3}>
-              <TextField fullWidth select label="Method" value={form.rate.method}
+              <TextField fullWidth select label="Type" value={form.rate.method}
                 onChange={(e) => setRate('method', e.target.value)}>
                 <MenuItem value="percentage">Percentage</MenuItem>
-                <MenuItem value="flat">Flat amount</MenuItem>
+                <MenuItem value="flat">Fixed amount</MenuItem>
               </TextField>
             </Grid>
             {form.rate.method === 'percentage' ? (
@@ -198,16 +199,16 @@ const CommissionRuleFormPage = () => {
                     onChange={(e) => setRate('percentage', e.target.value)} />
                 </Grid>
                 <Grid item xs={12} sm={3}>
-                  <TextField fullWidth select label="Basis" value={form.rate.basis}
+                  <TextField fullWidth select label="Percentage of" value={form.rate.basis}
                     onChange={(e) => setRate('basis', e.target.value)}>
-                    <MenuItem value="sale_price">Sale price</MenuItem>
+                    <MenuItem value="sale_price">Booking price</MenuItem>
                     <MenuItem value="base_price">Base price</MenuItem>
                   </TextField>
                 </Grid>
               </>
             ) : (
               <Grid item xs={12} sm={3}>
-                <TextField fullWidth type="number" label="Flat amount (₹)" value={form.rate.flatAmount}
+                <TextField fullWidth type="number" label="Fixed amount (₹)" value={form.rate.flatAmount}
                   onChange={(e) => setRate('flatAmount', e.target.value)} />
               </Grid>
             )}
@@ -218,22 +219,22 @@ const CommissionRuleFormPage = () => {
           </Grid>
 
           <Divider sx={{ my: 2 }} />
-          <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>Payout schedule</Typography>
-          <TextField select label="Schedule" value={form.payout.schedule} sx={{ minWidth: 220, mb: 2 }}
+          <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>When it is paid</Typography>
+          <TextField select label="Paid" value={form.payout.schedule} sx={{ minWidth: 220, mb: 2 }}
             onChange={(e) => setForm((p) => ({ ...p, payout: { ...p.payout, schedule: e.target.value } }))}>
-            <MenuItem value="lump_sum">Lump sum</MenuItem>
-            <MenuItem value="tranches">Tranches</MenuItem>
+            <MenuItem value="lump_sum">All at once</MenuItem>
+            <MenuItem value="tranches">In instalments</MenuItem>
           </TextField>
 
           {form.payout.schedule === 'tranches' && (
             <Box>
               {form.payout.tranches.map((t, i) => (
                 <Stack key={t._key || i} direction="row" spacing={1} sx={{ mb: 1 }} alignItems="center">
-                  <TextField label="Label" value={t.label} sx={{ flex: 2 }}
+                  <TextField label="Name" value={t.label} sx={{ flex: 2 }}
                     onChange={(e) => setTranche(i, 'label', e.target.value)} />
                   <TextField label="%" type="number" value={t.percentage} sx={{ flex: 1 }}
                     onChange={(e) => setTranche(i, 'percentage', e.target.value)} />
-                  <TextField select label="Trigger" value={t.trigger} sx={{ flex: 2 }}
+                  <TextField select label="Paid when" value={t.trigger} sx={{ flex: 2 }}
                     onChange={(e) => setTranche(i, 'trigger', e.target.value)}>
                     {TRIGGERS.map((tr) => (
                       <MenuItem key={tr.value} value={tr.value}>{tr.label}</MenuItem>
@@ -242,17 +243,17 @@ const CommissionRuleFormPage = () => {
                   <IconButton onClick={() => removeTranche(i)}><Delete /></IconButton>
                 </Stack>
               ))}
-              <Button size="small" startIcon={<Add />} onClick={addTranche}>Add tranche</Button>
+              <Button size="small" startIcon={<Add />} onClick={addTranche}>Add instalment</Button>
               <Typography variant="caption" sx={{ display: 'block', mt: 1 }}
                 color={Math.round(trancheSum) === 100 ? 'text.secondary' : 'error'}>
-                Tranche total: {trancheSum}% (must be 100%)
+                Total: {trancheSum}% (must be 100%)
               </Typography>
             </Box>
           )}
 
           <Stack direction="row" spacing={2} sx={{ mt: 3 }}>
             <Button variant="contained" onClick={save} disabled={saving}>
-              {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create rule'}
+              {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Add rule'}
             </Button>
             <Button onClick={() => navigate('/channel-partners/commission-rules')} disabled={saving}>
               Cancel

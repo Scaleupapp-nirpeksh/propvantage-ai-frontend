@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 import { voiceAPI } from '../../../services/api';
 import { JOB_STATUS_COLOR } from './voiceConstants';
+import { serverReason } from '../../../utils/plainError';
 
 const fmt = (iso) => { try { return new Date(iso).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch { return ''; } };
 
@@ -34,7 +35,7 @@ const ScheduledCallsTab = () => {
       const res = await voiceAPI.listJobs({ status, limit: 200 });
       const list = res.data?.data || [];
       setJobs(filter === 'upcoming' ? list : list.slice().reverse());
-    } catch (err) { enqueueSnackbar(err.response?.data?.message || 'Failed to load scheduled calls.', { variant: 'error' }); }
+    } catch (err) { enqueueSnackbar(err.response?.data?.message || 'We could not open the calls lined up. Check your internet and try again.', { variant: 'error' }); }
     finally { setLoading(false); }
   }, [filter, enqueueSnackbar]);
 
@@ -42,16 +43,16 @@ const ScheduledCallsTab = () => {
 
   const cancel = async (job) => {
     try { await voiceAPI.cancelJob(job._id); await load(); }
-    catch (err) { enqueueSnackbar(err.response?.data?.message || 'Could not cancel.', { variant: 'error' }); }
+    catch (err) { enqueueSnackbar(err.response?.data?.message || serverReason(err, 'We could not cancel this call. Try again.'), { variant: 'error' }); }
   };
 
   const scan = async () => {
     setScanning(true);
     try {
       const res = await voiceAPI.scanNow();
-      enqueueSnackbar(`Scan complete — ${res.data?.data?.jobs || 0} new call(s) queued.`, { variant: 'success' });
+      enqueueSnackbar(`Checked. ${res.data?.data?.jobs || 0} new call(s) lined up.`, { variant: 'success' });
       await load();
-    } catch (err) { enqueueSnackbar(err.response?.data?.message || 'Scan failed.', { variant: 'error' }); }
+    } catch (err) { enqueueSnackbar(err.response?.data?.message || 'The check did not work. Try again.', { variant: 'error' }); }
     finally { setScanning(false); }
   };
 
@@ -59,18 +60,18 @@ const ScheduledCallsTab = () => {
     <Box>
       <Stack direction="row" alignItems="center" sx={{ mb: 2 }} spacing={1.5} flexWrap="wrap" useFlexGap>
         <Box>
-          <Typography variant="h6" sx={{ fontWeight: 700 }}>Scheduled calls</Typography>
+          <Typography variant="h6" sx={{ fontWeight: 700 }}>Calls lined up</Typography>
           <Typography variant="body2" color="text.secondary">Playbooks queue calls here; the agent dials them inside their calling window.</Typography>
         </Box>
         <Box sx={{ flexGrow: 1 }} />
         <ToggleButtonGroup size="small" exclusive value={filter} onChange={(e, v) => v && setFilter(v)}>
-          <ToggleButton value="upcoming">Upcoming</ToggleButton>
+          <ToggleButton value="upcoming">Coming up</ToggleButton>
           <ToggleButton value="done">Done</ToggleButton>
           <ToggleButton value="skipped">Skipped</ToggleButton>
         </ToggleButtonGroup>
         {canManage && (
-          <Tooltip title="Check for missed follow-ups, upcoming visits and due instalments now (normally hourly)">
-            <span><Button size="small" variant="outlined" startIcon={scanning ? <CircularProgress size={14} /> : <PlayArrow />} onClick={scan} disabled={scanning}>Run scan now</Button></span>
+          <Tooltip title="Look now for missed follow-ups, site visits coming up and instalments due. This normally happens every hour.">
+            <span><Button size="small" variant="outlined" startIcon={scanning ? <CircularProgress size={14} /> : <PlayArrow />} onClick={scan} disabled={scanning}>Check now</Button></span>
           </Tooltip>
         )}
         <Tooltip title="Refresh"><span><IconButton size="small" onClick={load} disabled={loading}><Refresh fontSize="small" /></IconButton></span></Tooltip>
@@ -81,16 +82,16 @@ const ScheduledCallsTab = () => {
           <Box sx={{ p: 4, display: 'flex', justifyContent: 'center' }}><CircularProgress size={22} /></Box>
         ) : jobs.length === 0 ? (
           <Typography variant="body2" color="text.secondary" sx={{ p: 3 }}>
-            {filter === 'upcoming' ? 'Nothing queued. Enable a playbook, or run a scan to pick up due situations.' : 'Nothing here yet.'}
+            {filter === 'upcoming' ? 'No calls lined up. Switch on a call plan, or press "Check now".' : 'Nothing here yet.'}
           </Typography>
         ) : (
           <Box sx={{ overflowX: 'auto' }}>
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  <TableCell>{filter === 'upcoming' ? 'Scheduled for' : 'When'}</TableCell>
-                  <TableCell>Lead</TableCell><TableCell>Playbook</TableCell><TableCell>Status</TableCell>
-                  <TableCell align="center">Attempts</TableCell><TableCell>Outcome / reason</TableCell><TableCell />
+                  <TableCell>{filter === 'upcoming' ? 'Will call at' : 'When'}</TableCell>
+                  <TableCell>Lead</TableCell><TableCell>Call plan</TableCell><TableCell>Status</TableCell>
+                  <TableCell align="center">Tries</TableCell><TableCell>Result</TableCell><TableCell />
                 </TableRow>
               </TableHead>
               <TableBody>

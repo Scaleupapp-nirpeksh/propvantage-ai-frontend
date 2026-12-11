@@ -63,6 +63,7 @@ import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { useAuth } from '../../context/AuthContext';
 import { invoiceAPI, salesAPI } from '../../services/api';
 import { formatCurrency, formatDate } from '../../utils/formatters';
+import { serverReason } from '../../utils/plainError';
 
 // ============================================================================
 // CONSTANTS AND CONFIGURATIONS
@@ -72,32 +73,32 @@ import { formatCurrency, formatDate } from '../../utils/formatters';
 const INVOICE_TYPES = [
   {
     value: 'booking_invoice',
-    label: 'Booking Invoice',
-    description: 'Initial booking invoice for property purchase',
+    label: 'Booking bill',
+    description: 'First bill when the flat is booked',
     color: 'primary'
   },
   {
     value: 'milestone_invoice',
-    label: 'Milestone Invoice',
-    description: 'Payment milestone based invoice',
+    label: 'Instalment bill',
+    description: 'Bill for an instalment that is due',
     color: 'info'
   },
   {
     value: 'final_invoice',
-    label: 'Final Invoice',
-    description: 'Final payment invoice before handover',
+    label: 'Final bill',
+    description: 'Last bill before handover',
     color: 'success'
   },
   {
     value: 'adjustment_invoice',
-    label: 'Adjustment Invoice',
-    description: 'Price adjustment or correction invoice',
+    label: 'Adjustment bill',
+    description: 'To correct or change a price',
     color: 'warning'
   },
   {
     value: 'additional_charges',
-    label: 'Additional Charges',
-    description: 'Invoice for additional charges or extras',
+    label: 'Other charges',
+    description: 'Bill for extra charges',
     color: 'secondary'
   }
 ];
@@ -107,28 +108,35 @@ const INVOICE_TEMPLATES = [
   {
     templateId: 'default',
     templateName: 'Standard Invoice',
-    description: 'Standard invoice template with company branding',
+    description: 'Usual layout with your company name and logo',
     preview: '/templates/standard-preview.png'
   },
   {
     templateId: 'detailed',
     templateName: 'Detailed Invoice',
-    description: 'Detailed invoice with itemized breakdown',
+    description: 'Shows every charge line by line',
     preview: '/templates/detailed-preview.png'
   },
   {
     templateId: 'minimal',
     templateName: 'Minimal Invoice',
-    description: 'Clean, minimal invoice design',
+    description: 'Short and simple layout',
     preview: '/templates/minimal-preview.png'
   }
 ];
 
+// Display names for the templates (templateName itself is sent to the server)
+const TEMPLATE_LABELS = {
+  default: 'Standard',
+  detailed: 'Detailed',
+  minimal: 'Simple',
+};
+
 // Generation steps
 const GENERATION_STEPS = [
-  'Verify Sale Details',
-  'Configure Invoice',
-  'Review & Generate'
+  'Check booking',
+  'Bill details',
+  'Check and make bill'
 ];
 
 // ============================================================================
@@ -144,14 +152,14 @@ const calculateDueDate = (invoiceDate, paymentTerms = 30) => {
 
 // Get customer display name
 const getCustomerName = (customer) => {
-  if (!customer) return 'Unknown Customer';
+  if (!customer) return 'Unknown buyer';
   const { firstName, lastName, email, phone } = customer;
   if (firstName && lastName) return `${firstName} ${lastName}`;
   if (firstName) return firstName;
   if (lastName) return lastName;
   if (email) return email;
   if (phone) return phone;
-  return 'Unknown Customer';
+  return 'Unknown buyer';
 };
 
 // ============================================================================
@@ -225,7 +233,7 @@ const GenerateInvoicePage = () => {
       console.error('Error fetching sale:', error);
       setSnackbar({
         open: true,
-        message: 'Failed to load sale details. Please try again.',
+        message: 'We could not load this booking. Check your internet and try again.',
         severity: 'error'
       });
     } finally {
@@ -300,7 +308,7 @@ const GenerateInvoicePage = () => {
         
         setSnackbar({
           open: true,
-          message: `Invoice ${invoice.invoiceNumber} generated successfully!`,
+          message: `Bill ${invoice.invoiceNumber} is ready`,
           severity: 'success'
         });
 
@@ -315,7 +323,7 @@ const GenerateInvoicePage = () => {
       console.error('Error generating invoice:', error);
       setSnackbar({
         open: true,
-        message: error.response?.data?.message || 'Failed to generate invoice. Please try again.',
+        message: serverReason(error, 'We could not make the bill. Check the details and try again.'),
         severity: 'error'
       });
     } finally {
@@ -340,18 +348,18 @@ const GenerateInvoicePage = () => {
   const renderSaleDetailsStep = () => (
     <Box>
       <Typography variant="h6" gutterBottom>
-        Verify Sale Details
+        Check the booking
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        Review the sale information before generating the invoice.
+        Make sure these details are right before you make the bill.
       </Typography>
 
       {/* Sale Overview Card */}
       <Card sx={{ mb: 3 }}>
         <CardHeader
-          title="Sale Information"
+          title="Booking"
           action={
-            <Tooltip title="Refresh sale data">
+            <Tooltip title="Refresh">
               <IconButton onClick={handleRefreshSale} size="small">
                 <Refresh />
               </IconButton>
@@ -391,7 +399,7 @@ const GenerateInvoicePage = () => {
                     {sale?.project?.name}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    Unit: {sale?.unit?.unitNumber}
+                    Flat: {sale?.unit?.unitNumber}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
                     {sale?.unit?.area} sq ft
@@ -408,7 +416,7 @@ const GenerateInvoicePage = () => {
                 </Avatar>
                 <Box>
                   <Typography variant="subtitle1" fontWeight="bold">
-                    Sale Amount
+                    Price
                   </Typography>
                   <Typography variant="h6" color="success.main">
                     {formatCurrency(sale?.salePrice)}
@@ -430,7 +438,7 @@ const GenerateInvoicePage = () => {
                 </Avatar>
                 <Box>
                   <Typography variant="subtitle1" fontWeight="bold">
-                    Booking Date
+                    Booking date
                   </Typography>
                   <Typography variant="body1">
                     {formatDate(sale?.bookingDate)}
@@ -452,15 +460,15 @@ const GenerateInvoicePage = () => {
           onChange={() => setExpandedSection(expandedSection === 'cost-breakdown' ? '' : 'cost-breakdown')}
         >
           <AccordionSummary expandIcon={<ExpandMore />}>
-            <Typography variant="h6">Cost Sheet Breakdown</Typography>
+            <Typography variant="h6">Cost sheet</Typography>
           </AccordionSummary>
           <AccordionDetails>
             <TableContainer>
               <Table size="small">
                 <TableHead>
                   <TableRow>
-                    <TableCell>Component</TableCell>
-                    <TableCell>Category</TableCell>
+                    <TableCell>Charge</TableCell>
+                    <TableCell>Group</TableCell>
                     <TableCell align="right">Amount</TableCell>
                     <TableCell align="right">GST</TableCell>
                     <TableCell align="right">Total</TableCell>
@@ -510,21 +518,21 @@ const GenerateInvoicePage = () => {
   const renderConfigurationStep = () => (
     <Box>
       <Typography variant="h6" gutterBottom>
-        Configure Invoice
+        Bill details
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        Customize your invoice settings and preferences.
+        Choose the type of bill and when it is due.
       </Typography>
 
       <Grid container spacing={3}>
         {/* Invoice Type */}
         <Grid item xs={12} md={6}>
           <FormControl fullWidth>
-            <InputLabel>Invoice Type</InputLabel>
+            <InputLabel>Type of bill</InputLabel>
             <Select
               value={invoiceConfig.type}
               onChange={(e) => handleConfigChange('type', e.target.value)}
-              label="Invoice Type"
+              label="Type of bill"
             >
               {INVOICE_TYPES.map((type) => (
                 <MenuItem key={type.value} value={type.value}>
@@ -547,13 +555,13 @@ const GenerateInvoicePage = () => {
             <Select
               value={invoiceConfig.paymentTerms}
               onChange={(e) => handleConfigChange('paymentTerms', e.target.value)}
-              label="Payment Terms (Days)"
+              label="Pay within"
             >
-              <MenuItem value={0}>Due Immediately</MenuItem>
-              <MenuItem value={15}>Net 15 Days</MenuItem>
-              <MenuItem value={30}>Net 30 Days</MenuItem>
-              <MenuItem value={45}>Net 45 Days</MenuItem>
-              <MenuItem value={60}>Net 60 Days</MenuItem>
+              <MenuItem value={0}>Due now</MenuItem>
+              <MenuItem value={15}>15 days</MenuItem>
+              <MenuItem value={30}>30 days</MenuItem>
+              <MenuItem value={45}>45 days</MenuItem>
+              <MenuItem value={60}>60 days</MenuItem>
             </Select>
           </FormControl>
         </Grid>
@@ -561,7 +569,7 @@ const GenerateInvoicePage = () => {
         {/* Invoice Date */}
         <Grid item xs={12} md={6}>
           <DatePicker
-            label="Invoice Date"
+            label="Bill date"
             value={invoiceConfig.invoiceDate}
             onChange={(date) => handleConfigChange('invoiceDate', date)}
             renderInput={(params) => <TextField {...params} fullWidth />}
@@ -571,7 +579,7 @@ const GenerateInvoicePage = () => {
         {/* Due Date */}
         <Grid item xs={12} md={6}>
           <DatePicker
-            label="Due Date"
+            label="Due date"
             value={invoiceConfig.dueDate}
             onChange={(date) => handleConfigChange('dueDate', date)}
             renderInput={(params) => <TextField {...params} fullWidth />}
@@ -581,7 +589,7 @@ const GenerateInvoicePage = () => {
         {/* Template Selection */}
         <Grid item xs={12}>
           <Typography variant="subtitle1" gutterBottom>
-            Invoice Template
+            Layout
           </Typography>
           <Grid container spacing={2}>
             {INVOICE_TEMPLATES.map((template) => (
@@ -605,7 +613,7 @@ const GenerateInvoicePage = () => {
                     <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                       <Receipt sx={{ mr: 1, color: 'primary.main' }} />
                       <Typography variant="subtitle2" fontWeight="bold">
-                        {template.templateName}
+                        {TEMPLATE_LABELS[template.templateId] || template.templateName}
                       </Typography>
                       {invoiceConfig.template.templateId === template.templateId && (
                         <CheckCircle 
@@ -630,10 +638,10 @@ const GenerateInvoicePage = () => {
             fullWidth
             multiline
             rows={3}
-            label="Customer Notes"
+            label="Notes for the buyer"
             value={invoiceConfig.customerNotes}
             onChange={(e) => handleConfigChange('customerNotes', e.target.value)}
-            placeholder="Add a personal message for the customer..."
+            placeholder="Add a message for the buyer"
           />
         </Grid>
 
@@ -643,17 +651,17 @@ const GenerateInvoicePage = () => {
             fullWidth
             multiline
             rows={2}
-            label="Payment Instructions"
+            label="How to pay"
             value={invoiceConfig.paymentInstructions}
             onChange={(e) => handleConfigChange('paymentInstructions', e.target.value)}
-            placeholder="Provide payment instructions..."
+            placeholder="Bank details or how the buyer should pay"
           />
         </Grid>
 
         {/* Additional Options */}
         <Grid item xs={12}>
           <Typography variant="subtitle1" gutterBottom sx={{ mt: 2 }}>
-            Additional Options
+            More options
           </Typography>
           <Stack spacing={1}>
             <FormControlLabel
@@ -663,7 +671,7 @@ const GenerateInvoicePage = () => {
                   onChange={(e) => handleConfigChange('includeTaxBreakdown', e.target.checked)}
                 />
               }
-              label="Include detailed tax breakdown"
+              label="Show tax line by line"
             />
             <FormControlLabel
               control={
@@ -672,7 +680,7 @@ const GenerateInvoicePage = () => {
                   onChange={(e) => handleConfigChange('includeDiscounts', e.target.checked)}
                 />
               }
-              label="Show discount details"
+              label="Show the discount"
             />
           </Stack>
         </Grid>
@@ -683,43 +691,43 @@ const GenerateInvoicePage = () => {
   const renderReviewStep = () => (
     <Box>
       <Typography variant="h6" gutterBottom>
-        Review & Generate
+        Check and make bill
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        Review all details before generating the invoice.
+        Check everything before you make the bill.
       </Typography>
 
       {/* Invoice Summary */}
       <Card sx={{ mb: 3 }}>
-        <CardHeader title="Invoice Summary" />
+        <CardHeader title="Bill summary" />
         <CardContent>
           <Grid container spacing={2}>
             <Grid item xs={12} sm={6}>
-              <Typography variant="body2" color="text.secondary">Invoice Type</Typography>
+              <Typography variant="body2" color="text.secondary">Type of bill</Typography>
               <Typography variant="body1" fontWeight="bold">
                 {INVOICE_TYPES.find(t => t.value === invoiceConfig.type)?.label}
               </Typography>
             </Grid>
             <Grid item xs={12} sm={6}>
-              <Typography variant="body2" color="text.secondary">Template</Typography>
+              <Typography variant="body2" color="text.secondary">Layout</Typography>
               <Typography variant="body1" fontWeight="bold">
-                {invoiceConfig.template.templateName}
+                {TEMPLATE_LABELS[invoiceConfig.template.templateId] || invoiceConfig.template.templateName}
               </Typography>
             </Grid>
             <Grid item xs={12} sm={6}>
-              <Typography variant="body2" color="text.secondary">Invoice Date</Typography>
+              <Typography variant="body2" color="text.secondary">Bill date</Typography>
               <Typography variant="body1" fontWeight="bold">
                 {formatDate(invoiceConfig.invoiceDate)}
               </Typography>
             </Grid>
             <Grid item xs={12} sm={6}>
-              <Typography variant="body2" color="text.secondary">Due Date</Typography>
+              <Typography variant="body2" color="text.secondary">Due date</Typography>
               <Typography variant="body1" fontWeight="bold">
                 {formatDate(invoiceConfig.dueDate)}
               </Typography>
             </Grid>
             <Grid item xs={12}>
-              <Typography variant="body2" color="text.secondary">Total Amount</Typography>
+              <Typography variant="body2" color="text.secondary">Total amount</Typography>
               <Typography variant="h6" color="primary.main" fontWeight="bold">
                 {formatCurrency(sale?.salePrice)}
               </Typography>
@@ -741,10 +749,10 @@ const GenerateInvoicePage = () => {
           {generating ? (
             <>
               <CircularProgress size={20} sx={{ mr: 1 }} />
-              Generating...
+              Making bill...
             </>
           ) : (
-            'Generate Invoice'
+            'Make bill'
           )}
         </Button>
       </Box>
@@ -767,7 +775,7 @@ const GenerateInvoicePage = () => {
     return (
       <Box sx={{ p: 3 }}>
         <Alert severity="error">
-          Sale not found. Please check the sale ID and try again.
+          We could not find this booking. Go back and open it from the list.
         </Alert>
       </Box>
     );
@@ -787,10 +795,10 @@ const GenerateInvoicePage = () => {
           </IconButton>
           <Box sx={{ flex: 1 }}>
             <Typography variant="h4" component="h1" gutterBottom>
-              Generate Invoice
+              Make bill
             </Typography>
             <Typography variant="body1" color="textSecondary">
-              Create invoice for sale #{sale._id?.slice(-8)}
+              Bill for {getCustomerName(sale?.lead)}
             </Typography>
           </Box>
         </Box>

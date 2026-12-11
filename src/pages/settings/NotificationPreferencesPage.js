@@ -25,7 +25,7 @@ const NotificationPreferencesPage = () => {
         const data = res.data?.data || res.data || {};
         if (!cancelled) setPreferences(data.preferences || {});
       } catch {
-        if (!cancelled) enqueueSnackbar('Failed to load preferences', { variant: 'error' });
+        if (!cancelled) enqueueSnackbar('We could not open your alert choices. Check your internet and try again.', { variant: 'error' });
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -43,7 +43,7 @@ const NotificationPreferencesPage = () => {
       await notificationsAPI.updatePreferences({ preferences: { [key]: value } });
     } catch {
       setPreferences(prev); // revert on failure
-      enqueueSnackbar('Failed to update preference', { variant: 'error' });
+      enqueueSnackbar('We could not save this. Try again.', { variant: 'error' });
     } finally {
       setSaving(false);
     }
@@ -53,7 +53,7 @@ const NotificationPreferencesPage = () => {
     return (
       <Box>
         <PageHeader
-          title="Notification Preferences"
+          title="Alerts"
           actions={<Button startIcon={<ArrowBack />} onClick={() => navigate(-1)} sx={{ textTransform: 'none' }}>Back</Button>}
           loading
         />
@@ -65,8 +65,8 @@ const NotificationPreferencesPage = () => {
   return (
     <Box>
       <PageHeader
-        title="Notification Preferences"
-        subtitle="Choose which notifications you receive"
+        title="Alerts"
+        subtitle="Choose which alerts you get"
         actions={
           <Button startIcon={<ArrowBack />} onClick={() => navigate(-1)} sx={{ textTransform: 'none' }}>
             Back

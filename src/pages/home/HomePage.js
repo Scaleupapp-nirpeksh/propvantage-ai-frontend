@@ -44,8 +44,8 @@ const routeFor = (entity, mode) => ROUTES[entity]?.[mode] || ROUTES[entity]?.ope
 // the same check as the route guard in App.js) and who can also save what they
 // create there (`perm`, the permission the server asks for).
 const QUICK_ACTIONS = [
-  { label: 'Create lead', icon: <PersonAddAlt fontSize="small" />, route: '/leads/create', allowed: (c) => c.leadManagement(), perm: 'leads:create' },
-  { label: 'Create project', icon: <AddHomeWork fontSize="small" />, route: '/projects/create', allowed: (c) => c.projectManagement(), perm: 'projects:create' },
+  { label: 'Add lead', icon: <PersonAddAlt fontSize="small" />, route: '/leads/create', allowed: (c) => c.leadManagement(), perm: 'leads:create' },
+  { label: 'Add project', icon: <AddHomeWork fontSize="small" />, route: '/projects/create', allowed: (c) => c.projectManagement(), perm: 'projects:create' },
   { label: 'New booking', icon: <ReceiptLong fontSize="small" />, route: '/sales/create', allowed: (c) => c.salesPipeline(), perm: 'sales:create' },
   { label: 'New task', icon: <TaskAlt fontSize="small" />, route: '/tasks/create', allowed: (c) => c.taskManagement(), perm: 'tasks:create' },
 ];
@@ -53,7 +53,7 @@ const QUICK_ACTIONS = [
 const EXAMPLES = [
   'Leads with no follow-up in the last 30 days',
   'How is business this month?',
-  'Bookings pending approval',
+  'Bookings waiting for approval',
 ];
 
 // ── Result renderers ─────────────────────────────────────────────────────────
@@ -93,7 +93,7 @@ const QuestionResult = ({ text }) => {
   if (state.error || !state.response) {
     return (
       <Paper variant="outlined" sx={{ p: 2, borderRadius: 2 }}>
-        <Typography variant="body2" color="text.secondary">I couldn’t answer that just now. Try rephrasing.</Typography>
+        <Typography variant="body2" color="text.secondary">I could not answer that. Try asking in other words.</Typography>
       </Paper>
     );
   }
@@ -149,7 +149,7 @@ const HomePage = () => {
     setResults((prev) => [...prev, { id, kind: 'pending', input: q }]);
     try {
       const res = await homeAPI.intent(q);
-      const data = res.data?.data || { kind: 'clarify', clarification: 'Could you rephrase that?' };
+      const data = res.data?.data || { kind: 'clarify', clarification: 'Please ask that in other words.' };
       let item;
       if (data.kind === 'action') {
         item = { id, kind: 'action', input: q, label: data.label, route: routeFor(data.entity, data.mode) };
@@ -158,11 +158,11 @@ const HomePage = () => {
       } else if (data.kind === 'question') {
         item = { id, kind: 'question', input: q, text: data.text || q };
       } else {
-        item = { id, kind: 'clarify', input: q, clarification: data.clarification || 'Could you add a bit more detail?' };
+        item = { id, kind: 'clarify', input: q, clarification: data.clarification || 'Please tell me a little more.' };
       }
       setResults((prev) => prev.map((r) => (r.id === id ? item : r)));
     } catch {
-      setResults((prev) => prev.map((r) => (r.id === id ? { id, kind: 'clarify', input: q, clarification: 'Something went wrong. Try again.' } : r)));
+      setResults((prev) => prev.map((r) => (r.id === id ? { id, kind: 'clarify', input: q, clarification: 'That did not work. Check your internet and try again.' } : r)));
     } finally {
       setBusy(false);
     }
@@ -210,7 +210,7 @@ const HomePage = () => {
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } }}
         />
         <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 0.5 }}>
-          <IconButton color="primary" disabled={busy || !text.trim()} onClick={() => submit()} sx={{ bgcolor: 'primary.main', color: '#fff', '&:hover': { bgcolor: 'primary.dark' }, '&.Mui-disabled': { bgcolor: 'action.disabledBackground' } }}>
+          <IconButton aria-label="Send" color="primary" disabled={busy || !text.trim()} onClick={() => submit()} sx={{ bgcolor: 'primary.main', color: '#fff', '&:hover': { bgcolor: 'primary.dark' }, '&.Mui-disabled': { bgcolor: 'action.disabledBackground' } }}>
             {busy ? <CircularProgress size={18} color="inherit" /> : <ArrowUpward fontSize="small" />}
           </IconButton>
         </Box>

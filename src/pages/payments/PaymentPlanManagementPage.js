@@ -56,7 +56,6 @@ import {
   MoreVert,
   AccountBalance,
   Receipt,
-  Download,
   Refresh,
   FilterList,
   Search,
@@ -75,6 +74,7 @@ import {
 // CORRECTED: Import the actual APIs from our corrected api.js
 import { projectPaymentAPI, paymentAPI, projectAPI } from '../../services/api';
 import { formatCurrency, formatDate } from '../../utils/formatters';
+import { serverReason } from '../../utils/plainError';
 
 // ============================================================================
 // UTILITY FUNCTIONS
@@ -138,19 +138,19 @@ const validateProjectForTemplates = (project) => {
   const issues = [];
   
   if (!project.priceRange?.min || project.priceRange.min <= 0) {
-    issues.push({ field: 'priceRange.min', message: 'Minimum price is required' });
+    issues.push({ field: 'priceRange.min', message: 'Enter the lowest price' });
   }
   
   if (!project.priceRange?.max || project.priceRange.max <= 0) {
-    issues.push({ field: 'priceRange.max', message: 'Maximum price is required' });
+    issues.push({ field: 'priceRange.max', message: 'Enter the highest price' });
   }
   
   if (!project.location?.area || project.location.area.trim() === '') {
-    issues.push({ field: 'location.area', message: 'Project area is required' });
+    issues.push({ field: 'location.area', message: 'Enter the project area' });
   }
   
   if (project.priceRange?.min && project.priceRange?.max && project.priceRange.min >= project.priceRange.max) {
-    issues.push({ field: 'priceRange', message: 'Maximum price must be greater than minimum price' });
+    issues.push({ field: 'priceRange', message: 'The highest price must be more than the lowest price' });
   }
   
   return {
@@ -160,15 +160,15 @@ const validateProjectForTemplates = (project) => {
 };
 
 const PLAN_TYPES = [
-  { value: 'construction_linked', label: 'Construction Linked' },
-  { value: 'time_based', label: 'Time Based' },
-  { value: 'milestone_based', label: 'Milestone Based' },
+  { value: 'construction_linked', label: 'Construction linked' },
+  { value: 'time_based', label: 'By date' },
+  { value: 'milestone_based', label: 'By project stage' },
   { value: 'custom', label: 'Custom' },
 ];
 
 const MILESTONE_TYPES = [
   { value: 'booking', label: 'Booking' },
-  { value: 'time_based', label: 'Time Based' },
+  { value: 'time_based', label: 'By date' },
   { value: 'construction', label: 'Construction' },
   { value: 'possession', label: 'Possession' },
   { value: 'custom', label: 'Custom' },
@@ -208,11 +208,11 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
   const [errors, setErrors] = useState({});
 
   const steps = [
-    'Select Project',        // NEW: Step 0
-    'Basic Information',     // Step 1
-    'Payment Schedule',      // Step 2 
-    'Terms & Conditions',    // Step 3
-    'Preview & Save'         // Step 4
+    'Choose project',        // NEW: Step 0
+    'Name and type',     // Step 1
+    'Instalments',      // Step 2 
+    'Late fee rules',    // Step 3
+    'Check and save'         // Step 4
   ];
 
   // Load selected project details when project changes
@@ -302,38 +302,38 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
     switch (step) {
       case 0: // Project Selection
         if (!selectedProjectId) {
-          newErrors.project = 'Please select a project';
+          newErrors.project = 'Choose a project';
         } else if (!projectValidation.isValid) {
-          newErrors.project = 'Project validation issues must be resolved';
+          newErrors.project = 'Fill in the missing project details first';
         }
         break;
         
       case 1: // Basic Information
-        if (!formData.name.trim()) newErrors.name = 'Template name is required';
-        if (!formData.planType) newErrors.planType = 'Plan type is required';
+        if (!formData.name.trim()) newErrors.name = 'Enter a name for the template';
+        if (!formData.planType) newErrors.planType = 'Choose a plan type';
         break;
         
       case 2: // Payment Schedule
         const totalPercentage = formData.installments.reduce((sum, inst) => sum + (inst.percentage || 0), 0);
         if (Math.abs(totalPercentage - 100) > 0.01) {
-          newErrors.installments = `Total percentage is ${totalPercentage.toFixed(1)}%. Must equal 100%`;
+          newErrors.installments = `The instalments add up to ${totalPercentage.toFixed(1)}%. They must add up to 100%.`;
         }
         formData.installments.forEach((inst, index) => {
           if (!inst.description?.trim()) {
-            newErrors[`installment_${index}_description`] = 'Description required';
+            newErrors[`installment_${index}_description`] = 'Enter a name';
           }
           if ((inst.percentage || 0) <= 0) {
-            newErrors[`installment_${index}_percentage`] = 'Percentage must be greater than 0';
+            newErrors[`installment_${index}_percentage`] = 'Enter a share above 0';
           }
         });
         break;
         
       case 3: // Terms & Conditions
         if ((formData.gracePeriodDays || 0) < 0) {
-          newErrors.gracePeriodDays = 'Grace period cannot be negative';
+          newErrors.gracePeriodDays = 'Extra days cannot be less than 0';
         }
         if ((formData.lateFeeRate || 0) < 0) {
-          newErrors.lateFeeRate = 'Late fee rate cannot be negative';
+          newErrors.lateFeeRate = 'Late fee cannot be less than 0';
         }
         break;
       default:
@@ -386,7 +386,7 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
       
     } catch (error) {
       console.error('Error updating project:', error);
-      setErrors({ project: error.response?.data?.message || 'Failed to update project' });
+      setErrors({ project: serverReason(error, 'We could not save the project details. Try again.') });
     } finally {
       setUpdatingProject(false);
     }
@@ -414,7 +414,7 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
       onClose();
     } catch (error) {
       console.error('Error saving template:', error);
-      setErrors({ general: error.response?.data?.message || 'Failed to save template' });
+      setErrors({ general: serverReason(error, 'We could not save this template. Check your internet and try again.') });
     } finally {
       setLoading(false);
     }
@@ -460,13 +460,13 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
       case 0: // Project Selection & Validation
         return (
           <Stack spacing={3}>
-            <Typography variant="h6">Select Project for Payment Template</Typography>
+            <Typography variant="h6">Choose the project</Typography>
             
             <FormControl fullWidth error={!!errors.project}>
-              <InputLabel>Select Project</InputLabel>
+              <InputLabel>Project</InputLabel>
               <Select
                 value={selectedProjectId}
-                label="Select Project"
+                label="Project"
                 onChange={(e) => setSelectedProjectId(e.target.value)}
               >
                 {allProjects?.map((project) => (
@@ -502,15 +502,15 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
                         <ErrorIcon color="error" />
                       )}
                       <Typography variant="h6">
-                        Project Validation {projectValidation.isValid ? 'Passed' : 'Failed'}
+                        {projectValidation.isValid ? 'Project details are complete' : 'Some project details are missing'}
                       </Typography>
                     </Box>
 
                     {!projectValidation.isValid && (
                       <>
                         <Alert severity="warning" sx={{ mb: 2 }}>
-                          This project is missing required information for payment plan templates. 
-                          Please complete the missing details below:
+                          Fill in the details below before you add a template
+                          for this project.
                         </Alert>
 
                         <Grid container spacing={2}>
@@ -518,13 +518,13 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
                             <>
                               <Grid item xs={12}>
                                 <Typography variant="subtitle2" color="error">
-                                  Price Range Issues:
+                                  Price range
                                 </Typography>
                               </Grid>
                               <Grid item xs={6}>
                                 <TextField
                                   fullWidth
-                                  label="Minimum Price"
+                                  label="Lowest price"
                                   type="number"
                                   value={projectUpdateData.priceRange?.min || ''}
                                   onChange={(e) => setProjectUpdateData(prev => ({
@@ -532,14 +532,14 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
                                     priceRange: { ...prev.priceRange, min: e.target.value }
                                   }))}
                                   error={projectValidation.issues.some(issue => issue.field === 'priceRange.min')}
-                                  helperText="₹ (e.g., 1000000 for ₹10 Lakh)"
+                                  helperText="In rupees. For ₹10 lakh type 1000000."
                                   InputProps={{ startAdornment: '₹' }}
                                 />
                               </Grid>
                               <Grid item xs={6}>
                                 <TextField
                                   fullWidth
-                                  label="Maximum Price"
+                                  label="Highest price"
                                   type="number"
                                   value={projectUpdateData.priceRange?.max || ''}
                                   onChange={(e) => setProjectUpdateData(prev => ({
@@ -547,7 +547,7 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
                                     priceRange: { ...prev.priceRange, max: e.target.value }
                                   }))}
                                   error={projectValidation.issues.some(issue => issue.field === 'priceRange.max')}
-                                  helperText="₹ (e.g., 5000000 for ₹50 Lakh)"
+                                  helperText="In rupees. For ₹50 lakh type 5000000."
                                   InputProps={{ startAdornment: '₹' }}
                                 />
                               </Grid>
@@ -558,20 +558,20 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
                             <>
                               <Grid item xs={12}>
                                 <Typography variant="subtitle2" color="error">
-                                  Location Issues:
+                                  Location
                                 </Typography>
                               </Grid>
                               <Grid item xs={12}>
                                 <TextField
                                   fullWidth
-                                  label="Project Area"
+                                  label="Project area"
                                   value={projectUpdateData.location?.area || ''}
                                   onChange={(e) => setProjectUpdateData(prev => ({
                                     ...prev,
                                     location: { ...prev.location, area: e.target.value }
                                   }))}
                                   error={projectValidation.issues.some(issue => issue.field === 'location.area')}
-                                  helperText="e.g., Electronic City, Whitefield, etc."
+                                  helperText="For example: Whitefield"
                                   InputProps={{ startAdornment: <LocationOn /> }}
                                 />
                               </Grid>
@@ -586,7 +586,7 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
                               startIcon={updatingProject ? <CircularProgress size={20} /> : <Save />}
                               color="primary"
                             >
-                              {updatingProject ? 'Updating Project...' : 'Update Project'}
+                              {updatingProject ? 'Saving...' : 'Save project details'}
                             </Button>
                           </Grid>
                         </Grid>
@@ -597,7 +597,7 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                         <CheckCircle color="success" />
                         <Typography color="success.main">
-                          Project is ready for payment plan templates
+                          You can add a template for this project
                         </Typography>
                       </Box>
                     )}
@@ -607,10 +607,10 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
                 {/* Project Summary */}
                 <Card variant="outlined">
                   <CardContent>
-                    <Typography variant="h6" gutterBottom>Selected Project Summary</Typography>
+                    <Typography variant="h6" gutterBottom>Project</Typography>
                     <Grid container spacing={2}>
                       <Grid item xs={6}>
-                        <Typography variant="body2" color="textSecondary">Project Name</Typography>
+                        <Typography variant="body2" color="textSecondary">Project name</Typography>
                         <Typography variant="body1">{selectedProject.name}</Typography>
                       </Grid>
                       <Grid item xs={6}>
@@ -620,15 +620,15 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
                       <Grid item xs={6}>
                         <Typography variant="body2" color="textSecondary">Location</Typography>
                         <Typography variant="body1">
-                          {selectedProject.location?.area || 'Not specified'}, {selectedProject.location?.city || 'N/A'}
+                          {selectedProject.location?.area || 'Not set'}, {selectedProject.location?.city || 'Not set'}
                         </Typography>
                       </Grid>
                       <Grid item xs={6}>
-                        <Typography variant="body2" color="textSecondary">Price Range</Typography>
+                        <Typography variant="body2" color="textSecondary">Price range</Typography>
                         <Typography variant="body1">
                           {selectedProject.priceRange?.min && selectedProject.priceRange?.max 
                             ? `${formatCurrency(selectedProject.priceRange.min)} - ${formatCurrency(selectedProject.priceRange.max)}`
-                            : 'Not specified'
+                            : 'Not set'
                           }
                         </Typography>
                       </Grid>
@@ -645,12 +645,12 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
           <Stack spacing={3}>
             <TextField
               fullWidth
-              label="Template Name"
+              label="Template name"
               value={formData.name}
               onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
               error={!!errors.name}
               helperText={errors.name}
-              placeholder="e.g., Standard Construction Linked Plan"
+              placeholder="For example: Standard construction linked plan"
             />
             
             <TextField
@@ -660,14 +660,14 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
               rows={3}
               value={formData.description}
               onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-              placeholder="Describe when and how payments are due..."
+              placeholder="When the buyer has to pay"
             />
             
             <FormControl fullWidth error={!!errors.planType}>
-              <InputLabel>Plan Type</InputLabel>
+              <InputLabel>Plan type</InputLabel>
               <Select
                 value={formData.planType}
-                label="Plan Type"
+                label="Plan type"
                 onChange={(e) => setFormData(prev => ({ ...prev, planType: e.target.value }))}
               >
                 {PLAN_TYPES.map(type => (
@@ -684,7 +684,7 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
         return (
           <Stack spacing={3}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Typography variant="h6">Payment Schedule</Typography>
+              <Typography variant="h6">Instalments</Typography>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                 <Chip 
                   label={`Total: ${formatPercentage(totalPercentage)}`}
@@ -697,7 +697,7 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
                   onClick={addInstallment}
                   size="small"
                 >
-                  Add Installment
+                  Add instalment
                 </Button>
               </Box>
             </Box>
@@ -721,7 +721,7 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
                         <TextField
                           fullWidth
                           size="small"
-                          label="Description"
+                          label="Name"
                           value={installment.description}
                           onChange={(e) => updateInstallment(index, 'description', e.target.value)}
                           error={!!errors[`installment_${index}_description`]}
@@ -733,7 +733,7 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
                         <TextField
                           fullWidth
                           size="small"
-                          label="Percentage"
+                          label="Share (%)"
                           type="number"
                           value={installment.percentage}
                           onChange={(e) => updateInstallment(index, 'percentage', parseFloat(e.target.value) || 0)}
@@ -747,7 +747,7 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
                         <TextField
                           fullWidth
                           size="small"
-                          label="Due After (Days)"
+                          label="Due after (days)"
                           type="number"
                           value={installment.dueAfterDays}
                           onChange={(e) => updateInstallment(index, 'dueAfterDays', parseInt(e.target.value) || 0)}
@@ -756,10 +756,10 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
                       
                       <Grid item xs={2}>
                         <FormControl fullWidth size="small">
-                          <InputLabel>Milestone</InputLabel>
+                          <InputLabel>Stage</InputLabel>
                           <Select
                             value={installment.milestoneType}
-                            label="Milestone"
+                            label="Stage"
                             onChange={(e) => updateInstallment(index, 'milestoneType', e.target.value)}
                           >
                             {MILESTONE_TYPES.map(type => (
@@ -792,25 +792,25 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
             <Grid item xs={12} md={6}>
               <TextField
                 fullWidth
-                label="Grace Period (Days)"
+                label="Extra days to pay"
                 type="number"
                 value={formData.gracePeriodDays}
                 onChange={(e) => setFormData(prev => ({ ...prev, gracePeriodDays: parseInt(e.target.value) || 0 }))}
                 error={!!errors.gracePeriodDays}
-                helperText={errors.gracePeriodDays || 'Additional days allowed before late fee applies'}
+                helperText={errors.gracePeriodDays || 'Days after the due date before a late fee starts'}
               />
             </Grid>
             
             <Grid item xs={12} md={6}>
               <TextField
                 fullWidth
-                label="Late Fee Rate (% per month)"
+                label="Late fee (% per month)"
                 type="number"
                 inputProps={{ step: 0.1 }}
                 value={formData.lateFeeRate}
                 onChange={(e) => setFormData(prev => ({ ...prev, lateFeeRate: parseFloat(e.target.value) || 0 }))}
                 error={!!errors.lateFeeRate}
-                helperText={errors.lateFeeRate || 'Monthly late fee percentage'}
+                helperText={errors.lateFeeRate || 'Charged each month on late money'}
                 InputProps={{ endAdornment: '%' }}
               />
             </Grid>
@@ -823,7 +823,7 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
                     checked={formData.isActive}
                     onChange={(e) => setFormData(prev => ({ ...prev, isActive: e.target.checked }))}
                   />
-                  <Typography sx={{ ml: 1 }}>Activate template immediately</Typography>
+                  <Typography sx={{ ml: 1 }}>Start using this template now</Typography>
                 </Box>
               </FormControl>
             </Grid>
@@ -833,13 +833,13 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
       case 4: // Preview & Save
         return (
           <Stack spacing={3}>
-            <Typography variant="h6">Template Preview</Typography>
+            <Typography variant="h6">Check the template</Typography>
             
             {/* Selected Project Info */}
             <Card variant="outlined" sx={{ bgcolor: 'primary.50' }}>
               <CardContent>
                 <Typography variant="subtitle1" fontWeight="bold" gutterBottom>
-                  Target Project: {selectedProject?.name}
+                  Project: {selectedProject?.name}
                 </Typography>
                 <Typography variant="body2" color="textSecondary">
                   {selectedProject?.location?.area}, {selectedProject?.location?.city} • {selectedProject?.type}
@@ -851,16 +851,16 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
               <CardContent>
                 <Grid container spacing={2}>
                   <Grid item xs={12} md={6}>
-                    <Typography variant="body2" color="textSecondary">Template Name</Typography>
+                    <Typography variant="body2" color="textSecondary">Template name</Typography>
                     <Typography variant="h6">{formData.name}</Typography>
                   </Grid>
                   <Grid item xs={12} md={6}>
-                    <Typography variant="body2" color="textSecondary">Plan Type</Typography>
+                    <Typography variant="body2" color="textSecondary">Plan type</Typography>
                     <Chip label={PLAN_TYPES.find(t => t.value === formData.planType)?.label} color="primary" variant="outlined" />
                   </Grid>
                   <Grid item xs={12}>
                     <Typography variant="body2" color="textSecondary">Description</Typography>
-                    <Typography>{formData.description || 'No description provided'}</Typography>
+                    <Typography>{formData.description || 'No description'}</Typography>
                   </Grid>
                 </Grid>
               </CardContent>
@@ -872,9 +872,9 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
                   <TableRow>
                     <TableCell>#</TableCell>
                     <TableCell>Description</TableCell>
-                    <TableCell>Milestone</TableCell>
-                    <TableCell align="right">Percentage</TableCell>
-                    <TableCell align="right">Due After</TableCell>
+                    <TableCell>Stage</TableCell>
+                    <TableCell align="right">Share</TableCell>
+                    <TableCell align="right">Due after</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -903,8 +903,8 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
             </TableContainer>
             
             <Box sx={{ display: 'flex', gap: 2 }}>
-              <Chip label={`Grace Period: ${formData.gracePeriodDays} days`} variant="outlined" />
-              <Chip label={`Late Fee: ${formatPercentage(formData.lateFeeRate)} per month`} variant="outlined" />
+              <Chip label={`Extra days to pay: ${formData.gracePeriodDays}`} variant="outlined" />
+              <Chip label={`Late fee: ${formatPercentage(formData.lateFeeRate)} per month`} variant="outlined" />
             </Box>
           </Stack>
         );
@@ -932,7 +932,7 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
       <DialogTitle>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Typography variant="h5">
-            {template ? 'Edit Payment Template' : 'Create Payment Template'}
+            {template ? 'Edit payment plan template' : 'New payment plan template'}
           </Typography>
           <IconButton onClick={onClose}>
             <Clear />
@@ -978,7 +978,7 @@ const TemplateWizard = ({ open, onClose, template = null, preSelectedProject, on
             disabled={loading || !canProceed()}
             startIcon={loading ? <CircularProgress size={20} /> : <Save />}
           >
-            {loading ? 'Saving...' : (template ? 'Update Template' : 'Create Template')}
+            {loading ? 'Saving...' : (template ? 'Save template' : 'Add template')}
           </Button>
         ) : (
           <Button
@@ -1015,19 +1015,19 @@ const TemplatePreviewDialog = ({ open, onClose, template }) => {
   return (
     <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
       <DialogTitle>
-        Template Preview: {template?.name}
+        Template: {template?.name}
       </DialogTitle>
       <DialogContent>
         <Stack spacing={3}>
           <TextField
-            label="Sample Unit Price"
+            label="Sample flat price"
             type="number"
             value={sampleAmount}
             onChange={(e) => setSampleAmount(parseFloat(e.target.value) || 0)}
             InputProps={{
               startAdornment: '₹',
             }}
-            helperText="Enter a sample unit price to see payment breakdown"
+            helperText="Type a flat price to see each instalment in rupees"
             sx={{ maxWidth: 300 }}
           />
           
@@ -1035,10 +1035,10 @@ const TemplatePreviewDialog = ({ open, onClose, template }) => {
             <Table>
               <TableHead>
                 <TableRow>
-                  <TableCell>Installment</TableCell>
+                  <TableCell>Instalment</TableCell>
                   <TableCell>Description</TableCell>
-                  <TableCell>Due Date</TableCell>
-                  <TableCell align="right">Percentage</TableCell>
+                  <TableCell>Due date</TableCell>
+                  <TableCell align="right">Share</TableCell>
                   <TableCell align="right">Amount</TableCell>
                 </TableRow>
               </TableHead>
@@ -1068,22 +1068,22 @@ const TemplatePreviewDialog = ({ open, onClose, template }) => {
           {template && (
             <Card variant="outlined">
               <CardContent>
-                <Typography variant="h6" gutterBottom>Template Details</Typography>
+                <Typography variant="h6" gutterBottom>About this template</Typography>
                 <Grid container spacing={2}>
                   <Grid item xs={6}>
-                    <Typography variant="body2" color="textSecondary">Plan Type</Typography>
+                    <Typography variant="body2" color="textSecondary">Plan type</Typography>
                     <Typography>{PLAN_TYPES.find(t => t.value === template.planType)?.label || template.planType}</Typography>
                   </Grid>
                   <Grid item xs={6}>
-                    <Typography variant="body2" color="textSecondary">Total Installments</Typography>
+                    <Typography variant="body2" color="textSecondary">Instalments</Typography>
                     <Typography>{template.installments?.length || 0}</Typography>
                   </Grid>
                   <Grid item xs={6}>
-                    <Typography variant="body2" color="textSecondary">Grace Period</Typography>
+                    <Typography variant="body2" color="textSecondary">Extra days to pay</Typography>
                     <Typography>{template.gracePeriodDays || 0} days</Typography>
                   </Grid>
                   <Grid item xs={6}>
-                    <Typography variant="body2" color="textSecondary">Late Fee Rate</Typography>
+                    <Typography variant="body2" color="textSecondary">Late fee</Typography>
                     <Typography>{formatPercentage(template.lateFeeRate)} per month</Typography>
                   </Grid>
                 </Grid>
@@ -1113,7 +1113,7 @@ const TemplateCard = ({ template, onEdit, onDelete, onPreview }) => {
     return (
       <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
         <CardContent sx={{ textAlign: 'center', color: 'error.main' }}>
-          <Typography>Invalid template data</Typography>
+          <Typography>This template cannot be shown.</Typography>
         </CardContent>
       </Card>
     );
@@ -1145,9 +1145,9 @@ const TemplateCard = ({ template, onEdit, onDelete, onPreview }) => {
   };
 
   // Safely access template properties with fallbacks
-  const templateName = template.name || 'Unnamed Template';
-  const templateDescription = template.description || 'No description provided';
-  const planTypeLabel = PLAN_TYPES.find(t => t.value === template.planType)?.label || template.planType || 'Unknown';
+  const templateName = template.name || 'Template with no name';
+  const templateDescription = template.description || 'No description';
+  const planTypeLabel = PLAN_TYPES.find(t => t.value === template.planType)?.label || template.planType || 'Not set';
   const installmentsCount = template.installments?.length || 0;
   const gracePeriodDays = template.gracePeriodDays || 0;
   const lateFeeRate = template.lateFeeRate || 0;
@@ -1189,12 +1189,12 @@ const TemplateCard = ({ template, onEdit, onDelete, onPreview }) => {
         
         <Stack direction="row" spacing={1} sx={{ mb: 2, flexWrap: 'wrap' }}>
           <Chip 
-            label={`${installmentsCount} installments`} 
+            label={`${installmentsCount} instalments`} 
             size="small" 
             variant="outlined"
           />
           <Chip 
-            label={`${gracePeriodDays} days grace`} 
+            label={`${gracePeriodDays} extra days to pay`} 
             size="small" 
             variant="outlined"
           />
@@ -1209,12 +1209,12 @@ const TemplateCard = ({ template, onEdit, onDelete, onPreview }) => {
         </Stack>
         
         <Typography variant="body2" color="textSecondary" gutterBottom>
-          Key Installments:
+          Main instalments:
         </Typography>
         {template.installments?.slice(0, 3).map((installment, index) => (
           <Box key={index} sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
             <Typography variant="caption" noWrap sx={{ maxWidth: '70%' }}>
-              {installment.description || `Installment ${index + 1}`}
+              {installment.description || `Instalment ${index + 1}`}
             </Typography>
             <Typography variant="caption" fontWeight="medium">
               {formatPercentage(installment.percentage || 0)}
@@ -1223,7 +1223,7 @@ const TemplateCard = ({ template, onEdit, onDelete, onPreview }) => {
         ))}
         {installmentsCount > 3 && (
           <Typography variant="caption" color="textSecondary">
-            +{installmentsCount - 3} more installments
+            +{installmentsCount - 3} more instalments
           </Typography>
         )}
       </CardContent>
@@ -1235,7 +1235,7 @@ const TemplateCard = ({ template, onEdit, onDelete, onPreview }) => {
           </Typography>
           <br />
           <Chip 
-            label={isActive ? 'Active' : 'Inactive'} 
+            label={isActive ? 'In use' : 'Not in use'} 
             size="small"
             color={isActive ? 'success' : 'default'}
             variant="outlined"
@@ -1253,7 +1253,7 @@ const TemplateCard = ({ template, onEdit, onDelete, onPreview }) => {
       <Menu anchorEl={anchorEl} open={open} onClose={handleMenuClose}>
         <MenuItem onClick={() => handleAction('preview')}>
           <ListItemIcon><Visibility fontSize="small" /></ListItemIcon>
-          <ListItemText>Preview</ListItemText>
+          <ListItemText>See</ListItemText>
         </MenuItem>
         <MenuItem onClick={() => handleAction('edit')}>
           <ListItemIcon><Edit fontSize="small" /></ListItemIcon>
@@ -1262,7 +1262,7 @@ const TemplateCard = ({ template, onEdit, onDelete, onPreview }) => {
         <Divider />
         <MenuItem onClick={() => handleAction('delete')} sx={{ color: 'error.main' }}>
           <ListItemIcon><Delete fontSize="small" color="error" /></ListItemIcon>
-          <ListItemText>Deactivate</ListItemText>
+          <ListItemText>Stop using</ListItemText>
         </MenuItem>
       </Menu>
     </Card>
@@ -1318,7 +1318,7 @@ const PaymentPlanManagementPage = () => {
         }
       } catch (error) {
         console.error('❌ Error fetching projects:', error);
-        setError('Failed to load projects');
+        setError('We could not load the projects. Check your internet and try again.');
       } finally {
         setLoading(false);
       }
@@ -1369,7 +1369,7 @@ const PaymentPlanManagementPage = () => {
         status: error.response?.status
       });
       
-      setError(`Failed to load payment templates: ${error.response?.data?.message || error.message}`);
+      setError('We could not load the templates. Check your internet and try again.');
       setTemplates([]);
     } finally {
       setTemplatesLoading(false);
@@ -1462,17 +1462,17 @@ const PaymentPlanManagementPage = () => {
   };
 
   const handleDeleteTemplate = async (templateId) => {
-    if (!window.confirm('Are you sure you want to deactivate this template?')) return;
+    if (!window.confirm('Stop using this template? Plans already made from it will stay.')) return;
     
     try {
       await projectPaymentAPI.deletePaymentPlanTemplate(selectedProject, templateId);
-      setSnackbar({ open: true, message: 'Template deactivated successfully', severity: 'success' });
+      setSnackbar({ open: true, message: 'Template is no longer in use', severity: 'success' });
       fetchTemplates();
     } catch (error) {
       console.error('Error deactivating template:', error);
       setSnackbar({ 
         open: true, 
-        message: error.response?.data?.message || 'Failed to deactivate template', 
+        message: serverReason(error, 'We could not change this template. Try again.'), 
         severity: 'error' 
       });
     }
@@ -1487,7 +1487,7 @@ const PaymentPlanManagementPage = () => {
     fetchTemplates();
     setSnackbar({ 
       open: true, 
-      message: selectedTemplate ? 'Template updated successfully' : 'Template created successfully', 
+      message: selectedTemplate ? 'Template saved' : 'Template added', 
       severity: 'success' 
     });
   };
@@ -1514,13 +1514,13 @@ const PaymentPlanManagementPage = () => {
               <AccountBalance sx={{ fontSize: 40, color: 'grey.500' }} />
             </Avatar>
             <Typography variant="h5" gutterBottom>
-              No templates found
+              No templates to show
             </Typography>
             
             <Typography variant="body1" color="textSecondary" paragraph>
               {templates.length === 0 
-                ? "Create your first payment template to get started"
-                : `No templates match your current filters (${filteredTemplates.length}/${templates.length} shown)`
+                ? "No templates yet. Add your first payment plan template."
+                : 'Nothing matches these filters. Clear the filters to see all templates.'
               }
             </Typography>
             
@@ -1553,7 +1553,7 @@ const PaymentPlanManagementPage = () => {
                 onClick={handleCreateTemplate}
                 size="large"
               >
-                Create First Template
+                Add template
               </Button>
             )}
           </CardContent>
@@ -1599,21 +1599,14 @@ const PaymentPlanManagementPage = () => {
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
         <Box>
           <Typography variant="h4" component="h1" fontWeight="bold">
-            Payment Plan Templates
+            Payment plan templates
           </Typography>
           <Typography variant="body1" color="textSecondary">
-            Manage payment schedules and installment plans for your projects
+            Ready-made instalment plans for each project
           </Typography>
         </Box>
         
         <Stack direction="row" spacing={2}>
-          <Button
-            variant="outlined"
-            startIcon={<Download />}
-            disabled={templates.length === 0}
-          >
-            Export
-          </Button>
           <Button
             variant="outlined"
             startIcon={<Refresh />}
@@ -1627,7 +1620,7 @@ const PaymentPlanManagementPage = () => {
             startIcon={<Add />}
             onClick={handleCreateTemplate}
           >
-            Create Template
+            New template
           </Button>
         </Stack>
       </Box>
@@ -1638,10 +1631,10 @@ const PaymentPlanManagementPage = () => {
           <Grid container spacing={2} alignItems="center">
             <Grid item xs={12} md={4}>
               <FormControl fullWidth>
-                <InputLabel>Select Project</InputLabel>
+                <InputLabel>Project</InputLabel>
                 <Select
                   value={selectedProject}
-                  label="Select Project"
+                  label="Project"
                   onChange={(e) => setSelectedProject(e.target.value)}
                 >
                   {projects.map((project) => (
@@ -1663,7 +1656,7 @@ const PaymentPlanManagementPage = () => {
             </Grid>
             <Grid item xs={12} md={8}>
               <Typography variant="body2" color="textSecondary">
-                Payment templates are project-specific. Select a project to view and manage its payment templates.
+                Each project has its own templates. Choose a project to see them.
               </Typography>
             </Grid>
           </Grid>
@@ -1680,7 +1673,7 @@ const PaymentPlanManagementPage = () => {
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <Box>
                       <Typography color="textSecondary" gutterBottom variant="body2">
-                        Total Templates
+                        Templates
                       </Typography>
                       <Typography variant="h4" component="div" fontWeight="bold">
                         {analyticsData.total}
@@ -1700,7 +1693,7 @@ const PaymentPlanManagementPage = () => {
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <Box>
                       <Typography color="textSecondary" gutterBottom variant="body2">
-                        Active Templates
+                        In use
                       </Typography>
                       <Typography variant="h4" component="div" fontWeight="bold" color="success.main">
                         {analyticsData.active}
@@ -1720,7 +1713,7 @@ const PaymentPlanManagementPage = () => {
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <Box>
                       <Typography color="textSecondary" gutterBottom variant="body2">
-                        Total Usage
+                        Times used
                       </Typography>
                       <Typography variant="h4" component="div" fontWeight="bold" color="info.main">
                         {analyticsData.totalUsage}
@@ -1740,13 +1733,13 @@ const PaymentPlanManagementPage = () => {
                   <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <Box>
                       <Typography color="textSecondary" gutterBottom variant="body2">
-                        Most Popular
+                        Used most
                       </Typography>
                       <Typography variant="body1" component="div" fontWeight="medium" noWrap>
-                        {analyticsData.mostPopular?.name || 'N/A'}
+                        {analyticsData.mostPopular?.name || '—'}
                       </Typography>
                       <Typography variant="caption" color="textSecondary">
-                        {analyticsData.mostPopular?.usageCount || 0} uses
+                        {analyticsData.mostPopular?.usageCount || 0} times
                       </Typography>
                     </Box>
                     <Avatar sx={{ bgcolor: 'warning.main', width: 56, height: 56 }}>
@@ -1765,7 +1758,7 @@ const PaymentPlanManagementPage = () => {
                 <Grid item xs={12} md={4}>
                   <TextField
                     fullWidth
-                    placeholder="Search templates..."
+                    placeholder="Search templates"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     InputProps={{
@@ -1775,13 +1768,13 @@ const PaymentPlanManagementPage = () => {
                 </Grid>
                 <Grid item xs={12} md={2}>
                   <FormControl fullWidth>
-                    <InputLabel>Plan Type</InputLabel>
+                    <InputLabel>Plan type</InputLabel>
                     <Select
                       value={filterType}
-                      label="Plan Type"
+                      label="Plan type"
                       onChange={(e) => setFilterType(e.target.value)}
                     >
-                      <MenuItem value="all">All Types</MenuItem>
+                      <MenuItem value="all">All types</MenuItem>
                       {PLAN_TYPES.map(type => (
                         <MenuItem key={type.value} value={type.value}>{type.label}</MenuItem>
                       ))}
@@ -1796,9 +1789,9 @@ const PaymentPlanManagementPage = () => {
                       label="Status"
                       onChange={(e) => setFilterActive(e.target.value)}
                     >
-                      <MenuItem value="all">All Status</MenuItem>
-                      <MenuItem value="active">Active Only</MenuItem>
-                      <MenuItem value="inactive">Inactive Only</MenuItem>
+                      <MenuItem value="all">All</MenuItem>
+                      <MenuItem value="active">In use</MenuItem>
+                      <MenuItem value="inactive">Not in use</MenuItem>
                     </Select>
                   </FormControl>
                 </Grid>
@@ -1809,7 +1802,7 @@ const PaymentPlanManagementPage = () => {
                     startIcon={<Clear />}
                     onClick={clearFilters}
                   >
-                    Clear Filters
+                    Clear filters
                   </Button>
                 </Grid>
                 <Grid item xs={12} md={2}>
@@ -1820,7 +1813,7 @@ const PaymentPlanManagementPage = () => {
                     onClick={fetchTemplates}
                     disabled={templatesLoading}
                   >
-                    {templatesLoading ? 'Loading...' : 'Apply Filters'}
+                    {templatesLoading ? 'Loading...' : 'Show results'}
                   </Button>
                 </Grid>
               </Grid>

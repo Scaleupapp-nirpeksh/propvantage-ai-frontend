@@ -35,7 +35,7 @@ const TeamTasksPage = () => {
       const result = res.data?.data || res.data || {};
       setData(result);
     } catch {
-      enqueueSnackbar('Failed to load team tasks', { variant: 'error' });
+      enqueueSnackbar('We could not load the team tasks. Check your internet and try again.', { variant: 'error' });
     } finally {
       setLoading(false);
     }
@@ -49,7 +49,7 @@ const TeamTasksPage = () => {
       enqueueSnackbar('Status updated', { variant: 'success' });
       fetchData();
     } catch {
-      enqueueSnackbar('Failed to update status', { variant: 'error' });
+      enqueueSnackbar('We could not change the status. Try again.', { variant: 'error' });
     }
   };
 
@@ -74,7 +74,7 @@ const TeamTasksPage = () => {
 
   const columns = [
     { id: 'taskNumber', label: '#', width: 80 },
-    { id: 'title', label: 'Title', render: (val) => val },
+    { id: 'title', label: 'Task', render: (val) => val },
     {
       id: 'status',
       label: 'Status',
@@ -100,7 +100,7 @@ const TeamTasksPage = () => {
     },
     {
       id: 'assignedTo',
-      label: 'Assignee',
+      label: 'Given to',
       width: 130,
       render: (user) => user ? formatName(user.firstName, user.lastName, { format: 'full' }) : '-',
     },
@@ -115,7 +115,7 @@ const TeamTasksPage = () => {
   if (loading) {
     return (
       <Box>
-        <PageHeader title="Team Tasks" loading />
+        <PageHeader title="Team tasks" loading />
         <TableSkeleton />
       </Box>
     );
@@ -123,7 +123,7 @@ const TeamTasksPage = () => {
 
   return (
     <Box>
-      <PageHeader title="Team Tasks" subtitle={`${tasks.length} tasks across ${workload.length} members`} />
+      <PageHeader title="Team tasks" subtitle={`${tasks.length} tasks, ${workload.length} people`} />
 
       {/* Workload cards */}
       {workload.length > 0 && (
@@ -161,7 +161,7 @@ const TeamTasksPage = () => {
                 <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
                   <Chip label={`${total} total`} size="small" sx={{ height: 20, fontSize: '0.625rem' }} />
                   {overdue > 0 && (
-                    <Chip label={`${overdue} overdue`} size="small" sx={{ height: 20, fontSize: '0.625rem', bgcolor: alpha(theme.palette.error.main, 0.1), color: 'error.main' }} />
+                    <Chip label={`${overdue} late`} size="small" sx={{ height: 20, fontSize: '0.625rem', bgcolor: alpha(theme.palette.error.main, 0.1), color: 'error.main' }} />
                   )}
                   {critical > 0 && (
                     <Chip label={`${critical} critical`} size="small" sx={{ height: 20, fontSize: '0.625rem', bgcolor: alpha(theme.palette.warning.main, 0.1), color: 'warning.main' }} />
@@ -182,7 +182,7 @@ const TeamTasksPage = () => {
       />
 
       {tasks.length === 0 ? (
-        <EmptyState title="No team tasks found" description="Try adjusting your filters" />
+        <EmptyState title="No team tasks to show" description="Change the filters to see more." />
       ) : (
         <DataTable
           columns={columns}

@@ -160,7 +160,7 @@ const TaskKanbanPage = () => {
       const result = res.data?.data || res.data || {};
       setTasks(result.tasks || []);
     } catch {
-      enqueueSnackbar('Failed to load tasks', { variant: 'error' });
+      enqueueSnackbar('We could not load the tasks. Check your internet and try again.', { variant: 'error' });
     } finally {
       setLoading(false);
     }
@@ -191,7 +191,7 @@ const TaskKanbanPage = () => {
 
     const validTransitions = STATUS_TRANSITIONS[task.status] || [];
     if (!validTransitions.includes(newStatus)) {
-      enqueueSnackbar(`Cannot move from ${task.status} to ${newStatus}`, { variant: 'warning' });
+      enqueueSnackbar(`A task cannot go from ${task.status} to ${newStatus}`, { variant: 'warning' });
       return;
     }
 
@@ -201,7 +201,7 @@ const TaskKanbanPage = () => {
       enqueueSnackbar('Status updated', { variant: 'success' });
     } catch {
       setTasks((prev) => prev.map((t) => t._id === taskId ? { ...t, status: task.status } : t));
-      enqueueSnackbar('Failed to update status', { variant: 'error' });
+      enqueueSnackbar('We could not change the status. Try again.', { variant: 'error' });
     }
   };
 
@@ -214,7 +214,7 @@ const TaskKanbanPage = () => {
   if (loading) {
     return (
       <Box>
-        <PageHeader title="Kanban Board" loading />
+        <PageHeader title="Task board" loading />
         <CardGridSkeleton />
       </Box>
     );
@@ -226,7 +226,7 @@ const TaskKanbanPage = () => {
   return (
     <Box>
       <PageHeader
-        title="Kanban Board"
+        title="Task board"
         subtitle={`${tasks.length} tasks`}
         actions={
           <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
@@ -238,7 +238,7 @@ const TaskKanbanPage = () => {
 
             {/* Orientation toggle — hidden on mobile (always vertical there) */}
             {!isMobile && (
-              <Tooltip title={orientation === 'horizontal' ? 'Switch to vertical layout' : 'Switch to horizontal layout'}>
+              <Tooltip title={orientation === 'horizontal' ? 'Show as rows' : 'Show as columns'}>
                 <ToggleButtonGroup
                   value={orientation}
                   exclusive
@@ -257,7 +257,7 @@ const TaskKanbanPage = () => {
 
             {canCreate && (
               <Button variant="contained" startIcon={<Add />} onClick={() => navigate('/tasks/create')} sx={{ textTransform: 'none' }}>
-                Create Task
+                Add task
               </Button>
             )}
           </Box>
@@ -289,7 +289,7 @@ const TaskKanbanPage = () => {
             ))}
             {tasks.length === 0 && (
               <Box sx={{ textAlign: 'center', py: 6, color: 'text.secondary' }}>
-                <Typography>No tasks found</Typography>
+                <Typography>No tasks to show.</Typography>
               </Box>
             )}
           </Box>

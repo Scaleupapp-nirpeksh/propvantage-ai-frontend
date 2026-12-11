@@ -12,13 +12,14 @@ import {
 import { useSnackbar } from 'notistack';
 import { supportAPI } from '../../services/api';
 import { DetailPageSkeleton } from '../../components/common';
+import { serverReason } from '../../utils/plainError';
 
 const STATUS_META = {
   new: { label: 'New', color: 'info' },
-  assigned: { label: 'Assigned', color: 'primary' },
-  in_progress: { label: 'In Progress', color: 'warning' },
-  waiting_on_client: { label: 'Waiting on Client', color: 'secondary' },
-  resolved: { label: 'Resolved', color: 'success' },
+  assigned: { label: 'Given to someone', color: 'primary' },
+  in_progress: { label: 'In progress', color: 'warning' },
+  waiting_on_client: { label: 'Waiting for buyer', color: 'secondary' },
+  resolved: { label: 'Solved', color: 'success' },
   closed: { label: 'Closed', color: 'default' },
 };
 
@@ -36,7 +37,7 @@ const formatTime = (date) => {
 };
 
 const authorName = (msg, clientEmail) => {
-  if (msg.direction === 'inbound') return msg.from || clientEmail || 'Client';
+  if (msg.direction === 'inbound') return msg.from || clientEmail || 'Buyer';
   if (msg.authorUser) {
     return [msg.authorUser.firstName, msg.authorUser.lastName].filter(Boolean).join(' ') || 'Support team';
   }
@@ -71,7 +72,7 @@ const MessageBubble = ({ msg, clientEmail }) => {
             {authorName(msg, clientEmail)}
           </Typography>
           {isInternal && (
-            <Chip label="Internal note" size="small" color="warning"
+            <Chip label="Team note" size="small" color="warning"
               sx={{ height: 18, fontSize: '0.6rem', fontWeight: 700 }} />
           )}
           <Typography variant="caption" color="text.secondary">{formatTime(msg.at)}</Typography>
@@ -104,8 +105,8 @@ const TicketDetailPage = () => {
       setTicket(res.data?.data || null);
     } catch (err) {
       setError(err.response?.status === 404
-        ? 'Ticket not found.'
-        : (err.response?.data?.message || 'Failed to load ticket.'));
+        ? 'We could not find this ticket.'
+        : 'We could not open this ticket. Check your internet and try again.');
     } finally {
       setLoading(false);
     }
@@ -120,7 +121,7 @@ const TicketDetailPage = () => {
   const handleCopyLink = () => {
     if (!publicUrl) return;
     navigator.clipboard?.writeText(publicUrl);
-    enqueueSnackbar('Public link copied to clipboard.', { variant: 'success' });
+    enqueueSnackbar('Link copied.', { variant: 'success' });
   };
 
   const handleStatusChange = async (newStatus) => {
@@ -129,10 +130,10 @@ const TicketDetailPage = () => {
     try {
       const res = await supportAPI.updateStatus(id, newStatus);
       setTicket(res.data?.data || ticket);
-      enqueueSnackbar(`Status changed to “${statusMeta(newStatus).label}”. The client was notified.`, { variant: 'success' });
+      enqueueSnackbar(`Status changed to “${statusMeta(newStatus).label}”. We told the buyer.`, { variant: 'success' });
       loadTicket();
     } catch (err) {
-      enqueueSnackbar(err.response?.data?.message || 'Failed to update status.', { variant: 'error' });
+      enqueueSnackbar(serverReason(err, 'We could not change the status. Try again.'), { variant: 'error' });
     } finally {
       setStatusBusy(false);
     }
@@ -152,12 +153,12 @@ const TicketDetailPage = () => {
       setTicket(res.data?.data || ticket);
       setComposer('');
       enqueueSnackbar(
-        kind === 'reply' ? 'Reply sent to the client.' : 'Internal note added.',
+        kind === 'reply' ? 'Reply sent to the buyer.' : 'Team note added.',
         { variant: 'success' },
       );
       loadTicket();
     } catch (err) {
-      enqueueSnackbar(err.response?.data?.message || 'Failed to send.', { variant: 'error' });
+      enqueueSnackbar(serverReason(err, 'We could not send this. Check your internet and try again.'), { variant: 'error' });
     } finally {
       setSubmitting(false);
     }
@@ -179,7 +180,7 @@ const TicketDetailPage = () => {
   if (!ticket) return null;
 
   const m = statusMeta(ticket.status);
-  const clientName = ticket.client?.name || ticket.client?.email || 'Client';
+  const clientName = ticket.client?.name || ticket.client?.email || 'Buyer';
   const messages = (ticket.messages || []).slice().sort(
     (a, b) => new Date(a.at).getTime() - new Date(b.at).getTime(),
   );
@@ -224,25 +225,25 @@ const TicketDetailPage = () => {
 
           <Stack spacing={0.5} sx={{ mb: 1.5 }}>
             <Typography variant="body2">
-              <strong>Client:</strong> {clientName}
+              <strong>Buyer:</strong> {clientName}
               {ticket.client?.email && ticket.client?.name ? ` <${ticket.client.email}>` : ''}
             </Typography>
             <Typography variant="body2">
-              <strong>Assignee:</strong>{' '}
+              <strong>Given to:</strong>{' '}
               {ticket.assignee
                 ? [ticket.assignee.firstName, ticket.assignee.lastName].filter(Boolean).join(' ') || ticket.assignee.email
-                : 'Unassigned'}
+                : 'Nobody yet'}
             </Typography>
             {ticket.linkedTask && (
               <Typography variant="body2">
-                <strong>Internal task:</strong>{' '}
+                <strong>Task for the team:</strong>{' '}
                 <MuiLink
                   component="button"
                   type="button"
                   onClick={() => navigate(`/tasks/${ticket.linkedTask._id}`)}
                   sx={{ verticalAlign: 'baseline' }}
                 >
-                  Open in task tracker →
+                  Open the task →
                 </MuiLink>
               </Typography>
             )}
@@ -251,7 +252,7 @@ const TicketDetailPage = () => {
           {publicUrl && (
             <Box>
               <Typography variant="caption" color="text.secondary">
-                Client status link — share with the customer; opens their live status page (no login)
+                Link for the buyer. They can see the ticket status without signing in.
               </Typography>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 0.5 }}>
                 <TextField
@@ -262,7 +263,7 @@ const TicketDetailPage = () => {
                 <Tooltip title="Copy link">
                   <IconButton size="small" onClick={handleCopyLink}><ContentCopy fontSize="small" /></IconButton>
                 </Tooltip>
-                <Tooltip title="Open public page">
+                <Tooltip title="Open the buyer page">
                   <IconButton size="small" component="a" href={publicUrl} target="_blank" rel="noopener noreferrer">
                     <OpenInNew fontSize="small" />
                   </IconButton>
@@ -292,7 +293,7 @@ const TicketDetailPage = () => {
       {/* Composer */}
       <Card>
         <CardContent>
-          <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>Respond</Typography>
+          <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1 }}>Reply</Typography>
           <TextField
             fullWidth multiline minRows={3} placeholder="Type your message…"
             value={composer} onChange={(e) => setComposer(e.target.value)}
@@ -304,16 +305,16 @@ const TicketDetailPage = () => {
               variant="contained" startIcon={<Reply />}
               onClick={() => handleSend('reply')} disabled={submitting}
             >
-              Reply to client
+              Reply to buyer
             </Button>
             <Button
               variant="outlined" startIcon={<NoteAdd />}
               onClick={() => handleSend('note')} disabled={submitting}
             >
-              Add internal note
+              Add team note
             </Button>
             <Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>
-              “Reply to client” emails the client. Internal notes stay private.
+              “Reply to buyer” sends an email to the buyer. Only your team sees team notes.
             </Typography>
           </Box>
         </CardContent>

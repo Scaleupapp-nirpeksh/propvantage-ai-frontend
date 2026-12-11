@@ -19,6 +19,7 @@ import { ArrowBack, EmailOutlined, MarkEmailReadOutlined } from '@mui/icons-mate
 
 import { authAPI } from '../../services/api';
 import { labelSx, fieldSx, titleSx, subtitleSx, submitSx, backLinkSx, apiErrorMessage } from './authFormStyles';
+import { serverReason } from '../../utils/plainError';
 
 const EMAIL_RE = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
 
@@ -32,8 +33,8 @@ const ForgotPasswordPage = () => {
   const handleSubmit = async (event) => {
     event.preventDefault();
     const value = email.trim();
-    if (!value) return setFieldError('Email is required');
-    if (!EMAIL_RE.test(value)) return setFieldError('Please enter a valid email address');
+    if (!value) return setFieldError('Enter your email address');
+    if (!EMAIL_RE.test(value)) return setFieldError('This email address does not look right');
 
     setIsLoading(true);
     setSubmitError('');
@@ -41,7 +42,7 @@ const ForgotPasswordPage = () => {
       await authAPI.forgotPassword(value);
       setSentTo(value);
     } catch (error) {
-      setSubmitError(apiErrorMessage(error, 'We could not process that request. Please try again.'));
+      setSubmitError(apiErrorMessage(error, serverReason(error, 'We could not send the link. Try again.')));
     } finally {
       setIsLoading(false);
     }
@@ -55,10 +56,10 @@ const ForgotPasswordPage = () => {
         <Typography sx={titleSx}>Check your email</Typography>
         <Typography sx={subtitleSx}>
           If an account exists for <strong>{sentTo}</strong>, we have sent a link to reset the
-          password. The link works once and expires in 30 minutes.
+          password. The link works once, for 30 minutes.
         </Typography>
         <Typography sx={{ ...subtitleSx, fontSize: '0.84rem' }}>
-          Nothing in your inbox? Check the spam folder, or{' '}
+          No email? Look in your spam folder, or{' '}
           <Link component="button" type="button" onClick={() => setSentTo('')} sx={{ fontWeight: 600, verticalAlign: 'baseline' }}>
             try a different email
           </Link>

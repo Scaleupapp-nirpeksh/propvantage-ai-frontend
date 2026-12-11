@@ -41,15 +41,16 @@ import {
 import { useSnackbar } from 'notistack';
 import { approvalsAPI } from '../../services/api';
 import { PageHeader, TableSkeleton } from '../../components/common';
+import { serverReason } from '../../utils/plainError';
 
 const APPROVAL_TYPE_CONFIG = {
-  DISCOUNT_APPROVAL:        { label: 'Discount Approval',        icon: Percent,      color: '#f57c00' },
-  SALE_CANCELLATION:        { label: 'Sale Cancellation',        icon: Cancel,       color: '#e53935' },
-  PRICE_OVERRIDE:           { label: 'Price Override',            icon: TrendingUp,   color: '#8e24aa' },
-  REFUND_APPROVAL:          { label: 'Refund Approval',          icon: Replay,       color: '#00897b' },
-  INSTALLMENT_MODIFICATION: { label: 'Installment Modification', icon: EditCalendar, color: '#1e88e5' },
-  COMMISSION_PAYOUT:        { label: 'Commission Payout',        icon: Paid,         color: '#43a047' },
-  INVOICE_APPROVAL:         { label: 'Invoice Approval',         icon: Receipt,      color: '#3949ab' },
+  DISCOUNT_APPROVAL:        { label: 'Discount',                 icon: Percent,      color: '#f57c00' },
+  SALE_CANCELLATION:        { label: 'Booking cancellation',     icon: Cancel,       color: '#e53935' },
+  PRICE_OVERRIDE:           { label: 'Price change',             icon: TrendingUp,   color: '#8e24aa' },
+  REFUND_APPROVAL:          { label: 'Refund',                   icon: Replay,       color: '#00897b' },
+  INSTALLMENT_MODIFICATION: { label: 'Instalment change',        icon: EditCalendar, color: '#1e88e5' },
+  COMMISSION_PAYOUT:        { label: 'Commission payment',       icon: Paid,         color: '#43a047' },
+  INVOICE_APPROVAL:         { label: 'Invoice',                  icon: Receipt,      color: '#3949ab' },
 };
 
 const ApprovalPoliciesPage = () => {
@@ -68,7 +69,7 @@ const ApprovalPoliciesPage = () => {
       const res = await approvalsAPI.getPolicies();
       setPolicies(res.data?.data || res.data || []);
     } catch (error) {
-      enqueueSnackbar('Failed to load policies', { variant: 'error' });
+      enqueueSnackbar('We could not load the approval rules. Check your internet and try again.', { variant: 'error' });
     } finally {
       setLoading(false);
     }
@@ -80,9 +81,9 @@ const ApprovalPoliciesPage = () => {
     try {
       await approvalsAPI.updatePolicy(policy._id, { isEnabled: !policy.isEnabled });
       setPolicies(prev => prev.map(p => p._id === policy._id ? { ...p, isEnabled: !p.isEnabled } : p));
-      enqueueSnackbar(`${policy.displayName} ${!policy.isEnabled ? 'enabled' : 'disabled'}`, { variant: 'success' });
+      enqueueSnackbar(`${policy.displayName} ${!policy.isEnabled ? 'turned on' : 'turned off'}`, { variant: 'success' });
     } catch (error) {
-      enqueueSnackbar('Failed to update policy', { variant: 'error' });
+      enqueueSnackbar(serverReason(error, 'We could not save this rule. Try again.'), { variant: 'error' });
     }
   };
 
@@ -118,11 +119,11 @@ const ApprovalPoliciesPage = () => {
       }
 
       await approvalsAPI.updatePolicy(editPolicy._id, updatePayload);
-      enqueueSnackbar('Policy updated successfully', { variant: 'success' });
+      enqueueSnackbar('Rule saved', { variant: 'success' });
       setEditPolicy(null);
       fetchPolicies();
     } catch (error) {
-      enqueueSnackbar(error.response?.data?.message || 'Failed to update policy', { variant: 'error' });
+      enqueueSnackbar(serverReason(error, 'We could not save this rule. Check the numbers and try again.'), { variant: 'error' });
     } finally {
       setSaving(false);
     }
@@ -133,13 +134,13 @@ const ApprovalPoliciesPage = () => {
   return (
     <Box>
       <PageHeader
-        title="Approval Policies"
-        subtitle="Configure approval workflows and thresholds"
+        title="Approval rules"
+        subtitle="Set what needs approval, who approves, and how fast"
         actions={
           <Box sx={{ display: 'flex', gap: 1 }}>
             <IconButton onClick={fetchPolicies}><Refresh /></IconButton>
             <Button variant="outlined" startIcon={<ArrowBack />} onClick={() => navigate('/approvals')}>
-              Back to Approvals
+              Back to approvals
             </Button>
           </Box>
         }
@@ -162,7 +163,7 @@ const ApprovalPoliciesPage = () => {
                     <Typography variant="caption" color="text.secondary">{policy.description}</Typography>
                   )}
                 </Box>
-                <Chip label={`SLA: ${policy.slaHours}h`} size="small" variant="outlined" />
+                <Chip label={`Answer within ${policy.slaHours} hours`} size="small" variant="outlined" />
                 <Chip label={`${policy.requiredApprovals} approver${policy.requiredApprovals > 1 ? 's' : ''}`} size="small" variant="outlined" />
                 <Switch
                   checked={policy.isEnabled}
@@ -187,15 +188,15 @@ const ApprovalPoliciesPage = () => {
               {/* Common fields */}
               <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
                 <TextField
-                  label="SLA Hours"
+                  label="Answer within (hours)"
                   type="number"
                   size="small"
                   value={editData.slaHours}
                   onChange={(e) => setEditData(prev => ({ ...prev, slaHours: Number(e.target.value) }))}
-                  sx={{ width: 140 }}
+                  sx={{ width: 180 }}
                 />
                 <TextField
-                  label="Required Approvals"
+                  label="Approvals needed"
                   type="number"
                   size="small"
                   value={editData.requiredApprovals}
@@ -206,9 +207,9 @@ const ApprovalPoliciesPage = () => {
 
               {/* Escalation config */}
               <Box>
-                <Typography variant="subtitle2" fontWeight={600} sx={{ mb: 1 }}>Escalation</Typography>
+                <Typography variant="subtitle2" fontWeight={600} sx={{ mb: 1 }}>If nobody answers in time</Typography>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 1 }}>
-                  <Typography variant="body2">Enabled</Typography>
+                  <Typography variant="body2">Send to a senior</Typography>
                   <Switch
                     checked={editData.escalationConfig?.enabled || false}
                     onChange={(e) => setEditData(prev => ({
@@ -220,9 +221,9 @@ const ApprovalPoliciesPage = () => {
                 </Box>
                 {editData.escalationConfig?.enabled && (
                   <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-                    <TextField label="Level 1 after (hours)" type="number" size="small" value={editData.escalationConfig.level1AfterHours || ''} onChange={(e) => setEditData(prev => ({ ...prev, escalationConfig: { ...prev.escalationConfig, level1AfterHours: Number(e.target.value) } }))} sx={{ width: 160 }} />
-                    <TextField label="Level 2 after (hours)" type="number" size="small" value={editData.escalationConfig.level2AfterHours || ''} onChange={(e) => setEditData(prev => ({ ...prev, escalationConfig: { ...prev.escalationConfig, level2AfterHours: Number(e.target.value) } }))} sx={{ width: 160 }} />
-                    <TextField label="Level 3 after (hours)" type="number" size="small" value={editData.escalationConfig.level3AfterHours || ''} onChange={(e) => setEditData(prev => ({ ...prev, escalationConfig: { ...prev.escalationConfig, level3AfterHours: Number(e.target.value) } }))} sx={{ width: 160 }} />
+                    <TextField label="Step 1 after (hours)" type="number" size="small" value={editData.escalationConfig.level1AfterHours || ''} onChange={(e) => setEditData(prev => ({ ...prev, escalationConfig: { ...prev.escalationConfig, level1AfterHours: Number(e.target.value) } }))} sx={{ width: 160 }} />
+                    <TextField label="Step 2 after (hours)" type="number" size="small" value={editData.escalationConfig.level2AfterHours || ''} onChange={(e) => setEditData(prev => ({ ...prev, escalationConfig: { ...prev.escalationConfig, level2AfterHours: Number(e.target.value) } }))} sx={{ width: 160 }} />
+                    <TextField label="Step 3 after (hours)" type="number" size="small" value={editData.escalationConfig.level3AfterHours || ''} onChange={(e) => setEditData(prev => ({ ...prev, escalationConfig: { ...prev.escalationConfig, level3AfterHours: Number(e.target.value) } }))} sx={{ width: 160 }} />
                   </Box>
                 )}
               </Box>
@@ -232,13 +233,13 @@ const ApprovalPoliciesPage = () => {
               {/* Type-specific: Discount Thresholds */}
               {editPolicy?.approvalType === 'DISCOUNT_APPROVAL' && editData.discountThresholds?.length > 0 && (
                 <Box>
-                  <Typography variant="subtitle2" fontWeight={600} sx={{ mb: 1 }}>Role-Based Discount Limits</Typography>
+                  <Typography variant="subtitle2" fontWeight={600} sx={{ mb: 1 }}>Discount limit for each role</Typography>
                   <Table size="small">
                     <TableHead>
                       <TableRow>
                         <TableCell>Role</TableCell>
                         <TableCell>Level</TableCell>
-                        <TableCell>Max Discount %</TableCell>
+                        <TableCell>Highest discount %</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
@@ -270,15 +271,15 @@ const ApprovalPoliciesPage = () => {
               {/* Type-specific: Price Override Threshold */}
               {editPolicy?.approvalType === 'PRICE_OVERRIDE' && (
                 <Box>
-                  <Typography variant="subtitle2" fontWeight={600} sx={{ mb: 1 }}>Price Deviation Threshold</Typography>
+                  <Typography variant="subtitle2" fontWeight={600} sx={{ mb: 1 }}>Price change limit</Typography>
                   <TextField
-                    label="Threshold %"
+                    label="Limit %"
                     type="number"
                     size="small"
                     value={editData.priceOverrideThresholdPercent}
                     onChange={(e) => setEditData(prev => ({ ...prev, priceOverrideThresholdPercent: Number(e.target.value) }))}
                     sx={{ width: 140 }}
-                    helperText="Price changes exceeding this % from base price will require approval"
+                    helperText="A price change bigger than this % of the base price needs approval."
                   />
                 </Box>
               )}
@@ -286,13 +287,13 @@ const ApprovalPoliciesPage = () => {
               {/* Type-specific: Refund Amount Brackets */}
               {editPolicy?.approvalType === 'REFUND_APPROVAL' && editData.amountThresholds?.length > 0 && (
                 <Box>
-                  <Typography variant="subtitle2" fontWeight={600} sx={{ mb: 1 }}>Amount Brackets</Typography>
+                  <Typography variant="subtitle2" fontWeight={600} sx={{ mb: 1 }}>Who approves which amount</Typography>
                   <Table size="small">
                     <TableHead>
                       <TableRow>
-                        <TableCell>Min Amount</TableCell>
-                        <TableCell>Max Amount</TableCell>
-                        <TableCell>Approver Role</TableCell>
+                        <TableCell>From (₹)</TableCell>
+                        <TableCell>Up to (₹)</TableCell>
+                        <TableCell>Who approves</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>
@@ -312,7 +313,7 @@ const ApprovalPoliciesPage = () => {
                             />
                           </TableCell>
                           <TableCell>
-                            {t.maxAmount == null ? 'Unlimited' : (
+                            {t.maxAmount == null ? 'No limit' : (
                               <TextField
                                 type="number"
                                 size="small"
@@ -339,7 +340,7 @@ const ApprovalPoliciesPage = () => {
         <DialogActions>
           <Button onClick={() => setEditPolicy(null)}>Cancel</Button>
           <Button variant="contained" startIcon={<Save />} onClick={handleSave} disabled={saving}>
-            {saving ? 'Saving...' : 'Save Changes'}
+            {saving ? 'Saving...' : 'Save rule'}
           </Button>
         </DialogActions>
       </Dialog>

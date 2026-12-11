@@ -62,28 +62,29 @@ import {
 
 import { useAuth } from '../../context/AuthContext';
 import { projectAPI, towerAPI, unitAPI } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 
 // Tower type configurations
 const TOWER_TYPES = [
   { value: 'residential', label: 'Residential' },
   { value: 'commercial', label: 'Commercial' },
-  { value: 'mixed_use', label: 'Mixed Use' },
+  { value: 'mixed_use', label: 'Mixed use' },
   { value: 'parking', label: 'Parking' },
 ];
 
 const TOWER_STATUSES = [
   { value: 'planning', label: 'Planning', color: 'info' },
-  { value: 'under_construction', label: 'Under Construction', color: 'warning' },
+  { value: 'under_construction', label: 'Under construction', color: 'warning' },
   { value: 'completed', label: 'Completed', color: 'success' },
-  { value: 'on_hold', label: 'On Hold', color: 'error' },
+  { value: 'on_hold', label: 'On hold', color: 'error' },
   { value: 'cancelled', label: 'Cancelled', color: 'error' },
 ];
 
 const CONSTRUCTION_STATUSES = [
-  { value: 'not_started', label: 'Not Started' },
+  { value: 'not_started', label: 'Not started' },
   { value: 'foundation', label: 'Foundation' },
   { value: 'structure', label: 'Structure' },
-  { value: 'mep', label: 'MEP' },
+  { value: 'mep', label: 'Electrical and plumbing (MEP)' },
   { value: 'finishing', label: 'Finishing' },
   { value: 'completed', label: 'Completed' },
 ];
@@ -169,7 +170,7 @@ const EditTowerBreadcrumbs = ({ project, tower }) => {
       </Link>
       <Typography color="text.primary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
         <Edit fontSize="small" />
-        Edit Tower
+        Edit tower
       </Typography>
     </Breadcrumbs>
   );
@@ -192,57 +193,57 @@ const DeleteConfirmationDialog = ({ open, onClose, onConfirm, tower, unitCount, 
     >
       <DialogTitle sx={{ color: 'error.main', display: 'flex', alignItems: 'center', gap: 1 }}>
         <Warning />
-        Delete Tower
+        Delete tower
       </DialogTitle>
       <DialogContent>
         <DialogContentText sx={{ mb: 2 }}>
-          This action cannot be undone. This will permanently delete the tower
-          <strong> "{tower?.towerName || tower?.towerCode}"</strong> and all associated data.
+          You cannot undo this. It will delete the tower
+          <strong> "{tower?.towerName || tower?.towerCode}"</strong> and everything in it.
         </DialogContentText>
         
         {hasUnits ? (
           <Alert severity="error" sx={{ mb: 2 }}>
             <Typography variant="subtitle2" gutterBottom>
-              Cannot Delete Tower with Units!
+              This tower still has flats
             </Typography>
             <Typography variant="body2">
-              This tower has <strong>{unitCount} units</strong>. Please delete or reassign all units first before deleting the tower.
+              This tower has <strong>{unitCount} flats</strong>. Delete or move all the flats first, then delete the tower.
             </Typography>
             <Typography variant="body2" sx={{ mt: 1 }}>
-              Data that will be affected:
+              What would be lost:
             </Typography>
             <Box sx={{ ml: 2, mt: 1 }}>
-              <Typography variant="body2" component="li">• {unitCount} units and their bookings</Typography>
-              <Typography variant="body2" component="li">• All sales and financial records</Typography>
-              <Typography variant="body2" component="li">• Unit-specific documents and media</Typography>
+              <Typography variant="body2" component="li">• {unitCount} flats and their bookings</Typography>
+              <Typography variant="body2" component="li">• All bookings and payments</Typography>
+              <Typography variant="body2" component="li">• Documents and photos of each flat</Typography>
             </Box>
           </Alert>
         ) : (
           <>
             <Box sx={{ ml: 2, mb: 2 }}>
-              <Typography variant="body2" component="li">Tower configuration and specifications</Typography>
-              <Typography variant="body2" component="li">Financial records and targets</Typography>
-              <Typography variant="body2" component="li">Construction progress data</Typography>
-              <Typography variant="body2" component="li">All associated documents</Typography>
+              <Typography variant="body2" component="li">Tower details</Typography>
+              <Typography variant="body2" component="li">Budgets and targets</Typography>
+              <Typography variant="body2" component="li">Construction progress</Typography>
+              <Typography variant="body2" component="li">All documents</Typography>
             </Box>
 
             <Alert severity="warning" sx={{ mb: 2 }}>
               <Typography variant="subtitle2" gutterBottom>
-                Confirm Deletion
+                Are you sure?
               </Typography>
               <Typography variant="body2">
-                Please type <strong>{expectedText}</strong> below to confirm deletion.
+                To delete, type <strong>{expectedText}</strong> below.
               </Typography>
             </Alert>
 
             <TextField
               fullWidth
-              label="Confirm tower name/code"
+              label="Type the tower name or code"
               value={confirmText}
               onChange={(e) => setConfirmText(e.target.value)}
               placeholder={expectedText}
               error={confirmText !== '' && !isConfirmValid}
-              helperText={confirmText !== '' && !isConfirmValid ? "Tower name/code doesn't match" : ''}
+              helperText={confirmText !== '' && !isConfirmValid ? "This does not match the tower name or code" : ''}
               sx={{ mt: 1 }}
             />
           </>
@@ -262,7 +263,7 @@ const DeleteConfirmationDialog = ({ open, onClose, onConfirm, tower, unitCount, 
           disabled={hasUnits || !isConfirmValid || loading}
           startIcon={loading ? <CircularProgress size={20} /> : <Delete />}
         >
-          {loading ? 'Deleting...' : 'Delete Tower'}
+          {loading ? 'Deleting...' : 'Delete tower'}
         </Button>
       </DialogActions>
     </Dialog>
@@ -540,7 +541,7 @@ const EditTowerPage = () => {
 
     } catch (error) {
       console.error('Error fetching tower data:', error);
-      setError('Failed to load tower details. Please try again.');
+      setError('We could not open this tower. Check your internet and try again.');
     } finally {
       setLoading(false);
     }
@@ -584,18 +585,18 @@ const EditTowerPage = () => {
     
     for (const field of requiredFields) {
       if (!formData[field]) {
-        setError(`${field.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())} is required`);
+        setError('Fill in the tower name, tower code, total floors and flats per floor.');
         return false;
       }
     }
 
     if (formData.totalFloors < 1 || formData.totalFloors > 100) {
-      setError('Total floors must be between 1 and 100');
+      setError('Total floors must be between 1 and 100.');
       return false;
     }
 
     if (formData.unitsPerFloor < 1 || formData.unitsPerFloor > 20) {
-      setError('Units per floor must be between 1 and 20');
+      setError('Flats per floor must be between 1 and 20.');
       return false;
     }
 
@@ -604,7 +605,7 @@ const EditTowerPage = () => {
     const existingUnitsCount = units.length;
     
     if (existingUnitsCount > currentTotalUnits) {
-      setError(`Cannot reduce tower capacity below existing units count (${existingUnitsCount}). New capacity would be ${currentTotalUnits} units.`);
+      setError(`This tower already has ${existingUnitsCount} flats. Floors x flats per floor now gives only ${currentTotalUnits}. Make it ${existingUnitsCount} or more.`);
       return false;
     }
 
@@ -636,7 +637,7 @@ const EditTowerPage = () => {
 
     } catch (error) {
       console.error('❌ Tower update failed:', error);
-      setError(error.response?.data?.message || 'Failed to update tower. Please try again.');
+      setError(serverReason(error, 'We could not save your changes. Check the details and try again.'));
     } finally {
       setSaving(false);
     }
@@ -659,7 +660,7 @@ const EditTowerPage = () => {
 
     } catch (error) {
       console.error('❌ Tower deletion failed:', error);
-      setError(error.response?.data?.message || 'Failed to delete tower. Please try again.');
+      setError(serverReason(error, 'We could not delete this tower. Check your internet and try again.'));
       setDeleteDialogOpen(false);
     } finally {
       setDeleting(false);
@@ -670,7 +671,7 @@ const EditTowerPage = () => {
   if (!validProjectId || !validTowerId) {
     return (
       <Alert severity="error">
-        Invalid project or tower ID in URL. Please check the URL and try again.
+        We could not find this tower. Go back to Projects and open it again.
       </Alert>
     );
   }
@@ -689,7 +690,7 @@ const EditTowerPage = () => {
         severity="error"
         action={
           <Button color="inherit" size="small" onClick={fetchTowerData}>
-            Retry
+            Try again
           </Button>
         }
       >
@@ -701,7 +702,7 @@ const EditTowerPage = () => {
   if (!tower) {
     return (
       <Alert severity="warning">
-        Tower not found
+        We could not find this tower.
       </Alert>
     );
   }
@@ -722,7 +723,7 @@ const EditTowerPage = () => {
               onClick={() => navigate(`/projects/${validProjectId}/towers/${validTowerId}`)}
               sx={{ mb: 1 }}
             >
-              Back to Tower
+              Back to tower
             </Button>
           </Box>
           
@@ -734,7 +735,7 @@ const EditTowerPage = () => {
               onClick={() => setDeleteDialogOpen(true)}
               disabled={saving || deleting}
             >
-              Delete Tower
+              Delete tower
             </Button>
           )}
         </Box>
@@ -745,7 +746,7 @@ const EditTowerPage = () => {
           </Avatar>
           <Box>
             <Typography variant="h4" sx={{ fontWeight: 700, mb: 0.5 }}>
-              Edit Tower
+              Edit tower
             </Typography>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Typography variant="h6" color="text.secondary">
@@ -760,7 +761,7 @@ const EditTowerPage = () => {
               )}
               {units.length > 0 && (
                 <Chip 
-                  label={`${units.length} Units`} 
+                  label={`${units.length} flats`} 
                   color="info" 
                   size="small"
                   variant="outlined"
@@ -775,10 +776,10 @@ const EditTowerPage = () => {
       {success && (
         <Alert severity="success" sx={{ mb: 3 }}>
           <Typography variant="h6" gutterBottom>
-            Tower Updated Successfully! 🎉
+            Changes saved
           </Typography>
           <Typography>
-            All changes have been saved. Redirecting to tower details...
+            Opening the tower...
           </Typography>
         </Alert>
       )}
@@ -795,11 +796,11 @@ const EditTowerPage = () => {
         <Alert severity="info" sx={{ mb: 3 }}>
           <Typography variant="subtitle2" gutterBottom>
             <Home sx={{ mr: 1, verticalAlign: 'middle' }} />
-            Tower has {units.length} existing units
+            This tower already has {units.length} flats
           </Typography>
           <Typography variant="body2">
-            Be careful when changing floor count or units per floor as it may affect existing units.
-            You cannot reduce the total capacity below the current unit count.
+            Take care when you change the floors or flats per floor.
+            The tower cannot hold fewer flats than it already has.
           </Typography>
         </Alert>
       )}
@@ -813,42 +814,42 @@ const EditTowerPage = () => {
             <CardContent sx={{ p: 3 }}>
               <Typography variant="h6" sx={{ fontWeight: 600, mb: 3, display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Info color="primary" />
-                Basic Information
+                Basic details
               </Typography>
               
               <Grid container spacing={3}>
                 <Grid item xs={12} md={6}>
                   <TextField
                     fullWidth
-                    label="Tower Name"
+                    label="Tower name"
                     value={formData.towerName}
                     onChange={(e) => handleInputChange('towerName', e.target.value)}
                     required
                     error={!formData.towerName}
-                    helperText={!formData.towerName ? 'Tower name is required' : ''}
+                    helperText={!formData.towerName ? 'Enter the tower name' : ''}
                   />
                 </Grid>
                 
                 <Grid item xs={12} md={6}>
                   <TextField
                     fullWidth
-                    label="Tower Code"
+                    label="Tower code"
                     value={formData.towerCode}
                     onChange={(e) => handleInputChange('towerCode', e.target.value.toUpperCase())}
                     required
                     error={!formData.towerCode}
-                    helperText={!formData.towerCode ? 'Tower code is required' : 'Unique identifier for this tower'}
+                    helperText={!formData.towerCode ? 'Enter the tower code' : 'A short code for this tower, like T1'}
                     placeholder="e.g., T1"
                   />
                 </Grid>
                 
                 <Grid item xs={12} md={6}>
                   <FormControl fullWidth required>
-                    <InputLabel>Tower Type</InputLabel>
+                    <InputLabel>Tower type</InputLabel>
                     <Select
                       value={formData.towerType}
                       onChange={(e) => handleInputChange('towerType', e.target.value)}
-                      label="Tower Type"
+                      label="Tower type"
                     >
                       {TOWER_TYPES.map((type) => (
                         <MenuItem key={type.value} value={type.value}>
@@ -885,12 +886,12 @@ const EditTowerPage = () => {
                   <TextField
                     fullWidth
                     type="number"
-                    label="Total Floors"
+                    label="Total floors"
                     value={formData.totalFloors}
                     onChange={(e) => handleInputChange('totalFloors', parseInt(e.target.value) || '')}
                     required
                     error={!formData.totalFloors}
-                    helperText={!formData.totalFloors ? 'Total floors is required' : `Currently: ${tower.totalFloors || 'Not set'}`}
+                    helperText={!formData.totalFloors ? 'Enter the total floors' : `Now: ${tower.totalFloors || 'Not set'}`}
                     inputProps={{ min: 1, max: 100 }}
                   />
                 </Grid>
@@ -899,12 +900,12 @@ const EditTowerPage = () => {
                   <TextField
                     fullWidth
                     type="number"
-                    label="Units Per Floor"
+                    label="Flats per floor"
                     value={formData.unitsPerFloor}
                     onChange={(e) => handleInputChange('unitsPerFloor', parseInt(e.target.value) || '')}
                     required
                     error={!formData.unitsPerFloor}
-                    helperText={!formData.unitsPerFloor ? 'Units per floor is required' : `Currently: ${tower.unitsPerFloor || 'Not set'}`}
+                    helperText={!formData.unitsPerFloor ? 'Enter the flats per floor' : `Now: ${tower.unitsPerFloor || 'Not set'}`}
                     inputProps={{ min: 1, max: 20 }}
                   />
                 </Grid>
@@ -912,12 +913,12 @@ const EditTowerPage = () => {
                 <Grid item xs={12}>
                   <TextField
                     fullWidth
-                    label="Description"
+                    label="About the tower"
                     value={formData.description}
                     onChange={(e) => handleInputChange('description', e.target.value)}
                     multiline
                     rows={3}
-                    placeholder="Enter tower description and features..."
+                    placeholder="Anything special about this tower?"
                   />
                 </Grid>
               </Grid>
@@ -929,7 +930,7 @@ const EditTowerPage = () => {
             <AccordionSummary expandIcon={<ExpandMore />}>
               <Typography variant="h6" sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Settings color="primary" />
-                Building Configuration
+                Building details
               </Typography>
             </AccordionSummary>
             <AccordionDetails>
@@ -945,7 +946,7 @@ const EditTowerPage = () => {
                       <TextField
                         fullWidth
                         type="number"
-                        label="Count"
+                        label="How many"
                         value={formData.configuration.elevators.count}
                         onChange={(e) => handleInputChange('configuration.elevators.count', parseInt(e.target.value) || 0)}
                         inputProps={{ min: 0, max: 10 }}
@@ -974,7 +975,7 @@ const EditTowerPage = () => {
                       <TextField
                         fullWidth
                         type="number"
-                        label="Capacity"
+                        label="Number of cars"
                         value={formData.configuration.parking.capacity}
                         onChange={(e) => handleInputChange('configuration.parking.capacity', parseInt(e.target.value) || 0)}
                         inputProps={{ min: 0 }}
@@ -997,7 +998,7 @@ const EditTowerPage = () => {
                 <Grid item xs={12} md={6}>
                   <TextField
                     fullWidth
-                    label="Power Backup"
+                    label="Power backup"
                     value={formData.configuration.powerBackup}
                     onChange={(e) => handleInputChange('configuration.powerBackup', e.target.value)}
                     placeholder="e.g., 500 KVA Generator"
@@ -1010,7 +1011,7 @@ const EditTowerPage = () => {
                 <Grid item xs={12} md={6}>
                   <TextField
                     fullWidth
-                    label="Water Supply"
+                    label="Water supply"
                     value={formData.configuration.waterSupply}
                     onChange={(e) => handleInputChange('configuration.waterSupply', e.target.value)}
                     placeholder="e.g., 24/7 Borewell + Municipal"
@@ -1028,7 +1029,7 @@ const EditTowerPage = () => {
             <AccordionSummary expandIcon={<ExpandMore />}>
               <Typography variant="h6" sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Star color="primary" />
-                Tower Amenities
+                Amenities
               </Typography>
             </AccordionSummary>
             <AccordionDetails>
@@ -1060,7 +1061,7 @@ const EditTowerPage = () => {
             <AccordionSummary expandIcon={<ExpandMore />}>
               <Typography variant="h6" sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
                 <AccountBalance color="primary" />
-                Financial Details
+                Money
               </Typography>
             </AccordionSummary>
             <AccordionDetails>
@@ -1068,7 +1069,7 @@ const EditTowerPage = () => {
                 <Grid item xs={12} md={6}>
                   <TextField
                     fullWidth
-                    label="Construction Budget"
+                    label="Construction budget"
                     type="number"
                     value={formData.financials.constructionCost.budgeted}
                     onChange={(e) => handleInputChange('financials.constructionCost.budgeted', e.target.value)}
@@ -1081,7 +1082,7 @@ const EditTowerPage = () => {
                 <Grid item xs={12} md={6}>
                   <TextField
                     fullWidth
-                    label="Actual Construction Cost"
+                    label="Actual construction cost"
                     type="number"
                     value={formData.financials.constructionCost.actual}
                     onChange={(e) => handleInputChange('financials.constructionCost.actual', e.target.value)}
@@ -1094,7 +1095,7 @@ const EditTowerPage = () => {
                 <Grid item xs={12} md={6}>
                   <TextField
                     fullWidth
-                    label="Revenue Target"
+                    label="Sales target"
                     type="number"
                     value={formData.financials.revenueTarget}
                     onChange={(e) => handleInputChange('financials.revenueTarget', e.target.value)}
@@ -1107,14 +1108,14 @@ const EditTowerPage = () => {
                 <Grid item xs={12} md={6}>
                   <TextField
                     fullWidth
-                    label="Revenue Achieved"
+                    label="Sales so far"
                     type="number"
                     value={formData.financials.revenueAchieved}
                     onChange={(e) => handleInputChange('financials.revenueAchieved', e.target.value)}
                     InputProps={{
                       startAdornment: <InputAdornment position="start">₹</InputAdornment>,
                     }}
-                    helperText="Leave empty for auto-calculation"
+                    helperText="Leave empty and we will work it out"
                   />
                 </Grid>
               </Grid>
@@ -1126,7 +1127,7 @@ const EditTowerPage = () => {
             <AccordionSummary expandIcon={<ExpandMore />}>
               <Typography variant="h6" sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Construction color="primary" />
-                Construction Progress
+                Construction progress
               </Typography>
             </AccordionSummary>
             <AccordionDetails>
@@ -1135,7 +1136,7 @@ const EditTowerPage = () => {
                   <TextField
                     fullWidth
                     type="number"
-                    label="Progress Percentage"
+                    label="Work done (%)"
                     value={formData.construction.progressPercentage}
                     onChange={(e) => handleInputChange('construction.progressPercentage', Math.min(100, Math.max(0, parseInt(e.target.value) || 0)))}
                     inputProps={{ min: 0, max: 100 }}
@@ -1147,11 +1148,11 @@ const EditTowerPage = () => {
                 
                 <Grid item xs={12} md={6}>
                   <FormControl fullWidth>
-                    <InputLabel>Construction Status</InputLabel>
+                    <InputLabel>Construction stage</InputLabel>
                     <Select
                       value={formData.construction.constructionStatus}
                       onChange={(e) => handleInputChange('construction.constructionStatus', e.target.value)}
-                      label="Construction Status"
+                      label="Construction stage"
                     >
                       {CONSTRUCTION_STATUSES.map((status) => (
                         <MenuItem key={status.value} value={status.value}>
@@ -1165,7 +1166,7 @@ const EditTowerPage = () => {
                 <Grid item xs={12} md={6}>
                   <TextField
                     fullWidth
-                    label="Planned Completion"
+                    label="Planned completion"
                     type="date"
                     value={formData.construction.plannedCompletionDate}
                     onChange={(e) => handleInputChange('construction.plannedCompletionDate', e.target.value)}
@@ -1176,12 +1177,12 @@ const EditTowerPage = () => {
                 <Grid item xs={12} md={6}>
                   <TextField
                     fullWidth
-                    label="Actual Completion"
+                    label="Actual completion"
                     type="date"
                     value={formData.construction.actualCompletionDate}
                     onChange={(e) => handleInputChange('construction.actualCompletionDate', e.target.value)}
                     InputLabelProps={{ shrink: true }}
-                    helperText="Only set when construction is complete"
+                    helperText="Fill this only when the work is finished"
                   />
                 </Grid>
               </Grid>
@@ -1206,7 +1207,7 @@ const EditTowerPage = () => {
                   startIcon={saving ? <CircularProgress size={20} /> : <Save />}
                   fullWidth
                 >
-                  {saving ? 'Updating...' : 'Update Tower'}
+                  {saving ? 'Saving...' : 'Save changes'}
                 </Button>
                 
                 <Button
@@ -1217,7 +1218,7 @@ const EditTowerPage = () => {
                   startIcon={<Cancel />}
                   fullWidth
                 >
-                  Cancel Changes
+                  Cancel
                 </Button>
 
                 <Divider sx={{ my: 2 }} />
@@ -1225,24 +1226,24 @@ const EditTowerPage = () => {
                 {/* Quick Stats */}
                 <Alert severity="info" sx={{ fontSize: '0.875rem' }}>
                   <Typography variant="subtitle2" gutterBottom>
-                    Quick Stats:
+                    Flats in this tower
                   </Typography>
                   <Typography variant="body2">
-                    • Current Capacity: {formData.totalFloors * formData.unitsPerFloor || 0} units
-                    <br />• Existing Units: {units.length}
-                    <br />• Available Slots: {Math.max(0, (formData.totalFloors * formData.unitsPerFloor) - units.length)}
+                    • Tower can hold: {formData.totalFloors * formData.unitsPerFloor || 0} flats
+                    <br />• Already added: {units.length}
+                    <br />• Still to add: {Math.max(0, (formData.totalFloors * formData.unitsPerFloor) - units.length)}
                   </Typography>
                 </Alert>
 
                 {/* Tips */}
                 <Alert severity="info" sx={{ fontSize: '0.875rem' }}>
                   <Typography variant="subtitle2" gutterBottom>
-                    Quick Tips:
+                    Good to know
                   </Typography>
                   <Typography variant="body2">
-                    • Changes to floors/units require validation
-                    • Amenities affect unit pricing automatically
-                    • Progress updates trigger notifications
+                    • The tower cannot hold fewer flats than it already has
+                    • Press "Save changes" to keep your edits
+                    
                   </Typography>
                 </Alert>
               </Stack>

@@ -46,19 +46,22 @@ import { approvalsAPI } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { PageHeader, DetailPageSkeleton } from '../../components/common';
 import { formatDate, fmtCurrency } from '../../utils/formatters';
+import { serverReason } from '../../utils/plainError';
 
 // Approval type display config
 const APPROVAL_TYPE_CONFIG = {
-  DISCOUNT_APPROVAL:        { label: 'Discount Approval',        icon: Percent,      color: '#f57c00' },
-  SALE_CANCELLATION:        { label: 'Sale Cancellation',        icon: Cancel,       color: '#e53935' },
-  PRICE_OVERRIDE:           { label: 'Price Override',            icon: TrendingUp,   color: '#8e24aa' },
-  REFUND_APPROVAL:          { label: 'Refund Approval',          icon: Replay,       color: '#00897b' },
-  INSTALLMENT_MODIFICATION: { label: 'Installment Modification', icon: EditCalendar, color: '#1e88e5' },
-  COMMISSION_PAYOUT:        { label: 'Commission Payout',        icon: Paid,         color: '#43a047' },
-  INVOICE_APPROVAL:         { label: 'Invoice Approval',         icon: Receipt,      color: '#3949ab' },
+  DISCOUNT_APPROVAL:        { label: 'Discount',                 icon: Percent,      color: '#f57c00' },
+  SALE_CANCELLATION:        { label: 'Booking cancellation',     icon: Cancel,       color: '#e53935' },
+  PRICE_OVERRIDE:           { label: 'Price change',             icon: TrendingUp,   color: '#8e24aa' },
+  REFUND_APPROVAL:          { label: 'Refund',                   icon: Replay,       color: '#00897b' },
+  INSTALLMENT_MODIFICATION: { label: 'Instalment change',        icon: EditCalendar, color: '#1e88e5' },
+  COMMISSION_PAYOUT:        { label: 'Commission payment',       icon: Paid,         color: '#43a047' },
+  INVOICE_APPROVAL:         { label: 'Invoice',                  icon: Receipt,      color: '#3949ab' },
 };
 
 const STATUS_COLORS = { pending: 'warning', approved: 'success', rejected: 'error', cancelled: 'default', expired: 'default' };
+const STATUS_LABELS = { pending: 'Waiting', approved: 'Approved', rejected: 'Rejected', cancelled: 'Cancelled', expired: 'Timed out' };
+const ENTITY_LABELS = { Sale: 'booking', Invoice: 'invoice', Unit: 'flat' };
 const PRIORITY_COLORS = { Critical: 'error', High: 'warning', Medium: 'info', Low: 'default' };
 
 const getUserName = (u) => {
@@ -84,60 +87,60 @@ const RequestDetailsCard = ({ approval }) => {
       case 'DISCOUNT_APPROVAL':
         return (
           <>
-            <DetailRow label="Original Price" value={fmtCurrency(requestData.originalPrice)} />
+            <DetailRow label="Price before discount" value={fmtCurrency(requestData.originalPrice)} />
             <DetailRow label="Discount" value={`${requestData.discountPercentage}% (${fmtCurrency(requestData.discountAmount)})`} />
-            <DetailRow label="Sale Price" value={fmtCurrency(requestData.salePrice)} />
-            {requestData.userRoleSlug && <DetailRow label="Requester's Limit" value={`${requestData.userRoleSlug} (Level ${requestData.userRoleLevel})`} />}
+            <DetailRow label="Price after discount" value={fmtCurrency(requestData.salePrice)} />
+            {requestData.userRoleSlug && <DetailRow label="Asked by role" value={`${String(requestData.userRoleSlug).replace(/-/g, ' ')} (level ${requestData.userRoleLevel})`} />}
           </>
         );
       case 'SALE_CANCELLATION':
         return (
           <>
-            {requestData.salePriceAtCancellation && <DetailRow label="Sale Value" value={fmtCurrency(requestData.salePriceAtCancellation)} />}
+            {requestData.salePriceAtCancellation && <DetailRow label="Booking value" value={fmtCurrency(requestData.salePriceAtCancellation)} />}
             {requestData.cancellationReason && <DetailRow label="Reason" value={requestData.cancellationReason} />}
           </>
         );
       case 'PRICE_OVERRIDE':
         return (
           <>
-            <DetailRow label="Base Price" value={fmtCurrency(requestData.basePrice)} />
-            <DetailRow label="Current Price" value={fmtCurrency(requestData.currentPrice)} />
-            <DetailRow label="Proposed Price" value={fmtCurrency(requestData.proposedPrice)} />
-            <DetailRow label="Deviation" value={`${requestData.deviationPercentage?.toFixed(1)}%`} />
+            <DetailRow label="Base price" value={fmtCurrency(requestData.basePrice)} />
+            <DetailRow label="Price now" value={fmtCurrency(requestData.currentPrice)} />
+            <DetailRow label="New price" value={fmtCurrency(requestData.proposedPrice)} />
+            <DetailRow label="Change from base price" value={`${requestData.deviationPercentage?.toFixed(1)}%`} />
           </>
         );
       case 'REFUND_APPROVAL':
         return (
           <>
-            <DetailRow label="Refund Amount" value={fmtCurrency(requestData.refundAmount)} />
-            <DetailRow label="Original Payment" value={fmtCurrency(requestData.originalPaymentAmount)} />
+            <DetailRow label="Refund amount" value={fmtCurrency(requestData.refundAmount)} />
+            <DetailRow label="Payment made" value={fmtCurrency(requestData.originalPaymentAmount)} />
             {requestData.refundReason && <DetailRow label="Reason" value={requestData.refundReason} />}
           </>
         );
       case 'INSTALLMENT_MODIFICATION':
         return (
           <>
-            <DetailRow label="Modification Type" value={requestData.modificationType?.replace(/_/g, ' ')} />
-            <DetailRow label="Original Value" value={String(requestData.originalValue)} />
-            <DetailRow label="Proposed Value" value={String(requestData.proposedValue)} />
+            <DetailRow label="What changes" value={requestData.modificationType?.replace(/_/g, ' ')} />
+            <DetailRow label="Now" value={String(requestData.originalValue)} />
+            <DetailRow label="New" value={String(requestData.proposedValue)} />
           </>
         );
       case 'INVOICE_APPROVAL':
         return (
           <>
-            <DetailRow label="Invoice Amount" value={fmtCurrency(requestData.invoiceAmount)} />
-            {requestData.invoiceType && <DetailRow label="Invoice Type" value={requestData.invoiceType} />}
+            <DetailRow label="Invoice amount" value={fmtCurrency(requestData.invoiceAmount)} />
+            {requestData.invoiceType && <DetailRow label="Invoice type" value={requestData.invoiceType} />}
           </>
         );
       default:
-        return <Typography variant="body2" color="text.secondary">No additional details</Typography>;
+        return <Typography variant="body2" color="text.secondary">No more details</Typography>;
     }
   };
 
   return (
     <Card variant="outlined" sx={{ mb: 3 }}>
       <CardContent>
-        <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 2 }}>Request Details</Typography>
+        <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 2 }}>Request details</Typography>
         {renderDetails()}
       </CardContent>
     </Card>
@@ -167,7 +170,7 @@ const ApprovalDetailPage = () => {
       const res = await approvalsAPI.getApproval(approvalId);
       setApproval(res.data?.data || res.data);
     } catch (error) {
-      enqueueSnackbar('Failed to load approval details', { variant: 'error' });
+      enqueueSnackbar('We could not load this request. Check your internet and try again.', { variant: 'error' });
     } finally {
       setLoading(false);
     }
@@ -176,7 +179,7 @@ const ApprovalDetailPage = () => {
   useEffect(() => { fetchApproval(); }, [fetchApproval]);
 
   if (loading) return <DetailPageSkeleton />;
-  if (!approval) return <Typography>Approval not found</Typography>;
+  if (!approval) return <Typography>We could not find this request.</Typography>;
 
   const typeCfg = APPROVAL_TYPE_CONFIG[approval.approvalType] || { label: approval.approvalType, color: '#757575' };
 
@@ -191,12 +194,12 @@ const ApprovalDetailPage = () => {
     try {
       setActionLoading(true);
       await approvalsAPI.approve(approvalId, { comment: comment || undefined });
-      enqueueSnackbar('Request approved successfully', { variant: 'success' });
+      enqueueSnackbar('Request approved', { variant: 'success' });
       setApproveDialog(false);
       setComment('');
       fetchApproval();
     } catch (error) {
-      enqueueSnackbar(error.response?.data?.message || 'Failed to approve', { variant: 'error' });
+      enqueueSnackbar(serverReason(error, 'We could not approve this request. Try again.'), { variant: 'error' });
     } finally {
       setActionLoading(false);
     }
@@ -204,7 +207,7 @@ const ApprovalDetailPage = () => {
 
   const handleReject = async () => {
     if (!comment.trim()) {
-      enqueueSnackbar('Rejection reason is required', { variant: 'warning' });
+      enqueueSnackbar('Enter a reason for rejecting', { variant: 'warning' });
       return;
     }
     try {
@@ -215,7 +218,7 @@ const ApprovalDetailPage = () => {
       setComment('');
       fetchApproval();
     } catch (error) {
-      enqueueSnackbar(error.response?.data?.message || 'Failed to reject', { variant: 'error' });
+      enqueueSnackbar(serverReason(error, 'We could not reject this request. Try again.'), { variant: 'error' });
     } finally {
       setActionLoading(false);
     }
@@ -230,7 +233,7 @@ const ApprovalDetailPage = () => {
       setComment('');
       fetchApproval();
     } catch (error) {
-      enqueueSnackbar(error.response?.data?.message || 'Failed to cancel', { variant: 'error' });
+      enqueueSnackbar(serverReason(error, 'We could not cancel this request. Try again.'), { variant: 'error' });
     } finally {
       setActionLoading(false);
     }
@@ -252,12 +255,12 @@ const ApprovalDetailPage = () => {
   const SlaDisplay = () => {
     if (approval.status !== 'pending') return null;
     if (approval.isOverdue) {
-      return <Chip label="OVERDUE" color="error" size="small" sx={{ fontWeight: 700 }} />;
+      return <Chip label="Late" color="error" size="small" sx={{ fontWeight: 700 }} />;
     }
     if (approval.hoursUntilDeadline != null) {
       const hours = Math.floor(approval.hoursUntilDeadline);
       const color = hours > 12 ? 'success' : 'warning';
-      return <Chip icon={<AccessTime />} label={`${hours}h remaining`} color={color} size="small" variant="outlined" />;
+      return <Chip icon={<AccessTime />} label={`${hours} hours left`} color={color} size="small" variant="outlined" />;
     }
     return null;
   };
@@ -266,12 +269,12 @@ const ApprovalDetailPage = () => {
     <Box>
       <PageHeader
         title={`${approval.requestNumber} | ${typeCfg.label}`}
-        subtitle={`Requested by ${getUserName(approval.requestedBy)} \u2022 ${formatDate(approval.createdAt)}`}
+        subtitle={`Asked by ${getUserName(approval.requestedBy)} \u2022 ${formatDate(approval.createdAt)}`}
         icon={typeCfg.icon}
         actions={
           <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
             <SlaDisplay />
-            <Chip label={approval.status} color={STATUS_COLORS[approval.status] || 'default'} sx={{ textTransform: 'capitalize', fontWeight: 600 }} />
+            <Chip label={STATUS_LABELS[approval.status] || approval.status} color={STATUS_COLORS[approval.status] || 'default'} sx={{ textTransform: 'capitalize', fontWeight: 600 }} />
             <Chip label={approval.priority} color={PRIORITY_COLORS[approval.priority] || 'default'} variant="outlined" size="small" />
             <Tooltip title="Refresh"><IconButton onClick={fetchApproval}><Refresh /></IconButton></Tooltip>
             <IconButton onClick={() => navigate('/approvals')}><ArrowBack /></IconButton>
@@ -283,7 +286,7 @@ const ApprovalDetailPage = () => {
       {(canAct || canCancelReq) && (
         <Card variant="outlined" sx={{ mb: 3, bgcolor: alpha(theme.palette.primary.main, 0.02) }}>
           <CardContent sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap', py: 2, '&:last-child': { pb: 2 } }}>
-            <Typography variant="subtitle2" color="text.secondary">Actions:</Typography>
+            <Typography variant="subtitle2" color="text.secondary">You can:</Typography>
             {canAct && (
               <>
                 <Button variant="contained" color="success" startIcon={<ThumbUp />} onClick={() => { setComment(''); setApproveDialog(true); }}>
@@ -296,7 +299,7 @@ const ApprovalDetailPage = () => {
             )}
             {canCancelReq && (
               <Button variant="outlined" color="error" startIcon={<Cancel />} onClick={() => { setComment(''); setCancelDialog(true); }}>
-                Cancel Request
+                Cancel request
               </Button>
             )}
           </CardContent>
@@ -318,7 +321,7 @@ const ApprovalDetailPage = () => {
       {/* Project & Entity Links */}
       <Card variant="outlined" sx={{ mb: 3 }}>
         <CardContent>
-          <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 2 }}>References</Typography>
+          <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 2 }}>Related</Typography>
           <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
             {approval.project && (
               <Chip icon={<LinkIcon />} label={`Project: ${approval.project.name || approval.project}`} variant="outlined" size="small" />
@@ -326,7 +329,7 @@ const ApprovalDetailPage = () => {
             {entityLink && (
               <Chip
                 icon={<LinkIcon />}
-                label={`View ${approval.entityType}`}
+                label={`View ${ENTITY_LABELS[approval.entityType] || approval.entityType}`}
                 variant="outlined"
                 size="small"
                 clickable
@@ -351,7 +354,7 @@ const ApprovalDetailPage = () => {
       <Card variant="outlined" sx={{ mb: 3 }}>
         <CardContent>
           <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 2 }}>
-            Approvers ({approval.requiredApprovals || 1} required)
+            Who approves ({approval.requiredApprovals || 1} needed)
           </Typography>
           {approval.approverActions?.map((action, idx) => (
             <Box key={idx} sx={{ display: 'flex', alignItems: 'center', gap: 2, py: 1.5, borderBottom: idx < approval.approverActions.length - 1 ? '1px solid' : 'none', borderColor: 'divider' }}>
@@ -363,7 +366,7 @@ const ApprovalDetailPage = () => {
                 {action.comment && <Typography variant="caption" color="text.secondary">"{action.comment}"</Typography>}
               </Box>
               <Box sx={{ textAlign: 'right' }}>
-                <Chip label={action.action} size="small" color={STATUS_COLORS[action.action] || 'default'} sx={{ textTransform: 'capitalize' }} />
+                <Chip label={STATUS_LABELS[action.action] || action.action} size="small" color={STATUS_COLORS[action.action] || 'default'} sx={{ textTransform: 'capitalize' }} />
                 {action.actionAt && (
                   <Typography variant="caption" display="block" color="text.secondary">{formatDate(action.actionAt)}</Typography>
                 )}
@@ -377,7 +380,7 @@ const ApprovalDetailPage = () => {
       {approval.resolvedBy && (
         <Card variant="outlined" sx={{ mb: 3 }}>
           <CardContent>
-            <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1 }}>Resolution</Typography>
+            <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 1 }}>Decision</Typography>
             <Typography variant="body2">
               <strong>{getUserName(approval.resolvedBy)}</strong> {approval.status} this request on {formatDate(approval.resolvedAt)}
             </Typography>
@@ -394,12 +397,12 @@ const ApprovalDetailPage = () => {
       {approval.escalationHistory?.length > 0 && (
         <Card variant="outlined" sx={{ mb: 3 }}>
           <CardContent>
-            <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 2 }}>Escalation History</Typography>
+            <Typography variant="subtitle1" fontWeight={700} sx={{ mb: 2 }}>Sent to seniors</Typography>
             {approval.escalationHistory.map((esc, idx) => (
               <Box key={idx} sx={{ display: 'flex', gap: 2, py: 1, borderBottom: '1px solid', borderColor: 'divider' }}>
-                <Chip label={`L${esc.level}`} size="small" color="warning" />
+                <Chip label={`Step ${esc.level}`} size="small" color="warning" />
                 <Box>
-                  <Typography variant="body2">Escalated to <strong>{getUserName(esc.escalatedTo)}</strong></Typography>
+                  <Typography variant="body2">Sent to <strong>{getUserName(esc.escalatedTo)}</strong></Typography>
                   <Typography variant="caption" color="text.secondary">
                     {formatDate(esc.escalatedAt)} {esc.reason && `— ${esc.reason}`}
                   </Typography>
@@ -414,7 +417,7 @@ const ApprovalDetailPage = () => {
       {approval.auditTrail?.length > 0 && (
         <Accordion variant="outlined" sx={{ mb: 3 }}>
           <AccordionSummary expandIcon={<ExpandMore />}>
-            <Typography variant="subtitle1" fontWeight={700}>Activity Log ({approval.auditTrail.length})</Typography>
+            <Typography variant="subtitle1" fontWeight={700}>History ({approval.auditTrail.length})</Typography>
           </AccordionSummary>
           <AccordionDetails>
             {approval.auditTrail.map((entry, idx) => (
@@ -434,19 +437,18 @@ const ApprovalDetailPage = () => {
 
       {/* Approve Dialog */}
       <Dialog open={approveDialog} onClose={() => setApproveDialog(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Approve Request</DialogTitle>
+        <DialogTitle>Approve this request?</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            Are you sure you want to approve "{approval.title}"?
+            You are about to approve "{approval.title}".
           </Typography>
           <TextField
             fullWidth
             multiline
             rows={3}
-            label="Comment (optional)"
+            label="Note (optional)"
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder="Add a comment..."
           />
         </DialogContent>
         <DialogActions>
@@ -459,21 +461,21 @@ const ApprovalDetailPage = () => {
 
       {/* Reject Dialog */}
       <Dialog open={rejectDialog} onClose={() => setRejectDialog(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Reject Request</DialogTitle>
+        <DialogTitle>Reject this request?</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            Are you sure you want to reject "{approval.title}"? A reason is required.
+            You are about to reject "{approval.title}". Give a reason.
           </Typography>
           <TextField
             fullWidth
             multiline
             rows={3}
-            label="Reason for rejection *"
+            label="Reason *"
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder="Explain why this request is being rejected..."
+            placeholder="Why are you rejecting this?"
             error={rejectDialog && !comment.trim()}
-            helperText={rejectDialog && !comment.trim() ? 'Rejection reason is required' : ''}
+            helperText={rejectDialog && !comment.trim() ? 'Enter a reason' : ''}
           />
         </DialogContent>
         <DialogActions>
@@ -486,10 +488,10 @@ const ApprovalDetailPage = () => {
 
       {/* Cancel Dialog */}
       <Dialog open={cancelDialog} onClose={() => setCancelDialog(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Cancel Request</DialogTitle>
+        <DialogTitle>Cancel your request?</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            Are you sure you want to cancel your request "{approval.title}"?
+            You are about to cancel "{approval.title}". It will not be sent for approval.
           </Typography>
           <TextField
             fullWidth
@@ -498,13 +500,13 @@ const ApprovalDetailPage = () => {
             label="Reason (optional)"
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder="Why are you cancelling this request?"
+            placeholder="Why are you cancelling?"
           />
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setCancelDialog(false)}>Cancel</Button>
+          <Button onClick={() => setCancelDialog(false)}>Keep request</Button>
           <Button variant="contained" color="error" onClick={handleCancel} disabled={actionLoading}>
-            {actionLoading ? 'Cancelling...' : 'Cancel Request'}
+            {actionLoading ? 'Cancelling...' : 'Cancel request'}
           </Button>
         </DialogActions>
       </Dialog>

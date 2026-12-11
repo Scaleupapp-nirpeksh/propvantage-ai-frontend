@@ -37,7 +37,7 @@ const TaskAnalyticsPage = () => {
         const res = await tasksAPI.getAnalytics({ period });
         if (!cancelled) setData(res.data?.data || res.data || {});
       } catch {
-        if (!cancelled) enqueueSnackbar('Failed to load analytics', { variant: 'error' });
+        if (!cancelled) enqueueSnackbar('We could not load the task numbers. Check your internet and try again.', { variant: 'error' });
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -49,7 +49,7 @@ const TaskAnalyticsPage = () => {
   if (loading) {
     return (
       <Box>
-        <PageHeader title="Task Analytics" loading />
+        <PageHeader title="Task reports" loading />
         <CardGridSkeleton />
       </Box>
     );
@@ -72,7 +72,7 @@ const TaskAnalyticsPage = () => {
 
   // Trend data — API returns { _id: { year, week }, created, completed }
   const trendData = (analytics.createdVsCompleted || []).map((d) => ({
-    date: `W${d._id?.week}`,
+    date: `Week ${d._id?.week}`,
     created: d.created,
     completed: d.completed,
   }));
@@ -90,7 +90,7 @@ const TaskAnalyticsPage = () => {
   return (
     <Box>
       <PageHeader
-        title="Task Analytics"
+        title="Task reports"
         subtitle={`Last ${period} days`}
         actions={
           <ToggleButtonGroup
@@ -110,7 +110,7 @@ const TaskAnalyticsPage = () => {
       <Grid container spacing={2} sx={{ mb: 3 }}>
         <Grid item xs={6} sm={3}>
           <KPICard
-            title="Completion Rate"
+            title="Tasks done"
             value={completionRateVal != null ? `${completionRateVal}%` : '-'}
             icon={CheckCircle}
             color="success"
@@ -118,7 +118,7 @@ const TaskAnalyticsPage = () => {
         </Grid>
         <Grid item xs={6} sm={3}>
           <KPICard
-            title="Avg Resolution"
+            title="Average time to finish"
             value={avgResolutionVal != null ? `${avgResolutionVal}h` : '-'}
             icon={Schedule}
             color="info"
@@ -126,7 +126,7 @@ const TaskAnalyticsPage = () => {
         </Grid>
         <Grid item xs={6} sm={3}>
           <KPICard
-            title="SLA Compliance"
+            title="Done in time allowed"
             value={slaComplianceVal != null ? `${slaComplianceVal}%` : '-'}
             icon={TrendingUp}
             color="primary"
@@ -134,7 +134,7 @@ const TaskAnalyticsPage = () => {
         </Grid>
         <Grid item xs={6} sm={3}>
           <KPICard
-            title="Total Tasks"
+            title="Total tasks"
             value={totalTasksVal || 0}
             icon={BarChartIcon}
             color="warning"
@@ -146,7 +146,7 @@ const TaskAnalyticsPage = () => {
       <Grid container spacing={3}>
         {/* Status Distribution */}
         <Grid item xs={12} md={6}>
-          <ChartCard title="Status Distribution">
+          <ChartCard title="Tasks by status">
             <ResponsiveContainer width="100%" height={280}>
               <PieChart>
                 <Pie data={statusDist} dataKey="count" nameKey="status" cx="50%" cy="50%" outerRadius={90} label={({ status }) => status}>
@@ -163,14 +163,14 @@ const TaskAnalyticsPage = () => {
 
         {/* Priority Distribution */}
         <Grid item xs={12} md={6}>
-          <ChartCard title="Priority Distribution">
+          <ChartCard title="Tasks by priority">
             <ResponsiveContainer width="100%" height={280}>
               <BarChart data={priorityDist}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="priority" tick={{ fontSize: 12 }} />
                 <YAxis />
                 <Tooltip />
-                <Bar dataKey="count" fill={theme.palette.primary.main} radius={[4, 4, 0, 0]} />
+                <Bar dataKey="count" fill={theme.palette.primary.main} radius={[4, 4, 0, 0]} name="Tasks" />
               </BarChart>
             </ResponsiveContainer>
           </ChartCard>
@@ -178,7 +178,7 @@ const TaskAnalyticsPage = () => {
 
         {/* Category Pie */}
         <Grid item xs={12} md={6}>
-          <ChartCard title="By Category">
+          <ChartCard title="Tasks by category">
             <ResponsiveContainer width="100%" height={280}>
               <PieChart>
                 <Pie data={categoryDist} dataKey="count" nameKey="category" cx="50%" cy="50%" outerRadius={90} label={({ category }) => category}>
@@ -195,7 +195,7 @@ const TaskAnalyticsPage = () => {
 
         {/* Created vs Completed trend */}
         <Grid item xs={12} md={6}>
-          <ChartCard title="Created vs Completed">
+          <ChartCard title="Added and completed each week">
             <ResponsiveContainer width="100%" height={280}>
               <LineChart data={trendData}>
                 <CartesianGrid strokeDasharray="3 3" />
@@ -203,8 +203,8 @@ const TaskAnalyticsPage = () => {
                 <YAxis />
                 <Tooltip />
                 <Legend />
-                <Line type="monotone" dataKey="created" stroke={theme.palette.info.main} strokeWidth={2} />
-                <Line type="monotone" dataKey="completed" stroke={theme.palette.success.main} strokeWidth={2} />
+                <Line type="monotone" dataKey="created" name="Added" stroke={theme.palette.info.main} strokeWidth={2} />
+                <Line type="monotone" dataKey="completed" name="Completed" stroke={theme.palette.success.main} strokeWidth={2} />
               </LineChart>
             </ResponsiveContainer>
           </ChartCard>
@@ -213,7 +213,7 @@ const TaskAnalyticsPage = () => {
         {/* Team Workload */}
         {workloadData.length > 0 && (
           <Grid item xs={12}>
-            <ChartCard title="Team Workload">
+            <ChartCard title="Tasks per person">
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={workloadData} layout="vertical">
                   <CartesianGrid strokeDasharray="3 3" />
@@ -221,8 +221,8 @@ const TaskAnalyticsPage = () => {
                   <YAxis dataKey="name" type="category" width={120} />
                   <Tooltip />
                   <Legend />
-                  <Bar dataKey="total" fill={CHART_COLORS[0]} name="Total Tasks" radius={[0, 4, 4, 0]} />
-                  <Bar dataKey="overdue" fill="#e53935" name="Overdue" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="total" fill={CHART_COLORS[0]} name="Total tasks" radius={[0, 4, 4, 0]} />
+                  <Bar dataKey="overdue" fill="#e53935" name="Late" radius={[0, 4, 4, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </ChartCard>
@@ -232,7 +232,7 @@ const TaskAnalyticsPage = () => {
         {/* Overdue Aging */}
         {overdueAging.length > 0 && (
           <Grid item xs={12} md={6}>
-            <ChartCard title="Overdue Aging">
+            <ChartCard title="How late the tasks are">
               <ResponsiveContainer width="100%" height={280}>
                 <BarChart data={overdueAging.map((d) => ({
                   bucket: d._id === 0 ? '0-7 days' : d._id === 7 ? '7-14 days' : d._id === 14 ? '14-30 days' : '30+ days',
@@ -242,7 +242,7 @@ const TaskAnalyticsPage = () => {
                   <XAxis dataKey="bucket" />
                   <YAxis />
                   <Tooltip />
-                  <Bar dataKey="count" fill="#e53935" radius={[4, 4, 0, 0]} name="Overdue Tasks" />
+                  <Bar dataKey="count" fill="#e53935" radius={[4, 4, 0, 0]} name="Late tasks" />
                 </BarChart>
               </ResponsiveContainer>
             </ChartCard>
@@ -252,7 +252,7 @@ const TaskAnalyticsPage = () => {
         {/* Auto-Generated Breakdown */}
         {autoBreakdown.length > 0 && (
           <Grid item xs={12} md={6}>
-            <ChartCard title="Auto-Generated Tasks by Trigger">
+            <ChartCard title="Automatic tasks by cause">
               <ResponsiveContainer width="100%" height={280}>
                 <BarChart data={autoBreakdown.map((d) => ({
                   trigger: (d._id || '').replace(/_/g, ' '),

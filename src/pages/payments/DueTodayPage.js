@@ -84,6 +84,7 @@ import { paymentAPI } from '../../services/api';
 import { formatCurrency, fmtCurrency, formatPhoneNumber } from '../../utils/formatters';
 import { KPICard } from '../../components/common';
 import { downloadCsv } from '../../utils/exportCsv';
+import { serverReason } from '../../utils/plainError';
 
 // ============================================================================
 // CONSTANTS AND CONFIGURATIONS
@@ -95,26 +96,26 @@ import { downloadCsv } from '../../utils/exportCsv';
 const PRIORITY_LEVELS = [
   {
     id: 'high',
-    label: 'High Priority',
+    label: 'High priority',
     color: 'error',
     icon: PriorityHigh,
-    description: 'High-value payments requiring immediate attention',
+    description: 'Large payments. Follow up today.',
     threshold: 500000, // ₹5L+
   },
   {
     id: 'medium',
-    label: 'Medium Priority',
+    label: 'Medium priority',
     color: 'warning',
     icon: Flag,
-    description: 'Regular payments requiring follow-up',
+    description: 'Mid-size payments. Follow up.',
     threshold: 100000, // ₹1L-5L
   },
   {
     id: 'low',
-    label: 'Low Priority',
+    label: 'Low priority',
     color: 'info',
     icon: Star,
-    description: 'Lower-value payments',
+    description: 'Smaller payments',
     threshold: 0, // Under ₹1L
   },
 ];
@@ -132,11 +133,11 @@ const CONTACT_METHODS = [
  * Table column configurations
  */
 const TABLE_COLUMNS = [
-  { id: 'customer', label: 'Customer', sortable: true, width: '200px' },
+  { id: 'customer', label: 'Buyer', sortable: true, width: '200px' },
   { id: 'project', label: 'Project', sortable: true, width: '150px' },
-  { id: 'unit', label: 'Unit', sortable: false, width: '100px' },
+  { id: 'unit', label: 'Flat', sortable: false, width: '100px' },
   { id: 'amount', label: 'Amount', sortable: true, width: '120px' },
-  { id: 'installment', label: 'Installment', sortable: false, width: '150px' },
+  { id: 'installment', label: 'Instalment', sortable: false, width: '150px' },
   { id: 'priority', label: 'Priority', sortable: true, width: '100px' },
   { id: 'contact', label: 'Contact', sortable: false, width: '120px' },
   { id: 'actions', label: 'Actions', sortable: false, width: '150px' },
@@ -147,16 +148,16 @@ const TABLE_COLUMNS = [
  */
 const FILTER_OPTIONS = {
   priority: [
-    { value: 'all', label: 'All Priorities' },
-    { value: 'high', label: 'High Priority' },
-    { value: 'medium', label: 'Medium Priority' },
-    { value: 'low', label: 'Low Priority' },
+    { value: 'all', label: 'All' },
+    { value: 'high', label: 'High priority' },
+    { value: 'medium', label: 'Medium priority' },
+    { value: 'low', label: 'Low priority' },
   ],
   amountRange: [
-    { value: 'all', label: 'All Amounts' },
-    { value: 'high', label: 'Above ₹5L' },
-    { value: 'medium', label: '₹1L - ₹5L' },
-    { value: 'low', label: 'Under ₹1L' },
+    { value: 'all', label: 'All amounts' },
+    { value: 'high', label: 'Above ₹5 lakh' },
+    { value: 'medium', label: '₹1 lakh to ₹5 lakh' },
+    { value: 'low', label: 'Under ₹1 lakh' },
   ],
 };
 
@@ -181,10 +182,10 @@ const getPriorityLevel = (amount) => {
  * @returns {string} Formatted customer name
  */
 const formatCustomerName = (customer) => {
-  if (!customer) return 'Unknown Customer';
+  if (!customer) return 'Name not set';
   const firstName = customer.firstName || '';
   const lastName = customer.lastName || '';
-  return `${firstName} ${lastName}`.trim() || customer.email || 'Unknown Customer';
+  return `${firstName} ${lastName}`.trim() || customer.email || 'Name not set';
 };
 
 /**
@@ -193,7 +194,7 @@ const formatCustomerName = (customer) => {
  * @returns {string} Formatted project name
  */
 const formatProjectName = (project) => {
-  return project?.name || 'Unknown Project';
+  return project?.name || 'Not set';
 };
 
 /**
@@ -202,7 +203,7 @@ const formatProjectName = (project) => {
  * @returns {string} Formatted unit name
  */
 const formatUnitName = (unit) => {
-  return unit?.unitNumber || unit?.name || 'Unknown Unit';
+  return unit?.unitNumber || unit?.name || 'Not set';
 };
 
 /**
@@ -245,7 +246,7 @@ const DueTodaySummary = ({ duePayments, loading }) => {
     <Grid container spacing={2}>
       <Grid item xs={12} sm={4}>
         <KPICard
-          title="Total Due Today"
+          title="Due today"
           value={summary.total}
           subtitle={fmtCurrency(summary.totalAmount)}
           icon={Today}
@@ -255,9 +256,9 @@ const DueTodaySummary = ({ duePayments, loading }) => {
       </Grid>
       <Grid item xs={12} sm={4}>
         <KPICard
-          title="High Priority"
+          title="High priority"
           value={summary.priorityBreakdown.high}
-          subtitle="Requires immediate attention"
+          subtitle="Follow up today"
           icon={PriorityHigh}
           color="error"
           loading={loading}
@@ -265,9 +266,9 @@ const DueTodaySummary = ({ duePayments, loading }) => {
       </Grid>
       <Grid item xs={12} sm={4}>
         <KPICard
-          title="Medium Priority"
+          title="Medium priority"
           value={summary.priorityBreakdown.medium}
-          subtitle="Regular follow-up needed"
+          subtitle="Follow up"
           icon={Flag}
           color="warning"
           loading={loading}
@@ -405,10 +406,10 @@ const DueTodayTable = ({
         <CardContent sx={{ textAlign: 'center', py: 6 }}>
           <CheckCircle sx={{ fontSize: 64, color: 'success.main', mb: 2 }} />
           <Typography variant="h6" gutterBottom>
-            No Payments Due Today
+            No payments are due today
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            All payments are up to date for today.
+            Nothing to collect today.
           </Typography>
         </CardContent>
       </Card>
@@ -421,7 +422,7 @@ const DueTodayTable = ({
         title={
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <Typography variant="h6">
-              Payments Due Today ({payments.length})
+              Payments due today ({payments.length})
             </Typography>
             {selectedPayments.length > 0 && (
               <Chip 
@@ -546,7 +547,7 @@ const DueTodayTable = ({
                   <TableCell>
                     <Box>
                       <Typography variant="body2" fontWeight="medium">
-                        {payment.description || `Installment ${payment.installmentNumber}`}
+                        {payment.description || `Instalment ${payment.installmentNumber}`}
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
                         #{payment.installmentNumber}
@@ -591,7 +592,7 @@ const DueTodayTable = ({
                   {/* Actions */}
                   <TableCell>
                     <Stack direction="row" spacing={0.5}>
-                      <Tooltip title="Record Payment">
+                      <Tooltip title="Enter payment">
                         <IconButton
                           size="small"
                           color="primary"
@@ -600,7 +601,7 @@ const DueTodayTable = ({
                           <Payment fontSize="small" />
                         </IconButton>
                       </Tooltip>
-                      <Tooltip title="View Details">
+                      <Tooltip title="See payment plan">
                         <IconButton
                           size="small"
                           onClick={() => onActionClick('view-details', payment)}
@@ -641,15 +642,15 @@ const DueTodayTable = ({
       >
         <MenuItem onClick={() => handleAction('record-payment')}>
           <ListItemIcon><Payment fontSize="small" /></ListItemIcon>
-          <ListItemText>Record Payment</ListItemText>
+          <ListItemText>Enter payment</ListItemText>
         </MenuItem>
         <MenuItem onClick={() => handleAction('view-details')}>
           <ListItemIcon><Visibility fontSize="small" /></ListItemIcon>
-          <ListItemText>View Payment Plan</ListItemText>
+          <ListItemText>See payment plan</ListItemText>
         </MenuItem>
         <MenuItem onClick={() => handleAction('contact-customer')}>
           <ListItemIcon><ContactPhone fontSize="small" /></ListItemIcon>
-          <ListItemText>Contact Customer</ListItemText>
+          <ListItemText>Call buyer</ListItemText>
         </MenuItem>
       </Menu>
     </Card>
@@ -684,12 +685,12 @@ const DueTodayFilters = ({ filters, onFilterChange, onClear }) => {
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, width: '100%' }}>
             <FilterList color="primary" />
             <Typography variant="h6">
-              Filters & Search
+              Search and filter
             </Typography>
             {hasActiveFilters && (
               <Chip 
                 size="small" 
-                label="Filters Active" 
+                label="Filters on" 
                 color="primary" 
                 variant="outlined"
               />
@@ -704,7 +705,7 @@ const DueTodayFilters = ({ filters, onFilterChange, onClear }) => {
                     onClear();
                   }}
                 >
-                  Clear All
+                  Clear filters
                 </Button>
               )}
             </Box>
@@ -718,7 +719,7 @@ const DueTodayFilters = ({ filters, onFilterChange, onClear }) => {
               <TextField
                 fullWidth
                 label="Search"
-                placeholder="Customer name, project, unit..."
+                placeholder="Buyer name, project or flat"
                 value={filters.search || ''}
                 onChange={(e) => handleFilterChange('search', e.target.value)}
                 InputProps={{
@@ -752,10 +753,10 @@ const DueTodayFilters = ({ filters, onFilterChange, onClear }) => {
             {/* Amount Range */}
             <Grid item xs={12} md={4}>
               <FormControl fullWidth>
-                <InputLabel>Amount Range</InputLabel>
+                <InputLabel>Amount</InputLabel>
                 <Select
                   value={filters.amountRange || 'all'}
-                  label="Amount Range"
+                  label="Amount"
                   onChange={(e) => handleFilterChange('amountRange', e.target.value)}
                 >
                   {FILTER_OPTIONS.amountRange.map((option) => (
@@ -844,7 +845,7 @@ const DueTodayPage = () => {
 
     } catch (err) {
       console.error('❌ Error fetching due today payments:', err);
-      setError(err.response?.data?.message || 'Failed to load due today payments');
+      setError('We could not load the payments due today. Check your internet and try again.');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -1032,14 +1033,14 @@ const DueTodayPage = () => {
     if (!exportRows.length) return;
     try {
       const columns = [
-        { header: 'Customer', value: (p) => formatCustomerName(p.customer) },
+        { header: 'Buyer', value: (p) => formatCustomerName(p.customer) },
         { header: 'Phone', value: (p) => p.customer?.phone || '' },
         { header: 'Email', value: (p) => p.customer?.email || '' },
         { header: 'Project', value: (p) => formatProjectName(p.project) },
-        { header: 'Unit', value: (p) => formatUnitName(p.unit) },
-        { header: 'Installment No.', value: (p) => p.installmentNumber ?? '' },
-        { header: 'Installment', value: (p) => p.description || '' },
-        { header: 'Amount Due (Rs)', value: (p) => p.pendingAmount || p.currentAmount || 0 },
+        { header: 'Flat', value: (p) => formatUnitName(p.unit) },
+        { header: 'Instalment no.', value: (p) => p.installmentNumber ?? '' },
+        { header: 'Instalment', value: (p) => p.description || '' },
+        { header: 'Amount due (Rs)', value: (p) => p.pendingAmount || p.currentAmount || 0 },
         { header: 'Priority', value: (p) => getPriorityLevel(p.pendingAmount || p.currentAmount || 0).label.split(' ')[0] },
       ];
       const today = new Date();
@@ -1052,7 +1053,7 @@ const DueTodayPage = () => {
       });
     } catch (err) {
       console.error('Error exporting due today payments:', err);
-      setSnackbar({ open: true, message: 'Could not create the file. Please try again.', severity: 'error' });
+      setSnackbar({ open: true, message: serverReason(err, 'We could not make the file. Try again.'), severity: 'error' });
     }
   };
 
@@ -1079,7 +1080,7 @@ const DueTodayPage = () => {
     return (
       <Box sx={{ p: 3 }}>
         <Alert severity="error">
-          You don't have permission to view due payments.
+          You are not allowed to see payments. Ask your admin.
         </Alert>
       </Box>
     );
@@ -1093,7 +1094,7 @@ const DueTodayPage = () => {
           severity="error" 
           action={
             <Button color="inherit" size="small" onClick={handleRefresh}>
-              Retry
+              Try again
             </Button>
           }
         >
@@ -1109,10 +1110,10 @@ const DueTodayPage = () => {
       <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <Box>
           <Typography variant="h4" fontWeight="bold" gutterBottom>
-            Payments Due Today
+            Payments due today
           </Typography>
           <Typography variant="body1" color="text.secondary">
-            See the payments due today, contact customers, and record what is collected
+            See what is due today, call buyers and enter what they pay
           </Typography>
         </Box>
         <Stack direction="row" spacing={2} alignItems="center">
@@ -1130,14 +1131,14 @@ const DueTodayPage = () => {
             onClick={handleExport}
             disabled={loading || exportRows.length === 0}
           >
-            {selectedPayments.length > 0 ? `Export Selected (${exportRows.length})` : 'Export'}
+            {selectedPayments.length > 0 ? `Download selected (${exportRows.length})` : 'Download list'}
           </Button>
           <Button
             variant="contained"
             startIcon={<Payment />}
             onClick={() => navigate('/payments/record')}
           >
-            Record Payment
+            Enter payment
           </Button>
         </Stack>
       </Box>
@@ -1147,7 +1148,7 @@ const DueTodayPage = () => {
         {/* Due Today Summary */}
         <Box>
           <Typography variant="h6" fontWeight="bold" gutterBottom>
-            Today's Summary
+            Today
           </Typography>
           <DueTodaySummary 
             duePayments={filteredPayments} 

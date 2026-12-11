@@ -13,6 +13,7 @@ import { useSnackbar } from 'notistack';
 import { accountingAPI } from '../../../services/api';
 import { formatCurrency, formatDate } from '../../../utils/formatters';
 import { errorMessage } from './helpers';
+import { serverReason } from '../../../utils/plainError';
 
 const TABS = [
   { value: 'waiting', label: 'Waiting for you' },
@@ -72,7 +73,7 @@ const MatchDialog = ({ row, providerName, onClose, onDone }) => {
       setMessage(res.data.data.reason);
       setNeedsConfirm(String(res.data.data.needs || '').startsWith('confirm'));
     } catch (err) {
-      setMessage(errorMessage(err, 'Could not add this payment.'));
+      setMessage(errorMessage(err, serverReason(err, 'We could not add this payment. Try again.')));
     } finally {
       setBusy(false);
     }
@@ -93,7 +94,7 @@ const MatchDialog = ({ row, providerName, onClose, onDone }) => {
             <TextField
               autoFocus fullWidth size="small" label="Search buyers by name" value={search}
               onChange={(e) => setSearch(e.target.value)}
-              helperText="Only buyers with an active payment plan are shown."
+              helperText="Only buyers with a running payment plan are shown."
               InputProps={{ endAdornment: searching ? <CircularProgress size={16} /> : null }}
             />
             <List dense sx={{ maxHeight: 240, overflow: 'auto' }}>
@@ -103,7 +104,7 @@ const MatchDialog = ({ row, providerName, onClose, onDone }) => {
                 </ListItemButton>
               ))}
               {search.trim().length >= 2 && !searching && results.length === 0 && (
-                <Typography variant="body2" color="text.secondary" sx={{ p: 1 }}>No buyer with an active payment plan matches.</Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ p: 1 }}>No buyer with a running payment plan matches.</Typography>
               )}
             </List>
           </>
@@ -112,7 +113,7 @@ const MatchDialog = ({ row, providerName, onClose, onDone }) => {
             <Stack direction="row" spacing={1} alignItems="center">
               <Chip label={buyer.name} onDelete={busy ? undefined : () => { setBuyer(null); setMessage(''); setNeedsConfirm(false); }} />
             </Stack>
-            {plans.length === 0 && <Alert severity="warning">This buyer has no active payment plan. Create the payment plan first.</Alert>}
+            {plans.length === 0 && <Alert severity="warning">This buyer has no running payment plan. Make the payment plan first.</Alert>}
             {plans.length > 1 && (
               <TextField select fullWidth size="small" label="Payment plan" value={planId} onChange={(e) => setPlanId(e.target.value)}>
                 {plans.map((p) => <MenuItem key={p.id} value={p.id}>{p.label}</MenuItem>)}
@@ -167,7 +168,7 @@ const InboundPanel = ({ connection, refreshKey, onChanged }) => {
       if (okMessage === 'add' && state !== 'posted') done(res.data.data.reason, 'warning');
       else done(okMessage === 'add' ? 'Added to PropVantage.' : res.data.message || okMessage);
     } catch (err) {
-      enqueueSnackbar(errorMessage(err, 'That did not work. Please try again.'), { variant: 'error' });
+      enqueueSnackbar(errorMessage(err, 'That did not work. Try again.'), { variant: 'error' });
       load();
     } finally {
       setBusyId('');

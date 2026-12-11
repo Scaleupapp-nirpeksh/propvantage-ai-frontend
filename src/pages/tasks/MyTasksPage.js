@@ -11,10 +11,10 @@ import TaskCard from '../../components/tasks/TaskCard';
 import TaskFilters from '../../components/tasks/TaskFilters';
 
 const TAB_CONFIG = [
-  { key: 'overdue', label: 'Overdue', icon: WarningAmber, color: 'error' },
-  { key: 'dueToday', label: 'Due Today', icon: Today, color: 'warning' },
-  { key: 'inProgress', label: 'In Progress', icon: PlayArrow, color: 'info' },
-  { key: 'thisWeek', label: 'This Week', icon: CalendarMonth, color: 'primary' },
+  { key: 'overdue', label: 'Late', icon: WarningAmber, color: 'error' },
+  { key: 'dueToday', label: 'Due today', icon: Today, color: 'warning' },
+  { key: 'inProgress', label: 'In progress', icon: PlayArrow, color: 'info' },
+  { key: 'thisWeek', label: 'This week', icon: CalendarMonth, color: 'primary' },
   { key: 'completed', label: 'Completed', icon: DoneAll, color: 'success' },
 ];
 
@@ -44,7 +44,7 @@ const MyTasksPage = () => {
       const result = res.data?.data || res.data || {};
       setData(result);
     } catch {
-      enqueueSnackbar('Failed to load tasks', { variant: 'error' });
+      enqueueSnackbar('We could not load the tasks. Check your internet and try again.', { variant: 'error' });
     } finally {
       setLoading(false);
     }
@@ -64,7 +64,7 @@ const MyTasksPage = () => {
       enqueueSnackbar('Status updated', { variant: 'success' });
       fetchData();
     } catch {
-      enqueueSnackbar('Failed to update status', { variant: 'error' });
+      enqueueSnackbar('We could not change the status. Try again.', { variant: 'error' });
     }
   };
 
@@ -77,7 +77,7 @@ const MyTasksPage = () => {
   if (loading) {
     return (
       <Box>
-        <PageHeader title="My Tasks" subtitle="Loading..." loading />
+        <PageHeader title="My tasks" subtitle="Loading..." loading />
         <CardGridSkeleton />
       </Box>
     );
@@ -88,8 +88,8 @@ const MyTasksPage = () => {
   return (
     <Box>
       <PageHeader
-        title="My Tasks"
-        subtitle={`${totalOpen} open · ${summary.overdue || 0} overdue`}
+        title="My tasks"
+        subtitle={`${totalOpen} open · ${summary.overdue || 0} late`}
         actions={
           canCreate && (
             <Button
@@ -98,7 +98,7 @@ const MyTasksPage = () => {
               onClick={() => navigate('/tasks/create')}
               sx={{ textTransform: 'none' }}
             >
-              Create Task
+              Add task
             </Button>
           )
         }
@@ -166,8 +166,8 @@ const MyTasksPage = () => {
       {/* Task list */}
       {currentTasks.length === 0 ? (
         <EmptyState
-          title={`No ${TAB_CONFIG[activeTab]?.label?.toLowerCase()} tasks`}
-          description="You're all caught up!"
+          title="No tasks here"
+          description="Nothing to do in this list."
         />
       ) : (
         <Grid container spacing={2}>

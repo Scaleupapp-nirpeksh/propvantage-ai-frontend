@@ -56,7 +56,6 @@ import {
   Warning,
   Save,
   Close,
-  PlayArrow,
   Stop,
   Refresh,
 } from '@mui/icons-material';
@@ -71,10 +70,10 @@ import { formatCurrency, formatDate, formatPercentage } from '../../utils/format
 
 // Commission calculation methods
 const CALCULATION_METHODS = [
-  { value: 'percentage', label: 'Percentage of Sale', description: 'Fixed percentage of sale amount' },
-  { value: 'tiered', label: 'Tiered Percentage', description: 'Different rates based on sale volume' },
-  { value: 'flat_rate', label: 'Flat Rate', description: 'Fixed amount per sale' },
-  { value: 'hybrid', label: 'Hybrid Model', description: 'Combination of percentage and flat rate' },
+  { value: 'percentage', label: 'Percentage of booking amount', description: 'Same percentage on every booking' },
+  { value: 'tiered', label: 'Percentage by slab', description: 'Rate changes with how much the broker books' },
+  { value: 'flat_rate', label: 'Fixed amount', description: 'Same amount for every booking' },
+  { value: 'hybrid', label: 'Percentage plus fixed amount', description: 'A percentage and a fixed amount together' },
 ];
 
 // Unit types for commission calculation (FIXED: Match backend enum values)
@@ -91,10 +90,10 @@ const UNIT_TYPES = [
 
 // Deduction types
 const DEDUCTION_TYPES = [
-  { value: 'tds', label: 'TDS (Tax Deducted at Source)', defaultRate: 10 },
-  { value: 'service_charge', label: 'Service Charge', defaultRate: 2 },
-  { value: 'processing_fee', label: 'Processing Fee', defaultRate: 1 },
-  { value: 'admin_fee', label: 'Administrative Fee', defaultRate: 0.5 },
+  { value: 'tds', label: 'TDS', defaultRate: 10 },
+  { value: 'service_charge', label: 'Service charge', defaultRate: 2 },
+  { value: 'processing_fee', label: 'Processing fee', defaultRate: 1 },
+  { value: 'admin_fee', label: 'Admin fee', defaultRate: 0.5 },
 ];
 
 // ============================================================================
@@ -109,28 +108,28 @@ const validateCommissionStructure = (formData) => {
 
   // Structure name validation
   if (!formData.structureName?.trim()) {
-    errors.structureName = 'Structure name is required';
+    errors.structureName = 'Enter a name for this rule';
   } else if (formData.structureName.length < 3) {
-    errors.structureName = 'Structure name must be at least 3 characters';
+    errors.structureName = 'The name must have at least 3 letters';
   }
 
   // Commission rate validation for percentage method
   if (formData.calculationMethod === 'percentage') {
     if (!formData.baseCommissionRate || formData.baseCommissionRate <= 0) {
-      errors.baseCommissionRate = 'Commission rate must be greater than 0';
+      errors.baseCommissionRate = 'Enter a rate more than 0';
     } else if (formData.baseCommissionRate > 100) {
-      errors.baseCommissionRate = 'Commission rate cannot exceed 100%';
+      errors.baseCommissionRate = 'The rate cannot be more than 100%';
     }
   }
 
   // Tiered rates validation
   if (formData.calculationMethod === 'tiered' && formData.tieredRates?.length === 0) {
-    errors.tieredRates = 'At least one tier is required for tiered calculation';
+    errors.tieredRates = 'Add at least one slab';
   }
 
   // Unit type rates validation
   if (formData.unitTypeRates?.length === 0) {
-    errors.unitTypeRates = 'At least one unit type rate is required';
+    errors.unitTypeRates = 'Add a rate for at least one flat type';
   }
 
   return errors;
@@ -202,7 +201,7 @@ const StructureStatusChip = ({ isActive, size = 'small' }) => {
   return (
     <Chip
       icon={isActive ? <CheckCircle /> : <Cancel />}
-      label={isActive ? 'Active' : 'Inactive'}
+      label={isActive ? 'In use' : 'Not in use'}
       color={isActive ? 'success' : 'default'}
       size={size}
       variant="outlined"
@@ -289,7 +288,7 @@ const CommissionStructureCard = ({ structure, onEdit, onToggleStatus, onDelete, 
           {structure.calculationMethod === 'percentage' && (
             <Box>
               <Typography variant="body2" color="text.secondary">
-                Base Commission Rate
+                Commission rate
               </Typography>
               <Typography variant="h5" fontWeight="bold" color="primary.main">
                 {formatPercentage(structure.baseCommissionRate || 0)}
@@ -300,30 +299,30 @@ const CommissionStructureCard = ({ structure, onEdit, onToggleStatus, onDelete, 
           {/* Unit Types Count */}
           <Box>
             <Typography variant="body2" color="text.secondary">
-              Unit Types Configured
+              Flat types with a rate
             </Typography>
             <Typography variant="body1" fontWeight="medium">
-              {structure.unitTypeRates?.length || 0} types
+              {structure.unitTypeRates?.length || 0}
             </Typography>
           </Box>
 
           {/* Usage Stats */}
           <Box>
             <Typography variant="body2" color="text.secondary">
-              Total Usage
+              Used by
             </Typography>
             <Typography variant="body1" fontWeight="medium">
-              {structure.usageStats?.totalPartnersUsing || 0} partners
+              {structure.usageStats?.totalPartnersUsing || 0} brokers
             </Typography>
           </Box>
 
           {/* Last Modified */}
           <Box>
             <Typography variant="body2" color="text.secondary">
-              Last Modified
+              Last changed
             </Typography>
             <Typography variant="body2">
-              {structure.lastModifiedDate ? formatDate(structure.lastModifiedDate) : 'Never'}
+              {structure.lastModifiedDate ? formatDate(structure.lastModifiedDate) : 'Not changed yet'}
             </Typography>
           </Box>
         </Stack>
@@ -338,20 +337,20 @@ const CommissionStructureCard = ({ structure, onEdit, onToggleStatus, onDelete, 
       >
         <MenuItem onClick={() => handleAction('preview')}>
           <ListItemIcon><Visibility fontSize="small" /></ListItemIcon>
-          <ListItemText>Preview</ListItemText>
+          <ListItemText>Try with a sample</ListItemText>
         </MenuItem>
         <MenuItem onClick={() => handleAction('edit')}>
           <ListItemIcon><Edit fontSize="small" /></ListItemIcon>
           <ListItemText>Edit</ListItemText>
         </MenuItem>
-        <MenuItem onClick={() => handleAction('toggle')}>
-          <ListItemIcon>
-            {structure.validityPeriod?.isActive ? <Stop fontSize="small" /> : <PlayArrow fontSize="small" />}
-          </ListItemIcon>
-          <ListItemText>
-            {structure.validityPeriod?.isActive ? 'Deactivate' : 'Activate'}
-          </ListItemText>
-        </MenuItem>
+        {structure.validityPeriod?.isActive && (
+          <MenuItem onClick={() => handleAction('toggle')}>
+            <ListItemIcon>
+              <Stop fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>Stop using</ListItemText>
+          </MenuItem>
+        )}
         <Divider />
         <MenuItem onClick={() => handleAction('delete')} sx={{ color: 'error.main' }}>
           <ListItemIcon><Delete fontSize="small" color="error" /></ListItemIcon>
@@ -504,12 +503,12 @@ const CommissionStructureFormDialog = ({
   // Tab panels
   const tabPanels = [
     {
-      label: 'Basic Info',
+      label: 'Basics',
       content: (
         <Stack spacing={3}>
           <TextField
             fullWidth
-            label="Structure Name"
+            label="Rule name"
             value={formData.structureName}
             onChange={(e) => handleInputChange('structureName', e.target.value)}
             error={!!errors.structureName}
@@ -527,11 +526,11 @@ const CommissionStructureFormDialog = ({
             helperText={errors.description}
           />
           <FormControl fullWidth>
-            <InputLabel>Calculation Method</InputLabel>
+            <InputLabel>How commission is worked out</InputLabel>
             <Select
               value={formData.calculationMethod}
               onChange={(e) => handleInputChange('calculationMethod', e.target.value)}
-              label="Calculation Method"
+              label="How commission is worked out"
             >
               {CALCULATION_METHODS.map((method) => (
                 <MenuItem key={method.value} value={method.value}>
@@ -550,7 +549,7 @@ const CommissionStructureFormDialog = ({
           {formData.calculationMethod === 'percentage' && (
             <TextField
               fullWidth
-              label="Base Commission Rate"
+              label="Commission rate"
               type="number"
               value={formData.baseCommissionRate}
               onChange={(e) => handleInputChange('baseCommissionRate', parseFloat(e.target.value))}
@@ -567,7 +566,7 @@ const CommissionStructureFormDialog = ({
           {formData.calculationMethod === 'flat_rate' && (
             <TextField
               fullWidth
-              label="Flat Rate Amount"
+              label="Fixed amount"
               type="number"
               value={formData.flatRateAmount}
               onChange={(e) => handleInputChange('flatRateAmount', parseFloat(e.target.value))}
@@ -581,17 +580,17 @@ const CommissionStructureFormDialog = ({
       ),
     },
     {
-      label: 'Unit Type Rates',
+      label: 'Rates by flat type',
       content: (
         <Stack spacing={3}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="h6">Unit Type Commission Rates</Typography>
+            <Typography variant="h6">Commission rate by flat type</Typography>
             <Button
               variant="outlined"
               startIcon={<Add />}
               onClick={() => handleAddItem('unitTypeRates', { unitType: '1BHK', commissionRate: 5 })}
             >
-              Add Unit Type
+              Add flat type
             </Button>
           </Box>
           
@@ -600,11 +599,11 @@ const CommissionStructureFormDialog = ({
               <Grid container spacing={2} alignItems="center">
                 <Grid item xs={12} md={4}>
                   <FormControl fullWidth>
-                    <InputLabel>Unit Type</InputLabel>
+                    <InputLabel>Flat type</InputLabel>
                     <Select
                       value={unitTypeRate.unitType}
                       onChange={(e) => handleNestedInputChange('unitTypeRates', index, 'unitType', e.target.value)}
-                      label="Unit Type"
+                      label="Flat type"
                     >
                       {UNIT_TYPES.map((type) => (
                         <MenuItem key={type.value} value={type.value}>
@@ -617,7 +616,7 @@ const CommissionStructureFormDialog = ({
                 <Grid item xs={12} md={4}>
                   <TextField
                     fullWidth
-                    label="Commission Rate"
+                    label="Commission rate"
                     type="number"
                     value={unitTypeRate.commissionRate}
                     onChange={(e) => handleNestedInputChange('unitTypeRates', index, 'commissionRate', parseFloat(e.target.value))}
@@ -653,7 +652,7 @@ const CommissionStructureFormDialog = ({
       content: (
         <Stack spacing={3}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="h6">Commission Deductions</Typography>
+            <Typography variant="h6">Deductions</Typography>
             <Button
               variant="outlined"
               startIcon={<Add />}
@@ -664,7 +663,7 @@ const CommissionStructureFormDialog = ({
                 isActive: true 
               })}
             >
-              Add Deduction
+              Add deduction
             </Button>
           </Box>
           
@@ -673,11 +672,11 @@ const CommissionStructureFormDialog = ({
               <Grid container spacing={2} alignItems="center">
                 <Grid item xs={12} md={3}>
                   <FormControl fullWidth>
-                    <InputLabel>Deduction Type</InputLabel>
+                    <InputLabel>Deduction</InputLabel>
                     <Select
                       value={deduction.deductionType}
                       onChange={(e) => handleNestedInputChange('deductions', index, 'deductionType', e.target.value)}
-                      label="Deduction Type"
+                      label="Deduction"
                     >
                       {DEDUCTION_TYPES.map((type) => (
                         <MenuItem key={type.value} value={type.value}>
@@ -708,7 +707,7 @@ const CommissionStructureFormDialog = ({
                         onChange={(e) => handleNestedInputChange('deductions', index, 'isActive', e.target.checked)}
                       />
                     }
-                    label="Active"
+                    label="Apply"
                   />
                 </Grid>
                 <Grid item xs={12} md={4}>
@@ -728,7 +727,7 @@ const CommissionStructureFormDialog = ({
       ),
     },
     {
-      label: 'Validity',
+      label: 'Dates',
       content: (
         <Stack spacing={3}>
           <FormControlLabel
@@ -741,11 +740,11 @@ const CommissionStructureFormDialog = ({
                 })}
               />
             }
-            label="Active Structure"
+            label="Use this rule"
           />
           <TextField
             fullWidth
-            label="Start Date"
+            label="From date"
             type="date"
             value={formData.validityPeriod?.startDate}
             onChange={(e) => handleInputChange('validityPeriod', {
@@ -756,7 +755,7 @@ const CommissionStructureFormDialog = ({
           />
           <TextField
             fullWidth
-            label="End Date (Optional)"
+            label="To date (optional)"
             type="date"
             value={formData.validityPeriod?.endDate}
             onChange={(e) => handleInputChange('validityPeriod', {
@@ -764,7 +763,7 @@ const CommissionStructureFormDialog = ({
               endDate: e.target.value,
             })}
             InputLabelProps={{ shrink: true }}
-            helperText="Leave empty for no end date"
+            helperText="Leave empty if it has no end"
           />
         </Stack>
       ),
@@ -776,7 +775,7 @@ const CommissionStructureFormDialog = ({
       <DialogTitle>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <Typography variant="h6">
-            {structure ? 'Edit Commission Structure' : 'Create Commission Structure'}
+            {structure ? 'Edit commission rule' : 'New commission rule'}
           </Typography>
           <IconButton onClick={onClose}>
             <Close />
@@ -804,7 +803,7 @@ const CommissionStructureFormDialog = ({
           disabled={saving}
           startIcon={saving ? <CircularProgress size={16} /> : <Save />}
         >
-          {saving ? 'Saving...' : 'Save Structure'}
+          {saving ? 'Saving...' : 'Save rule'}
         </Button>
       </DialogActions>
     </Dialog>
@@ -837,7 +836,7 @@ const CommissionPreviewDialog = ({ open, onClose, structure }) => {
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
       <DialogTitle>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Typography variant="h6">Commission Preview</Typography>
+          <Typography variant="h6">Try with a sample</Typography>
           <IconButton onClick={onClose}>
             <Close />
           </IconButton>
@@ -848,13 +847,13 @@ const CommissionPreviewDialog = ({ open, onClose, structure }) => {
           {/* Preview Parameters */}
           <Paper sx={{ p: 2, bgcolor: 'grey.50' }}>
             <Typography variant="subtitle1" gutterBottom>
-              Preview Parameters
+              Sample booking
             </Typography>
             <Grid container spacing={2}>
               <Grid item xs={12}>
                 <TextField
                   fullWidth
-                  label="Sale Amount"
+                  label="Booking amount"
                   type="number"
                   value={previewData.saleAmount}
                   onChange={(e) => setPreviewData(prev => ({ 
@@ -868,14 +867,14 @@ const CommissionPreviewDialog = ({ open, onClose, structure }) => {
               </Grid>
               <Grid item xs={12} md={6}>
                 <FormControl fullWidth>
-                  <InputLabel>Unit Type</InputLabel>
+                  <InputLabel>Flat type</InputLabel>
                   <Select
                     value={previewData.unitType}
                     onChange={(e) => setPreviewData(prev => ({ 
                       ...prev, 
                       unitType: e.target.value 
                     }))}
-                    label="Unit Type"
+                    label="Flat type"
                   >
                     {UNIT_TYPES.map((type) => (
                       <MenuItem key={type.value} value={type.value}>
@@ -888,7 +887,7 @@ const CommissionPreviewDialog = ({ open, onClose, structure }) => {
               <Grid item xs={12} md={6}>
                 <TextField
                   fullWidth
-                  label="Sales Volume (for tiered)"
+                  label="Total booked so far (for slabs)"
                   type="number"
                   value={previewData.salesVolume}
                   onChange={(e) => setPreviewData(prev => ({ 
@@ -914,37 +913,37 @@ const CommissionPreviewDialog = ({ open, onClose, structure }) => {
           {previewResult && (
             <Paper sx={{ p: 2 }}>
               <Typography variant="subtitle1" gutterBottom>
-                Commission Calculation
+                Commission
               </Typography>
               <Stack spacing={2}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <Typography variant="body2">Sale Amount:</Typography>
+                  <Typography variant="body2">Booking amount:</Typography>
                   <Typography variant="body2" fontWeight="medium">
                     {formatCurrency(previewData.saleAmount)}
                   </Typography>
                 </Box>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <Typography variant="body2">Commission Rate:</Typography>
+                  <Typography variant="body2">Commission rate:</Typography>
                   <Typography variant="body2" fontWeight="medium">
                     {formatPercentage(previewResult.baseRate)}
                   </Typography>
                 </Box>
                 <Divider />
                 <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <Typography variant="body1" color="primary.main">Gross Commission:</Typography>
+                  <Typography variant="body1" color="primary.main">Commission before deductions:</Typography>
                   <Typography variant="body1" fontWeight="bold" color="primary.main">
                     {formatCurrency(previewResult.grossCommission)}
                   </Typography>
                 </Box>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <Typography variant="body1" color="error.main">Total Deductions:</Typography>
+                  <Typography variant="body1" color="error.main">Total deductions:</Typography>
                   <Typography variant="body1" fontWeight="bold" color="error.main">
                     {formatCurrency(previewResult.totalDeductions)}
                   </Typography>
                 </Box>
                 <Divider />
                 <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <Typography variant="h6" color="success.main">Net Commission:</Typography>
+                  <Typography variant="h6" color="success.main">Commission to pay:</Typography>
                   <Typography variant="h6" fontWeight="bold" color="success.main">
                     {formatCurrency(previewResult.netCommission)}
                   </Typography>
@@ -1025,8 +1024,8 @@ const CommissionStructurePage = () => {
     } catch (err) {
       console.error('Error fetching commission structures:', err);
       const errorMessage = err.message.includes('not a function') 
-        ? 'Commission structure API methods are not properly configured. Please update your API service.'
-        : (err.response?.data?.message || 'Failed to load commission structures');
+        ? 'Commission rules are not available right now. Ask your admin.'
+        : 'We could not load commission rules. Check your internet and try again.';
       setError(errorMessage);
     } finally {
       setLoading(false);
@@ -1077,7 +1076,7 @@ const CommissionStructurePage = () => {
         await commissionAPI.updateCommissionStructure(formDialog.structure._id, structureData);
         setSnackbar({ 
           open: true, 
-          message: 'Commission structure updated successfully', 
+          message: 'Commission rule saved', 
           severity: 'success' 
         });
       } else {
@@ -1088,7 +1087,7 @@ const CommissionStructurePage = () => {
         await commissionAPI.createCommissionStructure(structureData);
         setSnackbar({ 
           open: true, 
-          message: 'Commission structure created successfully', 
+          message: 'Commission rule added', 
           severity: 'success' 
         });
       }
@@ -1108,8 +1107,8 @@ const CommissionStructurePage = () => {
     const action = structure.validityPeriod?.isActive ? 'deactivate' : 'activate';
     setConfirmDialog({
       open: true,
-      title: `${action === 'activate' ? 'Activate' : 'Deactivate'} Commission Structure`,
-      message: `Are you sure you want to ${action} "${structure.structureName}"?`,
+      title: action === 'activate' ? 'Use this rule' : 'Stop using this rule',
+      message: action === 'activate' ? `Start using "${structure.structureName}"?` : `Stop using "${structure.structureName}"?`,
       action: 'toggle_status',
       data: structure,
     });
@@ -1121,8 +1120,8 @@ const CommissionStructurePage = () => {
   const handleDeleteStructure = useCallback((structure) => {
     setConfirmDialog({
       open: true,
-      title: 'Delete Commission Structure',
-      message: `Are you sure you want to delete "${structure.structureName}"? This action cannot be undone.`,
+      title: 'Delete commission rule',
+      message: `Delete "${structure.structureName}"? You cannot undo this.`,
       action: 'delete',
       data: structure,
     });
@@ -1145,14 +1144,14 @@ const CommissionStructurePage = () => {
             await commissionAPI.deactivateCommissionStructure(data._id);
             setSnackbar({ 
               open: true, 
-              message: 'Commission structure deactivated successfully', 
+              message: 'This rule is no longer in use', 
               severity: 'success' 
             });
           } else {
             // For now, just show a message since activate might not be implemented
             setSnackbar({ 
               open: true, 
-              message: 'Activate functionality will be implemented', 
+              message: 'This rule cannot be turned on from here yet.', 
               severity: 'info' 
             });
           }
@@ -1164,7 +1163,7 @@ const CommissionStructurePage = () => {
           await commissionAPI.deleteCommissionStructure(data._id);
           setSnackbar({ 
             open: true, 
-            message: 'Commission structure deleted successfully', 
+            message: 'Commission rule deleted', 
             severity: 'success' 
           });
           break;
@@ -1176,8 +1175,8 @@ const CommissionStructurePage = () => {
       fetchCommissionStructures();
     } catch (err) {
       const errorMessage = err.message.includes('not available') 
-        ? 'This feature requires API configuration updates'
-        : (err.response?.data?.message || 'Action failed');
+        ? 'This is not available right now. Ask your admin.'
+        : 'We could not do that. Check your internet and try again.';
       setSnackbar({
         open: true,
         message: errorMessage,
@@ -1198,10 +1197,10 @@ const CommissionStructurePage = () => {
       <Box sx={{ textAlign: 'center', py: 4 }}>
         <Warning sx={{ fontSize: 64, color: 'warning.main', mb: 2 }} />
         <Typography variant="h5" color="warning.main" gutterBottom>
-          Access Restricted
+          You cannot change commission rules
         </Typography>
         <Typography variant="body1" color="text.secondary">
-          You don't have permission to manage commission structures.
+          Your login is not allowed to change commission rules. Ask your admin.
         </Typography>
       </Box>
     );
@@ -1213,10 +1212,10 @@ const CommissionStructurePage = () => {
       <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <Box>
           <Typography variant="h4" fontWeight="bold" gutterBottom>
-            Commission Structures
+            Commission rules
           </Typography>
           <Typography variant="body1" color="text.secondary">
-            Create and manage commission calculation rules and structures
+            Set how broker commission is worked out
           </Typography>
         </Box>
         <Box sx={{ display: 'flex', gap: 1 }}>
@@ -1233,7 +1232,7 @@ const CommissionStructurePage = () => {
             startIcon={<Add />}
             onClick={handleCreateStructure}
           >
-            Create Structure
+            New rule
           </Button>
         </Box>
       </Box>
@@ -1242,13 +1241,6 @@ const CommissionStructurePage = () => {
       {error && (
         <Alert severity="error" sx={{ mb: 3 }} onClose={() => setError(null)}>
           {error}
-          {error.includes('API') && (
-            <Box sx={{ mt: 1 }}>
-              <Typography variant="body2">
-                <strong>Quick Fix:</strong> Update your services/api.js file to include commission structure methods.
-              </Typography>
-            </Box>
-          )}
         </Alert>
       )}
 
@@ -1256,8 +1248,7 @@ const CommissionStructurePage = () => {
       {!loading && typeof commissionAPI.getCommissionStructures !== 'function' && (
         <Alert severity="warning" sx={{ mb: 3 }}>
           <Typography variant="body2">
-            <strong>Configuration Required:</strong> Commission structure API methods are missing. 
-            Please update your API service configuration to enable full functionality.
+            Commission rules are not available right now. Ask your admin.
           </Typography>
         </Alert>
       )}
@@ -1272,10 +1263,10 @@ const CommissionStructurePage = () => {
         <Box sx={{ textAlign: 'center', py: 8 }}>
           <Settings sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
           <Typography variant="h5" color="text.secondary" gutterBottom>
-            No Commission Structures
+            No commission rules yet
           </Typography>
           <Typography variant="body1" color="text.secondary" gutterBottom>
-            Create your first commission structure to start managing commission calculations
+            Add your first rule to work out broker commission.
           </Typography>
           <Button
             variant="contained"
@@ -1283,7 +1274,7 @@ const CommissionStructurePage = () => {
             onClick={handleCreateStructure}
             sx={{ mt: 2 }}
           >
-            Create First Structure
+            New rule
           </Button>
         </Box>
       ) : (
@@ -1343,10 +1334,10 @@ const CommissionStructurePage = () => {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setConfirmDialog(prev => ({ ...prev, open: false }))}>
-            Cancel
+            Go back
           </Button>
           <Button onClick={handleConfirmAction} variant="contained" autoFocus>
-            Confirm
+            {confirmDialog.title}
           </Button>
         </DialogActions>
       </Dialog>

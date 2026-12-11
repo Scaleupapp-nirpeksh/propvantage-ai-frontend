@@ -61,6 +61,7 @@ import {
 
 import { useAuth } from '../../context/AuthContext';
 import { projectAPI, towerAPI, unitAPI } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 
 // Unit configurations
 const UNIT_TYPES = [
@@ -83,8 +84,8 @@ const FACING_OPTIONS = [
 
 const HANDOVER_STATUS_OPTIONS = [
   { value: 'pending', label: 'Pending', color: 'warning' },
-  { value: 'ready', label: 'Ready for Handover', color: 'info' },
-  { value: 'handed_over', label: 'Handed Over', color: 'success' },
+  { value: 'ready', label: 'Ready to hand over', color: 'info' },
+  { value: 'handed_over', label: 'Handed over', color: 'success' },
 ];
 
 // Utility function to extract ID safely
@@ -158,7 +159,7 @@ const EditUnitBreadcrumbs = ({ project, tower, unit, isVillaProject }) => {
       )}
       <Typography color="text.primary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
         <Edit fontSize="small" />
-        Edit {isVillaProject ? 'Villa' : 'Unit'} {unit?.unitNumber}
+        Edit {isVillaProject ? 'villa' : 'flat'} {unit?.unitNumber}
       </Typography>
     </Breadcrumbs>
   );
@@ -181,59 +182,59 @@ const DeleteConfirmationDialog = ({ open, onClose, onConfirm, unit, isVillaProje
     >
       <DialogTitle sx={{ color: 'error.main', display: 'flex', alignItems: 'center', gap: 1 }}>
         <Warning />
-        Delete {isVillaProject ? 'Villa' : 'Unit'}
+        Delete {isVillaProject ? 'villa' : 'flat'}
       </DialogTitle>
       <DialogContent>
         <DialogContentText sx={{ mb: 2 }}>
-          This action cannot be undone. This will permanently delete the {isVillaProject ? 'villa' : 'unit'}
-          <strong> "{unit?.unitNumber}"</strong> and all associated data.
+          You cannot undo this. It will delete the {isVillaProject ? 'villa' : 'flat'}
+          <strong> "{unit?.unitNumber}"</strong> and everything saved with it.
         </DialogContentText>
         
         {isSold ? (
           <Alert severity="error" sx={{ mb: 2 }}>
             <Typography variant="subtitle2" gutterBottom>
-              Cannot Delete Sold {isVillaProject ? 'Villa' : 'Unit'}!
+              This {isVillaProject ? 'villa' : 'flat'} is sold
             </Typography>
             <Typography variant="body2">
-              This {isVillaProject ? 'villa' : 'unit'} is marked as <strong>SOLD</strong>. 
-              You cannot delete a sold {isVillaProject ? 'villa' : 'unit'} as it would affect:
+              
+              You cannot delete a sold {isVillaProject ? 'villa' : 'flat'}. It would break:
             </Typography>
             <Box sx={{ ml: 2, mt: 1 }}>
-              <Typography variant="body2" component="li">• Customer booking records</Typography>
-              <Typography variant="body2" component="li">• Financial transactions and payments</Typography>
-              <Typography variant="body2" component="li">• Legal agreements and contracts</Typography>
-              <Typography variant="body2" component="li">• Revenue calculations and reports</Typography>
+              <Typography variant="body2" component="li">• The buyer's booking</Typography>
+              <Typography variant="body2" component="li">• Payments</Typography>
+              <Typography variant="body2" component="li">• Agreements</Typography>
+              <Typography variant="body2" component="li">• Reports</Typography>
             </Box>
             <Typography variant="body2" sx={{ mt: 1, fontWeight: 500 }}>
-              Please change the status to 'Available' first if you need to delete this {isVillaProject ? 'villa' : 'unit'}.
+              To delete it, first change its status to Available.
             </Typography>
           </Alert>
         ) : (
           <>
             <Box sx={{ ml: 2, mb: 2 }}>
-              <Typography variant="body2" component="li">{isVillaProject ? 'Villa' : 'Unit'} specifications and pricing</Typography>
-              <Typography variant="body2" component="li">Booking history and lead assignments</Typography>
-              <Typography variant="body2" component="li">Associated documents and media</Typography>
-              <Typography variant="body2" component="li">Customer interaction records</Typography>
+              <Typography variant="body2" component="li">{isVillaProject ? 'Villa' : 'Flat'} details and price</Typography>
+              <Typography variant="body2" component="li">Past bookings and leads</Typography>
+              <Typography variant="body2" component="li">Documents and photos</Typography>
+              <Typography variant="body2" component="li">Notes about buyers</Typography>
             </Box>
 
             <Alert severity="warning" sx={{ mb: 2 }}>
               <Typography variant="subtitle2" gutterBottom>
-                Confirm Deletion
+                Are you sure?
               </Typography>
               <Typography variant="body2">
-                Please type <strong>{expectedText}</strong> below to confirm deletion.
+                To delete, type <strong>{expectedText}</strong> below.
               </Typography>
             </Alert>
 
             <TextField
               fullWidth
-              label={`Confirm ${isVillaProject ? 'villa' : 'unit'} number`}
+              label={`Type the ${isVillaProject ? 'villa' : 'flat'} no.`}
               value={confirmText}
               onChange={(e) => setConfirmText(e.target.value)}
               placeholder={expectedText}
               error={confirmText !== '' && !isConfirmValid}
-              helperText={confirmText !== '' && !isConfirmValid ? `${isVillaProject ? 'Villa' : 'Unit'} number doesn't match` : ''}
+              helperText={confirmText !== '' && !isConfirmValid ? `This does not match the ${isVillaProject ? 'villa' : 'flat'} no.` : ''}
               sx={{ mt: 1 }}
             />
           </>
@@ -253,7 +254,7 @@ const DeleteConfirmationDialog = ({ open, onClose, onConfirm, unit, isVillaProje
           disabled={isSold || !isConfirmValid || loading}
           startIcon={loading ? <CircularProgress size={20} /> : <Delete />}
         >
-          {loading ? 'Deleting...' : `Delete ${isVillaProject ? 'Villa' : 'Unit'}`}
+          {loading ? 'Deleting...' : `Delete ${isVillaProject ? 'villa' : 'flat'}`}
         </Button>
       </DialogActions>
     </Dialog>
@@ -336,10 +337,10 @@ const EditUnitPage = () => {
   });
 
   const steps = [
-    'Basic Information',
-    'Specifications',
-    'Features & Amenities',
-    'Pricing & Possession'
+    'Basic details',
+    'Rooms and area',
+    'Features and parking',
+    'Price and handover'
   ];
 
   // Fetch unit data on component mount
@@ -430,7 +431,7 @@ const EditUnitPage = () => {
 
     } catch (error) {
       console.error('Error fetching unit data:', error);
-      setError('Failed to load unit details. Please try again.');
+      setError('We could not open this flat. Check your internet and try again.');
     } finally {
       setLoading(false);
     }
@@ -477,23 +478,23 @@ const EditUnitPage = () => {
     
     for (const field of requiredFields) {
       if (!formData[field]) {
-        setError(`${field.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())} is required`);
+        setError('Fill in the flat no., type, area and base price.');
         return false;
       }
     }
 
     if (formData.specifications.bedrooms < 0 || formData.specifications.bathrooms < 0) {
-      setError('Bedrooms and bathrooms cannot be negative');
+      setError('Bedrooms and bathrooms cannot be less than 0.');
       return false;
     }
 
     if (formData.areaSqft <= 0) {
-      setError('Area must be greater than 0');
+      setError('Area must be more than 0.');
       return false;
     }
 
     if (formData.basePrice <= 0) {
-      setError('Base price must be greater than 0');
+      setError('Base price must be more than 0.');
       return false;
     }
 
@@ -583,11 +584,11 @@ const EditUnitPage = () => {
         setTimeout(() => {
           if (isVillaProject) {
             navigate(`/projects/${validProjectId}`, {
-              state: { message: response.data.message || 'Price change submitted for approval. Other fields updated.' }
+              state: { message: response.data.message || 'The price change is sent for approval. Other changes are saved.' }
             });
           } else {
             navigate(`/projects/${validProjectId}/towers/${validTowerId}`, {
-              state: { message: response.data.message || 'Price change submitted for approval. Other fields updated.' }
+              state: { message: response.data.message || 'The price change is sent for approval. Other changes are saved.' }
             });
           }
         }, 1500);
@@ -607,7 +608,7 @@ const EditUnitPage = () => {
 
     } catch (error) {
       console.error('❌ Unit update failed:', error);
-      setError(error.response?.data?.message || 'Failed to update unit. Please try again.');
+      setError(serverReason(error, 'We could not save your changes. Check the details and try again.'));
     } finally {
       setSaving(false);
     }
@@ -634,7 +635,7 @@ const EditUnitPage = () => {
 
     } catch (error) {
       console.error('❌ Unit deletion failed:', error);
-      setError(error.response?.data?.message || 'Failed to delete unit. Please try again.');
+      setError(serverReason(error, 'We could not delete this flat. Check your internet and try again.'));
       setDeleteDialogOpen(false);
     } finally {
       setDeleting(false);
@@ -646,7 +647,7 @@ const EditUnitPage = () => {
     <Grid container spacing={3}>
       <Grid item xs={12}>
         <Typography variant="h6" gutterBottom>
-          Basic {isVillaProject ? 'Villa' : 'Unit'} Information
+          Basic details
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
           Core details for this {isVillaProject ? 'villa' : 'unit'} (Required fields marked with *)
@@ -656,23 +657,23 @@ const EditUnitPage = () => {
       <Grid item xs={12} md={6}>
         <TextField
           fullWidth
-          label={`${isVillaProject ? 'Villa' : 'Unit'} Number *`}
+          label={`${isVillaProject ? 'Villa' : 'Flat'} no. *`}
           value={formData.unitNumber}
           onChange={(e) => handleInputChange('unitNumber', e.target.value)}
           placeholder={isVillaProject ? 'e.g., V101' : 'e.g., T1-101'}
           required
           error={!formData.unitNumber}
-          helperText={!formData.unitNumber ? 'Unit number is required' : ''}
+          helperText={!formData.unitNumber ? 'Enter the number' : ''}
         />
       </Grid>
       
       <Grid item xs={12} md={6}>
         <FormControl fullWidth required>
-          <InputLabel>{isVillaProject ? 'Villa' : 'Unit'} Type</InputLabel>
+          <InputLabel>{isVillaProject ? 'Villa' : 'Flat'} type</InputLabel>
           <Select
             value={formData.type}
             onChange={(e) => handleInputChange('type', e.target.value)}
-            label={`${isVillaProject ? 'Villa' : 'Unit'} Type`}
+            label={`${isVillaProject ? 'Villa' : 'Flat'} type`}
           >
             {UNIT_TYPES.map(type => (
               <MenuItem key={type} value={type}>{type}</MenuItem>
@@ -692,7 +693,7 @@ const EditUnitPage = () => {
             inputProps={{ min: 1, max: tower?.totalFloors || 50 }}
             required
             error={!formData.floor}
-            helperText={!formData.floor ? 'Floor is required' : `Tower has ${tower?.totalFloors || 'N/A'} floors`}
+            helperText={!formData.floor ? 'Enter the floor' : `This tower has ${tower?.totalFloors || '-'} floors`}
           />
         </Grid>
       )}
@@ -709,17 +710,17 @@ const EditUnitPage = () => {
           }}
           required
           error={!formData.areaSqft}
-          helperText={!formData.areaSqft ? 'Area is required' : ''}
+          helperText={!formData.areaSqft ? 'Enter the area' : ''}
         />
       </Grid>
       
       <Grid item xs={12} md={6}>
         <FormControl fullWidth>
-          <InputLabel>Facing Direction</InputLabel>
+          <InputLabel>Facing</InputLabel>
           <Select
             value={formData.facing}
             onChange={(e) => handleInputChange('facing', e.target.value)}
-            label="Facing Direction"
+            label="Facing"
           >
             {FACING_OPTIONS.map(facing => (
               <MenuItem key={facing} value={facing}>{facing}</MenuItem>
@@ -750,10 +751,10 @@ const EditUnitPage = () => {
           fullWidth
           multiline
           rows={3}
-          label="Description"
+          label="Notes"
           value={formData.description}
           onChange={(e) => handleInputChange('description', e.target.value)}
-          placeholder={`Describe the ${isVillaProject ? 'villa' : 'unit'} features, location benefits, etc.`}
+          placeholder={`Anything special about this ${isVillaProject ? 'villa' : 'flat'}?`}
         />
       </Grid>
     </Grid>
@@ -764,17 +765,17 @@ const EditUnitPage = () => {
       <Grid item xs={12}>
         <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <Home color="primary" />
-          {isVillaProject ? 'Villa' : 'Unit'} Specifications
+          Rooms and area
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-          Detailed room configuration and area specifications
+          How many rooms, and how big?
         </Typography>
       </Grid>
       
       {/* Room Configuration */}
       <Grid item xs={12}>
         <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2 }}>
-          Room Configuration
+          Rooms
         </Typography>
       </Grid>
       
@@ -810,7 +811,7 @@ const EditUnitPage = () => {
         <TextField
           fullWidth
           type="number"
-          label="Living Rooms"
+          label="Living rooms"
           value={formData.specifications.livingRooms}
           onChange={(e) => handleInputChange('specifications.livingRooms', parseInt(e.target.value) || 0)}
           inputProps={{ min: 0, max: 5 }}
@@ -851,7 +852,7 @@ const EditUnitPage = () => {
       {/* Area Specifications */}
       <Grid item xs={12}>
         <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2, mt: 2 }}>
-          Area Breakdown (sq ft)
+          Area (sq ft)
         </Typography>
       </Grid>
       
@@ -859,7 +860,7 @@ const EditUnitPage = () => {
         <TextField
           fullWidth
           type="number"
-          label="Carpet Area"
+          label="Carpet area"
           value={formData.specifications.carpetArea}
           onChange={(e) => handleInputChange('specifications.carpetArea', parseInt(e.target.value) || 0)}
           inputProps={{ min: 0 }}
@@ -873,7 +874,7 @@ const EditUnitPage = () => {
         <TextField
           fullWidth
           type="number"
-          label="Built-up Area"
+          label="Built-up area"
           value={formData.specifications.builtUpArea}
           onChange={(e) => handleInputChange('specifications.builtUpArea', parseInt(e.target.value) || 0)}
           inputProps={{ min: 0 }}
@@ -887,7 +888,7 @@ const EditUnitPage = () => {
         <TextField
           fullWidth
           type="number"
-          label="Super Built-up Area"
+          label="Super built-up area"
           value={formData.specifications.superBuiltUpArea}
           onChange={(e) => handleInputChange('specifications.superBuiltUpArea', parseInt(e.target.value) || 0)}
           inputProps={{ min: 0 }}
@@ -901,7 +902,7 @@ const EditUnitPage = () => {
         <TextField
           fullWidth
           type="number"
-          label="Terrace Area"
+          label="Terrace area"
           value={formData.specifications.terraceArea}
           onChange={(e) => handleInputChange('specifications.terraceArea', parseInt(e.target.value) || 0)}
           inputProps={{ min: 0 }}
@@ -918,7 +919,7 @@ const EditUnitPage = () => {
       <Grid item xs={12}>
         <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <Star color="primary" />
-          Features & Amenities
+          Features and parking
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
           Special features and amenities for this {isVillaProject ? 'villa' : 'unit'}
@@ -928,7 +929,7 @@ const EditUnitPage = () => {
       {/* Features */}
       <Grid item xs={12}>
         <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2 }}>
-          {isVillaProject ? 'Villa' : 'Unit'} Features
+          What this {isVillaProject ? 'villa' : 'flat'} has
         </Typography>
       </Grid>
       
@@ -940,7 +941,7 @@ const EditUnitPage = () => {
               onChange={(e) => handleInputChange('features.isParkFacing', e.target.checked)}
             />
           }
-          label="Park Facing"
+          label="Park facing"
         />
       </Grid>
       
@@ -952,7 +953,7 @@ const EditUnitPage = () => {
               onChange={(e) => handleInputChange('features.isCornerUnit', e.target.checked)}
             />
           }
-          label="Corner Unit"
+          label="Corner flat"
         />
       </Grid>
       
@@ -964,7 +965,7 @@ const EditUnitPage = () => {
               onChange={(e) => handleInputChange('features.hasBalcony', e.target.checked)}
             />
           }
-          label="Has Balcony"
+          label="Balcony"
         />
       </Grid>
       
@@ -976,7 +977,7 @@ const EditUnitPage = () => {
               onChange={(e) => handleInputChange('features.hasServantRoom', e.target.checked)}
             />
           }
-          label="Servant Room"
+          label="Servant room"
         />
       </Grid>
       
@@ -988,7 +989,7 @@ const EditUnitPage = () => {
               onChange={(e) => handleInputChange('features.hasStudyRoom', e.target.checked)}
             />
           }
-          label="Study Room"
+          label="Study room"
         />
       </Grid>
       
@@ -1000,14 +1001,14 @@ const EditUnitPage = () => {
               onChange={(e) => handleInputChange('features.hasUtilityArea', e.target.checked)}
             />
           }
-          label="Utility Area"
+          label="Utility area"
         />
       </Grid>
       
       {/* Parking */}
       <Grid item xs={12}>
         <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2, mt: 2 }}>
-          Parking Allocation
+          Parking
         </Typography>
       </Grid>
       
@@ -1015,7 +1016,7 @@ const EditUnitPage = () => {
         <TextField
           fullWidth
           type="number"
-          label="Covered Parking"
+          label="Covered parking"
           value={formData.parking.covered}
           onChange={(e) => handleInputChange('parking.covered', parseInt(e.target.value) || 0)}
           inputProps={{ min: 0, max: 10 }}
@@ -1029,7 +1030,7 @@ const EditUnitPage = () => {
         <TextField
           fullWidth
           type="number"
-          label="Open Parking"
+          label="Open parking"
           value={formData.parking.open}
           onChange={(e) => handleInputChange('parking.open', parseInt(e.target.value) || 0)}
           inputProps={{ min: 0, max: 10 }}
@@ -1046,17 +1047,17 @@ const EditUnitPage = () => {
       <Grid item xs={12}>
         <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <AttachMoney color="primary" />
-          Pricing & Possession
+          Price and handover
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-          Financial details and possession status
+          Set the price and the handover status.
         </Typography>
       </Grid>
       
       {/* Pricing */}
       <Grid item xs={12}>
         <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2 }}>
-          Pricing Information
+          Price
         </Typography>
       </Grid>
       
@@ -1064,7 +1065,7 @@ const EditUnitPage = () => {
         <TextField
           fullWidth
           type="number"
-          label="Base Price *"
+          label="Base price *"
           value={formData.basePrice}
           onChange={(e) => handleInputChange('basePrice', e.target.value)}
           InputProps={{
@@ -1072,7 +1073,7 @@ const EditUnitPage = () => {
           }}
           required
           error={!formData.basePrice}
-          helperText={!formData.basePrice ? 'Base price is required' : 'Original unit price'}
+          helperText={!formData.basePrice ? 'Enter the base price' : 'Price before any change'}
         />
       </Grid>
       
@@ -1080,7 +1081,7 @@ const EditUnitPage = () => {
         <TextField
           fullWidth
           type="number"
-          label="Current Price *"
+          label="Current price *"
           value={formData.currentPrice}
           onChange={(e) => handleInputChange('currentPrice', e.target.value)}
           InputProps={{
@@ -1088,7 +1089,7 @@ const EditUnitPage = () => {
           }}
           required
           error={!formData.currentPrice}
-          helperText={!formData.currentPrice ? 'Current price is required' : 'Market-adjusted price'}
+          helperText={!formData.currentPrice ? 'Enter the current price' : 'Price you are selling at now'}
         />
       </Grid>
       
@@ -1100,7 +1101,7 @@ const EditUnitPage = () => {
               <strong>Price per sq ft:</strong> ₹{Math.round(formData.currentPrice / formData.areaSqft).toLocaleString()}
               {formData.basePrice !== formData.currentPrice && (
                 <>
-                  {' '} • <strong>Price difference:</strong> {formData.currentPrice > formData.basePrice ? '+' : ''}₹{(formData.currentPrice - formData.basePrice).toLocaleString()}
+                  {' '} • <strong>Change from base price:</strong> {formData.currentPrice > formData.basePrice ? '+' : ''}₹{(formData.currentPrice - formData.basePrice).toLocaleString()}
                 </>
               )}
             </Typography>
@@ -1111,17 +1112,17 @@ const EditUnitPage = () => {
       {/* Possession */}
       <Grid item xs={12}>
         <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2, mt: 2 }}>
-          Possession Status
+          Handover
         </Typography>
       </Grid>
       
       <Grid item xs={12} md={6}>
         <FormControl fullWidth required>
-          <InputLabel>Handover Status</InputLabel>
+          <InputLabel>Handover status</InputLabel>
           <Select
             value={formData.possession.handoverStatus}
             onChange={(e) => handleInputChange('possession.handoverStatus', e.target.value)}
-            label="Handover Status"
+            label="Handover status"
           >
             {HANDOVER_STATUS_OPTIONS.map(status => (
               <MenuItem key={status.value} value={status.value}>
@@ -1138,7 +1139,7 @@ const EditUnitPage = () => {
   if (!validProjectId || !validUnitId) {
     return (
       <Alert severity="error">
-        Invalid project or unit ID in URL. Please check the URL and try again.
+        We could not find this flat. Go back to Projects and open it again.
       </Alert>
     );
   }
@@ -1157,7 +1158,7 @@ const EditUnitPage = () => {
         severity="error"
         action={
           <Button color="inherit" size="small" onClick={fetchUnitData}>
-            Retry
+            Try again
           </Button>
         }
       >
@@ -1169,7 +1170,7 @@ const EditUnitPage = () => {
   if (!unit) {
     return (
       <Alert severity="warning">
-        {isVillaProject ? 'Villa' : 'Unit'} not found
+        We could not find this {isVillaProject ? 'villa' : 'flat'}.
       </Alert>
     );
   }
@@ -1196,7 +1197,7 @@ const EditUnitPage = () => {
               }}
               sx={{ mb: 1 }}
             >
-              Back to {isVillaProject ? 'Project' : 'Tower'}
+              Back to {isVillaProject ? 'project' : 'tower'}
             </Button>
           </Box>
           
@@ -1208,7 +1209,7 @@ const EditUnitPage = () => {
               onClick={() => setDeleteDialogOpen(true)}
               disabled={saving || deleting}
             >
-              Delete {isVillaProject ? 'Villa' : 'Unit'}
+              Delete {isVillaProject ? 'villa' : 'flat'}
             </Button>
           )}
         </Box>
@@ -1219,7 +1220,7 @@ const EditUnitPage = () => {
           </Avatar>
           <Box>
             <Typography variant="h4" sx={{ fontWeight: 700, mb: 0.5 }}>
-              Edit {isVillaProject ? 'Villa' : 'Unit'}
+              Edit {isVillaProject ? 'villa' : 'flat'}
             </Typography>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Typography variant="h6" color="text.secondary">
@@ -1247,10 +1248,10 @@ const EditUnitPage = () => {
       {success && (
         <Alert severity="success" sx={{ mb: 3 }}>
           <Typography variant="h6" gutterBottom>
-            {isVillaProject ? 'Villa' : 'Unit'} Updated Successfully! 🎉
+            Changes saved
           </Typography>
           <Typography>
-            All changes have been saved. Redirecting back...
+            Taking you back...
           </Typography>
         </Alert>
       )}
@@ -1267,11 +1268,11 @@ const EditUnitPage = () => {
         <Alert severity="warning" sx={{ mb: 3 }}>
           <Typography variant="subtitle2" gutterBottom>
             <CheckCircle sx={{ mr: 1, verticalAlign: 'middle' }} />
-            This {isVillaProject ? 'villa' : 'unit'} is marked as SOLD
+            This {isVillaProject ? 'villa' : 'flat'} is sold
           </Typography>
           <Typography variant="body2">
-            Be careful when editing sold {isVillaProject ? 'villas' : 'units'} as it may affect customer records, 
-            financial reports, and legal agreements. Consider the impact of any changes.
+            Take care. Changes here can affect the buyer's booking,
+            payments and agreement.
           </Typography>
         </Alert>
       )}
@@ -1284,7 +1285,7 @@ const EditUnitPage = () => {
               <StepLabel 
                 optional={
                   index === 2 ? (
-                    <Typography variant="caption">Optional</Typography>
+                    <Typography variant="caption">You can skip this</Typography>
                   ) : null
                 }
               >
@@ -1322,7 +1323,7 @@ const EditUnitPage = () => {
                   startIcon={saving ? <CircularProgress size={20} /> : <Save />}
                   size="large"
                 >
-                  {saving ? `Updating ${isVillaProject ? 'Villa' : 'Unit'}...` : `Update ${isVillaProject ? 'Villa' : 'Unit'}`}
+                  {saving ? 'Saving...' : 'Save changes'}
                 </Button>
               ) : (
                 <Button

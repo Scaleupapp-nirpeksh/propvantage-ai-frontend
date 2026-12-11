@@ -73,7 +73,6 @@ import {
   Error as ErrorIcon,
   Info,
   Timeline as TimelineIcon,
-  Download,
   Print,
   MoreVert,
   History,
@@ -99,46 +98,46 @@ import { formatCurrency, formatDate, formatDateTime, formatPercentage } from '..
 // Commission status configurations
 const COMMISSION_STATUS_CONFIG = {
   pending: { 
-    label: 'Pending Approval', 
+    label: 'Waiting for approval', 
     color: 'warning', 
     icon: Schedule,
     bgColor: '#fff3cd',
-    description: 'Awaiting management approval'
+    description: 'A manager has to approve this'
   },
   approved: { 
     label: 'Approved', 
     color: 'success', 
     icon: CheckCircle,
     bgColor: '#d4edda',
-    description: 'Commission approved for payment'
+    description: 'Approved. Ready to pay'
   },
   paid: { 
     label: 'Paid', 
     color: 'info', 
     icon: AccountBalanceWallet,
     bgColor: '#d1ecf1',
-    description: 'Commission payment completed'
+    description: 'Commission has been paid'
   },
   rejected: { 
     label: 'Rejected', 
     color: 'error', 
     icon: ErrorIcon,
     bgColor: '#f8d7da',
-    description: 'Commission rejected'
+    description: 'Commission was rejected'
   },
   on_hold: { 
-    label: 'On Hold', 
+    label: 'On hold', 
     color: 'default', 
     icon: PendingActions,
     bgColor: '#e2e3e5',
-    description: 'Commission temporarily on hold'
+    description: 'Stopped for now'
   },
 };
 
 // Tab panel configuration
 const TAB_PANELS = [
   { id: 'overview', label: 'Overview', icon: Info },
-  { id: 'calculation', label: 'Calculation', icon: Calculate },
+  { id: 'calculation', label: 'How it is worked out', icon: Calculate },
   { id: 'payments', label: 'Payments', icon: Payment },
   { id: 'history', label: 'History', icon: History },
 ];
@@ -159,12 +158,12 @@ const getCommissionStatusConfig = (status) => {
  */
 const formatTimelineEvent = (event) => {
   const eventTypes = {
-    created: { icon: Assignment, color: 'primary', label: 'Commission Created' },
-    approved: { icon: CheckCircle, color: 'success', label: 'Commission Approved' },
-    rejected: { icon: ErrorIcon, color: 'error', label: 'Commission Rejected' },
-    paid: { icon: AccountBalanceWallet, color: 'info', label: 'Payment Recorded' },
-    on_hold: { icon: PendingActions, color: 'warning', label: 'Put on Hold' },
-    recalculated: { icon: Calculate, color: 'secondary', label: 'Recalculated' },
+    created: { icon: Assignment, color: 'primary', label: 'Commission added' },
+    approved: { icon: CheckCircle, color: 'success', label: 'Commission approved' },
+    rejected: { icon: ErrorIcon, color: 'error', label: 'Commission rejected' },
+    paid: { icon: AccountBalanceWallet, color: 'info', label: 'Payment entered' },
+    on_hold: { icon: PendingActions, color: 'warning', label: 'Put on hold' },
+    recalculated: { icon: Calculate, color: 'secondary', label: 'Worked out again' },
   };
   
   return eventTypes[event.type] || eventTypes.created;
@@ -220,7 +219,7 @@ const CommissionOverviewTab = ({ commission }) => {
       <Grid item xs={12} md={6}>
         <Card>
           <CardHeader 
-            title="Partner Information"
+            title="Broker"
             avatar={<Person />}
           />
           <CardContent>
@@ -229,28 +228,28 @@ const CommissionOverviewTab = ({ commission }) => {
                 <ListItemIcon><Person /></ListItemIcon>
                 <ListItemText 
                   primary="Name"
-                  secondary={`${commission.partner?.firstName || ''} ${commission.partner?.lastName || ''}`.trim() || 'Unknown'}
+                  secondary={`${commission.partner?.firstName || ''} ${commission.partner?.lastName || ''}`.trim() || 'Not set'}
                 />
               </ListItem>
               <ListItem>
                 <ListItemIcon><Email /></ListItemIcon>
                 <ListItemText 
                   primary="Email"
-                  secondary={commission.partner?.email || 'Not provided'}
+                  secondary={commission.partner?.email || 'Not set'}
                 />
               </ListItem>
               <ListItem>
                 <ListItemIcon><Phone /></ListItemIcon>
                 <ListItemText 
                   primary="Phone"
-                  secondary={commission.partner?.phone || 'Not provided'}
+                  secondary={commission.partner?.phone || 'Not set'}
                 />
               </ListItem>
               <ListItem>
                 <ListItemIcon><Handshake /></ListItemIcon>
                 <ListItemText 
-                  primary="Partner Type"
-                  secondary={commission.partner?.partnerType || 'Channel Partner'}
+                  primary="Broker type"
+                  secondary={commission.partner?.partnerType || 'Broker'}
                 />
               </ListItem>
             </List>
@@ -262,7 +261,7 @@ const CommissionOverviewTab = ({ commission }) => {
       <Grid item xs={12} md={6}>
         <Card>
           <CardHeader 
-            title="Sale Information"
+            title="Booking"
             avatar={<Business />}
           />
           <CardContent>
@@ -271,28 +270,28 @@ const CommissionOverviewTab = ({ commission }) => {
                 <ListItemIcon><Business /></ListItemIcon>
                 <ListItemText 
                   primary="Project"
-                  secondary={commission.project?.name || 'Unknown Project'}
+                  secondary={commission.project?.name || 'Project not set'}
                 />
               </ListItem>
               <ListItem>
                 <ListItemIcon><Home /></ListItemIcon>
                 <ListItemText 
-                  primary="Unit"
-                  secondary={commission.unit?.unitNumber || 'Unknown Unit'}
+                  primary="Flat"
+                  secondary={commission.unit?.unitNumber || 'Flat not set'}
                 />
               </ListItem>
               <ListItem>
                 <ListItemIcon><AttachMoney /></ListItemIcon>
                 <ListItemText 
-                  primary="Sale Amount"
+                  primary="Booking amount"
                   secondary={formatCurrency(commission.saleDetails?.salePrice || 0)}
                 />
               </ListItem>
               <ListItem>
                 <ListItemIcon><CalendarToday /></ListItemIcon>
                 <ListItemText 
-                  primary="Sale Date"
-                  secondary={commission.saleDetails?.saleDate ? formatDate(commission.saleDetails.saleDate) : 'Not specified'}
+                  primary="Booking date"
+                  secondary={commission.saleDetails?.saleDate ? formatDate(commission.saleDetails.saleDate) : 'Not set'}
                 />
               </ListItem>
             </List>
@@ -304,7 +303,7 @@ const CommissionOverviewTab = ({ commission }) => {
       <Grid item xs={12}>
         <Card>
           <CardHeader 
-            title="Commission Summary"
+            title="Commission"
             avatar={<MonetizationOn />}
           />
           <CardContent>
@@ -315,7 +314,7 @@ const CommissionOverviewTab = ({ commission }) => {
                     {formatCurrency(commission.commissionCalculation?.grossCommission || 0)}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    Gross Commission
+                    Commission before deductions
                   </Typography>
                 </Box>
               </Grid>
@@ -325,7 +324,7 @@ const CommissionOverviewTab = ({ commission }) => {
                     {formatCurrency(commission.commissionCalculation?.totalDeductions || 0)}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    Total Deductions
+                    Total deductions
                   </Typography>
                 </Box>
               </Grid>
@@ -335,7 +334,7 @@ const CommissionOverviewTab = ({ commission }) => {
                     {formatCurrency(commission.commissionCalculation?.netCommission || 0)}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    Net Commission
+                    Commission to pay
                   </Typography>
                 </Box>
               </Grid>
@@ -345,7 +344,7 @@ const CommissionOverviewTab = ({ commission }) => {
                     {formatPercentage(commission.commissionCalculation?.commissionRate || 0)}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    Commission Rate
+                    Commission rate
                   </Typography>
                 </Box>
               </Grid>
@@ -364,7 +363,7 @@ const CommissionCalculationTab = ({ commission }) => {
   if (!commission?.commissionCalculation) {
     return (
       <Alert severity="info">
-        Commission calculation details are not available.
+        We do not have the details of how this commission was worked out.
       </Alert>
     );
   }
@@ -377,7 +376,7 @@ const CommissionCalculationTab = ({ commission }) => {
       <Grid item xs={12} md={8}>
         <Card>
           <CardHeader 
-            title="Calculation Breakdown"
+            title="How it is worked out"
             avatar={<Calculate />}
           />
           <CardContent>
@@ -385,7 +384,7 @@ const CommissionCalculationTab = ({ commission }) => {
               <Table>
                 <TableHead>
                   <TableRow>
-                    <TableCell>Component</TableCell>
+                    <TableCell>Item</TableCell>
                     <TableCell align="right">Amount</TableCell>
                     <TableCell>Description</TableCell>
                   </TableRow>
@@ -394,7 +393,7 @@ const CommissionCalculationTab = ({ commission }) => {
                   <TableRow>
                     <TableCell>
                       <Typography variant="body2" fontWeight="medium">
-                        Base Sale Amount
+                        Booking amount
                       </Typography>
                     </TableCell>
                     <TableCell align="right">
@@ -404,14 +403,14 @@ const CommissionCalculationTab = ({ commission }) => {
                     </TableCell>
                     <TableCell>
                       <Typography variant="body2" color="text.secondary">
-                        Original sale amount
+                        Price of the flat booked
                       </Typography>
                     </TableCell>
                   </TableRow>
                   <TableRow>
                     <TableCell>
                       <Typography variant="body2" fontWeight="medium">
-                        Commission Rate
+                        Commission rate
                       </Typography>
                     </TableCell>
                     <TableCell align="right">
@@ -421,14 +420,14 @@ const CommissionCalculationTab = ({ commission }) => {
                     </TableCell>
                     <TableCell>
                       <Typography variant="body2" color="text.secondary">
-                        Applied commission rate
+                        Rate used
                       </Typography>
                     </TableCell>
                   </TableRow>
                   <TableRow>
                     <TableCell>
                       <Typography variant="body2" fontWeight="medium" color="primary.main">
-                        Gross Commission
+                        Commission before deductions
                       </Typography>
                     </TableCell>
                     <TableCell align="right">
@@ -438,7 +437,7 @@ const CommissionCalculationTab = ({ commission }) => {
                     </TableCell>
                     <TableCell>
                       <Typography variant="body2" color="text.secondary">
-                        Before deductions
+                        Booking amount × rate
                       </Typography>
                     </TableCell>
                   </TableRow>
@@ -460,7 +459,7 @@ const CommissionCalculationTab = ({ commission }) => {
                           </TableCell>
                           <TableCell>
                             <Typography variant="body2" color="text.secondary">
-                              Deduction applied
+                              Deduction
                             </Typography>
                           </TableCell>
                         </TableRow>
@@ -472,7 +471,7 @@ const CommissionCalculationTab = ({ commission }) => {
                   <TableRow sx={{ borderTop: '2px solid', borderColor: 'divider' }}>
                     <TableCell>
                       <Typography variant="h6" fontWeight="bold" color="success.main">
-                        Net Commission
+                        Commission to pay
                       </Typography>
                     </TableCell>
                     <TableCell align="right">
@@ -482,7 +481,7 @@ const CommissionCalculationTab = ({ commission }) => {
                     </TableCell>
                     <TableCell>
                       <Typography variant="body2" color="text.secondary" fontWeight="medium">
-                        Final payable amount
+                        Amount to pay the broker
                       </Typography>
                     </TableCell>
                   </TableRow>
@@ -497,32 +496,32 @@ const CommissionCalculationTab = ({ commission }) => {
       <Grid item xs={12} md={4}>
         <Card>
           <CardHeader 
-            title="Commission Structure"
+            title="Commission rule"
             avatar={<Settings />}
           />
           <CardContent>
             <List>
               <ListItem>
                 <ListItemText 
-                  primary="Structure Name"
-                  secondary={commission.commissionStructure?.structureName || 'Default Structure'}
+                  primary="Rule name"
+                  secondary={commission.commissionStructure?.structureName || 'Standard rule'}
                 />
               </ListItem>
               <ListItem>
                 <ListItemText 
-                  primary="Calculation Method"
+                  primary="Worked out by"
                   secondary={commission.commissionStructure?.calculationMethod || 'Percentage'}
                 />
               </ListItem>
               <ListItem>
                 <ListItemText 
-                  primary="Unit Type"
+                  primary="Flat type"
                   secondary={commission.saleDetails?.unitType || 'Standard'}
                 />
               </ListItem>
               <ListItem>
                 <ListItemText 
-                  primary="Partner Performance"
+                  primary="Broker level"
                   secondary={commission.partnerPerformance?.tier || 'Standard'}
                 />
               </ListItem>
@@ -546,14 +545,14 @@ const CommissionPaymentsTab = ({ commission }) => {
       <Grid item xs={12} md={4}>
         <Card>
           <CardHeader 
-            title="Payment Summary"
+            title="Payment summary"
             avatar={<AccountBalanceWallet />}
           />
           <CardContent>
             <Stack spacing={2}>
               <Box>
                 <Typography variant="body2" color="text.secondary">
-                  Total Commission
+                  Total commission
                 </Typography>
                 <Typography variant="h5" fontWeight="bold">
                   {formatCurrency(commission.commissionCalculation?.netCommission || 0)}
@@ -561,7 +560,7 @@ const CommissionPaymentsTab = ({ commission }) => {
               </Box>
               <Box>
                 <Typography variant="body2" color="text.secondary">
-                  Paid Amount
+                  Paid
                 </Typography>
                 <Typography variant="h5" fontWeight="bold" color="success.main">
                   {formatCurrency(commission.paymentStatus?.totalPaid || 0)}
@@ -569,7 +568,7 @@ const CommissionPaymentsTab = ({ commission }) => {
               </Box>
               <Box>
                 <Typography variant="body2" color="text.secondary">
-                  Outstanding
+                  Still to pay
                 </Typography>
                 <Typography variant="h5" fontWeight="bold" color="warning.main">
                   {formatCurrency((commission.commissionCalculation?.netCommission || 0) - (commission.paymentStatus?.totalPaid || 0))}
@@ -584,7 +583,7 @@ const CommissionPaymentsTab = ({ commission }) => {
       <Grid item xs={12} md={8}>
         <Card>
           <CardHeader 
-            title="Payment History"
+            title="Payments"
             avatar={<History />}
           />
           <CardContent>
@@ -592,10 +591,10 @@ const CommissionPaymentsTab = ({ commission }) => {
               <Box sx={{ textAlign: 'center', py: 4 }}>
                 <AccountBalanceWallet sx={{ fontSize: 48, color: 'text.secondary', mb: 2 }} />
                 <Typography variant="h6" color="text.secondary">
-                  No payments recorded
+                  No payments yet
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  Payment history will appear here once payments are processed
+                  Payments show here after the commission is paid.
                 </Typography>
               </Box>
             ) : (
@@ -605,8 +604,8 @@ const CommissionPaymentsTab = ({ commission }) => {
                     <TableRow>
                       <TableCell>Date</TableCell>
                       <TableCell align="right">Amount</TableCell>
-                      <TableCell>Method</TableCell>
-                      <TableCell>Reference</TableCell>
+                      <TableCell>Paid by</TableCell>
+                      <TableCell>Reference no.</TableCell>
                       <TableCell>Status</TableCell>
                     </TableRow>
                   </TableHead>
@@ -622,10 +621,10 @@ const CommissionPaymentsTab = ({ commission }) => {
                           </Typography>
                         </TableCell>
                         <TableCell>
-                          {payment.paymentMethod || 'Not specified'}
+                          {payment.paymentMethod || 'Not set'}
                         </TableCell>
                         <TableCell>
-                          {payment.paymentReference || 'Not provided'}
+                          {payment.paymentReference || 'Not set'}
                         </TableCell>
                         <TableCell>
                           <Chip 
@@ -656,7 +655,7 @@ const CommissionHistoryTab = ({ commission }) => {
   return (
     <Card>
       <CardHeader 
-        title="Commission Timeline"
+        title="History"
         avatar={<TimelineIcon />}
       />
       <CardContent>
@@ -664,10 +663,10 @@ const CommissionHistoryTab = ({ commission }) => {
           <Box sx={{ textAlign: 'center', py: 4 }}>
             <TimelineIcon sx={{ fontSize: 48, color: 'text.secondary', mb: 2 }} />
             <Typography variant="h6" color="text.secondary">
-              No history available
+              No history yet
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Commission activity timeline will appear here
+              Changes to this commission show here.
             </Typography>
           </Box>
         ) : (
@@ -745,26 +744,25 @@ const CommissionActions = ({
 
   if (commission.status === 'approved' && canPayment) {
     primaryActions.push(
-      { id: 'payment', label: 'Record Payment', icon: Payment, color: 'primary', variant: 'contained' }
+      { id: 'payment', label: 'Enter payment', icon: Payment, color: 'primary', variant: 'contained' }
     );
   }
 
   if (canEdit) {
     secondaryActions.push(
-      { id: 'edit', label: 'Edit Commission', icon: Edit },
-      { id: 'recalculate', label: 'Recalculate', icon: Calculate }
+      { id: 'edit', label: 'Edit commission', icon: Edit },
+      { id: 'recalculate', label: 'Work out again', icon: Calculate }
     );
   }
 
   if (canApprove && commission.status !== 'on_hold') {
     secondaryActions.push(
-      { id: 'hold', label: 'Put on Hold', icon: Schedule }
+      { id: 'hold', label: 'Put on hold', icon: Schedule }
     );
   }
 
   secondaryActions.push(
-    { id: 'download', label: 'Download Report', icon: Download },
-    { id: 'print', label: 'Print Details', icon: Print }
+    { id: 'print', label: 'Print', icon: Print }
   );
 
   return (
@@ -872,7 +870,7 @@ const CommissionDetailPage = () => {
       setCommission(commissionData);
     } catch (err) {
       console.error('Error fetching commission details:', err);
-      setError(err.response?.data?.message || 'Failed to load commission details');
+      setError('We could not load this commission. Check your internet and try again.');
     } finally {
       setLoading(false);
     }
@@ -897,16 +895,16 @@ const CommissionDetailPage = () => {
       case 'approve':
         setConfirmDialog({
           open: true,
-          title: 'Approve Commission',
-          message: `Are you sure you want to approve this commission of ${formatCurrency(commission?.commissionCalculation?.netCommission || 0)}?`,
+          title: 'Approve commission',
+          message: `Approve this commission of ${formatCurrency(commission?.commissionCalculation?.netCommission || 0)}?`,
           action: 'approve',
         });
         break;
       case 'reject':
         setConfirmDialog({
           open: true,
-          title: 'Reject Commission',
-          message: 'Are you sure you want to reject this commission? Please provide a reason.',
+          title: 'Reject commission',
+          message: 'Reject this commission?',
           action: 'reject',
         });
         break;
@@ -919,8 +917,8 @@ const CommissionDetailPage = () => {
       case 'hold':
         setConfirmDialog({
           open: true,
-          title: 'Put Commission on Hold',
-          message: 'Are you sure you want to put this commission on hold?',
+          title: 'Put commission on hold',
+          message: 'Put this commission on hold?',
           action: 'hold',
         });
         break;
@@ -949,15 +947,15 @@ const CommissionDetailPage = () => {
       switch (action) {
         case 'approve':
           await commissionAPI.approveCommission(commissionId);
-          setSnackbar({ open: true, message: 'Commission approved successfully', severity: 'success' });
+          setSnackbar({ open: true, message: 'Commission approved', severity: 'success' });
           break;
         case 'reject':
           await commissionAPI.rejectCommission(commissionId, { reason: 'Rejected from detail view' });
-          setSnackbar({ open: true, message: 'Commission rejected successfully', severity: 'success' });
+          setSnackbar({ open: true, message: 'Commission rejected', severity: 'success' });
           break;
         case 'hold':
           await commissionAPI.putCommissionOnHold(commissionId);
-          setSnackbar({ open: true, message: 'Commission put on hold successfully', severity: 'success' });
+          setSnackbar({ open: true, message: 'Commission put on hold', severity: 'success' });
           break;
         default:
           break;
@@ -968,7 +966,7 @@ const CommissionDetailPage = () => {
     } catch (err) {
       setSnackbar({
         open: true,
-        message: err.response?.data?.message || 'Action failed',
+        message: 'We could not do that. Check your internet and try again.',
         severity: 'error',
       });
     }
@@ -982,12 +980,12 @@ const CommissionDetailPage = () => {
   const handleRecalculateCommission = useCallback(async () => {
     try {
       await commissionAPI.recalculateCommission(commissionId);
-      setSnackbar({ open: true, message: 'Commission recalculated successfully', severity: 'success' });
+      setSnackbar({ open: true, message: 'Commission worked out again', severity: 'success' });
       fetchCommissionDetails();
     } catch (err) {
       setSnackbar({
         open: true,
-        message: err.response?.data?.message || 'Recalculation failed',
+        message: 'We could not work out the commission again. Try again.',
         severity: 'error',
       });
     }
@@ -1000,7 +998,7 @@ const CommissionDetailPage = () => {
     // Implement report download functionality
     setSnackbar({
       open: true,
-      message: 'Report download functionality will be implemented',
+      message: 'Download is not ready yet.',
       severity: 'info',
     });
   }, []);
@@ -1024,7 +1022,7 @@ const CommissionDetailPage = () => {
       <Box sx={{ textAlign: 'center', py: 4 }}>
         <ErrorIcon sx={{ fontSize: 64, color: 'error.main', mb: 2 }} />
         <Typography variant="h5" color="error.main" gutterBottom>
-          Error Loading Commission
+          We could not open this commission
         </Typography>
         <Typography variant="body1" color="text.secondary" gutterBottom>
           {error}
@@ -1034,7 +1032,7 @@ const CommissionDetailPage = () => {
           startIcon={<ArrowBack />}
           onClick={() => navigate('/sales/commissions/list')}
         >
-          Back to Commission List
+          Back to commissions
         </Button>
       </Box>
     );
@@ -1046,17 +1044,17 @@ const CommissionDetailPage = () => {
       <Box sx={{ textAlign: 'center', py: 4 }}>
         <Assignment sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
         <Typography variant="h5" color="text.secondary" gutterBottom>
-          Commission Not Found
+          Commission not found
         </Typography>
         <Typography variant="body1" color="text.secondary" gutterBottom>
-          The requested commission could not be found.
+          Go back and open it from the list.
         </Typography>
         <Button
           variant="contained"
           startIcon={<ArrowBack />}
           onClick={() => navigate('/sales/commissions/list')}
         >
-          Back to Commission List
+          Back to commissions
         </Button>
       </Box>
     );
@@ -1075,7 +1073,7 @@ const CommissionDetailPage = () => {
             sx={{ textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
           >
             <Home sx={{ mr: 0.5, fontSize: 16 }} />
-            Dashboard
+            Home
           </Link>
           <Link
             component="button"
@@ -1083,10 +1081,10 @@ const CommissionDetailPage = () => {
             onClick={() => navigate('/sales/commissions/list')}
             sx={{ textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}
           >
-            Commission Management
+            Commissions
           </Link>
           <Typography variant="body2" color="text.primary">
-            Commission Details
+            Commission
           </Typography>
         </Breadcrumbs>
 
@@ -1094,10 +1092,10 @@ const CommissionDetailPage = () => {
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
           <Box>
             <Typography variant="h4" fontWeight="bold" gutterBottom>
-              Commission Details
+              Commission
             </Typography>
             <Typography variant="body1" color="text.secondary">
-              Commission ID: {commission._id}
+              {`${commission.partner?.firstName || ''} ${commission.partner?.lastName || ''}`.trim()}
             </Typography>
           </Box>
           <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
@@ -1106,7 +1104,7 @@ const CommissionDetailPage = () => {
               startIcon={<ArrowBack />}
               onClick={() => navigate('/sales/commissions/list')}
             >
-              Back to List
+              Back to commissions
             </Button>
             <CommissionActions
               commission={commission}
@@ -1162,10 +1160,10 @@ const CommissionDetailPage = () => {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setConfirmDialog(prev => ({ ...prev, open: false }))}>
-            Cancel
+            Go back
           </Button>
           <Button onClick={handleConfirmAction} variant="contained" autoFocus>
-            Confirm
+            {confirmDialog.title}
           </Button>
         </DialogActions>
       </Dialog>

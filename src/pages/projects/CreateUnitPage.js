@@ -41,6 +41,7 @@ import {
 
 import { useAuth } from '../../context/AuthContext';
 import { projectAPI, towerAPI, unitAPI } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 
 // Enhanced configurations based on backend CSV structure
 const UNIT_TYPES = [
@@ -63,8 +64,8 @@ const FACING_OPTIONS = [
 
 const HANDOVER_STATUS_OPTIONS = [
   { value: 'pending', label: 'Pending' },
-  { value: 'ready', label: 'Ready for Handover' },
-  { value: 'handed_over', label: 'Handed Over' },
+  { value: 'ready', label: 'Ready to hand over' },
+  { value: 'handed_over', label: 'Handed over' },
 ];
 
 // Breadcrumb Navigation Component
@@ -105,7 +106,7 @@ const CreateUnitBreadcrumbs = ({ project, tower, isVillaProject }) => {
       )}
       <Typography color="text.primary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
         <Home fontSize="small" />
-        Create {isVillaProject ? 'Villa Unit' : 'Unit'}
+        New {isVillaProject ? 'villa' : 'flat'}
       </Typography>
     </Breadcrumbs>
   );
@@ -183,10 +184,10 @@ const CreateUnitPage = () => {
   });
 
   const steps = [
-    'Basic Information',
-    'Specifications',
-    'Features & Amenities',
-    'Pricing & Possession'
+    'Basic details',
+    'Rooms and area',
+    'Features and parking',
+    'Price and handover'
   ];
 
   // Fetch project and tower data
@@ -259,7 +260,7 @@ const CreateUnitPage = () => {
       
     } catch (error) {
       console.error('Error fetching project data:', error);
-      setError('Failed to load project details');
+      setError('We could not open this project. Check your internet and try again.');
     } finally {
       setProjectLoading(false);
     }
@@ -424,7 +425,7 @@ const CreateUnitPage = () => {
     } catch (error) {
       console.error('❌ Unit creation failed:', error);
       console.error('Error response:', error.response?.data);
-      setError(error.response?.data?.message || 'Failed to create unit. Please try again.');
+      setError(serverReason(error, 'We could not save this flat. Check the details and try again.'));
     } finally {
       setLoading(false);
     }
@@ -435,7 +436,7 @@ const CreateUnitPage = () => {
     <Grid container spacing={3}>
       <Grid item xs={12}>
         <Typography variant="h6" gutterBottom>
-          Basic Unit Information
+          Basic details
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
           Core details for this {isVillaProject ? 'villa' : 'unit'} (Required fields marked with *)
@@ -445,21 +446,21 @@ const CreateUnitPage = () => {
       <Grid item xs={12} md={6}>
         <TextField
           fullWidth
-          label={`${isVillaProject ? 'Villa' : 'Unit'} Number *`}
+          label={`${isVillaProject ? 'Villa' : 'Flat'} no. *`}
           value={formData.unitNumber}
           onChange={(e) => handleInputChange('unitNumber', e.target.value)}
           placeholder={isVillaProject ? 'e.g., V1' : 'e.g., T1-101'}
-          helperText="Unique identifier for this unit"
+          helperText="The number on the door, like A-101"
         />
       </Grid>
       
       <Grid item xs={12} md={6}>
         <FormControl fullWidth>
-          <InputLabel>Unit Type *</InputLabel>
+          <InputLabel>Flat type *</InputLabel>
           <Select
             value={formData.type}
             onChange={(e) => handleInputChange('type', e.target.value)}
-            label="Unit Type *"
+            label="Flat type *"
           >
             {UNIT_TYPES.map(type => (
               <MenuItem key={type} value={type}>
@@ -474,12 +475,12 @@ const CreateUnitPage = () => {
         <TextField
           fullWidth
           type="number"
-          label="Floor Number"
+          label="Floor"
           value={formData.floor}
           onChange={(e) => handleInputChange('floor', parseInt(e.target.value) || 0)}
           placeholder="e.g., 1"
           inputProps={{ min: 0, max: tower?.totalFloors || 100 }}
-          helperText={isVillaProject ? "0 for ground level villa" : `Max: ${tower?.totalFloors || 'N/A'} floors`}
+          helperText={isVillaProject ? "Use 0 for a ground-level villa" : `This tower has ${tower?.totalFloors || '-'} floors`}
         />
       </Grid>
       
@@ -494,7 +495,7 @@ const CreateUnitPage = () => {
             endAdornment: <InputAdornment position="end">sq ft</InputAdornment>,
           }}
           placeholder="e.g., 1200"
-          helperText="Primary area used by backend"
+          helperText="Total area of the flat"
         />
       </Grid>
       
@@ -538,17 +539,17 @@ const CreateUnitPage = () => {
     <Grid container spacing={3}>
       <Grid item xs={12}>
         <Typography variant="h6" gutterBottom>
-          Unit Specifications
+          Rooms and area
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-          Detailed specifications and room configuration
+          How many rooms, and how big?
         </Typography>
       </Grid>
       
       {/* Room Configuration */}
       <Grid item xs={12}>
         <Typography variant="subtitle1" gutterBottom>
-          Room Configuration
+          Rooms
         </Typography>
       </Grid>
       
@@ -578,7 +579,7 @@ const CreateUnitPage = () => {
         <TextField
           fullWidth
           type="number"
-          label="Living Rooms"
+          label="Living rooms"
           value={formData.specifications.livingRooms}
           onChange={(e) => handleInputChange('specifications.livingRooms', parseInt(e.target.value) || 0)}
           inputProps={{ min: 0, max: 5 }}
@@ -611,7 +612,7 @@ const CreateUnitPage = () => {
         <TextField
           fullWidth
           type="number"
-          label="Terrace Area"
+          label="Terrace area"
           value={formData.specifications.terraceArea}
           onChange={(e) => handleInputChange('specifications.terraceArea', parseInt(e.target.value) || 0)}
           InputProps={{
@@ -623,7 +624,7 @@ const CreateUnitPage = () => {
       {/* Detailed Area Specifications */}
       <Grid item xs={12}>
         <Typography variant="subtitle1" gutterBottom sx={{ mt: 2 }}>
-          Detailed Area Breakdown
+          Area
         </Typography>
       </Grid>
       
@@ -631,13 +632,13 @@ const CreateUnitPage = () => {
         <TextField
           fullWidth
           type="number"
-          label="Carpet Area"
+          label="Carpet area"
           value={formData.specifications.carpetArea}
           onChange={(e) => handleInputChange('specifications.carpetArea', parseInt(e.target.value) || 0)}
           InputProps={{
             endAdornment: <InputAdornment position="end">sq ft</InputAdornment>,
           }}
-          helperText="Usable floor area"
+          helperText="Floor area you can use"
         />
       </Grid>
       
@@ -645,13 +646,13 @@ const CreateUnitPage = () => {
         <TextField
           fullWidth
           type="number"
-          label="Built-up Area"
+          label="Built-up area"
           value={formData.specifications.builtUpArea}
           onChange={(e) => handleInputChange('specifications.builtUpArea', parseInt(e.target.value) || 0)}
           InputProps={{
             endAdornment: <InputAdornment position="end">sq ft</InputAdornment>,
           }}
-          helperText="Carpet + wall area"
+          helperText="Carpet area plus walls"
         />
       </Grid>
       
@@ -659,13 +660,13 @@ const CreateUnitPage = () => {
         <TextField
           fullWidth
           type="number"
-          label="Super Built-up Area"
+          label="Super built-up area"
           value={formData.specifications.superBuiltUpArea}
           onChange={(e) => handleInputChange('specifications.superBuiltUpArea', parseInt(e.target.value) || 0)}
           InputProps={{
             endAdornment: <InputAdornment position="end">sq ft</InputAdornment>,
           }}
-          helperText="Built-up + common areas"
+          helperText="Built-up area plus shared areas"
         />
       </Grid>
     </Grid>
@@ -675,17 +676,17 @@ const CreateUnitPage = () => {
     <Grid container spacing={3}>
       <Grid item xs={12}>
         <Typography variant="h6" gutterBottom>
-          Features & Amenities
+          Features and parking
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-          Select the features and amenities available in this unit
+          Tick what this flat has.
         </Typography>
       </Grid>
       
       {/* Unit Features */}
       <Grid item xs={12}>
         <Typography variant="subtitle1" gutterBottom>
-          Unit Features
+          Inside the flat
         </Typography>
         <FormGroup row>
           <FormControlLabel
@@ -695,7 +696,7 @@ const CreateUnitPage = () => {
                 onChange={(e) => handleInputChange('features.hasBalcony', e.target.checked)}
               />
             }
-            label="Has Balcony"
+            label="Balcony"
           />
           <FormControlLabel
             control={
@@ -704,7 +705,7 @@ const CreateUnitPage = () => {
                 onChange={(e) => handleInputChange('features.hasServantRoom', e.target.checked)}
               />
             }
-            label="Servant Room"
+            label="Servant room"
           />
           <FormControlLabel
             control={
@@ -713,7 +714,7 @@ const CreateUnitPage = () => {
                 onChange={(e) => handleInputChange('features.hasStudyRoom', e.target.checked)}
               />
             }
-            label="Study Room"
+            label="Study room"
           />
           <FormControlLabel
             control={
@@ -722,7 +723,7 @@ const CreateUnitPage = () => {
                 onChange={(e) => handleInputChange('features.hasUtilityArea', e.target.checked)}
               />
             }
-            label="Utility Area"
+            label="Utility area"
           />
         </FormGroup>
       </Grid>
@@ -730,7 +731,7 @@ const CreateUnitPage = () => {
       {/* Location Features */}
       <Grid item xs={12}>
         <Typography variant="subtitle1" gutterBottom sx={{ mt: 2 }}>
-          Location Features
+          Location
         </Typography>
         <FormGroup row>
           <FormControlLabel
@@ -740,7 +741,7 @@ const CreateUnitPage = () => {
                 onChange={(e) => handleInputChange('features.isParkFacing', e.target.checked)}
               />
             }
-            label="Park Facing"
+            label="Park facing"
           />
           <FormControlLabel
             control={
@@ -749,7 +750,7 @@ const CreateUnitPage = () => {
                 onChange={(e) => handleInputChange('features.isCornerUnit', e.target.checked)}
               />
             }
-            label="Corner Unit"
+            label="Corner flat"
           />
         </FormGroup>
       </Grid>
@@ -757,7 +758,7 @@ const CreateUnitPage = () => {
       {/* Parking */}
       <Grid item xs={12}>
         <Typography variant="subtitle1" gutterBottom sx={{ mt: 2 }}>
-          Parking Allocation
+          Parking
         </Typography>
       </Grid>
       
@@ -765,7 +766,7 @@ const CreateUnitPage = () => {
         <TextField
           fullWidth
           type="number"
-          label="Covered Parking"
+          label="Covered parking"
           value={formData.parking.covered}
           onChange={(e) => handleInputChange('parking.covered', parseInt(e.target.value) || 0)}
           inputProps={{ min: 0, max: 5 }}
@@ -776,7 +777,7 @@ const CreateUnitPage = () => {
         <TextField
           fullWidth
           type="number"
-          label="Open Parking"
+          label="Open parking"
           value={formData.parking.open}
           onChange={(e) => handleInputChange('parking.open', parseInt(e.target.value) || 0)}
           inputProps={{ min: 0, max: 5 }}
@@ -786,10 +787,10 @@ const CreateUnitPage = () => {
       <Grid item xs={12} md={6}>
         <Paper sx={{ p: 2, bgcolor: 'info.50' }}>
           <Typography variant="body2">
-            <strong>Total Parking:</strong> {(formData.parking.covered || 0) + (formData.parking.open || 0)} spaces
+            <strong>Total parking:</strong> {(formData.parking.covered || 0) + (formData.parking.open || 0)} spaces
           </Typography>
           <Typography variant="caption" color="text.secondary">
-            {formData.features.hasParkingSlot ? '✅ Has parking allocation' : '❌ No parking allocated'}
+            {formData.features.hasParkingSlot ? 'Parking given' : 'No parking given'}
           </Typography>
         </Paper>
       </Grid>
@@ -800,17 +801,17 @@ const CreateUnitPage = () => {
     <Grid container spacing={3}>
       <Grid item xs={12}>
         <Typography variant="h6" gutterBottom>
-          Pricing & Possession Details
+          Price and handover
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-          Set pricing information and possession status
+          Set the price and the handover status.
         </Typography>
       </Grid>
       
       {/* Pricing */}
       <Grid item xs={12}>
         <Typography variant="subtitle1" gutterBottom>
-          Pricing Information
+          Price
         </Typography>
       </Grid>
       
@@ -818,14 +819,14 @@ const CreateUnitPage = () => {
         <TextField
           fullWidth
           type="number"
-          label="Base Price *"
+          label="Base price *"
           value={formData.basePrice}
           onChange={(e) => handleInputChange('basePrice', parseInt(e.target.value) || '')}
           InputProps={{
             startAdornment: <InputAdornment position="start">₹</InputAdornment>,
           }}
           placeholder="e.g., 5000000"
-          helperText="Original unit price"
+          helperText="Price before any change"
         />
       </Grid>
       
@@ -833,14 +834,14 @@ const CreateUnitPage = () => {
         <TextField
           fullWidth
           type="number"
-          label="Current Price"
+          label="Current price"
           value={formData.currentPrice}
           onChange={(e) => handleInputChange('currentPrice', parseInt(e.target.value) || '')}
           InputProps={{
             startAdornment: <InputAdornment position="start">₹</InputAdornment>,
           }}
           placeholder="e.g., 5500000"
-          helperText="Current selling price"
+          helperText="Price you are selling at now"
         />
       </Grid>
       
@@ -848,7 +849,7 @@ const CreateUnitPage = () => {
       <Grid item xs={12} md={6}>
         <Paper sx={{ p: 2, bgcolor: 'success.50' }}>
           <Typography variant="body2" gutterBottom>
-            <strong>Price per Sq Ft:</strong>
+            <strong>Price per sq ft:</strong>
           </Typography>
           <Typography variant="h6" color="success.main">
             {formData.basePrice && formData.areaSqft ? 
@@ -862,17 +863,17 @@ const CreateUnitPage = () => {
       {/* Possession */}
       <Grid item xs={12}>
         <Typography variant="subtitle1" gutterBottom sx={{ mt: 2 }}>
-          Possession Details
+          Handover
         </Typography>
       </Grid>
       
       <Grid item xs={12} md={6}>
         <FormControl fullWidth>
-          <InputLabel>Handover Status</InputLabel>
+          <InputLabel>Handover status</InputLabel>
           <Select
             value={formData.possession.handoverStatus}
             onChange={(e) => handleInputChange('possession.handoverStatus', e.target.value)}
-            label="Handover Status"
+            label="Handover status"
           >
             {HANDOVER_STATUS_OPTIONS.map(status => (
               <MenuItem key={status.value} value={status.value}>
@@ -888,11 +889,11 @@ const CreateUnitPage = () => {
         <Paper sx={{ p: 3, mt: 3, bgcolor: 'grey.50' }}>
           <Typography variant="h6" gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <CheckCircle color="primary" />
-            Complete Unit Summary
+            Summary
           </Typography>
           <Grid container spacing={2}>
             <Grid item xs={6} md={3}>
-              <Typography variant="body2" color="text.secondary">Unit Number</Typography>
+              <Typography variant="body2" color="text.secondary">{isVillaProject ? 'Villa no.' : 'Flat no.'}</Typography>
               <Typography variant="body1" sx={{ fontWeight: 500 }}>
                 {formData.unitNumber || 'N/A'}
               </Typography>
@@ -912,7 +913,7 @@ const CreateUnitPage = () => {
             <Grid item xs={6} md={3}>
               <Typography variant="body2" color="text.secondary">Area</Typography>
               <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                {formData.areaSqft ? `${formData.areaSqft} sq ft` : 'N/A'}
+                {formData.areaSqft ? `${formData.areaSqft} sq ft` : 'Not set'}
               </Typography>
             </Grid>
             <Grid item xs={6} md={3}>
@@ -934,9 +935,9 @@ const CreateUnitPage = () => {
               </Typography>
             </Grid>
             <Grid item xs={6} md={3}>
-              <Typography variant="body2" color="text.secondary">Base Price</Typography>
+              <Typography variant="body2" color="text.secondary">Base price</Typography>
               <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                {formData.basePrice ? `₹${formData.basePrice.toLocaleString()}` : 'N/A'}
+                {formData.basePrice ? `₹${formData.basePrice.toLocaleString()}` : 'Not set'}
               </Typography>
             </Grid>
           </Grid>
@@ -956,7 +957,7 @@ const CreateUnitPage = () => {
   if (!project) {
     return (
       <Alert severity="error">
-        Project not found
+        We could not find this project.
       </Alert>
     );
   }
@@ -975,14 +976,14 @@ const CreateUnitPage = () => {
               onClick={() => navigate(isVillaProject ? `/projects/${projectId}` : `/projects/${projectId}/towers/${towerId}`)}
               sx={{ mb: 2 }}
             >
-              Back to {isVillaProject ? 'Project' : 'Tower'}
+              Back to {isVillaProject ? 'project' : 'tower'}
             </Button>
           </Box>
           <Typography variant="h4" sx={{ fontWeight: 700, mb: 1 }}>
-            Create New {isVillaProject ? 'Villa Unit' : 'Unit'}
+            New {isVillaProject ? 'villa' : 'flat'}
           </Typography>
           <Typography variant="body1" color="text.secondary">
-            Add a comprehensive {isVillaProject ? 'villa' : 'unit'} with all specifications to {isVillaProject ? project.name : tower?.towerName || 'the tower'}
+            Add a {isVillaProject ? 'villa' : 'flat'} to {isVillaProject ? project.name : tower?.towerName || 'the tower'}
           </Typography>
         </Box>
 
@@ -990,10 +991,10 @@ const CreateUnitPage = () => {
         {success && (
           <Alert severity="success" sx={{ mb: 3 }}>
             <Typography variant="h6" gutterBottom>
-              {isVillaProject ? 'Villa Unit' : 'Unit'} Created Successfully! 🎉
+              {isVillaProject ? 'Villa' : 'Flat'} added
             </Typography>
             <Typography>
-              {isVillaProject ? 'Villa' : 'Unit'} "{formData.unitNumber}" has been created with all specifications. Redirecting...
+              {isVillaProject ? 'Villa' : 'Unit'} "{formData.unitNumber}" is saved.
             </Typography>
           </Alert>
         )}
@@ -1043,7 +1044,7 @@ const CreateUnitPage = () => {
                     startIcon={loading ? <CircularProgress size={20} /> : <Save />}
                     size="large"
                   >
-                    {loading ? `Creating ${isVillaProject ? 'Villa' : 'Unit'}...` : `Create ${isVillaProject ? 'Villa' : 'Unit'}`}
+                    {loading ? `Saving ${isVillaProject ? 'villa' : 'flat'}...` : `Save ${isVillaProject ? 'villa' : 'flat'}`}
                   </Button>
                 ) : (
                   <Button

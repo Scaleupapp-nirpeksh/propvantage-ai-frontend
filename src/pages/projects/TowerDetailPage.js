@@ -20,10 +20,7 @@ import {
   Alert,
   CircularProgress,
   Tooltip,
-  Menu,
   MenuItem,
-  ListItemIcon,
-  ListItemText,
   Tab,
   Tabs,
   Breadcrumbs,
@@ -38,7 +35,6 @@ import {
 } from '@mui/material';
 import {
   Edit,
-  MoreVert,
   Domain,
   Home,
   CheckCircle,
@@ -46,9 +42,7 @@ import {
   Block,
   Add,
   AttachMoney,
-  Analytics,
   Settings,
-  Download,
   Refresh,
   Timeline,
   NavigateNext,
@@ -60,7 +54,6 @@ import {
   LocalParking,
   PowerSettingsNew,
   Water,
-  Assignment,
   AccountBalance,
   Engineering,
   LocationOn,
@@ -165,12 +158,18 @@ const extractDataFromResponse = (response, dataType = 'generic') => {
 };
 
 // Utility functions
+// Plain label for a stored status/type value (e.g. 'under-construction' -> 'Under construction')
+const plainLabel = (value) => {
+  const text = String(value || '').replace(/[-_]/g, ' ').trim();
+  return text ? text.charAt(0).toUpperCase() + text.slice(1).toLowerCase() : '';
+};
+
 const formatCurrency = (amount) => {
   if (!amount) return '₹0';
   if (amount >= 10000000) {
-    return `₹${(amount / 10000000).toFixed(1)}Cr`;
+    return `₹${(amount / 10000000).toFixed(1)} Cr`;
   } else if (amount >= 100000) {
-    return `₹${(amount / 100000).toFixed(1)}L`;
+    return `₹${(amount / 100000).toFixed(1)} lakh`;
   } else if (amount >= 1000) {
     return `₹${(amount / 1000).toFixed(1)}K`;
   }
@@ -186,7 +185,7 @@ const formatDate = (dateString) => {
       day: 'numeric'
     });
   } catch {
-    return 'Invalid date';
+    return 'Not set';
   }
 };
 
@@ -257,7 +256,7 @@ const TowerBreadcrumbs = ({ project, tower }) => {
       </Link>
       <Typography color="text.primary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
         <Domain fontSize="small" />
-        {tower?.towerName || tower?.towerCode || `Tower ${tower?._id?.slice(-6) || 'Unknown'}`}
+        {tower?.towerName || tower?.towerCode || 'Tower'}
       </Typography>
     </Breadcrumbs>
   );
@@ -266,16 +265,6 @@ const TowerBreadcrumbs = ({ project, tower }) => {
 // Enhanced Tower Header Component
 const TowerHeader = ({ project, tower, onEdit, onRefresh, isLoading }) => {
   const { canAccess } = useAuth();
-  const [anchorEl, setAnchorEl] = useState(null);
-
-  const handleMenuClick = (event) => {
-    setAnchorEl(event.currentTarget);
-  };
-
-  const handleMenuClose = () => {
-    setAnchorEl(null);
-  };
-
   const getProgressColor = (percentage) => {
     if (percentage >= 80) return 'success';
     if (percentage >= 50) return 'warning';
@@ -294,28 +283,28 @@ const TowerHeader = ({ project, tower, onEdit, onRefresh, isLoading }) => {
             </Avatar>
             <Box>
               <Typography variant="h4" sx={{ fontWeight: 700, mb: 0.5 }}>
-                {tower?.towerName || tower?.towerCode || `Tower ${tower?._id?.slice(-6) || 'Unknown'}`}
+                {tower?.towerName || tower?.towerCode || 'Tower'}
               </Typography>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                 <Chip 
-                  label={tower?.towerCode || 'No Code'} 
+                  label={tower?.towerCode || 'No code'} 
                   color="primary" 
                   size="small" 
                   variant="outlined"
                 />
                 <Chip 
-                  label={tower?.towerType || 'Residential'} 
+                  label={plainLabel(tower?.towerType) || 'Residential'} 
                   color="info" 
                   size="small"
                 />
                 <Chip 
-                  label={tower?.status || 'Active'} 
+                  label={plainLabel(tower?.status) || 'Active'} 
                   color={getStatusColor(tower?.status)} 
                   size="small"
                 />
                 {tower?.metadata?.cornerTower && (
                   <Chip 
-                    label="Corner Tower" 
+                    label="Corner tower" 
                     color="warning" 
                     size="small"
                     icon={<Star />}
@@ -323,7 +312,7 @@ const TowerHeader = ({ project, tower, onEdit, onRefresh, isLoading }) => {
                 )}
                 {tower?.metadata?.premiumLocation && (
                   <Chip 
-                    label="Premium Location" 
+                    label="Prime location" 
                     color="success" 
                     size="small"
                     icon={<Star />}
@@ -340,7 +329,7 @@ const TowerHeader = ({ project, tower, onEdit, onRefresh, isLoading }) => {
                 {tower?.totalFloors || 0}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Total Floors
+                Floors
               </Typography>
             </Grid>
             <Grid item xs={3}>
@@ -348,7 +337,7 @@ const TowerHeader = ({ project, tower, onEdit, onRefresh, isLoading }) => {
                 {tower?.unitsPerFloor || 0}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Units/Floor
+                Flats per floor
               </Typography>
             </Grid>
             <Grid item xs={3}>
@@ -356,7 +345,7 @@ const TowerHeader = ({ project, tower, onEdit, onRefresh, isLoading }) => {
                 {tower?.totalUnits || 0}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Total Units
+                Flats
               </Typography>
             </Grid>
             <Grid item xs={3}>
@@ -374,7 +363,7 @@ const TowerHeader = ({ project, tower, onEdit, onRefresh, isLoading }) => {
             <Box sx={{ mb: 2 }}>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
                 <Typography variant="body2" color="text.secondary">
-                  Construction Progress
+                  Construction progress
                 </Typography>
                 <Typography variant="body2" sx={{ fontWeight: 500 }}>
                   {constructionProgress}%
@@ -401,7 +390,7 @@ const TowerHeader = ({ project, tower, onEdit, onRefresh, isLoading }) => {
               {tower?.construction?.plannedCompletionDate && (
                 <Box>
                   <Typography variant="body2" color="text.secondary">
-                    Planned Completion
+                    Planned completion
                   </Typography>
                   <Typography variant="body1" sx={{ fontWeight: 500 }}>
                     {formatDate(tower.construction.plannedCompletionDate)}
@@ -411,7 +400,7 @@ const TowerHeader = ({ project, tower, onEdit, onRefresh, isLoading }) => {
               {tower?.construction?.actualCompletionDate && (
                 <Box>
                   <Typography variant="body2" color="text.secondary">
-                    Actual Completion
+                    Actual completion
                   </Typography>
                   <Typography variant="body1" sx={{ fontWeight: 500 }}>
                     {formatDate(tower.construction.actualCompletionDate)}
@@ -423,7 +412,7 @@ const TowerHeader = ({ project, tower, onEdit, onRefresh, isLoading }) => {
         </Box>
 
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Tooltip title="Refresh Data">
+          <Tooltip title="Refresh">
             <IconButton onClick={onRefresh} disabled={isLoading}>
               <Refresh />
             </IconButton>
@@ -436,38 +425,9 @@ const TowerHeader = ({ project, tower, onEdit, onRefresh, isLoading }) => {
               onClick={onEdit}
               sx={{ mr: 1 }}
             >
-              Edit Tower
+              Edit tower
             </Button>
           )}
-
-          <IconButton onClick={handleMenuClick}>
-            <MoreVert />
-          </IconButton>
-
-          <Menu
-            anchorEl={anchorEl}
-            open={Boolean(anchorEl)}
-            onClose={handleMenuClose}
-          >
-            <MenuItem onClick={handleMenuClose}>
-              <ListItemIcon>
-                <Analytics fontSize="small" />
-              </ListItemIcon>
-              <ListItemText>View Analytics</ListItemText>
-            </MenuItem>
-            <MenuItem onClick={handleMenuClose}>
-              <ListItemIcon>
-                <Download fontSize="small" />
-              </ListItemIcon>
-              <ListItemText>Export Details</ListItemText>
-            </MenuItem>
-            <MenuItem onClick={handleMenuClose}>
-              <ListItemIcon>
-                <Assignment fontSize="small" />
-              </ListItemIcon>
-              <ListItemText>Generate Report</ListItemText>
-            </MenuItem>
-          </Menu>
         </Box>
       </Box>
     </Paper>
@@ -516,44 +476,44 @@ const TowerMetrics = ({ tower, units, isLoading }) => {
 
   const metrics = [
     {
-      title: 'Total Units',
+      title: 'Flats',
       value: totalUnits,
       subtitle: `${availableUnits} available`,
       color: 'primary',
       icon: Home || Domain,
     },
     {
-      title: 'Units Sold',
+      title: 'Flats sold',
       value: `${soldUnits} (${salesPercentage}%)`,
       subtitle: `${blockedUnits} blocked`,
       color: 'success',
       icon: CheckCircle || Domain,
     },
     {
-      title: 'Revenue Achieved',
+      title: 'Sold so far',
       value: formatCurrency(revenueAchieved),
       subtitle: revenueTarget > 0 ? `of ${formatCurrency(revenueTarget)} target` : 'No target set',
       color: 'warning',
       icon: AttachMoney || Domain,
     },
     {
-      title: 'Avg Unit Price',
+      title: 'Average flat price',
       value: formatCurrency(averagePrice),
-      subtitle: 'Current market rate',
+      subtitle: 'At current prices',
       color: 'info',
       icon: MonetizationOn || Domain,
     },
     {
-      title: 'Construction Budget',
+      title: 'Construction budget',
       value: formatCurrency(constructionBudget),
-      subtitle: constructionActual > 0 ? `${formatCurrency(constructionActual)} spent` : 'Budget allocated',
+      subtitle: constructionActual > 0 ? `${formatCurrency(constructionActual)} spent` : 'Budget set',
       color: 'secondary',
       icon: Construction || Domain,
     },
     {
-      title: 'Progress',
+      title: 'Construction',
       value: `${tower?.construction?.progressPercentage || 0}%`,
-      subtitle: 'Construction complete',
+      subtitle: 'of the work is done',
       color: getStatusColor(tower?.construction?.progressPercentage >= 100 ? 'completed' : 'in-progress'),
       icon: Engineering || Domain,
     },
@@ -629,51 +589,51 @@ const TowerConfiguration = ({ tower }) => {
             <CardContent>
               <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Info color="primary" />
-                Basic Information
+                Basic details
               </Typography>
               <Stack spacing={2}>
                 <Box>
-                  <Typography variant="body2" color="text.secondary">Tower Name</Typography>
+                  <Typography variant="body2" color="text.secondary">Tower name</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                    {tower?.towerName || 'Not specified'}
+                    {tower?.towerName || 'Not set'}
                   </Typography>
                 </Box>
                 <Box>
-                  <Typography variant="body2" color="text.secondary">Tower Code</Typography>
+                  <Typography variant="body2" color="text.secondary">Tower code</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                    {tower?.towerCode || 'Not specified'}
+                    {tower?.towerCode || 'Not set'}
                   </Typography>
                 </Box>
                 <Box>
-                  <Typography variant="body2" color="text.secondary">Tower Type</Typography>
+                  <Typography variant="body2" color="text.secondary">Tower type</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                    {tower?.towerType || 'Residential (default)'}
+                    {plainLabel(tower?.towerType) || 'Residential'}
                   </Typography>
                 </Box>
                 <Box>
                   <Typography variant="body2" color="text.secondary">Status</Typography>
                   <Chip 
-                    label={tower?.status || 'Active'} 
+                    label={plainLabel(tower?.status) || 'Active'} 
                     color={getStatusColor(tower?.status)} 
                     size="small"
                   />
                 </Box>
                 <Box>
-                  <Typography variant="body2" color="text.secondary">Total Floors</Typography>
+                  <Typography variant="body2" color="text.secondary">Floors</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                    {tower?.totalFloors || 'Not specified'}
+                    {tower?.totalFloors || 'Not set'}
                   </Typography>
                 </Box>
                 <Box>
-                  <Typography variant="body2" color="text.secondary">Units Per Floor</Typography>
+                  <Typography variant="body2" color="text.secondary">Flats per floor</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                    {tower?.unitsPerFloor || 'Not specified'}
+                    {tower?.unitsPerFloor || 'Not set'}
                   </Typography>
                 </Box>
                 <Box>
-                  <Typography variant="body2" color="text.secondary">Total Units</Typography>
+                  <Typography variant="body2" color="text.secondary">Flats</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                    {tower?.totalUnits || 'Calculated from floors × units/floor'}
+                    {tower?.totalUnits || 'Not set'}
                   </Typography>
                 </Box>
               </Stack>
@@ -687,7 +647,7 @@ const TowerConfiguration = ({ tower }) => {
             <CardContent>
               <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Settings color="primary" />
-                Building Configuration
+                Building details
               </Typography>
               <Stack spacing={2}>
                 {/* Elevators */}
@@ -697,7 +657,7 @@ const TowerConfiguration = ({ tower }) => {
                     Elevators
                   </Typography>
                   <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                    {configuration?.elevators?.count || 0} units
+                    {configuration?.elevators?.count || 0}
                     {configuration?.elevators?.type && ` (${configuration.elevators.type})`}
                   </Typography>
                 </Box>
@@ -706,7 +666,7 @@ const TowerConfiguration = ({ tower }) => {
                 <Box>
                   <Typography variant="body2" color="text.secondary">Staircases</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                    {configuration?.staircases?.count || 0} units
+                    {configuration?.staircases?.count || 0}
                     {configuration?.staircases?.type && ` (${configuration.staircases.type})`}
                   </Typography>
                 </Box>
@@ -715,10 +675,10 @@ const TowerConfiguration = ({ tower }) => {
                 <Box>
                   <Typography variant="body2" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <PowerSettingsNew fontSize="small" />
-                    Power Backup
+                    Power backup
                   </Typography>
                   <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                    {configuration?.powerBackup || 'Not specified'}
+                    {configuration?.powerBackup || 'Not set'}
                   </Typography>
                 </Box>
 
@@ -726,10 +686,10 @@ const TowerConfiguration = ({ tower }) => {
                 <Box>
                   <Typography variant="body2" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Water fontSize="small" />
-                    Water Supply
+                    Water supply
                   </Typography>
                   <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                    {configuration?.waterSupply || 'Not specified'}
+                    {configuration?.waterSupply || 'Not set'}
                   </Typography>
                 </Box>
 
@@ -740,8 +700,8 @@ const TowerConfiguration = ({ tower }) => {
                     Parking
                   </Typography>
                   <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                    {configuration?.parking?.capacity || 0} spaces
-                    {configuration?.parking?.levels && ` across ${configuration.parking.levels} levels`}
+                    {configuration?.parking?.capacity || 0} cars
+                    {configuration?.parking?.levels && ` on ${configuration.parking.levels} levels`}
                   </Typography>
                 </Box>
               </Stack>
@@ -755,35 +715,35 @@ const TowerConfiguration = ({ tower }) => {
             <CardContent>
               <Typography variant="h6" sx={{ fontWeight: 600, mb: 3, display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Star color="primary" />
-                Tower Amenities
+                Amenities
               </Typography>
               
               <Grid container spacing={2}>
                 {/* Core Amenities */}
                 <Grid item xs={12} sm={6} md={3}>
                   <Typography variant="subtitle2" color="primary" gutterBottom>
-                    Security & Safety
+                    Security and safety
                   </Typography>
                   <List dense>
                     <ListItem sx={{ px: 0 }}>
                       <Security fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} />
                       <MuiListItemText 
                         primary="Security" 
-                        secondary={amenities?.security || 'Not specified'} 
+                        secondary={amenities?.security || 'Not set'} 
                       />
                     </ListItem>
                     <ListItem sx={{ px: 0 }}>
                       <Videocam fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} />
                       <MuiListItemText 
                         primary="CCTV" 
-                        secondary={amenities?.cctv || 'Not specified'} 
+                        secondary={amenities?.cctv || 'Not set'} 
                       />
                     </ListItem>
                     <ListItem sx={{ px: 0 }}>
                       <LocalFireDepartment fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} />
                       <MuiListItemText 
-                        primary="Fire Safety" 
-                        secondary="As per building code" 
+                        primary="Fire safety" 
+                        secondary="As per building rules" 
                       />
                     </ListItem>
                   </List>
@@ -798,21 +758,21 @@ const TowerConfiguration = ({ tower }) => {
                       <ElectricalServices fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} />
                       <MuiListItemText 
                         primary="Generator" 
-                        secondary={amenities?.generator || 'Not specified'} 
+                        secondary={amenities?.generator || 'Not set'} 
                       />
                     </ListItem>
                     <ListItem sx={{ px: 0 }}>
                       <Water fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} />
                       <MuiListItemText 
-                        primary="Water Tank" 
-                        secondary={amenities?.waterTank || 'Not specified'} 
+                        primary="Water tank" 
+                        secondary={amenities?.waterTank || 'Not set'} 
                       />
                     </ListItem>
                     <ListItem sx={{ px: 0 }}>
                       <Phone fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} />
                       <MuiListItemText 
                         primary="Intercom" 
-                        secondary={amenities?.intercom || 'Not specified'} 
+                        secondary={amenities?.intercom || 'Not set'} 
                       />
                     </ListItem>
                   </List>
@@ -820,28 +780,28 @@ const TowerConfiguration = ({ tower }) => {
 
                 <Grid item xs={12} sm={6} md={3}>
                   <Typography variant="subtitle2" color="primary" gutterBottom>
-                    Environment & Utilities
+                    Power, water and waste
                   </Typography>
                   <List dense>
                     <ListItem sx={{ px: 0 }}>
                       <SolarPower fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} />
                       <MuiListItemText 
-                        primary="Solar Panels" 
-                        secondary={amenities?.solarPanels || 'Not installed'} 
+                        primary="Solar panels" 
+                        secondary={amenities?.solarPanels || 'No'} 
                       />
                     </ListItem>
                     <ListItem sx={{ px: 0 }}>
                       <NaturePeople fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} />
                       <MuiListItemText 
-                        primary="Rainwater Harvesting" 
-                        secondary={amenities?.rainwaterHarvesting || 'Not available'} 
+                        primary="Rainwater harvesting" 
+                        secondary={amenities?.rainwaterHarvesting || 'No'} 
                       />
                     </ListItem>
                     <ListItem sx={{ px: 0 }}>
                       <Engineering fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} />
                       <MuiListItemText 
-                        primary="Sewage Treatment" 
-                        secondary={amenities?.sewageTreatment || 'Connected to main'} 
+                        primary="Sewage treatment" 
+                        secondary={amenities?.sewageTreatment || 'Connected to main line'} 
                       />
                     </ListItem>
                   </List>
@@ -856,7 +816,7 @@ const TowerConfiguration = ({ tower }) => {
                       <MailOutline fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} />
                       <MuiListItemText 
                         primary="Mailbox" 
-                        secondary={amenities?.mailbox || 'Available'} 
+                        secondary={amenities?.mailbox || 'Yes'} 
                       />
                     </ListItem>
                     <ListItem sx={{ px: 0 }}>
@@ -879,37 +839,37 @@ const TowerConfiguration = ({ tower }) => {
             <CardContent>
               <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
                 <AccountBalance color="primary" />
-                Financial Overview
+                Money
               </Typography>
               <Stack spacing={2}>
                 <Box>
-                  <Typography variant="body2" color="text.secondary">Construction Budget</Typography>
+                  <Typography variant="body2" color="text.secondary">Construction budget</Typography>
                   <Typography variant="h6" color="primary.main" sx={{ fontWeight: 700 }}>
                     {formatCurrency(financials?.constructionCost?.budgeted)}
                   </Typography>
                 </Box>
                 <Box>
-                  <Typography variant="body2" color="text.secondary">Actual Construction Cost</Typography>
+                  <Typography variant="body2" color="text.secondary">Actual construction cost</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                    {formatCurrency(financials?.constructionCost?.actual) || 'In progress'}
+                    {formatCurrency(financials?.constructionCost?.actual) || 'Not set'}
                   </Typography>
                 </Box>
                 <Box>
-                  <Typography variant="body2" color="text.secondary">Revenue Target</Typography>
+                  <Typography variant="body2" color="text.secondary">Sales target</Typography>
                   <Typography variant="h6" color="success.main" sx={{ fontWeight: 700 }}>
                     {formatCurrency(financials?.revenueTarget)}
                   </Typography>
                 </Box>
                 <Box>
-                  <Typography variant="body2" color="text.secondary">Revenue Achieved</Typography>
+                  <Typography variant="body2" color="text.secondary">Sold so far</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                    {formatCurrency(financials?.revenueAchieved) || 'Calculating...'}
+                    {formatCurrency(financials?.revenueAchieved) || 'Not set'}
                   </Typography>
                 </Box>
                 {financials?.revenueTarget > 0 && financials?.revenueAchieved > 0 && (
                   <Box>
                     <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                      Revenue Progress
+                      Sold against target
                     </Typography>
                     <LinearProgress
                       variant="determinate"
@@ -917,7 +877,7 @@ const TowerConfiguration = ({ tower }) => {
                       sx={{ height: 8, borderRadius: 4 }}
                     />
                     <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
-                      {Math.round((financials.revenueAchieved / financials.revenueTarget) * 100)}% of target achieved
+                      {Math.round((financials.revenueAchieved / financials.revenueTarget) * 100)}% of target reached
                     </Typography>
                   </Box>
                 )}
@@ -932,11 +892,11 @@ const TowerConfiguration = ({ tower }) => {
             <CardContent>
               <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Construction color="primary" />
-                Construction Details
+                Construction
               </Typography>
               <Stack spacing={2}>
                 <Box>
-                  <Typography variant="body2" color="text.secondary">Progress Percentage</Typography>
+                  <Typography variant="body2" color="text.secondary">Work done</Typography>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Typography variant="h6" sx={{ fontWeight: 700 }}>
                       {construction?.progressPercentage || 0}%
@@ -949,14 +909,14 @@ const TowerConfiguration = ({ tower }) => {
                   </Box>
                 </Box>
                 <Box>
-                  <Typography variant="body2" color="text.secondary">Planned Completion</Typography>
+                  <Typography variant="body2" color="text.secondary">Planned completion</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 500 }}>
                     {formatDate(construction?.plannedCompletionDate)}
                   </Typography>
                 </Box>
                 {construction?.actualCompletionDate && (
                   <Box>
-                    <Typography variant="body2" color="text.secondary">Actual Completion</Typography>
+                    <Typography variant="body2" color="text.secondary">Actual completion</Typography>
                     <Typography variant="body1" sx={{ fontWeight: 500 }}>
                       {formatDate(construction.actualCompletionDate)}
                     </Typography>
@@ -973,13 +933,13 @@ const TowerConfiguration = ({ tower }) => {
             <CardContent>
               <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
                 <VerifiedUser color="primary" />
-                Approvals Status
+                Approvals
               </Typography>
               <Stack spacing={2}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Typography variant="body2">Building Plan Approval</Typography>
+                  <Typography variant="body2">Building plan approval</Typography>
                   <Chip 
-                    label={approvals?.buildingPlan?.status || 'Pending'} 
+                    label={plainLabel(approvals?.buildingPlan?.status) || 'Pending'} 
                     color={getStatusColor(approvals?.buildingPlan?.status)} 
                     size="small"
                   />
@@ -987,15 +947,15 @@ const TowerConfiguration = ({ tower }) => {
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Typography variant="body2">Fire NOC</Typography>
                   <Chip 
-                    label={approvals?.fireNOC?.status || 'Pending'} 
+                    label={plainLabel(approvals?.fireNOC?.status) || 'Pending'} 
                     color={getStatusColor(approvals?.fireNOC?.status)} 
                     size="small"
                   />
                 </Box>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Typography variant="body2">Elevator Certificate</Typography>
+                  <Typography variant="body2">Lift certificate</Typography>
                   <Chip 
-                    label={approvals?.elevatorCertificate?.status || 'Pending'} 
+                    label={plainLabel(approvals?.elevatorCertificate?.status) || 'Pending'} 
                     color={getStatusColor(approvals?.elevatorCertificate?.status)} 
                     size="small"
                   />
@@ -1011,28 +971,28 @@ const TowerConfiguration = ({ tower }) => {
             <CardContent>
               <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Architecture color="primary" />
-                Additional Information
+                Other details
               </Typography>
               <Stack spacing={2}>
                 <Box>
                   <Typography variant="body2" color="text.secondary">Architect</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                    {metadata?.architect || 'Not specified'}
+                    {metadata?.architect || 'Not set'}
                   </Typography>
                 </Box>
                 <Box>
-                  <Typography variant="body2" color="text.secondary">Facing Direction</Typography>
+                  <Typography variant="body2" color="text.secondary">Facing</Typography>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Explore fontSize="small" color="action" />
                     <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                      {metadata?.facingDirection || 'Not specified'}
+                      {metadata?.facingDirection || 'Not set'}
                     </Typography>
                   </Box>
                 </Box>
                 <Box sx={{ display: 'flex', gap: 2 }}>
                   {metadata?.cornerTower && (
                     <Chip 
-                      label="Corner Tower" 
+                      label="Corner tower" 
                       color="warning" 
                       size="small"
                       icon={<LocationOn />}
@@ -1040,7 +1000,7 @@ const TowerConfiguration = ({ tower }) => {
                   )}
                   {metadata?.premiumLocation && (
                     <Chip 
-                      label="Premium Location" 
+                      label="Prime location" 
                       color="success" 
                       size="small"
                       icon={<Star />}
@@ -1048,13 +1008,13 @@ const TowerConfiguration = ({ tower }) => {
                   )}
                 </Box>
                 <Box>
-                  <Typography variant="body2" color="text.secondary">Created Date</Typography>
+                  <Typography variant="body2" color="text.secondary">Added on</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 500 }}>
                     {formatDate(tower?.createdAt)}
                   </Typography>
                 </Box>
                 <Box>
-                  <Typography variant="body2" color="text.secondary">Last Updated</Typography>
+                  <Typography variant="body2" color="text.secondary">Last changed</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 500 }}>
                     {formatDate(tower?.updatedAt)}
                   </Typography>
@@ -1071,26 +1031,26 @@ const TowerConfiguration = ({ tower }) => {
           <CardContent>
             <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
               <MonetizationOn color="primary" />
-              Pricing Configuration
+              Price rules
             </Typography>
             <Grid container spacing={2}>
               <Grid item xs={12} sm={6} md={3}>
                 <Box>
-                  <Typography variant="body2" color="text.secondary">Base Price Modifier</Typography>
+                  <Typography variant="body2" color="text.secondary">Change to base price</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 500 }}>
                     {pricingConfiguration.basePriceModifier ? 
                       `${pricingConfiguration.basePriceModifier > 0 ? '+' : ''}${pricingConfiguration.basePriceModifier}%` : 
-                      'Standard'
+                      'No change'
                     }
                   </Typography>
                 </Box>
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
                 <Box>
-                  <Typography variant="body2" color="text.secondary">Floor Premium</Typography>
+                  <Typography variant="body2" color="text.secondary">Floor rise</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 500 }}>
                     {pricingConfiguration.floorPremium?.premiumPerFloor ? 
-                      `₹${pricingConfiguration.floorPremium.premiumPerFloor}/floor from ${pricingConfiguration.floorPremium.startFloor}F` : 
+                      `₹${pricingConfiguration.floorPremium.premiumPerFloor} per floor, from floor ${pricingConfiguration.floorPremium.startFloor}` : 
                       'None'
                     }
                   </Typography>
@@ -1098,22 +1058,22 @@ const TowerConfiguration = ({ tower }) => {
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
                 <Box>
-                  <Typography variant="body2" color="text.secondary">Penthouse Premium</Typography>
+                  <Typography variant="body2" color="text.secondary">Extra for penthouse</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 500 }}>
                     {pricingConfiguration.penthousePremium?.enabled ? 
                       `${pricingConfiguration.penthousePremium.premiumPercentage}% for top ${pricingConfiguration.penthousePremium.topFloors} floors` : 
-                      'Not applicable'
+                      'None'
                     }
                   </Typography>
                 </Box>
               </Grid>
               <Grid item xs={12} sm={6} md={3}>
                 <Box>
-                  <Typography variant="body2" color="text.secondary">Corner Unit Premium</Typography>
+                  <Typography variant="body2" color="text.secondary">Extra for corner flat</Typography>
                   <Typography variant="body1" sx={{ fontWeight: 500 }}>
                     {pricingConfiguration.cornerUnitPremium?.percentage ? 
                       `${pricingConfiguration.cornerUnitPremium.percentage}%` : 
-                      'Standard pricing'
+                      'None'
                     }
                   </Typography>
                 </Box>
@@ -1186,11 +1146,11 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
           <CardContent sx={{ p: 1.5, height: '100%', display: 'flex', flexDirection: 'column' }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
               <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                {unit?.unitNumber || 'Unit'}
+                {unit?.unitNumber || 'Flat'}
               </Typography>
               <Chip 
                 icon={<StatusIcon sx={{ fontSize: 12 }} />}
-                label={unit?.status || 'Unknown'}
+                label={plainLabel(unit?.status) || 'Not set'}
                 size="small"
                 color={getStatusColor(unit?.status)}
                 sx={{ fontSize: '0.7rem', height: 18 }}
@@ -1198,7 +1158,7 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
             </Box>
             
             <Typography variant="caption" color="text.secondary" sx={{ mb: 1 }}>
-              {unit?.type || 'Type'} • Floor {unit?.floor || 'N/A'}
+              {unit?.type || 'Type'} • Floor {unit?.floor || '-'}
             </Typography>
             
             <Typography variant="caption" color="text.secondary" sx={{ mb: 1 }}>
@@ -1235,15 +1195,15 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
               <Box>
                 <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                  {unit?.unitNumber || 'Unit'}
+                  {unit?.unitNumber || 'Flat'}
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  {unit?.type || 'Type'} • Floor {unit?.floor || 'N/A'}
+                  {unit?.type || 'Type'} • Floor {unit?.floor || '-'}
                 </Typography>
               </Box>
               <Chip 
                 icon={<StatusIcon sx={{ fontSize: 14 }} />}
-                label={unit?.status || 'Unknown'}
+                label={plainLabel(unit?.status) || 'Not set'}
                 color={getStatusColor(unit?.status)}
                 size="small"
               />
@@ -1278,7 +1238,7 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
               {unit?.specifications?.bedrooms && (
                 <Chip 
                   icon={<Bed />} 
-                  label={`${unit.specifications.bedrooms}BR`} 
+                  label={`${unit.specifications.bedrooms} bed`} 
                   size="small" 
                   variant="outlined"
                 />
@@ -1286,7 +1246,7 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
               {unit?.specifications?.bathrooms && (
                 <Chip 
                   icon={<Bathtub />} 
-                  label={`${unit.specifications.bathrooms}BA`} 
+                  label={`${unit.specifications.bathrooms} bath`} 
                   size="small" 
                   variant="outlined"
                 />
@@ -1294,7 +1254,7 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
               {((unit?.parking?.covered || 0) + (unit?.parking?.open || 0)) > 0 && (
                 <Chip 
                   icon={<LocalParking />} 
-                  label={`${(unit?.parking?.covered || 0) + (unit?.parking?.open || 0)}P`} 
+                  label={`${(unit?.parking?.covered || 0) + (unit?.parking?.open || 0)} parking`} 
                   size="small" 
                   variant="outlined"
                 />
@@ -1310,14 +1270,14 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
                 <Chip icon={<Balcony />} label="Balcony" size="small" color="info" variant="outlined" />
               )}
               {unit?.features?.isParkFacing && (
-                <Chip icon={<Park />} label="Park View" size="small" color="success" variant="outlined" />
+                <Chip icon={<Park />} label="Park facing" size="small" color="success" variant="outlined" />
               )}
             </Box>
 
             {/* Possession Status */}
             {unit?.possession?.handoverStatus && (
               <Chip 
-                label={`${unit.possession.handoverStatus.replace('-', ' ').toUpperCase()}`}
+                label={plainLabel(unit.possession.handoverStatus)}
                 color={getHandoverStatusColor(unit.possession.handoverStatus)}
                 size="small"
                 variant="outlined"
@@ -1329,7 +1289,7 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <Box>
                 <Typography variant="body2" color="text.secondary">
-                  Base Price
+                  Base price
                 </Typography>
                 <Typography variant="h6" color="primary.main" sx={{ fontWeight: 700 }}>
                   {formatCurrency(unit?.basePrice)}
@@ -1338,7 +1298,7 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
               {pricePerSqFt > 0 && (
                 <Box sx={{ textAlign: 'right' }}>
                   <Typography variant="body2" color="text.secondary">
-                    Per Sq Ft
+                    Per sq ft
                   </Typography>
                   <Typography variant="body1" sx={{ fontWeight: 600 }}>
                     ₹{pricePerSqFt.toLocaleString()}
@@ -1371,11 +1331,11 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
           {/* Header */}
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
             <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-              {unit?.unitNumber || 'Unit'}
+              {unit?.unitNumber || 'Flat'}
             </Typography>
             <Chip 
               icon={<StatusIcon sx={{ fontSize: 14 }} />}
-              label={unit?.status || 'Unknown'}
+              label={plainLabel(unit?.status) || 'Not set'}
               size="small"
               color={getStatusColor(unit?.status)}
               sx={{ fontSize: '0.7rem', height: 22 }}
@@ -1384,11 +1344,11 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
           
           {/* Unit Details */}
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-            {unit?.type || 'Type'} • Floor {unit?.floor || 'N/A'}
+            {unit?.type || 'Type'} • Floor {unit?.floor || '-'}
           </Typography>
           
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-            {unit?.areaSqft || 0} sq ft • {unit?.facing || 'N/A'} facing
+            {unit?.areaSqft || 0} sq ft{unit?.facing ? ` • ${unit.facing} facing` : ''}
           </Typography>
           
           {/* Room Configuration */}
@@ -1396,7 +1356,7 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
             {unit?.specifications?.bedrooms && (
               <Chip 
                 icon={<Bed />} 
-                label={`${unit.specifications.bedrooms}BR`} 
+                label={`${unit.specifications.bedrooms} bed`} 
                 size="small" 
                 variant="outlined"
               />
@@ -1404,7 +1364,7 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
             {unit?.specifications?.bathrooms && (
               <Chip 
                 icon={<Bathtub />} 
-                label={`${unit.specifications.bathrooms}BA`} 
+                label={`${unit.specifications.bathrooms} bath`} 
                 size="small" 
                 variant="outlined"
               />
@@ -1412,7 +1372,7 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
             {((unit?.parking?.covered || 0) + (unit?.parking?.open || 0)) > 0 && (
               <Chip 
                 icon={<LocalParking />} 
-                label={`${(unit?.parking?.covered || 0) + (unit?.parking?.open || 0)}P`} 
+                label={`${(unit?.parking?.covered || 0) + (unit?.parking?.open || 0)} parking`} 
                 size="small" 
                 variant="outlined"
               />
@@ -1457,25 +1417,25 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
         <Box>
           <Typography variant="h6" sx={{ fontWeight: 600 }}>
-            Tower Units ({safeUnits.length})
+            Flats ({safeUnits.length})
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            {viewMode === 'floor' ? 'Floor-wise view' : 'Grid view'} • {displayMode} cards
+            {viewMode === 'floor' ? 'Shown floor by floor' : 'Shown as a grid'}
           </Typography>
         </Box>
         
         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
           {/* Display Mode Selector */}
           <FormControl size="small" sx={{ minWidth: 120 }}>
-            <InputLabel>Card Type</InputLabel>
+            <InputLabel>How much to show</InputLabel>
             <Select
               value={displayMode}
               onChange={(e) => setDisplayMode(e.target.value)}
-              label="Card Type"
+              label="How much to show"
             >
-              <MenuItem value="compact">Compact</MenuItem>
-              <MenuItem value="default">Standard</MenuItem>
-              <MenuItem value="detailed">Detailed</MenuItem>
+              <MenuItem value="compact">Short</MenuItem>
+              <MenuItem value="default">Normal</MenuItem>
+              <MenuItem value="detailed">Full details</MenuItem>
             </Select>
           </FormControl>
 
@@ -1485,7 +1445,7 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
               startIcon={<Add />}
               onClick={onAddUnit}
             >
-              Add Units
+              Add flat
             </Button>
           )}
         </Box>
@@ -1539,7 +1499,7 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
               {filteredUnits.reduce((sum, unit) => sum + (unit?.specifications?.bedrooms || 0), 0)}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              Total Bedrooms
+              Bedrooms in all
             </Typography>
           </Paper>
         </Grid>
@@ -1549,7 +1509,7 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
               {filteredUnits.reduce((sum, unit) => sum + ((unit?.parking?.covered || 0) + (unit?.parking?.open || 0)), 0)}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              Parking Spaces
+              Parking spaces
             </Typography>
           </Paper>
         </Grid>
@@ -1559,7 +1519,7 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
               {filteredUnits.filter(unit => unit?.features?.isParkFacing).length}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              Park Facing
+              Park facing
             </Typography>
           </Paper>
         </Grid>
@@ -1583,7 +1543,7 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
                         Floor {floor}
                       </Typography>
                       <Typography variant="body2" color="text.secondary">
-                        {floorUnits.length} units • {floorUnits.filter(u => u.status === 'available').length} available
+                        {floorUnits.length} flats • {floorUnits.filter(u => u.status === 'available').length} available
                       </Typography>
                     </Box>
                   </Box>
@@ -1635,12 +1595,12 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
         <Box sx={{ textAlign: 'center', py: 8 }}>
           <Home sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
           <Typography variant="h6" color="text.secondary" gutterBottom>
-            {selectedStatus === 'all' ? 'No units found' : `No ${selectedStatus} units`}
+            {selectedStatus === 'all' ? 'No flats yet' : `No ${selectedStatus} flats`}
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
             {selectedStatus === 'all' 
-              ? 'Start by adding units to this tower'
-              : `Try selecting a different status filter`
+              ? 'Add the first flat to this tower.'
+              : 'Pick another status above.'
             }
           </Typography>
           {canAccess.projectManagement() && selectedStatus === 'all' && (
@@ -1649,7 +1609,7 @@ const UnitsGrid = ({ units, viewMode, onAddUnit, projectId, towerId }) => {
               startIcon={<Add />}
               onClick={onAddUnit}
             >
-              Add First Unit
+              Add flat
             </Button>
           )}
         </Box>
@@ -1890,7 +1850,7 @@ const TowerDetailPage = () => {
 
     } catch (error) {
       console.error('❌ Error fetching tower data:', error);
-      setError('We could not load this tower. Please check your internet connection and try again.');
+      setError('We could not open this tower. Check your internet and try again.');
     } finally {
       setLoading(false);
     }
@@ -1938,7 +1898,7 @@ const TowerDetailPage = () => {
   if (!tower) {
     return (
       <Alert severity="warning">
-        Tower not found or failed to load
+        We could not find this tower.
       </Alert>
     );
   }
@@ -1952,10 +1912,10 @@ const TowerDetailPage = () => {
       {tower && (!tower.towerName && !tower.towerCode) && (
         <Alert severity="warning" sx={{ mb: 3 }}>
           <Typography variant="subtitle2" gutterBottom>
-            Incomplete Tower Data Detected
+            This tower has no name or code
           </Typography>
           <Typography variant="body2">
-            This tower is missing some basic information (name/code). Please update the tower details to improve data quality.
+            Press "Edit tower" and add them.
           </Typography>
         </Alert>
       )}
@@ -1984,8 +1944,8 @@ const TowerDetailPage = () => {
             onChange={handleTabChange}
             sx={{ borderBottom: 1, borderColor: 'divider' }}
           >
-            <Tab label={`Units (${units?.length || 0})`} />
-            <Tab label="Configuration" />
+            <Tab label={`Flats (${units?.length || 0})`} />
+            <Tab label="Tower details" />
           </Tabs>
           
           {activeTab === 0 && (
@@ -1995,21 +1955,21 @@ const TowerDetailPage = () => {
                 size="small"
                 onClick={() => setViewMode('3d')}
               >
-                3D View
+                3D view
               </Button>
               <Button
                 variant={viewMode === 'floor' ? 'contained' : 'outlined'}
                 size="small"
                 onClick={() => setViewMode('floor')}
               >
-                Floor View
+                Floor by floor
               </Button>
               <Button
                 variant={viewMode === 'grid' ? 'contained' : 'outlined'}
                 size="small"
                 onClick={() => setViewMode('grid')}
               >
-                Grid View
+                Grid
               </Button>
             </Box>
           )}
@@ -2022,13 +1982,13 @@ const TowerDetailPage = () => {
           {(!units || units.length === 0) && (
             <Alert severity="info" sx={{ mb: 3 }}>
               <Typography variant="subtitle2" gutterBottom>
-                No Units Found
+                No flats yet
               </Typography>
               <Typography variant="body2">
-                This tower has no units. This could be because:
-                <br />• Units haven't been created yet
-                <br />• Units are not properly linked to this tower
-                <br />• There's a data synchronization issue
+                This tower has no flats yet. Add flats to see them here.
+                
+                
+                
               </Typography>
             </Alert>
           )}

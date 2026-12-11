@@ -99,15 +99,15 @@ const LoginPage = () => {
     const newErrors = {};
 
     if (!formData.email.trim()) {
-      newErrors.email = 'Email is required';
+      newErrors.email = 'Enter your email address';
     } else if (!/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(formData.email)) {
-      newErrors.email = 'Please enter a valid email address';
+      newErrors.email = 'This email address does not look right';
     }
 
     if (!formData.password) {
-      newErrors.password = 'Password is required';
+      newErrors.password = 'Enter your password';
     } else if (formData.password.length < 6) {
-      newErrors.password = 'Password must be at least 6 characters';
+      newErrors.password = 'Password needs 6 characters or more';
     }
 
     setErrors(newErrors);
@@ -132,7 +132,7 @@ const LoginPage = () => {
       });
 
       if (result.success) {
-        enqueueSnackbar(`Welcome back, ${result.user.firstName}!`, { variant: 'success' });
+        enqueueSnackbar(`Welcome back, ${result.user.firstName}`, { variant: 'success' });
         const isCp = result.organization?.type === 'channel_partner';
         const defaultDest = isCp ? '/partner/dashboard' : '/workspace';
         const candidate = location.state?.from?.pathname || result.redirectTo;
@@ -144,24 +144,24 @@ const LoginPage = () => {
       } else if (result.status === 429) {
         // Rate limited
         setRateLimitSeconds(60);
-        const msg = result.error || 'Too many login attempts. Please try again later.';
+        const msg = result.error || 'Too many tries. Wait a minute and try again.';
         enqueueSnackbar(msg, { variant: 'warning' });
         setErrors({ submit: msg });
       } else if (result.status === 423) {
         // Account locked
         setIsLocked(true);
-        const msg = result.error || 'Account locked due to too many failed attempts.';
+        const msg = result.error || 'Your account is locked after too many wrong tries. Ask your admin.';
         enqueueSnackbar(msg, { variant: 'error', autoHideDuration: 10000 });
         setErrors({ submit: msg });
       } else {
-        const errorMessage = result.error || 'Login failed. Please check your credentials.';
+        const errorMessage = result.error || 'The email or password is not right. Check and try again.';
         enqueueSnackbar(errorMessage, { variant: 'error' });
         setErrors({ submit: errorMessage });
       }
     } catch (error) {
       console.error('Login error:', error);
-      enqueueSnackbar('An unexpected error occurred. Please try again.', { variant: 'error' });
-      setErrors({ submit: 'An unexpected error occurred.' });
+      enqueueSnackbar('We could not sign you in. Check your internet and try again.', { variant: 'error' });
+      setErrors({ submit: 'We could not sign you in. Check your internet and try again.' });
     } finally {
       setIsLoading(false);
     }
@@ -188,18 +188,18 @@ const LoginPage = () => {
         Welcome back
       </Typography>
       <Typography sx={{ fontSize: '0.92rem', color: 'rgba(255,255,255,0.74)', mb: 3 }}>
-        Sign in to your workspace.
+        Sign in to continue.
       </Typography>
 
       {/* Error / Rate Limit / Lockout Display */}
       {isLocked && (
         <Alert severity="error" sx={{ mb: 2 }}>
-          Your account has been locked after multiple failed login attempts. Please try again later or contact your administrator.
+          Your account is locked after too many wrong tries. Try again later, or ask your admin.
         </Alert>
       )}
       {rateLimitSeconds > 0 && (
         <Alert severity="warning" sx={{ mb: 2 }}>
-          Too many attempts. Please wait {rateLimitSeconds} seconds before trying again.
+          Too many tries. Wait {rateLimitSeconds} seconds, then try again.
         </Alert>
       )}
       {!isLocked && rateLimitSeconds <= 0 && (errors.submit || authError) && (
@@ -301,12 +301,12 @@ const LoginPage = () => {
           sx={{ py: 1.3, fontSize: '1rem', fontWeight: 700, borderRadius: '11px', boxShadow: '0 14px 28px rgba(30,136,229,0.4)' }}
         >
           {isLoading
-            ? 'Signing In...'
+            ? 'Signing in...'
             : rateLimitSeconds > 0
               ? `Try again in ${rateLimitSeconds}s`
               : isLocked
-                ? 'Account Locked'
-                : 'Sign In'}
+                ? 'Account locked'
+                : 'Sign in'}
         </Button>
 
         {/* Register */}
@@ -322,7 +322,7 @@ const LoginPage = () => {
           startIcon={<PersonAddAlt />}
           sx={{ py: 1.1, fontWeight: 700, borderRadius: '11px' }}
         >
-          Create a New Account
+          Create a new account
         </Button>
       </Box>
     </Box>

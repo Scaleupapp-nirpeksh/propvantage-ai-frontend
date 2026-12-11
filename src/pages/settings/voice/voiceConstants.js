@@ -2,20 +2,20 @@
 // Description: Labels shared by the playbook editor, list, and the lead-page picker.
 
 export const TOOL_LABELS = {
-  get_available_units: 'Check live availability & prices',
-  update_lead_qualification: 'Save what it learns about the requirement',
+  get_available_units: 'Check which flats are free, and prices',
+  update_lead_qualification: 'Save what the lead wants',
   schedule_site_visit: 'Book a site visit',
   set_follow_up: 'Set a follow-up date',
-  request_human_callback: 'Arrange a callback from the executive',
-  mark_do_not_call: 'Mark do-not-call',
+  request_human_callback: 'Ask the salesperson to call back',
+  mark_do_not_call: 'Mark as "do not call"',
 };
 
 export const HANDOVER_LABELS = {
-  asks_for_human: 'Caller asks for a person',
-  price_or_discount: 'Price negotiation or discount request',
-  payment_dispute: 'Disputes an amount or due date',
-  legal_or_loan: 'Legal, registration or loan questions',
-  complaint: 'Raises a complaint',
+  asks_for_human: 'The lead asks for a person',
+  price_or_discount: 'Asks for a lower price or a discount',
+  payment_dispute: 'Does not agree with an amount or due date',
+  legal_or_loan: 'Asks about legal work, registration or loans',
+  complaint: 'Makes a complaint',
   hot_buyer: 'Clearly ready to buy',
 };
 

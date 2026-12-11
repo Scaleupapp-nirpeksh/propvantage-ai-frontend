@@ -23,6 +23,7 @@ import { rolesAPI } from '../../services/api';
 import { PageHeader } from '../../components/common';
 import { DetailPageSkeleton } from '../../components/common/LoadingSkeleton';
 import PermissionCatalogGrid from '../../components/roles/PermissionCatalogGrid';
+import { serverReason } from '../../utils/plainError';
 
 // ---------------------------------------------------------------------------
 // CreateEditRolePage
@@ -104,7 +105,7 @@ const CreateEditRolePage = () => {
         }
       } catch (err) {
         if (!cancelled) {
-          enqueueSnackbar('Failed to load role data', { variant: 'error' });
+          enqueueSnackbar('We could not open this role. Check your internet and try again.', { variant: 'error' });
           navigate('/roles');
         }
       } finally {
@@ -144,9 +145,9 @@ const CreateEditRolePage = () => {
 
     // Name
     if (!name.trim()) {
-      next.name = 'Role name is required';
+      next.name = 'Enter a name for the role';
     } else if (name.trim().length > MAX_NAME_LENGTH) {
-      next.name = `Name must be ${MAX_NAME_LENGTH} characters or fewer`;
+      next.name = `Keep the name to ${MAX_NAME_LENGTH} letters or fewer`;
     }
 
     // Level
@@ -154,16 +155,16 @@ const CreateEditRolePage = () => {
     if (isOwnerRole) {
       // Owner role level cannot be changed — skip validation
     } else if (!level || isNaN(numLevel)) {
-      next.level = 'Level is required';
+      next.level = 'Enter a level';
     } else if (!isOwner && numLevel <= userRoleLevel) {
-      next.level = `Level must be greater than your level (${userRoleLevel})`;
+      next.level = `Level must be a bigger number than your own (${userRoleLevel})`;
     } else if (numLevel < 1) {
-      next.level = 'Level must be at least 1';
+      next.level = 'Level must be 1 or more';
     }
 
     // Permissions
     if (!isOwnerRole && selectedPermissions.length === 0) {
-      next.permissions = 'Select at least one permission';
+      next.permissions = 'Tick at least one thing this role can do';
     }
 
     setErrors(next);
@@ -193,18 +194,18 @@ const CreateEditRolePage = () => {
         } else {
           await rolesAPI.updateRole(roleId, payload);
         }
-        enqueueSnackbar('Role updated successfully', { variant: 'success' });
+        enqueueSnackbar('Role saved', { variant: 'success' });
       } else {
         await rolesAPI.createRole(payload);
-        enqueueSnackbar('Role created successfully', { variant: 'success' });
+        enqueueSnackbar('Role created', { variant: 'success' });
       }
 
       navigate('/roles');
     } catch (err) {
       const msg =
-        err.response?.data?.message ||
-        err.response?.data?.error ||
-        'Something went wrong. Please try again.';
+        
+        
+        serverReason(err, 'We could not save this role. Check the details and try again.');
       setApiError(msg);
       enqueueSnackbar(msg, { variant: 'error' });
     } finally {
@@ -217,15 +218,15 @@ const CreateEditRolePage = () => {
   // ------------------------------------------------------------------
   const pageTitle = isEditMode
     ? isOwnerRole
-      ? 'View Owner Role'
-      : 'Edit Role'
-    : 'Create Role';
+      ? 'Owner role'
+      : 'Edit role'
+    : 'New role';
 
   const pageSubtitle = isEditMode
     ? isOwnerRole
-      ? 'Owner role permissions are managed automatically'
-      : 'Update role details and permissions'
-    : 'Define a new role with custom permissions';
+      ? 'The owner can do everything'
+      : 'Change the name and what this role can do'
+    : 'Name the role and choose what it can do';
 
   // ------------------------------------------------------------------
   // Loading state
@@ -242,7 +243,7 @@ const CreateEditRolePage = () => {
               onClick={() => navigate('/roles')}
               sx={{ textTransform: 'none' }}
             >
-              Back to Roles
+              Back to roles
             </Button>
           }
           loading
@@ -267,7 +268,7 @@ const CreateEditRolePage = () => {
             onClick={() => navigate('/roles')}
             sx={{ textTransform: 'none' }}
           >
-            Back to Roles
+            Back to roles
           </Button>
         }
       />
@@ -275,7 +276,7 @@ const CreateEditRolePage = () => {
       {/* ---- Owner role alert ---- */}
       {isOwnerRole && (
         <Alert severity="info" sx={{ mb: 3 }}>
-          The Organization Owner role cannot have its name, level, or permissions modified.
+          The owner role cannot be changed.
         </Alert>
       )}
 
@@ -297,7 +298,7 @@ const CreateEditRolePage = () => {
         }}
       >
         <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2.5 }}>
-          Role Details
+          Role details
         </Typography>
 
         <Grid container spacing={3}>
@@ -306,7 +307,7 @@ const CreateEditRolePage = () => {
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
               {/* Name */}
               <TextField
-                label="Role Name"
+                label="Role name"
                 value={name}
                 onChange={(e) => {
                   setName(e.target.value);
@@ -323,7 +324,7 @@ const CreateEditRolePage = () => {
 
               {/* Description */}
               <TextField
-                label="Description"
+                label="What this role is for"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 fullWidth
@@ -350,7 +351,7 @@ const CreateEditRolePage = () => {
                 error={Boolean(errors.level)}
                 helperText={
                   errors.level ||
-                  `Lower number = higher authority. Must be greater than your level (${userRoleLevel}).`
+                  `A smaller number means more senior. Use a number bigger than your own (${userRoleLevel}).`
                 }
                 size="small"
                 InputProps={{ inputProps: { min: 1 } }}
@@ -362,16 +363,16 @@ const CreateEditRolePage = () => {
           <Grid item xs={12} md={5}>
             {!isEditMode && (
               <FormControl fullWidth size="small">
-                <InputLabel id="template-role-label">Start from template</InputLabel>
+                <InputLabel id="template-role-label">Copy from another role</InputLabel>
                 <Select
                   labelId="template-role-label"
                   value={templateRoleId}
                   onChange={handleTemplateChange}
-                  label="Start from template"
+                  label="Copy from another role"
                   disabled={submitting}
                 >
                   <MenuItem value="">
-                    <em>None (blank role)</em>
+                    <em>None (start empty)</em>
                   </MenuItem>
                   {allRoles.map((role) => {
                     const id = role._id || role.id;
@@ -420,8 +421,8 @@ const CreateEditRolePage = () => {
                 }}
               >
                 <Typography variant="body2" color="text.secondary">
-                  Editing role <strong>{existingRole?.name}</strong>. Adjust the
-                  fields and permissions below, then save your changes.
+                  You are changing the role <strong>{existingRole?.name}</strong>.
+                  Make your changes below, then save.
                 </Typography>
               </Box>
             )}
@@ -441,11 +442,11 @@ const CreateEditRolePage = () => {
       >
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
           <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
-            Permissions
+            What this role can do
           </Typography>
           {selectedPermissions.length > 0 && (
             <Chip
-              label={`${selectedPermissions.length} selected`}
+              label={`${selectedPermissions.length} ticked`}
               size="small"
               sx={{
                 height: 24,
@@ -503,8 +504,8 @@ const CreateEditRolePage = () => {
             {submitting
               ? 'Saving...'
               : isEditMode
-                ? 'Save Changes'
-                : 'Create Role'}
+                ? 'Save changes'
+                : 'Create role'}
           </Button>
         ) : (
           <Button
@@ -514,7 +515,7 @@ const CreateEditRolePage = () => {
             disabled={submitting}
             sx={{ textTransform: 'none', minWidth: 140 }}
           >
-            {submitting ? 'Saving...' : 'Save Description'}
+            {submitting ? 'Saving...' : 'Save'}
           </Button>
         )}
       </Box>

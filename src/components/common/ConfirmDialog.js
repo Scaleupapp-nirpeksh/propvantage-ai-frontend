@@ -27,7 +27,7 @@ const variantConfig = {
  */
 const ConfirmDialog = ({
   open, title, message,
-  confirmLabel = 'Confirm', cancelLabel = 'Cancel',
+  confirmLabel = 'Yes', cancelLabel = 'Cancel',
   variant = 'danger', onConfirm, onCancel, loading = false,
 }) => {
   const cfg = variantConfig[variant] || variantConfig.info;

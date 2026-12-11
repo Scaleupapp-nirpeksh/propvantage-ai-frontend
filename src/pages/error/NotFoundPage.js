@@ -58,7 +58,7 @@ const NotFoundPage = () => {
       </Typography>
 
       <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 400, mb: 4 }}>
-        The page you're looking for doesn't exist or has been moved. Let's get you back on track.
+        This page does not exist, or it has moved.
       </Typography>
 
       {/* Actions */}
@@ -69,7 +69,7 @@ const NotFoundPage = () => {
           onClick={() => navigate(-1)}
           sx={{ borderRadius: 2 }}
         >
-          Go Back
+          Go back
         </Button>
         <Button
           variant="contained"
@@ -77,7 +77,7 @@ const NotFoundPage = () => {
           onClick={() => navigate('/dashboard')}
           sx={{ borderRadius: 2 }}
         >
-          Dashboard
+          Home
         </Button>
       </Box>
     </Box>

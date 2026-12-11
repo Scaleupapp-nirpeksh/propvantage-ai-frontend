@@ -13,6 +13,7 @@ import { projectAccessAPI, userAPI } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { PageHeader, EmptyState } from '../../components/common';
 import { formatDate, formatName } from '../../utils/formatters';
+import { serverReason } from '../../utils/plainError';
 
 // ─── Add Users Modal ──────────────────────────────────────────────────────────
 const AddUsersModal = ({ open, onClose, projectId, projectName, alreadyAssigned, onSuccess }) => {
@@ -31,7 +32,7 @@ const AddUsersModal = ({ open, onClose, projectId, projectName, alreadyAssigned,
         const users = res.data?.data?.users || res.data?.data || res.data || [];
         setAllUsers(Array.isArray(users) ? users : []);
       })
-      .catch(() => enqueueSnackbar('Failed to load users', { variant: 'error' }))
+      .catch(() => enqueueSnackbar('We could not open the list of people. Check your internet and try again.', { variant: 'error' }))
       .finally(() => setLoading(false));
   }, [open, enqueueSnackbar]);
 
@@ -49,15 +50,15 @@ const AddUsersModal = ({ open, onClose, projectId, projectName, alreadyAssigned,
     if (!selected.length) return;
     setSubmitting(true);
     try {
-      const res = await projectAccessAPI.bulkAssign(selected, [projectId]);
+      await projectAccessAPI.bulkAssign(selected, [projectId]);
       enqueueSnackbar(
-        res.data?.message || `Added ${selected.length} member(s) to ${projectName}`,
+        `${selected.length} ${selected.length !== 1 ? 'people' : 'person'} added to ${projectName}`,
         { variant: 'success' }
       );
       onSuccess();
       onClose();
     } catch (err) {
-      const msg = err.response?.data?.message || 'Failed to assign users';
+      const msg = serverReason(err, 'We could not add these people. Try again.');
       enqueueSnackbar(msg, { variant: err.response?.status === 409 ? 'info' : 'error' });
     } finally {
       setSubmitting(false);
@@ -67,13 +68,13 @@ const AddUsersModal = ({ open, onClose, projectId, projectName, alreadyAssigned,
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        Add Users to {projectName}
+        Add people to {projectName}
         <IconButton size="small" onClick={onClose}><Close /></IconButton>
       </DialogTitle>
       <DialogContent dividers sx={{ p: 0 }}>
         <Box sx={{ p: 2, pb: 1 }}>
           <TextField
-            size="small" fullWidth placeholder="Search users..."
+            size="small" fullWidth placeholder="Search by name"
             value={search} onChange={(e) => setSearch(e.target.value)}
             InputProps={{ startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 18 }} /></InputAdornment> }}
           />
@@ -83,7 +84,7 @@ const AddUsersModal = ({ open, onClose, projectId, projectName, alreadyAssigned,
         ) : available.length === 0 ? (
           <Box sx={{ textAlign: 'center', py: 4 }}>
             <Typography variant="body2" color="text.secondary">
-              {allUsers.length === 0 ? 'No users found' : 'All users already have access'}
+              {allUsers.length === 0 ? 'No people yet' : 'Everyone can already open this project'}
             </Typography>
           </Box>
         ) : (
@@ -115,7 +116,7 @@ const AddUsersModal = ({ open, onClose, projectId, projectName, alreadyAssigned,
           disabled={!selected.length || submitting}
           startIcon={submitting ? <CircularProgress size={14} /> : <Add />}
         >
-          Add Users
+          Add people
         </Button>
       </DialogActions>
     </Dialog>
@@ -147,7 +148,7 @@ const ProjectAccessPage = () => {
         const assignments = res.data?.data || [];
         setProjects(assignments.map((a) => a.project).filter(Boolean));
       })
-      .catch(() => enqueueSnackbar('Failed to load projects', { variant: 'error' }))
+      .catch(() => enqueueSnackbar('We could not open your projects. Check your internet and try again.', { variant: 'error' }))
       .finally(() => setLoadingProjects(false));
   }, [enqueueSnackbar]);
 
@@ -159,7 +160,7 @@ const ProjectAccessPage = () => {
       const res = await projectAccessAPI.getProjectUsers(projectId);
       setMembers(res.data?.data || []);
     } catch {
-      enqueueSnackbar('Failed to load team members', { variant: 'error' });
+      enqueueSnackbar('We could not open the team list. Check your internet and try again.', { variant: 'error' });
     } finally {
       setLoadingMembers(false);
     }
@@ -175,10 +176,10 @@ const ProjectAccessPage = () => {
     setRevoking(userId);
     try {
       await projectAccessAPI.revokeUser(userId, selectedProject._id);
-      enqueueSnackbar('Access revoked', { variant: 'success' });
+      enqueueSnackbar('Removed from the project', { variant: 'success' });
       setMembers((prev) => prev.filter((m) => (m.user?._id || m.user) !== userId));
     } catch {
-      enqueueSnackbar('Failed to revoke access', { variant: 'error' });
+      enqueueSnackbar('We could not remove this person. Try again.', { variant: 'error' });
     } finally {
       setRevoking(null);
       setConfirmRevoke(null);
@@ -192,8 +193,8 @@ const ProjectAccessPage = () => {
   return (
     <Box>
       <PageHeader
-        title="Project Access"
-        subtitle="Manage who has access to each project"
+        title="Who sees which project"
+        subtitle="Choose which projects each person can open"
       />
 
       <Box sx={{ display: 'flex', gap: 2, minHeight: 500 }}>
@@ -213,7 +214,7 @@ const ProjectAccessPage = () => {
         >
           <Box sx={{ p: 1.5 }}>
             <TextField
-              size="small" fullWidth placeholder="Search projects..."
+              size="small" fullWidth placeholder="Search projects"
               value={projectSearch} onChange={(e) => setProjectSearch(e.target.value)}
               InputProps={{ startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 16 }} /></InputAdornment> }}
               inputProps={{ style: { fontSize: '0.8125rem' } }}
@@ -226,7 +227,7 @@ const ProjectAccessPage = () => {
             ) : filteredProjects.length === 0 ? (
               <Box sx={{ p: 2, textAlign: 'center' }}>
                 <Typography variant="body2" color="text.secondary">
-                  {projects.length === 0 ? 'No projects available' : 'No results'}
+                  {projects.length === 0 ? 'No projects yet' : 'Nothing matches your search'}
                 </Typography>
               </Box>
             ) : (
@@ -284,7 +285,7 @@ const ProjectAccessPage = () => {
             >
               <Box sx={{ textAlign: 'center', color: 'text.secondary' }}>
                 <FolderSpecial sx={{ fontSize: 48, mb: 1, opacity: 0.3 }} />
-                <Typography variant="body2">Select a project to manage access</Typography>
+                <Typography variant="body2">Pick a project to see who can open it</Typography>
               </Box>
             </Paper>
           ) : (
@@ -294,7 +295,7 @@ const ProjectAccessPage = () => {
                 <Box>
                   <Typography variant="subtitle1" fontWeight={700}>{selectedProject.name}</Typography>
                   <Typography variant="caption" color="text.secondary">
-                    {members.length} member{members.length !== 1 ? 's' : ''} with access
+                    {members.length} {members.length !== 1 ? 'people' : 'person'} can open this project
                   </Typography>
                 </Box>
                 {canManage && (
@@ -302,7 +303,7 @@ const ProjectAccessPage = () => {
                     size="small" variant="contained" startIcon={<Add />}
                     onClick={() => setAddOpen(true)} sx={{ textTransform: 'none' }}
                   >
-                    Add Users
+                    Add people
                   </Button>
                 )}
               </Box>
@@ -312,7 +313,7 @@ const ProjectAccessPage = () => {
                 {loadingMembers ? (
                   <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress size={28} /></Box>
                 ) : members.length === 0 ? (
-                  <EmptyState title="No members assigned" description="No users have been assigned to this project." />
+                  <EmptyState title="Nobody added yet" description="Add people so they can open this project." />
                 ) : (
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                     {members.map((assignment) => {
@@ -347,12 +348,12 @@ const ProjectAccessPage = () => {
                               )}
                             </Box>
                             <Typography variant="caption" color="text.secondary">
-                              Added by {assignedBy ? `${assignedBy.firstName} ${assignedBy.lastName}` : 'system'}
+                              Added by {assignedBy ? `${assignedBy.firstName} ${assignedBy.lastName}` : 'the app'}
                               {assignment.assignedAt ? ` · ${formatDate(assignment.assignedAt, { format: 'medium' })}` : ''}
                             </Typography>
                           </Box>
                           {canManage && (
-                            <Tooltip title={isSelf ? 'Remove your own access' : 'Revoke access'}>
+                            <Tooltip title={isSelf ? 'Remove yourself' : 'Remove from project'}>
                               <IconButton
                                 size="small"
                                 color={isSelf ? 'warning' : 'default'}
@@ -392,21 +393,21 @@ const ProjectAccessPage = () => {
       <Dialog open={!!confirmRevoke} onClose={() => setConfirmRevoke(null)} maxWidth="xs" fullWidth>
         <DialogTitle sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           {confirmRevoke?.user?._id === currentUser?._id && <Warning color="warning" />}
-          Revoke Access
+          Remove from project
         </DialogTitle>
         <DialogContent>
           {confirmRevoke?.user?._id === currentUser?._id ? (
             <>
-              <Alert severity="warning" sx={{ mb: 2 }}>You are removing your own access to this project.</Alert>
+              <Alert severity="warning" sx={{ mb: 2 }}>You are removing yourself from this project.</Alert>
               <Typography variant="body2">
-                After revoking, you won't be able to see <strong>{selectedProject?.name}</strong> until someone re-assigns you.
+                You will not see <strong>{selectedProject?.name}</strong> until someone adds you again.
               </Typography>
             </>
           ) : (
             <Typography variant="body2">
-              Removing{' '}
+              If you remove{' '}
               <strong>{formatName(confirmRevoke?.user?.firstName, confirmRevoke?.user?.lastName, { format: 'full' })}</strong>{' '}
-              from <strong>{selectedProject?.name}</strong> will hide all project data from them. Their existing work will NOT be deleted but they won't be able to see or edit it. This can be reversed by re-assigning them.
+              from <strong>{selectedProject?.name}</strong>, they will not see this project any more. Their work is not deleted. You can add them again later.
             </Typography>
           )}
         </DialogContent>
@@ -418,7 +419,7 @@ const ProjectAccessPage = () => {
             onClick={() => handleRevoke(confirmRevoke)}
             disabled={!!revoking}
           >
-            {revoking ? <CircularProgress size={14} /> : 'Revoke Access'}
+            {revoking ? <CircularProgress size={14} /> : 'Remove'}
           </Button>
         </DialogActions>
       </Dialog>

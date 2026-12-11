@@ -17,20 +17,20 @@ const SettingsPage = () => {
 
   // Same access rules as the side menu.
   const sections = [
-    { title: 'Users', description: 'Invite people, change roles, deactivate accounts.', icon: People, path: '/settings/users', allowed: canAccess.userManagement() },
-    { title: 'Roles', description: 'Define what each role can see and do.', icon: AdminPanelSettings, path: '/roles', allowed: canAccess.systemSettings() },
-    { title: 'Project Access', description: 'Choose which projects each person can open.', icon: VpnKey, path: '/settings/project-access', allowed: canAccess.projectManagement() },
-    { title: 'Helpdesk', description: 'Support email address and ticket settings.', icon: ConfirmationNumber, path: '/settings/support', allowed: true },
-    { title: 'Voice Agent', description: 'AI calling: playbooks, calling hours and scheduled calls.', icon: RecordVoiceOver, path: '/settings/voice', allowed: true },
-    { title: 'Accounting', description: 'Send buyers, invoices and receipts to NetSuite.', icon: AccountBalance, path: '/settings/accounting', allowed: isOwner || (checkPerm && checkPerm('integrations:manage')) },
-    { title: 'Import Data', description: 'Load leads, units and sales from Excel.', icon: CloudUpload, path: '/settings/import-data', allowed: isOwner || roleName === 'Business Head' },
-    { title: 'Notifications', description: 'Choose which alerts you receive.', icon: Notifications, path: '/settings/notifications', allowed: true },
-    { title: 'My Profile', description: 'Your name, phone number and password.', icon: Person, path: '/profile', allowed: true },
+    { title: 'People', description: 'Add people, change their role, or switch off an account.', icon: People, path: '/settings/users', allowed: canAccess.userManagement() },
+    { title: 'Roles', description: 'Decide what each role can see and do.', icon: AdminPanelSettings, path: '/roles', allowed: canAccess.systemSettings() },
+    { title: 'Who sees which project', description: 'Choose which projects each person can open.', icon: VpnKey, path: '/settings/project-access', allowed: canAccess.projectManagement() },
+    { title: 'Help requests', description: 'Where help requests from your team are sent.', icon: ConfirmationNumber, path: '/settings/support', allowed: true },
+    { title: 'Automatic calls', description: 'Let the app phone leads for you: what it says and when it calls.', icon: RecordVoiceOver, path: '/settings/voice', allowed: true },
+    { title: 'Accounts software', description: 'Keep buyers, bills and receipts in step with NetSuite.', icon: AccountBalance, path: '/settings/accounting', allowed: isOwner || (checkPerm && checkPerm('integrations:manage')) },
+    { title: 'Bring in data', description: 'Load leads, flats and bookings from Excel.', icon: CloudUpload, path: '/settings/import-data', allowed: isOwner || roleName === 'Business Head' },
+    { title: 'Alerts', description: 'Choose which alerts you get.', icon: Notifications, path: '/settings/notifications', allowed: true },
+    { title: 'My details', description: 'Your name, phone number and password.', icon: Person, path: '/profile', allowed: true },
   ].filter((s) => s.allowed);
 
   return (
     <Box>
-      <PageHeader title="Settings" subtitle="Manage your organisation and your account" icon={Settings} />
+      <PageHeader title="Settings" subtitle="Your company and your own account" icon={Settings} />
 
       <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 2, mb: 3 }}>
         <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap" useFlexGap>
@@ -39,7 +39,6 @@ const SettingsPage = () => {
             <Typography variant="caption" color="text.secondary">Organisation</Typography>
             <Typography variant="h6" fontWeight={700} noWrap>{organization?.name || '—'}</Typography>
           </Box>
-          {organization?.type && <Chip size="small" label={String(organization.type).replace(/_/g, ' ')} sx={{ textTransform: 'capitalize' }} />}
           {roleName && <Chip size="small" variant="outlined" label={`Signed in as ${roleName}`} />}
         </Stack>
       </Paper>

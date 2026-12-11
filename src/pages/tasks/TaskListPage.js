@@ -93,7 +93,7 @@ const TaskListPage = () => {
       setTasks(result.tasks || []);
       setPagination(result.pagination || { total: 0, page: 1, limit: 20 });
     } catch {
-      enqueueSnackbar('Failed to load tasks', { variant: 'error' });
+      enqueueSnackbar('We could not load the tasks. Check your internet and try again.', { variant: 'error' });
     } finally {
       setLoading(false);
     }
@@ -107,7 +107,7 @@ const TaskListPage = () => {
       enqueueSnackbar('Status updated', { variant: 'success' });
       fetchTasks();
     } catch {
-      enqueueSnackbar('Failed to update status', { variant: 'error' });
+      enqueueSnackbar('We could not change the status. Try again.', { variant: 'error' });
     }
   };
 
@@ -119,7 +119,7 @@ const TaskListPage = () => {
       setDeleteDialog(null);
       fetchTasks();
     } catch {
-      enqueueSnackbar('Failed to delete task', { variant: 'error' });
+      enqueueSnackbar('We could not delete this task. Try again.', { variant: 'error' });
     }
   };
 
@@ -131,7 +131,7 @@ const TaskListPage = () => {
       setSelected([]);
       fetchTasks();
     } catch {
-      enqueueSnackbar('Bulk update failed', { variant: 'error' });
+      enqueueSnackbar('We could not update these tasks. Try again.', { variant: 'error' });
     }
   };
 
@@ -150,13 +150,13 @@ const TaskListPage = () => {
     if (selected.length === 0 || !assignTarget) return;
     try {
       await tasksAPI.bulkAssign({ taskIds: selected, assignedTo: assignTarget._id || assignTarget.id });
-      enqueueSnackbar(`${selected.length} tasks assigned`, { variant: 'success' });
+      enqueueSnackbar(`${selected.length} tasks given`, { variant: 'success' });
       setSelected([]);
       setAssignAnchor(null);
       setAssignTarget(null);
       fetchTasks();
     } catch {
-      enqueueSnackbar('Bulk assign failed', { variant: 'error' });
+      enqueueSnackbar('We could not give these tasks. Try again.', { variant: 'error' });
     }
   };
 
@@ -200,7 +200,7 @@ const TaskListPage = () => {
     { id: 'taskNumber', label: '#', width: 80, sortable: true },
     {
       id: 'title',
-      label: 'Title',
+      label: 'Task',
       render: (val) => val,
       sortable: true,
     },
@@ -231,13 +231,13 @@ const TaskListPage = () => {
     },
     {
       id: 'assignedTo',
-      label: 'Assignee',
+      label: 'Given to',
       width: 120,
       render: (user) => user ? formatName(user.firstName, user.lastName, { format: 'full' }) : '-',
     },
     {
       id: 'dueDate',
-      label: 'Due Date',
+      label: 'Due date',
       width: 110,
       sortable: true,
       render: (_, row) => {
@@ -262,7 +262,7 @@ const TaskListPage = () => {
   if (loading) {
     return (
       <Box>
-        <PageHeader title="All Tasks" loading />
+        <PageHeader title="All tasks" loading />
         <TableSkeleton />
       </Box>
     );
@@ -271,7 +271,7 @@ const TaskListPage = () => {
   return (
     <Box>
       <PageHeader
-        title="All Tasks"
+        title="All tasks"
         subtitle={`${pagination.total} tasks`}
         actions={
           <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
@@ -281,7 +281,7 @@ const TaskListPage = () => {
             </ToggleButtonGroup>
             {canCreate && (
               <Button variant="contained" startIcon={<Add />} onClick={() => navigate('/tasks/create')} sx={{ textTransform: 'none' }}>
-                Create Task
+                Add task
               </Button>
             )}
           </Box>
@@ -297,10 +297,10 @@ const TaskListPage = () => {
           selected.length > 0 && canBulk ? (
             <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
               <Button size="small" variant="outlined" onClick={() => handleBulkStatusChange('Completed')} sx={{ textTransform: 'none' }}>
-                Complete ({selected.length})
+                Mark completed ({selected.length})
               </Button>
               <Button size="small" variant="outlined" startIcon={<PersonAdd sx={{ fontSize: 16 }} />} onClick={handleBulkAssignOpen} sx={{ textTransform: 'none' }}>
-                Assign ({selected.length})
+                Give to ({selected.length})
               </Button>
               <Button size="small" variant="outlined" color="error" onClick={() => setSelected([])} sx={{ textTransform: 'none' }}>
                 Clear
@@ -317,7 +317,7 @@ const TaskListPage = () => {
                     getOptionLabel={(u) => `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email || ''}
                     value={assignTarget}
                     onChange={(_, val) => setAssignTarget(val)}
-                    renderInput={(params) => <TextField {...params} label="Assign to" size="small" autoFocus />}
+                    renderInput={(params) => <TextField {...params} label="Give to" size="small" autoFocus />}
                     isOptionEqualToValue={(opt, val) => (opt._id || opt.id) === (val?._id || val?.id)}
                     size="small"
                   />
@@ -329,7 +329,7 @@ const TaskListPage = () => {
                     onClick={handleBulkAssign}
                     sx={{ mt: 1.5, textTransform: 'none' }}
                   >
-                    Assign {selected.length} task(s)
+                    Give {selected.length} task(s)
                   </Button>
                 </Box>
               </Popover>
@@ -341,8 +341,8 @@ const TaskListPage = () => {
       {tasks.length === 0 ? (
         <EmptyState
           title="No tasks found"
-          description="Try adjusting your filters or create a new task"
-          action={canCreate ? { label: 'Create Task', onClick: () => navigate('/tasks/create') } : undefined}
+          description="Change the filters or add a task."
+          action={canCreate ? { label: 'Add task', onClick: () => navigate('/tasks/create') } : undefined}
         />
       ) : (
         <DataTable
@@ -373,8 +373,8 @@ const TaskListPage = () => {
 
       <ConfirmDialog
         open={Boolean(deleteDialog)}
-        title="Delete Task"
-        message="Are you sure you want to delete this task? This action cannot be undone."
+        title="Delete task"
+        message="Delete this task? You cannot undo this."
         confirmLabel="Delete"
         confirmColor="error"
         onConfirm={handleDelete}

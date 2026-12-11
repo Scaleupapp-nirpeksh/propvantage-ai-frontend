@@ -11,6 +11,7 @@ import { useSnackbar } from 'notistack';
 import { useAuth } from '../../context/AuthContext';
 import { supportAPI } from '../../services/api';
 import { PageHeader } from '../../components/common';
+import { serverReason } from '../../utils/plainError';
 
 const PREFIXES = ['legal', 'sales', 'crm', 'finance'];
 
@@ -31,7 +32,7 @@ const SupportSettingsPage = () => {
       const res = await supportAPI.getInbox();
       setAddress(res.data?.data?.address || '');
     } catch (err) {
-      enqueueSnackbar(err.response?.data?.message || 'Failed to load the helpdesk address.', { variant: 'error' });
+      enqueueSnackbar('We could not open the help address. Check your internet and try again.', { variant: 'error' });
     } finally {
       setLoading(false);
     }
@@ -41,7 +42,7 @@ const SupportSettingsPage = () => {
 
   const copy = () => {
     navigator.clipboard?.writeText(address);
-    enqueueSnackbar('Helpdesk address copied.', { variant: 'success' });
+    enqueueSnackbar('Address copied', { variant: 'success' });
   };
 
   const regenerate = async () => {
@@ -51,9 +52,9 @@ const SupportSettingsPage = () => {
       setAddress(res.data?.data?.address || '');
       setRegenOpen(false);
       setSlug('');
-      enqueueSnackbar('Helpdesk address updated.', { variant: 'success' });
+      enqueueSnackbar('Address changed', { variant: 'success' });
     } catch (err) {
-      enqueueSnackbar(err.response?.data?.message || 'Failed to update the address.', { variant: 'error' });
+      enqueueSnackbar(serverReason(err, 'We could not change the address. Use only letters and numbers and try again.'), { variant: 'error' });
     } finally {
       setBusy(false);
     }
@@ -61,17 +62,17 @@ const SupportSettingsPage = () => {
 
   return (
     <Box>
-      <PageHeader title="Helpdesk settings" subtitle="Your support email address for clients" icon={SupportAgent} />
+      <PageHeader title="Help requests" subtitle="The email address buyers write to for help" icon={SupportAgent} />
 
       <Paper variant="outlined" sx={{ p: { xs: 2.5, sm: 4 }, borderRadius: 2, maxWidth: 760 }}>
         <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mb: 1 }}>
           <MarkEmailRead color="primary" />
-          <Typography variant="h6" fontWeight={700}>Your helpdesk address</Typography>
+          <Typography variant="h6" fontWeight={700}>Your help address</Typography>
         </Stack>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2.5 }}>
-          Share this address with your clients. Any email they send here is automatically
-          turned into a ticket, the client gets an instant acknowledgement with a live status
-          link, and the request is assigned to the right department head.
+          Give this address to your buyers. Every email they send here becomes
+          a help request. The buyer gets a reply at once with a link to follow it,
+          and the request goes to the right department head.
         </Typography>
 
         {loading ? (
@@ -99,42 +100,42 @@ const SupportSettingsPage = () => {
             <Divider sx={{ my: 3 }} />
 
             <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1 }}>
-              How it routes
+              Who gets each request
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-              Ask clients to start the subject line with the area their query relates to (case-insensitive).
-              The ticket is auto-assigned to that department's head:
+              Ask buyers to start the email subject with one of these words.
+              The request then goes to the head of that department:
             </Typography>
             <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
               {PREFIXES.map((p) => (
                 <Chip key={p} label={`${p} — …`} size="small" sx={{ textTransform: 'capitalize' }} />
               ))}
-              <Chip label="anything else → triage" size="small" variant="outlined" />
+              <Chip label="anything else → sorted by hand" size="small" variant="outlined" />
             </Stack>
           </>
         )}
       </Paper>
 
       <Dialog open={regenOpen} onClose={() => setRegenOpen(false)} maxWidth="xs" fullWidth>
-        <DialogTitle>Change helpdesk address</DialogTitle>
+        <DialogTitle>Change help address</DialogTitle>
         <DialogContent>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-            Pick a new prefix. Existing clients using the old address will no longer reach you, so
-            change this only during setup.
+            Pick a new first part for the address. Emails sent to the old address will stop reaching you, so
+            change this only while setting up.
           </Typography>
           <TextField
-            label="New prefix"
+            label="New first part"
             placeholder="e.g. 25south"
             value={slug}
             onChange={(e) => setSlug(e.target.value)}
             fullWidth size="small"
-            helperText="Letters and numbers only. Leave blank to derive from your organization name."
+            helperText="Letters and numbers only. Leave empty to use your company name."
           />
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setRegenOpen(false)} disabled={busy}>Cancel</Button>
           <Button variant="contained" onClick={regenerate} disabled={busy}>
-            {busy ? 'Updating…' : 'Update address'}
+            {busy ? 'Saving…' : 'Change address'}
           </Button>
         </DialogActions>
       </Dialog>

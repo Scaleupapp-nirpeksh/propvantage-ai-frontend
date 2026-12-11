@@ -132,14 +132,14 @@ const getNavigationItems = (userRole, canAccess, isOwner, checkPerm) => {
       items: [
         {
           id: 'home',
-          title: 'Home',
+          title: 'Ask',
           icon: HomeIcon,
           path: '/',
           requiredAccess: () => true,
         },
         {
           id: 'workspace',
-          title: 'My View',
+          title: 'My dashboard',
           icon: ViewQuilt,
           path: '/workspace',
           requiredAccess: () => true,
@@ -148,7 +148,7 @@ const getNavigationItems = (userRole, canAccess, isOwner, checkPerm) => {
     },
     // OPERATIONS
     {
-      section: 'OPERATIONS',
+      section: 'DAILY WORK',
       items: [
         {
           id: 'projects',
@@ -157,8 +157,8 @@ const getNavigationItems = (userRole, canAccess, isOwner, checkPerm) => {
           path: '/projects',
           requiredAccess: () => canAccess.viewAllProjects(),
           children: [
-            { id: 'projects-list', title: 'All Projects', icon: Apartment, path: '/projects' },
-            { id: 'projects-create', title: 'Create Project', icon: LocationCity, path: '/projects/create', requiredAccess: () => canAccess.projectManagement() },
+            { id: 'projects-list', title: 'All projects', icon: Apartment, path: '/projects' },
+            { id: 'projects-create', title: 'New project', icon: LocationCity, path: '/projects/create', requiredAccess: () => canAccess.projectManagement() },
           ],
         },
         {
@@ -168,22 +168,22 @@ const getNavigationItems = (userRole, canAccess, isOwner, checkPerm) => {
           path: '/leads',
           requiredAccess: () => canAccess.leadManagement(),
           children: [
-            { id: 'leads-list', title: 'All Leads', icon: PersonPin, path: '/leads' },
-            { id: 'leads-pipeline', title: 'Funnel', icon: TrendingUp, path: '/leads/pipeline' },
-            { id: 'leads-create', title: 'Add Lead', icon: PersonAdd, path: '/leads/create' },
+            { id: 'leads-list', title: 'All leads', icon: PersonPin, path: '/leads' },
+            { id: 'leads-pipeline', title: 'Stages', icon: TrendingUp, path: '/leads/pipeline' },
+            { id: 'leads-create', title: 'Add lead', icon: PersonAdd, path: '/leads/create' },
           ],
         },
         {
           id: 'sales',
-          title: 'Sales & Bookings',
+          title: 'Bookings',
           icon: AttachMoney,
           path: '/sales',
           requiredAccess: () => canAccess.salesPipeline(),
           children: [
-            { id: 'sales-list', title: 'All Sales', icon: Assignment, path: '/sales' },
-            { id: 'sales-create', title: 'New Booking', icon: NoteAdd, path: '/sales/create' },
-            { id: 'sales-pipeline', title: 'Pipeline', icon: Timeline, path: '/sales/pipeline', requiredAccess: () => canAccess.salesPipeline() },
-            { id: 'sales-reports', title: 'Sales Reports', icon: BarChart, path: '/sales/reports', requiredAccess: () => canAccess.salesReports() },
+            { id: 'sales-list', title: 'All bookings', icon: Assignment, path: '/sales' },
+            { id: 'sales-create', title: 'New booking', icon: NoteAdd, path: '/sales/create' },
+            { id: 'sales-pipeline', title: 'Stages', icon: Timeline, path: '/sales/pipeline', requiredAccess: () => canAccess.salesPipeline() },
+            { id: 'sales-reports', title: 'Sales reports', icon: BarChart, path: '/sales/reports', requiredAccess: () => canAccess.salesReports() },
             { id: 'invoices', title: 'Invoices', icon: Receipt, path: '/sales/invoices', requiredAccess: () => canAccess.salesReports() },
           ],
         },
@@ -195,10 +195,10 @@ const getNavigationItems = (userRole, canAccess, isOwner, checkPerm) => {
           requiredAccess: () => canAccess.salesPipeline(),
           children: [
             { id: 'payment-dashboard', title: 'Overview', icon: MonetizationOn, path: '/payments/dashboard' },
-            { id: 'due-today', title: 'Due Today', icon: Today, path: '/payments/due-today' },
-            { id: 'overdue', title: 'Overdue', icon: Warning, path: '/payments/overdue' },
+            { id: 'due-today', title: 'Due today', icon: Today, path: '/payments/due-today' },
+            { id: 'overdue', title: 'Late', icon: Warning, path: '/payments/overdue' },
             { id: 'payment-reports', title: 'Reports', icon: Assessment, path: '/payments/reports', requiredAccess: () => canAccess.salesReports() },
-            { id: 'payment-plans', title: 'Payment Plans', icon: AccountBalanceWallet, path: '/sales/payment-plans', requiredAccess: () => canAccess.salesPipeline() },
+            { id: 'payment-plans', title: 'Payment plans', icon: AccountBalanceWallet, path: '/sales/payment-plans', requiredAccess: () => canAccess.salesPipeline() },
           ],
         },
         {
@@ -208,17 +208,17 @@ const getNavigationItems = (userRole, canAccess, isOwner, checkPerm) => {
           path: '/tasks',
           requiredAccess: () => canAccess.taskManagement(),
           children: [
-            { id: 'my-tasks', title: 'My Tasks', icon: Assignment, path: '/tasks' },
-            { id: 'all-tasks', title: 'All Tasks', icon: ListAlt, path: '/tasks/all' },
-            { id: 'kanban', title: 'Kanban Board', icon: ViewKanban, path: '/tasks/kanban' },
-            { id: 'team-tasks', title: 'Team View', icon: GroupWork, path: '/tasks/team', requiredAccess: () => canAccess.taskTeamView() },
-            { id: 'task-analytics', title: 'Analytics', icon: Assessment, path: '/tasks/analytics', requiredAccess: () => canAccess.taskAnalytics() },
-            { id: 'task-templates', title: 'Templates', icon: Description, path: '/tasks/templates', requiredAccess: () => canAccess.taskTemplates() },
+            { id: 'my-tasks', title: 'My tasks', icon: Assignment, path: '/tasks' },
+            { id: 'all-tasks', title: 'All tasks', icon: ListAlt, path: '/tasks/all' },
+            { id: 'kanban', title: 'Board', icon: ViewKanban, path: '/tasks/kanban' },
+            { id: 'team-tasks', title: 'Team tasks', icon: GroupWork, path: '/tasks/team', requiredAccess: () => canAccess.taskTeamView() },
+            { id: 'task-analytics', title: 'Task numbers', icon: Assessment, path: '/tasks/analytics', requiredAccess: () => canAccess.taskAnalytics() },
+            { id: 'task-templates', title: 'Ready-made tasks', icon: Description, path: '/tasks/templates', requiredAccess: () => canAccess.taskTemplates() },
           ],
         },
         {
           id: 'tickets',
-          title: 'Tickets',
+          title: 'Help requests',
           icon: ConfirmationNumber,
           path: '/support',
           requiredAccess: () => true,
@@ -239,17 +239,17 @@ const getNavigationItems = (userRole, canAccess, isOwner, checkPerm) => {
         },
         {
           id: 'channel-partners',
-          title: 'Channel Partners',
+          title: 'Brokers',
           icon: Handshake,
           path: '/channel-partners',
           requiredAccess: () => canAccess.channelPartners(),
           children: [
             { id: 'cp-dashboard',     title: 'Performance',         icon: BarChart,       path: '/channel-partners/dashboard' },
-            { id: 'cp-list',          title: 'All Partners',         icon: People,         path: '/channel-partners' },
-            { id: 'cp-partnerships',  title: 'Partnerships',         icon: Handshake,      path: '/channel-partners/requests', requiredAccess: () => checkPerm('channel_partners:view') },
-            { id: 'cp-lead-registrations', title: 'Pending Registrations', icon: PersonAdd, path: '/leads/registrations', requiredAccess: () => checkPerm('leads:view') },
-            { id: 'cp-rules',         title: 'Commission Rules',     icon: MonetizationOn, path: '/channel-partners/commission-rules' },
-            { id: 'cp-records',       title: 'Commission Records',   icon: Receipt,        path: '/channel-partners/commission-records' },
+            { id: 'cp-list',          title: 'All brokers',         icon: People,         path: '/channel-partners' },
+            { id: 'cp-partnerships',  title: 'Broker requests',         icon: Handshake,      path: '/channel-partners/requests', requiredAccess: () => checkPerm('channel_partners:view') },
+            { id: 'cp-lead-registrations', title: 'Broker leads to approve', icon: PersonAdd, path: '/leads/registrations', requiredAccess: () => checkPerm('leads:view') },
+            { id: 'cp-rules',         title: 'Commission rules',     icon: MonetizationOn, path: '/channel-partners/commission-rules' },
+            { id: 'cp-records',       title: 'Commission list',   icon: Receipt,        path: '/channel-partners/commission-records' },
           ],
         },
         {
@@ -260,14 +260,14 @@ const getNavigationItems = (userRole, canAccess, isOwner, checkPerm) => {
           requiredAccess: () => canAccess.portfolioManage(),
           children: [
             { id: 'portfolio-preview', title: 'Preview', icon: Visibility, path: '/portfolio/preview' },
-            { id: 'portfolio-profile', title: 'Public Profile', icon: Settings, path: '/portfolio/profile', requiredAccess: () => checkPerm('portfolio:manage') },
+            { id: 'portfolio-profile', title: 'Public page', icon: Settings, path: '/portfolio/profile', requiredAccess: () => checkPerm('portfolio:manage') },
           ],
         },
       ],
     },
     // INTELLIGENCE
     {
-      section: 'INTELLIGENCE',
+      section: 'REPORTS',
       items: [
         {
           id: 'reports',
@@ -285,24 +285,24 @@ const getNavigationItems = (userRole, canAccess, isOwner, checkPerm) => {
         },
         {
           id: 'analytics',
-          title: 'Analytics',
+          title: 'Reports and numbers',
           icon: Analytics,
           path: '/analytics',
           requiredAccess: () => canAccess.salesReports(),
           children: [
             { id: 'analytics-dashboard', title: 'Overview', icon: PieChart, path: '/analytics', requiredAccess: () => canAccess.projectManagement() },
-            { id: 'analytics-intelligence', title: 'Sales Intelligence', icon: Insights, path: '/analytics/intelligence' },
-            { id: 'analytics-sales', title: 'Sales Analytics', icon: TrendingUp, path: '/analytics/sales' },
+            { id: 'analytics-intelligence', title: 'Lead scores and trends', icon: Insights, path: '/analytics/intelligence' },
+            { id: 'analytics-sales', title: 'Sales', icon: TrendingUp, path: '/analytics/sales' },
             { id: 'analytics-revenue', title: 'Revenue', icon: AttachMoney, path: '/analytics/revenue', requiredAccess: () => canAccess.viewFinancials() },
-            { id: 'analytics-leads', title: 'Lead Analytics', icon: People, path: '/analytics/leads', requiredAccess: () => canAccess.leadManagement() },
-            { id: 'budget-variance', title: 'Budget Planning', icon: QueryStats, path: '/analytics/budget-variance', requiredAccess: () => canAccess.viewFinancials() },
-            { id: 'budget-vs-actual', title: 'Budget vs Actual', icon: CompareArrows, path: '/analytics/budget', requiredAccess: () => canAccess.viewFinancials() },
-            { id: 'financial-realtime', title: 'Real-time Financial', icon: TrendingFlat, path: '/analytics/financial', requiredAccess: () => canAccess.viewFinancials() },
-            { id: 'predictive', title: 'Predictions', icon: PsychologyAlt, path: '/analytics/predictions', requiredAccess: () => canAccess.projectManagement() },
+            { id: 'analytics-leads', title: 'Leads', icon: People, path: '/analytics/leads', requiredAccess: () => canAccess.leadManagement() },
+            { id: 'budget-variance', title: 'Budget planning', icon: QueryStats, path: '/analytics/budget-variance', requiredAccess: () => canAccess.viewFinancials() },
+            { id: 'budget-vs-actual', title: 'Budget vs actual', icon: CompareArrows, path: '/analytics/budget', requiredAccess: () => canAccess.viewFinancials() },
+            { id: 'financial-realtime', title: 'Money today', icon: TrendingFlat, path: '/analytics/financial', requiredAccess: () => canAccess.viewFinancials() },
+            { id: 'predictive', title: 'Forecast', icon: PsychologyAlt, path: '/analytics/predictions', requiredAccess: () => canAccess.projectManagement() },
             // SP5 — dev-side channel-partner analytics
-            { id: 'analytics-cp-scorecard',  title: 'Channel Partners',   icon: People,      path: '/analytics/channel-partners' },
-            { id: 'analytics-cp-payouts',    title: 'Commission Payouts', icon: AttachMoney, path: '/analytics/commission-payouts' },
-            { id: 'analytics-lead-quality',  title: 'Lead Quality',       icon: TrendingUp,  path: '/analytics/lead-quality' },
+            { id: 'analytics-cp-scorecard',  title: 'Brokers',   icon: People,      path: '/analytics/channel-partners' },
+            { id: 'analytics-cp-payouts',    title: 'Commission paid', icon: AttachMoney, path: '/analytics/commission-payouts' },
+            { id: 'analytics-lead-quality',  title: 'Lead quality',       icon: TrendingUp,  path: '/analytics/lead-quality' },
           ],
         },
         {
@@ -312,22 +312,22 @@ const getNavigationItems = (userRole, canAccess, isOwner, checkPerm) => {
           path: '/pricing/dynamic',
           requiredAccess: () => canAccess.editPricing(),
           children: [
-            { id: 'dynamic-pricing', title: 'Dynamic Pricing', icon: AutoGraph, path: '/pricing/dynamic', requiredAccess: () => canAccess.editPricing() },
+            { id: 'dynamic-pricing', title: 'Price suggestions', icon: AutoGraph, path: '/pricing/dynamic', requiredAccess: () => canAccess.editPricing() },
           ],
         },
         {
           id: 'competitive-analysis',
-          title: 'Comp. Analysis',
+          title: 'Competitors',
           icon: Insights,
           path: '/competitive-analysis',
           beta: true,
           requiredAccess: () => canAccess.compAnalysisView(),
           children: [
-            { id: 'ca-dashboard', title: 'Dashboard', icon: Dashboard, path: '/competitive-analysis' },
-            { id: 'ca-competitors', title: 'Competitors', icon: Business, path: '/competitive-analysis/competitors' },
-            { id: 'ca-research', title: 'AI Research', icon: PsychologyAlt, path: '/competitive-analysis/research', requiredAccess: () => canAccess.compAnalysisAIResearch() },
-            { id: 'ca-market', title: 'Market Intel', icon: TrendingUp, path: '/competitive-analysis/market/overview' },
-            { id: 'ca-analysis', title: 'AI Analysis', icon: AutoGraph, path: '/competitive-analysis/analysis', requiredAccess: () => canAccess.compAnalysisAIRecommendations() },
+            { id: 'ca-dashboard', title: 'Overview', icon: Dashboard, path: '/competitive-analysis' },
+            { id: 'ca-competitors', title: 'Competitor list', icon: Business, path: '/competitive-analysis/competitors' },
+            { id: 'ca-research', title: 'Research', icon: PsychologyAlt, path: '/competitive-analysis/research', requiredAccess: () => canAccess.compAnalysisAIResearch() },
+            { id: 'ca-market', title: 'Market', icon: TrendingUp, path: '/competitive-analysis/market/overview' },
+            { id: 'ca-analysis', title: 'Comparison', icon: AutoGraph, path: '/competitive-analysis/analysis', requiredAccess: () => canAccess.compAnalysisAIRecommendations() },
           ],
         },
       ],
@@ -338,14 +338,14 @@ const getNavigationItems = (userRole, canAccess, isOwner, checkPerm) => {
       items: [
         {
           id: 'people-me',
-          title: 'My Performance',
+          title: 'My performance',
           icon: People,
           path: '/people/me',
           requiredAccess: () => true,
         },
         {
           id: 'people-team',
-          title: 'Team Performance',
+          title: 'Team performance',
           icon: GroupWork,
           path: '/people/team',
           requiredAccess: () => [
@@ -355,7 +355,7 @@ const getNavigationItems = (userRole, canAccess, isOwner, checkPerm) => {
         },
         {
           id: 'people-org',
-          title: 'Organization',
+          title: 'Company',
           icon: AccountTree,
           path: '/people/org',
           requiredAccess: () => isOwner || userRole === 'Business Head',
@@ -364,7 +364,7 @@ const getNavigationItems = (userRole, canAccess, isOwner, checkPerm) => {
     },
     // SYSTEM
     {
-      section: 'SYSTEM',
+      section: 'SETTINGS',
       items: [
         {
           id: 'settings',
@@ -373,19 +373,19 @@ const getNavigationItems = (userRole, canAccess, isOwner, checkPerm) => {
           path: '/settings',
           requiredAccess: () => canAccess.userManagement() || canAccess.projectManagement(),
           children: [
-            { id: 'user-management', title: 'Users', icon: People, path: '/settings/users', requiredAccess: () => canAccess.userManagement() },
+            { id: 'user-management', title: 'People', icon: People, path: '/settings/users', requiredAccess: () => canAccess.userManagement() },
             { id: 'roles', title: 'Roles', icon: AdminPanelSettings, path: '/roles', requiredAccess: () => canAccess.systemSettings() },
-            { id: 'project-access', title: 'Project Access', icon: VpnKey, path: '/settings/project-access', requiredAccess: () => canAccess.projectManagement() },
-            { id: 'support-settings', title: 'Helpdesk', icon: ConfirmationNumber, path: '/settings/support', requiredAccess: () => true },
-            { id: 'voice-settings', title: 'Voice Agent', icon: RecordVoiceOver, path: '/settings/voice', requiredAccess: () => true },
-            { id: 'accounting', title: 'Accounting', icon: AccountBalance, path: '/settings/accounting', requiredAccess: () => isOwner || canAccess.integrations() },
-            { id: 'import-data', title: 'Import Data', icon: CloudUpload, path: '/settings/import-data', requiredAccess: () => isOwner || userRole === 'Business Head' },
-            { id: 'notification-settings', title: 'Notifications', icon: Notifications, path: '/settings/notifications' },
+            { id: 'project-access', title: 'Who sees which project', icon: VpnKey, path: '/settings/project-access', requiredAccess: () => canAccess.projectManagement() },
+            { id: 'support-settings', title: 'Help requests setup', icon: ConfirmationNumber, path: '/settings/support', requiredAccess: () => true },
+            { id: 'voice-settings', title: 'Automatic calls', icon: RecordVoiceOver, path: '/settings/voice', requiredAccess: () => true },
+            { id: 'accounting', title: 'Accounts software', icon: AccountBalance, path: '/settings/accounting', requiredAccess: () => isOwner || canAccess.integrations() },
+            { id: 'import-data', title: 'Bring in data', icon: CloudUpload, path: '/settings/import-data', requiredAccess: () => isOwner || userRole === 'Business Head' },
+            { id: 'notification-settings', title: 'Alerts', icon: Notifications, path: '/settings/notifications' },
           ],
         },
         {
           id: 'org-hierarchy',
-          title: 'Org Hierarchy',
+          title: 'Company structure',
           icon: AccountTree,
           path: '/org-hierarchy',
         },
@@ -534,32 +534,32 @@ const DashboardBreadcrumbs = () => {
   const navigate = useNavigate();
 
   const labelMap = {
-    'projects': 'Projects', 'leads': 'Leads', 'sales': 'Sales',
-    'analytics': 'Analytics', 'settings': 'Settings', 'create': 'Create',
-    'pipeline': 'Pipeline', 'reports': 'Reports', 'edit': 'Edit',
+    'projects': 'Projects', 'leads': 'Leads', 'sales': 'Bookings',
+    'analytics': 'Reports and numbers', 'settings': 'Settings', 'create': 'New',
+    'pipeline': 'Stages', 'reports': 'Reports', 'edit': 'Edit',
     'commissions': 'Commissions', 'list': 'All', 'structures': 'Structures',
-    'payments': 'Payments', 'dashboard': 'Dashboard',
-    'due-today': 'Due Today', 'overdue': 'Overdue',
-    'record': 'Record Payment', 'plans': 'Plans',
-    'invoices': 'Invoices', 'generate': 'Generate',
-    'budget': 'Budget vs Actual', 'financial': 'Financial',
+    'payments': 'Payments', 'dashboard': 'Overview',
+    'due-today': 'Due today', 'overdue': 'Late',
+    'record': 'Enter payment', 'plans': 'Plans',
+    'invoices': 'Bills', 'generate': 'Make bill',
+    'budget': 'Target vs actual', 'financial': 'Financial',
     'revenue': 'Revenue', 'budget-variance': 'Budget Planning',
     'predictions': 'Predictions', 'pricing': 'Pricing',
-    'dynamic': 'Dynamic Pricing', 'cost-sheet': 'Cost Sheet',
-    'users': 'User Management', 'profile': 'Profile', 'roles': 'Roles', 'org-hierarchy': 'Org Hierarchy',
-    'payment-plans': 'Payment Plans', 'collections': 'Collections',
-    'tasks': 'Tasks', 'kanban': 'Kanban Board', 'team': 'Team',
-    'templates': 'Templates', 'all': 'All Tasks',
-    'notifications': 'Notifications',
-    'leadership': 'Leadership Dashboard',
+    'dynamic': 'Pricing', 'cost-sheet': 'Cost sheet',
+    'users': 'People', 'profile': 'Profile', 'roles': 'Roles', 'org-hierarchy': 'Company structure',
+    'payment-plans': 'Payment plans', 'collections': 'Money received',
+    'tasks': 'Tasks', 'kanban': 'Board', 'team': 'Team',
+    'templates': 'Templates', 'all': 'All tasks',
+    'notifications': 'Alerts',
+    'leadership': 'Leadership',
     'chat': 'Chat',
-    'competitive-analysis': 'Competitive Analysis',
-    'channel-partners': 'Channel Partners',
-    'commission-rules': 'Commission Rules',
+    'competitive-analysis': 'Competitors',
+    'channel-partners': 'Brokers',
+    'commission-rules': 'Commission rules',
     'competitors': 'Competitors',
     'market': 'Market',
     'research': 'AI Research',
-    'import': 'Import CSV', 'import-data': 'Import Data', 'intelligence': 'Sales Intelligence',
+    'import': 'Bring in data', 'import-data': 'Bring in data', 'intelligence': 'Lead scores and trends',
     'overview': 'Overview',
     'trends': 'Trends',
     'demand': 'Demand & Supply',
@@ -645,7 +645,7 @@ const UserMenu = () => {
         </Box>
         <MenuItem onClick={() => { navigate('/profile'); setAnchorEl(null); }} sx={{ mt: 0.5 }}>
           <ListItemIcon><AccountCircle fontSize="small" /></ListItemIcon>
-          Profile
+          My details
         </MenuItem>
         {canOpenSettings && (
           <MenuItem onClick={() => { navigate('/settings'); setAnchorEl(null); }}>
@@ -656,13 +656,13 @@ const UserMenu = () => {
         {canAccess.userManagement() && (
           <MenuItem onClick={() => { navigate('/settings/users'); setAnchorEl(null); }}>
             <ListItemIcon><People fontSize="small" /></ListItemIcon>
-            User Management
+            People
           </MenuItem>
         )}
         <Divider />
         <MenuItem onClick={() => { logout(); setAnchorEl(null); }} sx={{ color: 'error.main' }}>
           <ListItemIcon><Logout fontSize="small" sx={{ color: 'error.main' }} /></ListItemIcon>
-          Logout
+          Sign out
         </MenuItem>
       </Menu>
     </>
@@ -783,9 +783,6 @@ const DashboardLayout = ({ children }) => {
         {!collapsed && (
           <Box sx={{ minWidth: 0 }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 700, lineHeight: 1.2 }}>PropVantage</Typography>
-            <Typography variant="caption" sx={{ color: 'text.disabled', fontSize: '0.625rem', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-              AI CRM
-            </Typography>
           </Box>
         )}
       </Box>
@@ -812,9 +809,8 @@ const DashboardLayout = ({ children }) => {
           >
             <Search sx={{ fontSize: 16, color: 'text.disabled' }} />
             <Typography variant="body2" sx={{ color: 'text.disabled', flex: 1, fontSize: '0.75rem' }}>
-              Search...
+              Find a person, flat or page
             </Typography>
-            <Chip label="⌘K" size="small" sx={{ height: 20, fontSize: '0.625rem', bgcolor: 'grey.100' }} />
           </Box>
         </Box>
       )}
@@ -933,7 +929,7 @@ const DashboardLayout = ({ children }) => {
           <ProjectSwitcher />
 
           {/* Search button */}
-          <Tooltip title="Search (⌘K)">
+          <Tooltip title="Search">
             <IconButton size="small" onClick={() => setPaletteOpen(true)}>
               <Search sx={{ fontSize: 20 }} />
             </IconButton>

@@ -21,6 +21,8 @@ const LEAD_SOURCES = [
   'Channel Partner', 'Management', 'Direct', 'Referral', 'Marketing', 'Cold Calling',
 ];
 const PRIORITIES = ['High', 'Medium', 'Low', 'Very Low'];
+// Plain names shown for lead sources (the saved values stay as they are).
+const SOURCE_LABELS = { 'Channel Partner': 'Broker', 'Cold Calling': 'Cold call' };
 
 // Helpers
 const getTimeAgo = (date) => {
@@ -29,9 +31,9 @@ const getTimeAgo = (date) => {
   const mins = Math.floor(diffMs / 60000);
   const hrs = Math.floor(diffMs / 3600000);
   const days = Math.floor(diffMs / 86400000);
-  if (mins < 60) return `${mins}m ago`;
-  if (hrs < 24) return `${hrs}h ago`;
-  return `${days}d ago`;
+  if (mins < 60) return `${mins} min ago`;
+  if (hrs < 24) return `${hrs} hr ago`;
+  return `${days} days ago`;
 };
 
 // Lead Action Menu (reused for both desktop and mobile)
@@ -39,24 +41,24 @@ const LeadActionMenu = ({ lead, anchorEl, onClose, onAction }) => (
   <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={onClose} onClick={(e) => e.stopPropagation()}>
     <MenuItem onClick={() => { onAction('view', lead); onClose(); }}>
       <ListItemIcon><Visibility fontSize="small" /></ListItemIcon>
-      <ListItemText>View Details</ListItemText>
+      <ListItemText>Open lead</ListItemText>
     </MenuItem>
     <MenuItem onClick={() => { onAction('call', lead); onClose(); }}>
       <ListItemIcon><Phone fontSize="small" /></ListItemIcon>
-      <ListItemText>Call Lead</ListItemText>
+      <ListItemText>Call</ListItemText>
     </MenuItem>
     <MenuItem onClick={() => { onAction('email', lead); onClose(); }}>
       <ListItemIcon><Email fontSize="small" /></ListItemIcon>
-      <ListItemText>Send Email</ListItemText>
+      <ListItemText>Send email</ListItemText>
     </MenuItem>
     <MenuItem onClick={() => { onAction('schedule', lead); onClose(); }}>
       <ListItemIcon><Event fontSize="small" /></ListItemIcon>
-      <ListItemText>Schedule Follow-up</ListItemText>
+      <ListItemText>Set follow-up</ListItemText>
     </MenuItem>
     <Divider />
     <MenuItem onClick={() => { onAction('edit', lead); onClose(); }}>
       <ListItemIcon><Edit fontSize="small" /></ListItemIcon>
-      <ListItemText>Edit Lead</ListItemText>
+      <ListItemText>Edit lead</ListItemText>
     </MenuItem>
   </Menu>
 );
@@ -95,7 +97,7 @@ const LeadMobileCard = ({ lead, onAction }) => {
 
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Typography variant="caption" color="text.secondary" noWrap sx={{ maxWidth: '60%' }}>
-          {lead.project?.name || 'No Project'}
+          {lead.project?.name || 'No project'}
           {lead.project?.location?.city && ` · ${lead.project.location.city}`}
         </Typography>
         <Typography variant="caption" color="text.secondary">
@@ -105,7 +107,7 @@ const LeadMobileCard = ({ lead, onAction }) => {
 
       {lead.followUpSchedule?.isOverdue && (
         <Chip
-          label={`Overdue ${lead.followUpSchedule.overdueBy}d`}
+          label={`Late by ${lead.followUpSchedule.overdueBy} days`}
           color="error"
           size="small"
           icon={<Warning sx={{ fontSize: 14 }} />}
@@ -159,7 +161,7 @@ const LeadsListPage = () => {
         setTotalCount(response.data.data.pagination?.total || 0);
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to load leads.');
+      setError('We could not load leads. Check your internet and try again.');
       setLeads([]);
       setTotalCount(0);
     } finally {
@@ -222,12 +224,12 @@ const LeadsListPage = () => {
 
   // FilterBar config
   const filterConfig = [
-    { key: 'search', type: 'search', label: 'Leads', placeholder: 'Search leads...' },
-    { key: 'status', type: 'select', label: 'Status', options: LEAD_STATUSES.filter(s => s !== 'pending').map(s => ({ value: s, label: s })) },
+    { key: 'search', type: 'search', label: 'Leads', placeholder: 'Search leads' },
+    { key: 'status', type: 'select', label: 'Stage', options: LEAD_STATUSES.filter(s => s !== 'pending').map(s => ({ value: s, label: LEAD_STATUS[s]?.label || s })) },
     { key: 'priority', type: 'select', label: 'Priority', options: PRIORITIES.map(p => ({ value: p, label: p })) },
-    { key: 'source', type: 'select', label: 'Source', options: LEAD_SOURCES.map(s => ({ value: s, label: s })) },
+    { key: 'source', type: 'select', label: 'Source', options: LEAD_SOURCES.map(s => ({ value: s, label: SOURCE_LABELS[s] || s })) },
     { key: 'project', type: 'select', label: 'Project', options: projects.map(p => ({ value: p._id, label: p.name })) },
-    { key: 'channelPartner', type: 'select', label: 'Channel Partner', options: channelPartners.map(cp => ({ value: cp._id, label: cp.firmName })) },
+    { key: 'channelPartner', type: 'select', label: 'Broker', options: channelPartners.map(cp => ({ value: cp._id, label: cp.firmName })) },
   ];
 
   // DataTable columns
@@ -260,7 +262,7 @@ const LeadsListPage = () => {
       ),
     },
     {
-      id: 'status', label: 'Status', sortable: false, width: 160,
+      id: 'status', label: 'Stage', sortable: false, width: 160,
       render: (_, lead) => {
         // 2026-05-25 — aging indicator for stuck site-visit stages.
         // Shows "X days at this status" beneath the StatusChip when the lead
@@ -274,10 +276,10 @@ const LeadsListPage = () => {
           if (since) {
             const days = Math.max(0, Math.floor((Date.now() - new Date(since).getTime()) / 86400000));
             const color = days >= 10 ? 'error' : days >= 5 ? 'warning' : days >= 2 ? 'info' : 'success';
-            const label = days === 0 ? 'Just completed' : `${days}d since visit`;
+            const label = days === 0 ? 'Visited today' : `${days} days since visit`;
             agingNode = (
               <Tooltip
-                title='Days since the visit was logged — lead has not moved to the next stage.'
+                title='Days since the site visit. The lead has not moved ahead.'
               >
                 <Chip
                   size="small"
@@ -303,7 +305,7 @@ const LeadsListPage = () => {
       render: (_, lead) => (
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="body2" sx={{ fontWeight: 500 }} noWrap>
-            {lead.project?.name || 'No Project'}
+            {lead.project?.name || 'No project'}
           </Typography>
           {lead.project?.location?.city && (
             <Typography variant="caption" color="text.secondary" noWrap>
@@ -315,19 +317,19 @@ const LeadsListPage = () => {
       ),
     },
     {
-      id: 'channelPartner', label: 'Channel Partner', sortable: false, hideOnMobile: true,
+      id: 'channelPartner', label: 'Broker', sortable: false, hideOnMobile: true,
       render: (_, row) => {
         const a = row.channelPartnerAttribution;
         if (!a || !a.viaChannelPartner || !(a.partners || []).length) {
           return <Typography variant="body2" color="text.secondary">—</Typography>;
         }
-        const first = (a.partners[0]?.channelPartner?.firmName) || 'Channel partner';
+        const first = (a.partners[0]?.channelPartner?.firmName) || 'Broker';
         const extra = a.partners.length > 1 ? ` +${a.partners.length - 1}` : '';
         return <Chip size="small" label={`${first}${extra}`} />;
       },
     },
     {
-      id: 'assignedTo', label: 'Assigned', sortable: false, hideOnMobile: true, width: 140,
+      id: 'assignedTo', label: 'Assigned to', sortable: false, hideOnMobile: true, width: 140,
       render: (_, lead) => lead.assignedTo ? (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
           <Avatar sx={{ width: 22, height: 22, fontSize: '0.688rem' }}>
@@ -338,19 +340,19 @@ const LeadsListPage = () => {
           </Typography>
         </Box>
       ) : (
-        <Typography variant="body2" color="text.secondary">Unassigned</Typography>
+        <Typography variant="body2" color="text.secondary">No one yet</Typography>
       ),
     },
     {
       id: 'followUp', label: 'Follow-up', sortable: false, hideOnMobile: true, width: 150,
       render: (_, lead) => {
         if (!lead.followUpSchedule?.nextFollowUpDate) {
-          return <Typography variant="caption" color="text.disabled">Not scheduled</Typography>;
+          return <Typography variant="caption" color="text.disabled">Not set</Typography>;
         }
         if (lead.followUpSchedule.isOverdue) {
           return (
             <Chip
-              label={`Overdue ${lead.followUpSchedule.overdueBy}d`}
+              label={`Late by ${lead.followUpSchedule.overdueBy} days`}
               color="error" size="small" icon={<Warning sx={{ fontSize: 14 }} />}
               sx={{ height: 22, fontSize: '0.688rem' }}
             />
@@ -359,7 +361,7 @@ const LeadsListPage = () => {
         return (
           <Box>
             <Typography variant="caption" color="text.secondary">
-              {new Date(lead.followUpSchedule.nextFollowUpDate).toLocaleDateString()}
+              {new Date(lead.followUpSchedule.nextFollowUpDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
             </Typography>
             <Typography variant="caption" color="primary" sx={{ display: 'block' }}>
               {lead.followUpSchedule.followUpType}
@@ -369,7 +371,7 @@ const LeadsListPage = () => {
       },
     },
     {
-      id: 'created', label: 'Created', sortable: false, hideOnMobile: true, width: 80,
+      id: 'created', label: 'Added', sortable: false, hideOnMobile: true, width: 100,
       render: (_, lead) => (
         <Typography variant="caption" color="text.secondary">{getTimeAgo(lead.createdAt)}</Typography>
       ),
@@ -388,8 +390,8 @@ const LeadsListPage = () => {
     <Box>
       {/* Header */}
       <PageHeader
-        title="Lead Management"
-        subtitle="Manage and track all your leads in one place"
+        title="Leads"
+        subtitle="Everyone who has asked about buying"
         icon={Person}
         actions={
           <>
@@ -405,7 +407,7 @@ const LeadsListPage = () => {
               onClick={() => navigate('/leads/create')}
               sx={{ borderRadius: 2, fontWeight: 600 }}
             >
-              {!isMobile && 'Add Lead'}
+              {!isMobile && 'Add lead'}
             </Button>
           </>
         }
@@ -415,7 +417,7 @@ const LeadsListPage = () => {
       <Grid container spacing={2} sx={{ mb: 3 }} data-coach="kpi-cards">
         <Grid item xs={12} sm={6} md={3}>
           <KPICard
-            title={hasActiveFilters ? 'Leads Found' : 'Total Leads'}
+            title={hasActiveFilters ? 'Leads found' : 'All leads'}
             value={totalCount}
             icon={Person}
             color="primary"
@@ -462,11 +464,11 @@ const LeadsListPage = () => {
           icon: Person,
           title: hasActiveFilters ? 'No leads found' : 'No leads yet',
           description: hasActiveFilters
-            ? 'No leads match your search or filters. Try changing or clearing them.'
-            : 'You have not added any leads yet. Add your first lead to get started.',
+            ? 'No leads match your search. Change or clear the filters.'
+            : 'Add your first lead.',
           action: hasActiveFilters
-            ? { label: 'Clear Filters', onClick: clearFilters }
-            : { label: 'Add Your First Lead', onClick: () => navigate('/leads/create') },
+            ? { label: 'Clear filters', onClick: clearFilters }
+            : { label: 'Add lead', onClick: () => navigate('/leads/create') },
         }}
         mobileCardRenderer={(lead) => <LeadMobileCard lead={lead} onAction={handleAction} />}
         responsive="card"

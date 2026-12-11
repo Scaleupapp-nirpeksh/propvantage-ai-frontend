@@ -23,7 +23,7 @@ const CommissionRuleListPage = () => {
       const res = await channelPartnerAPI.getCommissionRules();
       setRules(res.data.data || []);
     } catch (e) {
-      setError(e.response?.data?.message || 'Failed to load commission rules.');
+      setError('We could not load commission rules. Check your internet and try again.');
     } finally {
       setLoading(false);
     }
@@ -35,19 +35,19 @@ const CommissionRuleListPage = () => {
 
   const rateLabel = (r) =>
     r.rate?.method === 'flat'
-      ? `₹${(r.rate.flatAmount || 0).toLocaleString('en-IN')} flat`
-      : `${r.rate?.percentage || 0}% of ${r.rate?.basis === 'base_price' ? 'base price' : 'sale price'}`;
+      ? `₹${(r.rate.flatAmount || 0).toLocaleString('en-IN')} fixed`
+      : `${r.rate?.percentage || 0}% of ${r.rate?.basis === 'base_price' ? 'base price' : 'booking price'}`;
 
   return (
     <Box sx={{ p: 3 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h4" sx={{ fontWeight: 700 }}>Commission Rules</Typography>
+        <Typography variant="h4" sx={{ fontWeight: 700 }}>Commission rules</Typography>
         <Button
           variant="contained"
           startIcon={<Add />}
           onClick={() => navigate('/channel-partners/commission-rules/create')}
         >
-          Add Rule
+          Add rule
         </Button>
       </Box>
 
@@ -58,7 +58,7 @@ const CommissionRuleListPage = () => {
           <CircularProgress />
         </Box>
       ) : rules.length === 0 ? (
-        <Alert severity="info">No commission rules yet.</Alert>
+        <Alert severity="info">No commission rules yet. Add your first rule.</Alert>
       ) : (
         <Table size="small">
           <TableHead>
@@ -66,7 +66,7 @@ const CommissionRuleListPage = () => {
               <TableCell>Name</TableCell>
               <TableCell>Applies to</TableCell>
               <TableCell>Rate</TableCell>
-              <TableCell>Payout</TableCell>
+              <TableCell>How it is paid</TableCell>
               <TableCell>TDS</TableCell>
               <TableCell>Status</TableCell>
             </TableRow>
@@ -84,12 +84,12 @@ const CommissionRuleListPage = () => {
                 <TableCell>{rateLabel(r)}</TableCell>
                 <TableCell>
                   {r.payout?.schedule === 'tranches'
-                    ? `${r.payout.tranches?.length || 0} tranches`
-                    : 'Lump sum'}
+                    ? `${r.payout.tranches?.length || 0} instalments`
+                    : 'All at once'}
                 </TableCell>
                 <TableCell>{r.tdsPercent || 0}%</TableCell>
                 <TableCell>
-                  <Chip size="small" label={r.status}
+                  <Chip size="small" label={r.status === 'active' ? 'Active' : r.status === 'inactive' ? 'Not in use' : r.status}
                     color={r.status === 'active' ? 'success' : 'default'} />
                 </TableCell>
               </TableRow>

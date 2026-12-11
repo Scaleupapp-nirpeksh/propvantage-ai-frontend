@@ -22,41 +22,41 @@ import { useAuth } from '../../context/AuthContext';
 // guards in App.js): a page is only listed for people who can open it. Pages
 // with no `access` are open to everyone who is signed in.
 const PAGES = [
-  { label: 'Dashboard', path: '/dashboard', icon: Dashboard, section: 'Pages' },
-  { label: 'All Projects', path: '/projects', icon: Business, section: 'Pages', access: (c) => c.viewAllProjects() },
-  { label: 'All Leads', path: '/leads', icon: People, section: 'Pages', access: (c) => c.leadManagement() },
-  { label: 'Funnel', path: '/leads/pipeline', icon: TrendingUp, section: 'Pages', access: (c) => c.leadManagement() },
-  { label: 'All Sales', path: '/sales', icon: AttachMoney, section: 'Pages', access: (c) => c.salesPipeline() },
-  { label: 'Sales Pipeline', path: '/sales/pipeline', icon: TrendingUp, section: 'Pages', access: (c) => c.salesPipeline() },
-  { label: 'Sales Reports', path: '/sales/reports', icon: Assessment, section: 'Pages', access: (c) => c.salesPipeline() && c.salesReports() },
+  { label: 'Home', path: '/dashboard', icon: Dashboard, section: 'Pages' },
+  { label: 'All projects', path: '/projects', icon: Business, section: 'Pages', access: (c) => c.viewAllProjects() },
+  { label: 'All leads', path: '/leads', icon: People, section: 'Pages', access: (c) => c.leadManagement() },
+  { label: 'Lead stages', path: '/leads/pipeline', icon: TrendingUp, section: 'Pages', access: (c) => c.leadManagement() },
+  { label: 'All bookings', path: '/sales', icon: AttachMoney, section: 'Pages', access: (c) => c.salesPipeline() },
+  { label: 'Booking stages', path: '/sales/pipeline', icon: TrendingUp, section: 'Pages', access: (c) => c.salesPipeline() },
+  { label: 'Sales reports', path: '/sales/reports', icon: Assessment, section: 'Pages', access: (c) => c.salesPipeline() && c.salesReports() },
   { label: 'Invoices', path: '/sales/invoices', icon: Receipt, section: 'Pages', access: (c) => c.salesPipeline() && c.salesReports() },
-  { label: 'Commission Records', path: '/channel-partners/commission-records', icon: Handshake, section: 'Pages', access: (c) => c.channelPartners() },
-  { label: 'Payment Dashboard', path: '/payments/dashboard', icon: Payment, section: 'Pages', access: (c) => c.salesPipeline() },
-  { label: 'Due Today', path: '/payments/due-today', icon: Payment, section: 'Pages', access: (c) => c.salesPipeline() },
-  { label: 'Overdue Payments', path: '/payments/overdue', icon: Payment, section: 'Pages', access: (c) => c.salesPipeline() },
-  { label: 'Analytics Overview', path: '/analytics', icon: Analytics, section: 'Pages', access: (c) => c.salesReports() && c.projectManagement() },
-  { label: 'Sales Analytics', path: '/analytics/sales', icon: TrendingUp, section: 'Pages', access: (c) => c.salesReports() },
-  { label: 'Revenue Analytics', path: '/analytics/revenue', icon: AttachMoney, section: 'Pages', access: (c) => c.salesReports() && c.viewFinancials() },
-  { label: 'Budget Variance', path: '/analytics/budget-variance', icon: Assessment, section: 'Pages', access: (c) => c.salesReports() && c.viewFinancials() },
-  { label: 'Predictive Analytics', path: '/analytics/predictions', icon: Analytics, section: 'Pages', access: (c) => c.salesReports() && c.projectManagement() },
-  { label: 'Leadership Dashboard', path: '/analytics/leadership', icon: Leaderboard, section: 'Pages', access: (c) => c.projectManagement() },
-  { label: 'Dynamic Pricing', path: '/pricing/dynamic', icon: MonetizationOn, section: 'Pages', access: (c) => c.editPricing() },
-  { label: 'User Management', path: '/settings/users', icon: Settings, section: 'Pages', access: (c) => c.userManagement() },
-  { label: 'Profile', path: '/profile', icon: Settings, section: 'Pages' },
-  { label: 'My Tasks', path: '/tasks', icon: TaskAlt, section: 'Pages', access: (c) => c.taskManagement() },
-  { label: 'All Tasks', path: '/tasks/all', icon: Assignment, section: 'Pages', access: (c) => c.taskManagement() },
-  { label: 'Task Kanban Board', path: '/tasks/kanban', icon: ViewKanban, section: 'Pages', access: (c) => c.taskManagement() },
-  { label: 'Team Tasks', path: '/tasks/team', icon: GroupWork, section: 'Pages', access: (c) => c.taskManagement() && c.taskTeamView() },
-  { label: 'Task Analytics', path: '/tasks/analytics', icon: Assessment, section: 'Pages', access: (c) => c.taskManagement() && c.taskAnalytics() },
-  { label: 'Task Templates', path: '/tasks/templates', icon: TaskAlt, section: 'Pages', access: (c) => c.taskManagement() && c.taskTemplates() },
-  { label: 'Notifications', path: '/notifications', icon: Notifications, section: 'Pages' },
-  { label: 'Notification Settings', path: '/settings/notifications', icon: Notifications, section: 'Pages' },
+  { label: 'Commission list', path: '/channel-partners/commission-records', icon: Handshake, section: 'Pages', access: (c) => c.channelPartners() },
+  { label: 'Payments overview', path: '/payments/dashboard', icon: Payment, section: 'Pages', access: (c) => c.salesPipeline() },
+  { label: 'Payments due today', path: '/payments/due-today', icon: Payment, section: 'Pages', access: (c) => c.salesPipeline() },
+  { label: 'Late payments', path: '/payments/overdue', icon: Payment, section: 'Pages', access: (c) => c.salesPipeline() },
+  { label: 'Reports overview', path: '/analytics', icon: Analytics, section: 'Pages', access: (c) => c.salesReports() && c.projectManagement() },
+  { label: 'Sales report', path: '/analytics/sales', icon: TrendingUp, section: 'Pages', access: (c) => c.salesReports() },
+  { label: 'Revenue report', path: '/analytics/revenue', icon: AttachMoney, section: 'Pages', access: (c) => c.salesReports() && c.viewFinancials() },
+  { label: 'Budget planning', path: '/analytics/budget-variance', icon: Assessment, section: 'Pages', access: (c) => c.salesReports() && c.viewFinancials() },
+  { label: 'Forecast', path: '/analytics/predictions', icon: Analytics, section: 'Pages', access: (c) => c.salesReports() && c.projectManagement() },
+  { label: 'Leadership', path: '/analytics/leadership', icon: Leaderboard, section: 'Pages', access: (c) => c.projectManagement() },
+  { label: 'Price suggestions', path: '/pricing/dynamic', icon: MonetizationOn, section: 'Pages', access: (c) => c.editPricing() },
+  { label: 'People', path: '/settings/users', icon: Settings, section: 'Pages', access: (c) => c.userManagement() },
+  { label: 'My details', path: '/profile', icon: Settings, section: 'Pages' },
+  { label: 'My tasks', path: '/tasks', icon: TaskAlt, section: 'Pages', access: (c) => c.taskManagement() },
+  { label: 'All tasks', path: '/tasks/all', icon: Assignment, section: 'Pages', access: (c) => c.taskManagement() },
+  { label: 'Task board', path: '/tasks/kanban', icon: ViewKanban, section: 'Pages', access: (c) => c.taskManagement() },
+  { label: 'Team tasks', path: '/tasks/team', icon: GroupWork, section: 'Pages', access: (c) => c.taskManagement() && c.taskTeamView() },
+  { label: 'Task numbers', path: '/tasks/analytics', icon: Assessment, section: 'Pages', access: (c) => c.taskManagement() && c.taskAnalytics() },
+  { label: 'Ready-made tasks', path: '/tasks/templates', icon: TaskAlt, section: 'Pages', access: (c) => c.taskManagement() && c.taskTemplates() },
+  { label: 'Alerts', path: '/notifications', icon: Notifications, section: 'Pages' },
+  { label: 'Choose your alerts', path: '/settings/notifications', icon: Notifications, section: 'Pages' },
   { label: 'Chat', path: '/chat', icon: ChatIcon, section: 'Pages', access: (c) => c.chatAccess() },
-  { label: 'Competitive Analysis', path: '/competitive-analysis', icon: Insights, section: 'Pages', beta: true, access: (c) => c.compAnalysisView() },
-  { label: 'Competitor List', path: '/competitive-analysis/competitors', icon: Business, section: 'Pages', beta: true, access: (c) => c.compAnalysisView() },
-  { label: 'Market Overview', path: '/competitive-analysis/market/overview', icon: TrendingUp, section: 'Pages', beta: true, access: (c) => c.compAnalysisView() },
-  { label: 'Market Trends', path: '/competitive-analysis/market/trends', icon: Analytics, section: 'Pages', beta: true, access: (c) => c.compAnalysisView() },
-  { label: 'AI Analysis', path: '/competitive-analysis/analysis', icon: AutoGraph, section: 'Pages', beta: true, access: (c) => c.compAnalysisView() && c.compAnalysisAIRecommendations() },
+  { label: 'Competitors', path: '/competitive-analysis', icon: Insights, section: 'Pages', beta: true, access: (c) => c.compAnalysisView() },
+  { label: 'Competitor list', path: '/competitive-analysis/competitors', icon: Business, section: 'Pages', beta: true, access: (c) => c.compAnalysisView() },
+  { label: 'Market overview', path: '/competitive-analysis/market/overview', icon: TrendingUp, section: 'Pages', beta: true, access: (c) => c.compAnalysisView() },
+  { label: 'Market trends', path: '/competitive-analysis/market/trends', icon: Analytics, section: 'Pages', beta: true, access: (c) => c.compAnalysisView() },
+  { label: 'Competitor comparison', path: '/competitive-analysis/analysis', icon: AutoGraph, section: 'Pages', beta: true, access: (c) => c.compAnalysisView() && c.compAnalysisAIRecommendations() },
 ];
 
 // Icon per entity-result group.
@@ -71,7 +71,7 @@ const ENTITY_ICONS = {
 const ENTITY_GROUPS = [
   { key: 'leads', label: 'Leads' },
   { key: 'projects', label: 'Projects' },
-  { key: 'units', label: 'Units' },
+  { key: 'units', label: 'Flats' },
   { key: 'people', label: 'People' },
 ];
 
@@ -292,7 +292,7 @@ const CommandPalette = ({ open, onClose }) => {
         <TextField
           inputRef={inputRef}
           fullWidth
-          placeholder="Search leads, projects, people…"
+          placeholder="Find a lead, flat, project or person"
           value={query}
           onChange={(e) => { setQuery(e.target.value); setSelectedIndex(0); }}
           onKeyDown={handleKeyDown}
@@ -319,13 +319,13 @@ const CommandPalette = ({ open, onClose }) => {
           {showEmptyState ? (
             <Box sx={{ py: 4, textAlign: 'center' }}>
               <Typography variant="body2" color="text.secondary">
-                No results for “{trimmedQuery}”
+                Nothing found for “{trimmedQuery}”
               </Typography>
             </Box>
           ) : flatRows.length === 0 ? (
             <Box sx={{ py: 4, textAlign: 'center' }}>
               <Typography variant="body2" color="text.secondary">
-                {searching ? 'Searching…' : 'Type to search leads, projects, units and people'}
+                {searching ? 'Searching…' : 'Type a name, phone number or flat no.'}
               </Typography>
             </Box>
           ) : (

@@ -11,6 +11,7 @@ import { ExpandMore, ExpandLess } from '@mui/icons-material';
 import { useSnackbar } from 'notistack';
 import { accountingAPI } from '../../../services/api';
 import { errorMessage, getAt, setAt } from './helpers';
+import { serverReason } from '../../../utils/plainError';
 
 const isVisible = (field, mapping) =>
   !field.showWhen || field.showWhen.in.includes(getAt(mapping, field.showWhen.path));
@@ -58,7 +59,7 @@ const Field = ({ field, mapping, onChange }) => {
       onChange={(e) => onChange(field.path, e.target.value)}
       required={Boolean(field.required)}
       error={Boolean(field.required) && !value}
-      helperText={!options.length ? 'Nothing to choose from: this list is empty in your accounting system.' : undefined}
+      helperText={!options.length ? 'Nothing to choose from. This list is empty in your accounts software.' : undefined}
       SelectProps={{ displayEmpty: Boolean(field.emptyLabel) }}
       InputLabelProps={field.emptyLabel ? { shrink: true } : undefined}
     >
@@ -93,7 +94,7 @@ const Section = ({ section, mapping, onChange }) => {
               endIcon={open ? <ExpandLess /> : <ExpandMore />}
               sx={{ textTransform: 'none' }}
             >
-              {open ? 'Hide the detailed choices' : 'Choose differently for particular kinds (optional)'}
+              {open ? 'Hide these choices' : 'Choose differently for some kinds (you can skip this)'}
             </Button>
             <Collapse in={open} unmountOnExit>
               <Stack spacing={2} sx={{ mt: 2 }}>
@@ -130,7 +131,7 @@ const MappingPanel = ({ connection, onSaved, onCancel }) => {
       setMapping(firstTime ? data.suggested || {} : data.current || {});
       setPrefilled(firstTime);
     } catch (err) {
-      setLoadError(errorMessage(err, 'Could not read the lists from your accounting system.'));
+      setLoadError(errorMessage(err, 'We could not read the lists from your accounts software. Try again.'));
     } finally {
       setLoading(false);
     }
@@ -152,7 +153,7 @@ const MappingPanel = ({ connection, onSaved, onCancel }) => {
       onSaved(res.data.data);
     } catch (err) {
       const list = err?.response?.data?.problems;
-      setProblems(Array.isArray(list) && list.length ? list : [errorMessage(err, 'Could not save. Please try again.')]);
+      setProblems(Array.isArray(list) && list.length ? list : [errorMessage(err, serverReason(err, 'We could not save. Try again.'))]);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } finally {
       setSaving(false);

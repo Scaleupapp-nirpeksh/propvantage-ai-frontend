@@ -43,8 +43,8 @@ const DataTable = ({
     return (
       <Card {...rest}>
         <EmptyState
-          title={emptyState?.title || 'No data found'}
-          description={emptyState?.description || 'Try adjusting your filters or check back later.'}
+          title={emptyState?.title || 'Nothing to show yet'}
+          description={emptyState?.description || 'Change your search, or come back later.'}
           icon={emptyState?.icon}
           action={emptyState?.action}
           size="medium"

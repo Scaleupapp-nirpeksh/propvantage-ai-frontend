@@ -33,7 +33,7 @@ const TaskTemplatesPage = () => {
           setTemplates(Array.isArray(data) ? data : []);
         }
       } catch {
-        if (!cancelled) enqueueSnackbar('Failed to load templates', { variant: 'error' });
+        if (!cancelled) enqueueSnackbar('We could not load the templates. Check your internet and try again.', { variant: 'error' });
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -49,7 +49,7 @@ const TaskTemplatesPage = () => {
       setTemplates((prev) => prev.filter((t) => (t._id || t.id) !== deleteId));
       enqueueSnackbar('Template deleted', { variant: 'success' });
     } catch {
-      enqueueSnackbar('Failed to delete template', { variant: 'error' });
+      enqueueSnackbar('We could not delete this template. Try again.', { variant: 'error' });
     } finally {
       setDeleteId(null);
     }
@@ -59,18 +59,18 @@ const TaskTemplatesPage = () => {
     try {
       const res = await tasksAPI.applyTemplate(templateId, {});
       const newTaskId = res.data?.data?.task?._id || res.data?.data?._id;
-      enqueueSnackbar('Template applied — task created', { variant: 'success' });
+      enqueueSnackbar('Task added from template', { variant: 'success' });
       if (newTaskId) navigate(`/tasks/${newTaskId}`);
       else navigate('/tasks');
     } catch {
-      enqueueSnackbar('Failed to apply template', { variant: 'error' });
+      enqueueSnackbar('We could not add a task from this template. Try again.', { variant: 'error' });
     }
   };
 
   if (loading) {
     return (
       <Box>
-        <PageHeader title="Task Templates" loading />
+        <PageHeader title="Task templates" loading />
         <CardGridSkeleton />
       </Box>
     );
@@ -79,7 +79,7 @@ const TaskTemplatesPage = () => {
   return (
     <Box>
       <PageHeader
-        title="Task Templates"
+        title="Task templates"
         subtitle={`${templates.length} templates`}
         actions={
           canManage && (
@@ -89,7 +89,7 @@ const TaskTemplatesPage = () => {
               onClick={() => navigate('/tasks/templates/create')}
               sx={{ textTransform: 'none' }}
             >
-              Create Template
+              New template
             </Button>
           )
         }
@@ -98,8 +98,8 @@ const TaskTemplatesPage = () => {
       {templates.length === 0 ? (
         <EmptyState
           title="No templates yet"
-          description="Templates help you quickly create common task types"
-          action={canManage ? { label: 'Create Template', onClick: () => navigate('/tasks/templates/create') } : undefined}
+          description="A template is a ready-made task you can use again. Add your first one."
+          action={canManage ? { label: 'New template', onClick: () => navigate('/tasks/templates/create') } : undefined}
         />
       ) : (
         <Grid container spacing={2}>
@@ -141,13 +141,13 @@ const TaskTemplatesPage = () => {
                   {/* Stats */}
                   <Box sx={{ display: 'flex', gap: 1, mb: 2, flexWrap: 'wrap' }}>
                     {template.subTaskDefinitions?.length > 0 && (
-                      <Chip label={`${template.subTaskDefinitions.length} sub-tasks`} size="small" sx={{ height: 20, fontSize: '0.625rem' }} />
+                      <Chip label={`${template.subTaskDefinitions.length} smaller tasks`} size="small" sx={{ height: 20, fontSize: '0.625rem' }} />
                     )}
                     {template.checklistTemplate?.length > 0 && (
-                      <Chip label={`${template.checklistTemplate.length} checklist items`} size="small" sx={{ height: 20, fontSize: '0.625rem' }} />
+                      <Chip label={`${template.checklistTemplate.length} checklist steps`} size="small" sx={{ height: 20, fontSize: '0.625rem' }} />
                     )}
                     {template.usageCount > 0 && (
-                      <Chip label={`Used ${template.usageCount}x`} size="small" sx={{ height: 20, fontSize: '0.625rem' }} />
+                      <Chip label={`Used ${template.usageCount} times`} size="small" sx={{ height: 20, fontSize: '0.625rem' }} />
                     )}
                   </Box>
 
@@ -161,7 +161,7 @@ const TaskTemplatesPage = () => {
                       onClick={() => handleApply(id)}
                       sx={{ textTransform: 'none' }}
                     >
-                      Apply
+                      Add task from this
                     </Button>
                     {canManage && (
                       <>
@@ -183,8 +183,8 @@ const TaskTemplatesPage = () => {
 
       <ConfirmDialog
         open={Boolean(deleteId)}
-        title="Delete Template"
-        message="Are you sure you want to delete this template?"
+        title="Delete template"
+        message="Delete this template? You cannot undo this."
         confirmLabel="Delete"
         confirmColor="error"
         onConfirm={handleDelete}

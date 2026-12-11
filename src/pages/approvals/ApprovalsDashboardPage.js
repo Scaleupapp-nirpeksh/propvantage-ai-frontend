@@ -38,14 +38,15 @@ import { useAuth } from '../../context/AuthContext';
 import { PageHeader, KPICard, DataTable, FilterBar, EmptyState, ConfirmDialog } from '../../components/common';
 import { formatDate, formatCurrency } from '../../utils/formatters';
 import { formatDistanceToNow } from 'date-fns';
+import { serverReason } from '../../utils/plainError';
 
 // Approval type display config
 const APPROVAL_TYPE_CONFIG = {
   DISCOUNT_APPROVAL:        { label: 'Discount',      icon: Percent,      color: '#f57c00' },
   SALE_CANCELLATION:        { label: 'Cancellation',   icon: Cancel,       color: '#e53935' },
-  PRICE_OVERRIDE:           { label: 'Price Override',  icon: TrendingUp,   color: '#8e24aa' },
+  PRICE_OVERRIDE:           { label: 'Price change',    icon: TrendingUp,   color: '#8e24aa' },
   REFUND_APPROVAL:          { label: 'Refund',         icon: Replay,       color: '#00897b' },
-  INSTALLMENT_MODIFICATION: { label: 'Installment',    icon: EditCalendar, color: '#1e88e5' },
+  INSTALLMENT_MODIFICATION: { label: 'Instalment',     icon: EditCalendar, color: '#1e88e5' },
   COMMISSION_PAYOUT:        { label: 'Commission',     icon: Paid,         color: '#43a047' },
   INVOICE_APPROVAL:         { label: 'Invoice',        icon: Receipt,      color: '#3949ab' },
 };
@@ -55,7 +56,7 @@ const getRequestAmount = (row) => {
   const d = row?.requestData || {};
   const byType = {
     DISCOUNT_APPROVAL: ['Discount', d.discountAmount],
-    SALE_CANCELLATION: ['Sale value', d.salePriceAtCancellation],
+    SALE_CANCELLATION: ['Booking value', d.salePriceAtCancellation],
     PRICE_OVERRIDE: ['New price', d.proposedPrice],
     REFUND_APPROVAL: ['Refund amount', d.refundAmount],
     INSTALLMENT_MODIFICATION: ['New amount', d.proposedValue],
@@ -66,6 +67,8 @@ const getRequestAmount = (row) => {
   if (typeof value !== 'number' || Number.isNaN(value)) return null;
   return { label, text: formatCurrency(value) };
 };
+
+const STATUS_LABELS = { pending: 'Waiting', approved: 'Approved', rejected: 'Rejected', cancelled: 'Cancelled', expired: 'Timed out' };
 
 const PRIORITY_COLORS = {
   Critical: 'error',
@@ -79,7 +82,7 @@ const SlaCountdown = ({ isOverdue, hoursUntilDeadline }) => {
   if (isOverdue) {
     return (
       <Chip
-        label="OVERDUE"
+        label="Late"
         size="small"
         color="error"
         sx={{ fontWeight: 700, animation: 'pulse 1.5s ease-in-out infinite', '@keyframes pulse': { '0%, 100%': { opacity: 1 }, '50%': { opacity: 0.6 } } }}
@@ -89,7 +92,7 @@ const SlaCountdown = ({ isOverdue, hoursUntilDeadline }) => {
   if (hoursUntilDeadline == null) return <Typography variant="caption" color="text.secondary">—</Typography>;
   const color = hoursUntilDeadline > 12 ? 'success' : 'warning';
   const hours = Math.floor(hoursUntilDeadline);
-  return <Chip label={`${hours}h left`} size="small" color={color} variant="outlined" />;
+  return <Chip label={`${hours} hours left`} size="small" color={color} variant="outlined" />;
 };
 
 // Approval type chip
@@ -150,7 +153,7 @@ const ApprovalsDashboardPage = () => {
         stats: data.stats || [],
       });
     } catch (error) {
-      enqueueSnackbar('Failed to load approvals dashboard', { variant: 'error' });
+      enqueueSnackbar('We could not load approvals. Check your internet and try again.', { variant: 'error' });
     } finally {
       setLoading(false);
     }
@@ -170,7 +173,7 @@ const ApprovalsDashboardPage = () => {
       setAllRequests(data.approvals || []);
       setAllPagination(prev => ({ ...prev, ...(data.pagination || {}) }));
     } catch (error) {
-      enqueueSnackbar('Failed to load all requests', { variant: 'error' });
+      enqueueSnackbar('We could not load the requests. Check your internet and try again.', { variant: 'error' });
     } finally {
       setAllLoading(false);
     }
@@ -213,7 +216,7 @@ const ApprovalsDashboardPage = () => {
       closeConfirm();
       fetchDashboard();
     } catch (error) {
-      enqueueSnackbar(error.response?.data?.message || (isApprove ? 'Failed to approve' : 'Failed to cancel'), { variant: 'error' });
+      enqueueSnackbar(isApprove ? serverReason(error, 'We could not approve this request. Try again.') : 'We could not cancel this request. Try again.', { variant: 'error' });
     } finally {
       setConfirmBusy(false);
     }
@@ -267,12 +270,12 @@ const ApprovalsDashboardPage = () => {
 
   // Pending columns
   const pendingColumns = [
-    { id: 'requestNumber', label: '#', width: 100 },
+    { id: 'requestNumber', label: 'No.', width: 100 },
     { id: 'approvalType', label: 'Type', width: 140, render: (val) => <ApprovalTypeChip type={val} /> },
-    { id: 'title', label: 'Title', width: 280, hideOnMobile: true },
-    { id: 'requestedBy', label: 'Requested By', width: 140, render: (_, row) => getRequesterName(row), hideOnMobile: true },
+    { id: 'title', label: 'Request', width: 280, hideOnMobile: true },
+    { id: 'requestedBy', label: 'Asked by', width: 140, render: (_, row) => getRequesterName(row), hideOnMobile: true },
     { id: 'priority', label: 'Priority', width: 90, render: (val) => <Chip label={val} size="small" color={PRIORITY_COLORS[val] || 'default'} variant="outlined" /> },
-    { id: 'sla', label: 'SLA', width: 110, render: (_, row) => <SlaCountdown isOverdue={row.isOverdue} hoursUntilDeadline={row.hoursUntilDeadline} /> },
+    { id: 'sla', label: 'Time left', width: 110, render: (_, row) => <SlaCountdown isOverdue={row.isOverdue} hoursUntilDeadline={row.hoursUntilDeadline} /> },
     { id: 'actions', label: 'Actions', width: 130, render: (_, row) => (
       <Box sx={{ display: 'flex', gap: 0.5 }} onClick={(e) => e.stopPropagation()}>
         <Tooltip title="Approve">
@@ -280,7 +283,7 @@ const ApprovalsDashboardPage = () => {
             <ThumbUp fontSize="small" />
           </IconButton>
         </Tooltip>
-        <Tooltip title="Reject (requires comment)">
+        <Tooltip title="Reject (give a reason)">
           <IconButton size="small" color="error" onClick={(e) => handleQuickReject(e, row._id)}>
             <ThumbDown fontSize="small" />
           </IconButton>
@@ -291,14 +294,14 @@ const ApprovalsDashboardPage = () => {
 
   // My requests columns
   const myRequestsColumns = [
-    { id: 'requestNumber', label: '#', width: 100 },
+    { id: 'requestNumber', label: 'No.', width: 100 },
     { id: 'approvalType', label: 'Type', width: 140, render: (val) => <ApprovalTypeChip type={val} /> },
-    { id: 'title', label: 'Title', width: 280, hideOnMobile: true },
+    { id: 'title', label: 'Request', width: 280, hideOnMobile: true },
     { id: 'status', label: 'Status', width: 110, render: (val) => {
       const colors = { pending: 'warning', approved: 'success', rejected: 'error', cancelled: 'default' };
-      return <Chip label={val} size="small" color={colors[val] || 'default'} sx={{ textTransform: 'capitalize' }} />;
+      return <Chip label={STATUS_LABELS[val] || val} size="small" color={colors[val] || 'default'} sx={{ textTransform: 'capitalize' }} />;
     }},
-    { id: 'createdAt', label: 'Created', width: 120, render: (val) => formatDate(val), hideOnMobile: true },
+    { id: 'createdAt', label: 'Asked on', width: 120, render: (val) => formatDate(val), hideOnMobile: true },
     { id: 'cancel', label: '', width: 80, render: (_, row) => row.status === 'pending' ? (
       <Button size="small" color="error" variant="text" onClick={(e) => handleCancelRequest(e, row)}>Cancel</Button>
     ) : null },
@@ -306,28 +309,28 @@ const ApprovalsDashboardPage = () => {
 
   // All requests columns
   const allColumns = [
-    { id: 'requestNumber', label: '#', width: 100 },
+    { id: 'requestNumber', label: 'No.', width: 100 },
     { id: 'approvalType', label: 'Type', width: 140, render: (val) => <ApprovalTypeChip type={val} /> },
-    { id: 'title', label: 'Title', width: 250, hideOnMobile: true },
-    { id: 'requestedBy', label: 'Requested By', width: 140, render: (_, row) => getRequesterName(row), hideOnMobile: true },
+    { id: 'title', label: 'Request', width: 250, hideOnMobile: true },
+    { id: 'requestedBy', label: 'Asked by', width: 140, render: (_, row) => getRequesterName(row), hideOnMobile: true },
     { id: 'status', label: 'Status', width: 110, render: (val) => {
       const colors = { pending: 'warning', approved: 'success', rejected: 'error', cancelled: 'default' };
-      return <Chip label={val} size="small" color={colors[val] || 'default'} sx={{ textTransform: 'capitalize' }} />;
+      return <Chip label={STATUS_LABELS[val] || val} size="small" color={colors[val] || 'default'} sx={{ textTransform: 'capitalize' }} />;
     }},
-    { id: 'createdAt', label: 'Created', width: 120, render: (val) => formatDate(val), hideOnMobile: true },
+    { id: 'createdAt', label: 'Asked on', width: 120, render: (val) => formatDate(val), hideOnMobile: true },
   ];
 
   // All requests filter config
   const allFilterConfig = [
     { key: 'status', type: 'select', label: 'Status', options: [
-      { value: '', label: 'All Statuses' },
-      { value: 'pending', label: 'Pending' },
+      { value: '', label: 'All' },
+      { value: 'pending', label: 'Waiting' },
       { value: 'approved', label: 'Approved' },
       { value: 'rejected', label: 'Rejected' },
       { value: 'cancelled', label: 'Cancelled' },
     ]},
     { key: 'approvalType', type: 'select', label: 'Type', options: [
-      { value: '', label: 'All Types' },
+      { value: '', label: 'All' },
       ...Object.entries(APPROVAL_TYPE_CONFIG).map(([key, cfg]) => ({ value: key, label: cfg.label })),
     ]},
   ];
@@ -356,13 +359,13 @@ const ApprovalsDashboardPage = () => {
     <Box sx={{ p: 2 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
         <Typography variant="caption" color="text.secondary">{row.requestNumber}</Typography>
-        <Chip label={row.status} size="small" color={{ pending: 'warning', approved: 'success', rejected: 'error' }[row.status] || 'default'} sx={{ textTransform: 'capitalize' }} />
+        <Chip label={STATUS_LABELS[row.status] || row.status} size="small" color={{ pending: 'warning', approved: 'success', rejected: 'error' }[row.status] || 'default'} sx={{ textTransform: 'capitalize' }} />
       </Box>
       <Typography variant="subtitle2" fontWeight={600} sx={{ mb: 0.5 }}>{row.title}</Typography>
       <ApprovalTypeChip type={row.approvalType} />
       {row.status === 'pending' && (
         <Box sx={{ mt: 1.5 }}>
-          <Button size="small" color="error" variant="text" onClick={(e) => handleCancelRequest(e, row)}>Cancel Request</Button>
+          <Button size="small" color="error" variant="text" onClick={(e) => handleCancelRequest(e, row)}>Cancel request</Button>
         </Box>
       )}
     </Box>
@@ -372,7 +375,7 @@ const ApprovalsDashboardPage = () => {
   const RecentActivity = () => (
     <Box>
       {dashboard.recentlyResolved.length === 0 ? (
-        <EmptyState icon={AccessTime} title="No recent activity" description="Resolved approvals will appear here" />
+        <EmptyState icon={AccessTime} title="Nothing decided yet" description="Approved and rejected requests will show here." />
       ) : (
         dashboard.recentlyResolved.map((item) => (
           <Box
@@ -398,17 +401,17 @@ const ApprovalsDashboardPage = () => {
 
   // Build tabs
   const tabs = [
-    { label: 'Pending For Me', count: dashboard.pendingForMe.length },
-    { label: 'My Requests', count: dashboard.myRequests.length },
-    ...(canAccess.approvalsViewAll() ? [{ label: 'All Requests', count: null }] : []),
-    { label: 'Recent Activity', count: null },
+    { label: 'Waiting for me', count: dashboard.pendingForMe.length },
+    { label: 'My requests', count: dashboard.myRequests.length },
+    ...(canAccess.approvalsViewAll() ? [{ label: 'All requests', count: null }] : []),
+    { label: 'Recently decided', count: null },
   ];
 
   return (
     <Box>
       <PageHeader
         title="Approvals"
-        subtitle="Manage approval requests across the platform"
+        subtitle="Requests that need a yes or no"
         icon={Assignment}
         actions={
           <Box sx={{ display: 'flex', gap: 1 }}>
@@ -417,7 +420,7 @@ const ApprovalsDashboardPage = () => {
             </Tooltip>
             {canAccess.approvalsPolicies() && (
               <Button variant="outlined" size="small" onClick={() => navigate('/approvals/policies')}>
-                Manage Policies
+                Approval rules
               </Button>
             )}
           </Box>
@@ -426,10 +429,10 @@ const ApprovalsDashboardPage = () => {
 
       {/* KPI Cards */}
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', md: 'repeat(4, 1fr)' }, gap: 2, mb: 3 }}>
-        <KPICard title="Pending For Me" value={dashboard.pendingForMe.length} icon={HourglassEmpty} color="warning" loading={loading} onClick={() => setActiveTab(0)} />
-        <KPICard title="My Requests" value={dashboard.myRequests.length} icon={Assignment} color="info" loading={loading} onClick={() => setActiveTab(1)} />
-        <KPICard title="Approved (30d)" value={stats.approved} icon={CheckCircle} color="success" loading={loading} />
-        <KPICard title="Rejected (30d)" value={stats.rejected} icon={Cancel} color="error" loading={loading} />
+        <KPICard title="Waiting for me" value={dashboard.pendingForMe.length} icon={HourglassEmpty} color="warning" loading={loading} onClick={() => setActiveTab(0)} />
+        <KPICard title="My requests" value={dashboard.myRequests.length} icon={Assignment} color="info" loading={loading} onClick={() => setActiveTab(1)} />
+        <KPICard title="Approved in 30 days" value={stats.approved} icon={CheckCircle} color="success" loading={loading} />
+        <KPICard title="Rejected in 30 days" value={stats.rejected} icon={Cancel} color="error" loading={loading} />
       </Box>
 
       {/* Tabs */}
@@ -464,7 +467,7 @@ const ApprovalsDashboardPage = () => {
           onRowClick={(row) => navigate(`/approvals/${row._id}`)}
           responsive="card"
           mobileCardRenderer={pendingMobileCard}
-          emptyState={{ icon: CheckCircle, title: 'No pending approvals', description: "You're all caught up!" }}
+          emptyState={{ icon: CheckCircle, title: 'Nothing waiting for you', description: 'New requests will show here.' }}
         />
       )}
 
@@ -476,7 +479,7 @@ const ApprovalsDashboardPage = () => {
           onRowClick={(row) => navigate(`/approvals/${row._id}`)}
           responsive="card"
           mobileCardRenderer={myRequestsMobileCard}
-          emptyState={{ icon: Assignment, title: 'No requests', description: "You haven't submitted any approval requests yet" }}
+          emptyState={{ icon: Assignment, title: 'No requests yet', description: 'Requests you send for approval will show here.' }}
         />
       )}
 
@@ -503,7 +506,7 @@ const ApprovalsDashboardPage = () => {
               total: allPagination.total,
               onPageChange: (newPage) => setAllPagination(prev => ({ ...prev, page: newPage })),
             }}
-            emptyState={{ icon: Assignment, title: 'No requests found', description: 'Try adjusting your filters' }}
+            emptyState={{ icon: Assignment, title: 'No requests found', description: 'Try other filters.' }}
           />
         </>
       )}

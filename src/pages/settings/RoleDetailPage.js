@@ -29,6 +29,7 @@ import { useAuth } from '../../context/AuthContext';
 import { rolesAPI } from '../../services/api';
 import { PageHeader, ConfirmDialog } from '../../components/common';
 import { DetailPageSkeleton } from '../../components/common/LoadingSkeleton';
+import { serverReason } from '../../utils/plainError';
 
 const getLevelColor = (level, theme) => {
   if (level === 0) return theme.palette.error.main;
@@ -56,7 +57,7 @@ const RoleDetailPage = () => {
       const response = await rolesAPI.getRole(roleId);
       setRole(response.data?.data?.role || response.data?.role || response.data);
     } catch (err) {
-      enqueueSnackbar('Failed to load role details', { variant: 'error' });
+      enqueueSnackbar('We could not open this role. Check your internet and try again.', { variant: 'error' });
       navigate('/roles');
     } finally {
       setLoading(false);
@@ -73,10 +74,10 @@ const RoleDetailPage = () => {
   const handleDuplicate = async () => {
     try {
       await rolesAPI.duplicateRole(roleId);
-      enqueueSnackbar('Role duplicated successfully', { variant: 'success' });
+      enqueueSnackbar('Role copied', { variant: 'success' });
       navigate('/roles');
     } catch (err) {
-      enqueueSnackbar(err.response?.data?.message || 'Failed to duplicate role', { variant: 'error' });
+      enqueueSnackbar(serverReason(err, 'We could not copy this role. Try again.'), { variant: 'error' });
     }
   };
 
@@ -84,10 +85,10 @@ const RoleDetailPage = () => {
     try {
       setDeleting(true);
       await rolesAPI.deleteRole(roleId);
-      enqueueSnackbar('Role deleted successfully', { variant: 'success' });
+      enqueueSnackbar('Role deleted', { variant: 'success' });
       navigate('/roles');
     } catch (err) {
-      enqueueSnackbar(err.response?.data?.message || 'Failed to delete role', { variant: 'error' });
+      enqueueSnackbar(serverReason(err, 'We could not delete this role. Move its people to another role and try again.'), { variant: 'error' });
     } finally {
       setDeleting(false);
       setDeleteDialog(false);
@@ -111,7 +112,7 @@ const RoleDetailPage = () => {
     <Box>
       <PageHeader
         title={role.name}
-        subtitle={role.description || 'No description'}
+        subtitle={role.description || 'No description yet'}
         icon={AdminPanelSettings}
         actions={
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
@@ -139,7 +140,7 @@ const RoleDetailPage = () => {
                 startIcon={<ContentCopy />}
                 onClick={handleDuplicate}
               >
-                Duplicate
+                Make a copy
               </Button>
             )}
             {checkPerm('roles:delete') && canDelete && (
@@ -180,7 +181,7 @@ const RoleDetailPage = () => {
               {role.level}
             </Box>
             <Typography variant="caption" color="text.secondary">
-              Hierarchy Level
+              Level
             </Typography>
           </Paper>
         </Grid>
@@ -191,7 +192,7 @@ const RoleDetailPage = () => {
               <Typography variant="h6">{role.userCount || 0}</Typography>
             </Box>
             <Typography variant="caption" color="text.secondary">
-              Assigned Users
+              People with this role
             </Typography>
           </Paper>
         </Grid>
@@ -213,13 +214,13 @@ const RoleDetailPage = () => {
                 <Chip icon={<Star sx={{ fontSize: 14 }} />} label="Owner" size="small" color="warning" />
               )}
               {role.isDefault ? (
-                <Chip label="Default" size="small" variant="outlined" />
+                <Chip label="Built in" size="small" variant="outlined" />
               ) : (
-                <Chip label="Custom" size="small" color="primary" variant="outlined" />
+                <Chip label="Made by you" size="small" color="primary" variant="outlined" />
               )}
             </Box>
             <Typography variant="caption" color="text.secondary">
-              Role Type
+              Type of role
             </Typography>
           </Paper>
         </Grid>
@@ -228,13 +229,13 @@ const RoleDetailPage = () => {
       {/* Permissions grouped by module */}
       <Paper sx={{ p: 2.5, borderRadius: 2 }}>
         <Typography variant="subtitle1" fontWeight={600} sx={{ mb: 2 }}>
-          Permissions ({(role.permissions || []).length})
+          What this role can do ({(role.permissions || []).length})
         </Typography>
         <Divider sx={{ mb: 2 }} />
 
         {Object.keys(permissionsByModule).length === 0 ? (
           <Typography color="text.disabled" sx={{ py: 2, textAlign: 'center' }}>
-            No permissions assigned
+            This role cannot do anything yet.
           </Typography>
         ) : (
           <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -280,8 +281,8 @@ const RoleDetailPage = () => {
       {/* Delete confirmation */}
       <ConfirmDialog
         open={deleteDialog}
-        title="Delete Role"
-        message={`Are you sure you want to delete "${role.name}"? This action cannot be undone.`}
+        title="Delete role"
+        message={`Delete the role "${role.name}"? You cannot undo this.`}
         confirmLabel="Delete"
         confirmColor="error"
         loading={deleting}

@@ -70,6 +70,7 @@ import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { invoiceAPI, projectAPI, userAPI } from '../../services/api';
 import { downloadFromApi, blobErrorMessage } from '../../utils/downloadFile';
 import { formatCurrency, formatDate } from '../../utils/formatters';
+import { serverReason } from '../../utils/plainError';
 
 // ============================================================================
 // CONSTANTS AND CONFIGURATIONS
@@ -85,7 +86,7 @@ const INVOICE_STATUS_CONFIG = {
     textColor: '#757575'
   },
   generated: { 
-    label: 'Generated', 
+    label: 'Ready', 
     color: 'info', 
     icon: Receipt,
     bgColor: '#e3f2fd',
@@ -106,14 +107,14 @@ const INVOICE_STATUS_CONFIG = {
     textColor: '#2e7d32'
   },
   overdue: { 
-    label: 'Overdue', 
+    label: 'Late', 
     color: 'error', 
     icon: Warning,
     bgColor: '#ffebee',
     textColor: '#c62828'
   },
   partially_paid: { 
-    label: 'Partially Paid', 
+    label: 'Part paid', 
     color: 'warning', 
     icon: Schedule,
     bgColor: '#fff3e0',
@@ -130,21 +131,21 @@ const INVOICE_STATUS_CONFIG = {
 
 // Invoice type configurations
 const INVOICE_TYPE_CONFIG = {
-  booking_invoice: { label: 'Booking Invoice', color: 'primary' },
-  milestone_invoice: { label: 'Milestone Invoice', color: 'info' },
-  final_invoice: { label: 'Final Invoice', color: 'success' },
-  adjustment_invoice: { label: 'Adjustment Invoice', color: 'warning' },
-  cancellation_invoice: { label: 'Cancellation Invoice', color: 'error' },
-  additional_charges: { label: 'Additional Charges', color: 'secondary' },
+  booking_invoice: { label: 'Booking bill', color: 'primary' },
+  milestone_invoice: { label: 'Instalment bill', color: 'info' },
+  final_invoice: { label: 'Final bill', color: 'success' },
+  adjustment_invoice: { label: 'Adjustment bill', color: 'warning' },
+  cancellation_invoice: { label: 'Cancellation bill', color: 'error' },
+  additional_charges: { label: 'Other charges', color: 'secondary' },
 };
 
 // Filter options
 const SORT_OPTIONS = [
-  { value: 'invoiceDate', label: 'Invoice Date' },
-  { value: 'dueDate', label: 'Due Date' },
+  { value: 'invoiceDate', label: 'Bill date' },
+  { value: 'dueDate', label: 'Due date' },
   { value: 'financialSummary.totalAmount', label: 'Amount' },
   { value: 'status', label: 'Status' },
-  { value: 'createdAt', label: 'Created Date' },
+  { value: 'createdAt', label: 'Date added' },
 ];
 
 const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
@@ -155,7 +156,7 @@ const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 
 // Helper function to get customer name
 const getCustomerName = (invoice) => {
-  if (!invoice.customer) return 'Unknown Customer';
+  if (!invoice.customer) return 'Unknown buyer';
   
   const { firstName, lastName, email, phone } = invoice.customer;
   if (firstName && lastName) {
@@ -165,7 +166,7 @@ const getCustomerName = (invoice) => {
   if (lastName) return lastName;
   if (email) return email;
   if (phone) return phone;
-  return 'Unknown Customer';
+  return 'Unknown buyer';
 };
 
 // Helper function to calculate payment progress
@@ -302,7 +303,7 @@ const InvoiceListPage = () => {
       console.error('Error fetching data:', error);
       setSnackbar({ 
         open: true, 
-        message: 'Failed to fetch invoices. Please try again.', 
+        message: 'We could not load the bills. Check your internet and try again.', 
         severity: 'error' 
       });
     } finally {
@@ -398,7 +399,7 @@ const InvoiceListPage = () => {
     } catch (error) {
       setSnackbar({
         open: true,
-        message: await blobErrorMessage(error, 'Failed to download the invoice PDF'),
+        message: await blobErrorMessage(error, 'We could not download the bill. Try again.'),
         severity: 'error'
       });
     }
@@ -419,14 +420,14 @@ const InvoiceListPage = () => {
       setCancelDialog({ open: false, invoice: null });
       setSnackbar({ 
         open: true, 
-        message: 'Invoice cancelled successfully', 
+        message: 'Bill cancelled', 
         severity: 'success' 
       });
       fetchAllData(true);
     } catch (error) {
       setSnackbar({ 
         open: true, 
-        message: 'Failed to cancel invoice', 
+        message: serverReason(error, 'We could not cancel this bill. Try again.'), 
         severity: 'error' 
       });
     }
@@ -478,13 +479,13 @@ const InvoiceListPage = () => {
       
       setSnackbar({ 
         open: true, 
-        message: 'Export started successfully', 
+        message: 'Download started', 
         severity: 'success' 
       });
     } catch (error) {
       setSnackbar({ 
         open: true, 
-        message: 'Export failed. Please try again.', 
+        message: 'We could not download the file. Try again.', 
         severity: 'error' 
       });
     }
@@ -576,10 +577,10 @@ const InvoiceListPage = () => {
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
           <Box>
             <Typography variant="h4" component="h1" gutterBottom>
-              Invoice Management
+              Bills
             </Typography>
             <Typography variant="body1" color="textSecondary">
-              Manage and track all your invoices
+              Bills sent to buyers
             </Typography>
           </Box>
           
@@ -590,7 +591,7 @@ const InvoiceListPage = () => {
               onClick={exportData}
               disabled={invoices.length === 0}
             >
-              Export
+              Download
             </Button>
             
             <Button
@@ -615,7 +616,7 @@ const InvoiceListPage = () => {
                   </Avatar>
                   <Box>
                     <Typography color="textSecondary" gutterBottom variant="body2">
-                      Total Invoices
+                      Total bills
                     </Typography>
                     <Typography variant="h6">
                       {pagination.totalInvoices}
@@ -635,7 +636,7 @@ const InvoiceListPage = () => {
                   </Avatar>
                   <Box>
                     <Typography color="textSecondary" gutterBottom variant="body2">
-                      Total Amount
+                      Total amount
                     </Typography>
                     <Typography variant="h6">
                       {formatCurrency(summary.totalAmount)}
@@ -655,7 +656,7 @@ const InvoiceListPage = () => {
                   </Avatar>
                   <Box>
                     <Typography color="textSecondary" gutterBottom variant="body2">
-                      Total Paid
+                      Paid
                     </Typography>
                     <Typography variant="h6">
                       {formatCurrency(summary.totalPaid)}
@@ -675,7 +676,7 @@ const InvoiceListPage = () => {
                   </Avatar>
                   <Box>
                     <Typography color="textSecondary" gutterBottom variant="body2">
-                      Pending Amount
+                      Still to come
                     </Typography>
                     <Typography variant="h6">
                       {formatCurrency(summary.totalPending)}
@@ -690,14 +691,14 @@ const InvoiceListPage = () => {
         {/* Filters */}
         <Card sx={{ mb: 3 }}>
           <CardHeader 
-            title="Filters" 
+            title="Filter" 
             action={
               <Button 
                 startIcon={<Clear />} 
                 onClick={clearFilters}
                 size="small"
               >
-                Clear All
+                Clear filters
               </Button>
             }
           />
@@ -708,7 +709,7 @@ const InvoiceListPage = () => {
                 <TextField
                   fullWidth
                   label="Search"
-                  placeholder="Invoice number, customer..."
+                  placeholder="Bill no. or buyer"
                   value={searchInput}
                   onChange={(e) => setSearchInput(e.target.value)}
                   onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
@@ -731,7 +732,7 @@ const InvoiceListPage = () => {
                     onChange={(e) => handleFilterChange('status', e.target.value)}
                     label="Status"
                   >
-                    <MenuItem value="all">All Statuses</MenuItem>
+                    <MenuItem value="all">All statuses</MenuItem>
                     {Object.entries(INVOICE_STATUS_CONFIG).map(([status, config]) => (
                       <MenuItem key={status} value={status}>
                         {config.label}
@@ -750,7 +751,7 @@ const InvoiceListPage = () => {
                     onChange={(e) => handleFilterChange('type', e.target.value)}
                     label="Type"
                   >
-                    <MenuItem value="all">All Types</MenuItem>
+                    <MenuItem value="all">All types</MenuItem>
                     {Object.entries(INVOICE_TYPE_CONFIG).map(([type, config]) => (
                       <MenuItem key={type} value={type}>
                         {config.label}
@@ -769,7 +770,7 @@ const InvoiceListPage = () => {
                     onChange={(e) => handleFilterChange('project', e.target.value)}
                     label="Project"
                   >
-                    <MenuItem value="all">All Projects</MenuItem>
+                    <MenuItem value="all">All projects</MenuItem>
                     {projects.map((project) => (
                       <MenuItem key={project._id} value={project._id}>
                         {project.name}
@@ -782,7 +783,7 @@ const InvoiceListPage = () => {
               {/* Date From */}
               <Grid item xs={12} md={1.5}>
                 <DatePicker
-                  label="From Date"
+                  label="From date"
                   value={filters.dateFrom}
                   onChange={(date) => handleFilterChange('dateFrom', date)}
                   renderInput={(params) => <TextField {...params} fullWidth />}
@@ -792,7 +793,7 @@ const InvoiceListPage = () => {
               {/* Date To */}
               <Grid item xs={12} md={1.5}>
                 <DatePicker
-                  label="To Date"
+                  label="To date"
                   value={filters.dateTo}
                   onChange={(date) => handleFilterChange('dateTo', date)}
                   renderInput={(params) => <TextField {...params} fullWidth />}
@@ -805,15 +806,15 @@ const InvoiceListPage = () => {
         {/* Invoice Table */}
         <Card>
           <CardHeader 
-            title={`Invoices (${pagination.totalInvoices})`}
+            title={`Bills (${pagination.totalInvoices})`}
             action={
               <Box sx={{ display: 'flex', gap: 1 }}>
                 <FormControl size="small" sx={{ minWidth: 120 }}>
-                  <InputLabel>Sort By</InputLabel>
+                  <InputLabel>Sort by</InputLabel>
                   <Select
                     value={filters.sortBy}
                     onChange={(e) => handleFilterChange('sortBy', e.target.value)}
-                    label="Sort By"
+                    label="Sort by"
                   >
                     {SORT_OPTIONS.map((option) => (
                       <MenuItem key={option.value} value={option.value}>
@@ -838,14 +839,14 @@ const InvoiceListPage = () => {
             <Table>
               <TableHead>
                 <TableRow>
-                  <TableCell>Invoice Details</TableCell>
-                  <TableCell>Customer</TableCell>
-                  <TableCell>Project/Unit</TableCell>
+                  <TableCell>Bill</TableCell>
+                  <TableCell>Buyer</TableCell>
+                  <TableCell>Project / Flat</TableCell>
                   <TableCell>Amount</TableCell>
-                  <TableCell>Payment Progress</TableCell>
+                  <TableCell>Paid so far</TableCell>
                   <TableCell>Status</TableCell>
-                  <TableCell>Due Date</TableCell>
-                  <TableCell align="center">Actions</TableCell>
+                  <TableCell>Due date</TableCell>
+                  <TableCell align="center"></TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -853,7 +854,7 @@ const InvoiceListPage = () => {
                   <TableRow>
                     <TableCell colSpan={8} align="center" sx={{ py: 8 }}>
                       <Typography variant="body1" color="textSecondary">
-                        No invoices found
+                        No bills found. Try changing the filters.
                       </Typography>
                     </TableCell>
                   </TableRow>
@@ -904,7 +905,7 @@ const InvoiceListPage = () => {
                             {invoice.project?.name}
                           </Typography>
                           <Typography variant="caption" color="textSecondary">
-                            Unit: {invoice.unit?.unitNumber}
+                            Flat: {invoice.unit?.unitNumber}
                           </Typography>
                         </Box>
                       </TableCell>
@@ -932,7 +933,7 @@ const InvoiceListPage = () => {
                           {renderInvoiceStatusChip(invoice.status)}
                           {invoice.status === 'overdue' && (
                             <Typography variant="caption" color="error" sx={{ display: 'block', mt: 0.5 }}>
-                              {getDaysOverdue(invoice)} days overdue
+                              {getDaysOverdue(invoice)} days late
                             </Typography>
                           )}
                         </Box>
@@ -945,7 +946,7 @@ const InvoiceListPage = () => {
                         </Typography>
                         {new Date(invoice.dueDate) < new Date() && invoice.status !== 'paid' && (
                           <Chip
-                            label="Overdue"
+                            label="Late"
                             color="error"
                             size="small"
                             sx={{ mt: 0.5 }}
@@ -992,13 +993,13 @@ const InvoiceListPage = () => {
         >
           <MenuItem onClick={() => handleViewInvoice(actionMenu.invoice)}>
             <ListItemIcon><Visibility fontSize="small" /></ListItemIcon>
-            <ListItemText>View Details</ListItemText>
+            <ListItemText>View bill</ListItemText>
           </MenuItem>
           
           {actionMenu.invoice?.status !== 'paid' && actionMenu.invoice?.status !== 'cancelled' && (
             <MenuItem onClick={() => handleRecordPayment(actionMenu.invoice)}>
               <ListItemIcon><Payment fontSize="small" /></ListItemIcon>
-              <ListItemText>Record Payment</ListItemText>
+              <ListItemText>Enter payment</ListItemText>
             </MenuItem>
           )}
           
@@ -1015,7 +1016,7 @@ const InvoiceListPage = () => {
               sx={{ color: 'error.main' }}
             >
               <ListItemIcon><Cancel fontSize="small" color="error" /></ListItemIcon>
-              <ListItemText>Cancel Invoice</ListItemText>
+              <ListItemText>Cancel bill</ListItemText>
             </MenuItem>
           )}
         </Menu>
@@ -1027,23 +1028,23 @@ const InvoiceListPage = () => {
           maxWidth="sm"
           fullWidth
         >
-          <DialogTitle>Cancel Invoice</DialogTitle>
+          <DialogTitle>Cancel bill</DialogTitle>
           <DialogContent>
             <DialogContentText>
-              Are you sure you want to cancel invoice <strong>{cancelDialog.invoice?.invoiceNumber}</strong>? 
-              This action cannot be undone.
+              Cancel bill <strong>{cancelDialog.invoice?.invoiceNumber}</strong>? 
+              You cannot undo this.
             </DialogContentText>
           </DialogContent>
           <DialogActions>
             <Button onClick={() => setCancelDialog({ open: false, invoice: null })}>
-              Cancel
+              Keep bill
             </Button>
             <Button 
               onClick={confirmCancelInvoice} 
               color="error" 
               variant="contained"
             >
-              Cancel Invoice
+              Cancel bill
             </Button>
           </DialogActions>
         </Dialog>

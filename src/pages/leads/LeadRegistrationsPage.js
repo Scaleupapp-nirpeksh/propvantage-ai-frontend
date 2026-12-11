@@ -10,6 +10,7 @@ import {
 } from '@mui/material';
 import { Close, Refresh, Check, Cancel } from '@mui/icons-material';
 import { leadRegistrationsAPI } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 
 const fmtRelative = (d) => {
   if (!d) return '—';
@@ -18,16 +19,16 @@ const fmtRelative = (d) => {
   const sec = Math.floor(diff / 1000);
   if (sec < 60) return 'just now';
   const min = Math.floor(sec / 60);
-  if (min < 60) return `${min}m ago`;
+  if (min < 60) return `${min} min ago`;
   const hr = Math.floor(min / 60);
-  if (hr < 24) return `${hr}h ago`;
+  if (hr < 24) return `${hr} hr ago`;
   const day = Math.floor(hr / 24);
-  if (day < 30) return `${day}d ago`;
-  return date.toLocaleDateString();
+  if (day < 30) return `${day} days ago`;
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
 const fmtMoney = (n, ccy = 'INR') =>
-  (n === undefined || n === null || n === '') ? '—' : `${ccy} ${Number(n).toLocaleString()}`;
+  (n === undefined || n === null || n === '') ? '—' : `${ccy === 'INR' ? '₹' : `${ccy} `}${Number(n).toLocaleString('en-IN')}`;
 
 const getAgentName = (lead) => {
   const partner = lead?.channelPartnerAttribution?.partners?.[0];
@@ -57,7 +58,7 @@ const LeadRegistrationsPage = () => {
         const data = res.data?.data || res.data || [];
         setItems(Array.isArray(data) ? data : []);
       })
-      .catch((err) => setError(err.response?.data?.message || 'Could not load registrations.'))
+      .catch((err) => setError('We could not load these leads. Check your internet and try again.'))
       .finally(() => setLoading(false));
   }, []);
 
@@ -73,11 +74,11 @@ const LeadRegistrationsPage = () => {
     setActionBusy(true);
     try {
       await leadRegistrationsAPI.decide(id, { action, note: note || undefined });
-      setSnack({ ok: `Lead ${action}ed.`, err: '' });
+      setSnack({ ok: action === 'accept' ? 'Lead accepted.' : 'Lead rejected.', err: '' });
       closeDrawer();
       load();
     } catch (err) {
-      setSnack({ ok: '', err: err.response?.data?.message || 'Could not complete action.' });
+      setSnack({ ok: '', err: serverReason(err, 'We could not save your answer. Try again.') });
     } finally {
       setActionBusy(false);
     }
@@ -89,9 +90,9 @@ const LeadRegistrationsPage = () => {
     <Box sx={{ p: 3 }}>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
         <Box>
-          <Typography variant="h5" sx={{ fontWeight: 700 }}>Pending Lead Registrations</Typography>
+          <Typography variant="h5" sx={{ fontWeight: 700 }}>Leads from brokers</Typography>
           <Typography variant="body2" color="text.secondary">
-            Leads pushed by your Channel Partners awaiting your acceptance.
+            Leads sent by your brokers. Accept or reject each one.
           </Typography>
         </Box>
         <Tooltip title="Refresh"><IconButton onClick={load}><Refresh /></IconButton></Tooltip>
@@ -106,19 +107,19 @@ const LeadRegistrationsPage = () => {
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress /></Box>
         ) : items.length === 0 ? (
           <Box sx={{ p: 4, textAlign: 'center' }}>
-            <Typography color="text.secondary">No pending registrations.</Typography>
+            <Typography color="text.secondary">No leads waiting. Leads sent by brokers will show here.</Typography>
           </Box>
         ) : (
           <TableContainer>
             <Table>
               <TableHead>
                 <TableRow>
-                  <TableCell>CP Org</TableCell>
+                  <TableCell>Broker</TableCell>
                   <TableCell>Agent</TableCell>
-                  <TableCell>Contact</TableCell>
+                  <TableCell>Lead</TableCell>
                   <TableCell>Project</TableCell>
-                  <TableCell>Submitted</TableCell>
-                  <TableCell>Duplicate?</TableCell>
+                  <TableCell>Sent</TableCell>
+                  <TableCell>Already a lead?</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -139,7 +140,7 @@ const LeadRegistrationsPage = () => {
                         <Chip
                           size="small"
                           color="warning"
-                          label={`Possible duplicate of ${lead.duplicateMatch.name} (${lead.duplicateMatch.lastContactedDaysAgo}d ago)`}
+                          label={`May be the same as ${lead.duplicateMatch.name} (last contact ${lead.duplicateMatch.lastContactedDaysAgo} days ago)`}
                           onClick={() => navigate(`/leads/${lead.duplicateMatch._id}`)}
                           sx={{ cursor: 'pointer' }}
                         />
@@ -159,15 +160,15 @@ const LeadRegistrationsPage = () => {
       <Drawer anchor="right" open={!!drawerId} onClose={closeDrawer}
         PaperProps={{ sx: { width: { xs: '100%', sm: 480 }, p: 2 } }}>
         <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
-          <Typography variant="h6">Lead Registration</Typography>
+          <Typography variant="h6">Lead from broker</Typography>
           <IconButton onClick={closeDrawer}><Close /></IconButton>
         </Stack>
         <Divider sx={{ mb: 2 }} />
         {!drawerLead ? (
-          <Typography variant="body2" color="text.secondary">Lead no longer in queue.</Typography>
+          <Typography variant="body2" color="text.secondary">This lead is no longer waiting.</Typography>
         ) : (
           <Box>
-            <Typography variant="overline" color="text.secondary">Contact</Typography>
+            <Typography variant="overline" color="text.secondary">Lead</Typography>
             <Typography variant="body1" sx={{ fontWeight: 600 }}>
               {`${drawerLead.firstName || ''} ${drawerLead.lastName || ''}`.trim() || '—'}
             </Typography>
@@ -175,11 +176,11 @@ const LeadRegistrationsPage = () => {
             {drawerLead.email && <Typography variant="body2" color="text.secondary">{drawerLead.email}</Typography>}
 
             <Divider sx={{ my: 2 }} />
-            <Typography variant="overline" color="text.secondary">Submitted by</Typography>
+            <Typography variant="overline" color="text.secondary">Sent by</Typography>
             <Typography variant="body2"><strong>{drawerLead.cpOrgName || '—'}</strong></Typography>
             <Typography variant="body2">Agent: {getAgentName(drawerLead)}</Typography>
             <Typography variant="caption" color="text.secondary">
-              {drawerLead.createdAt ? new Date(drawerLead.createdAt).toLocaleString() : ''}
+              {drawerLead.createdAt ? new Date(drawerLead.createdAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''}
             </Typography>
 
             <Divider sx={{ my: 2 }} />
@@ -205,7 +206,7 @@ const LeadRegistrationsPage = () => {
             {drawerLead.requirements && (() => {
               const r = drawerLead.requirements;
               const TIMELINE_LABELS = {
-                'immediate': 'Immediate',
+                'immediate': 'Right away',
                 '1-3_months': '1–3 months',
                 '3-6_months': '3–6 months',
                 '6-12_months': '6–12 months',
@@ -213,10 +214,10 @@ const LeadRegistrationsPage = () => {
               };
               const FLOOR_LABELS = { low: 'Low', medium: 'Medium', high: 'High' };
               const rows = [];
-              if (r.timeline) rows.push(['Timeline', TIMELINE_LABELS[r.timeline] || r.timeline]);
-              if (r.unitType) rows.push(['Unit Type', r.unitType]);
+              if (r.timeline) rows.push(['Wants to buy in', TIMELINE_LABELS[r.timeline] || r.timeline]);
+              if (r.unitType) rows.push(['Flat type', r.unitType]);
               if (r.floor?.preference && r.floor.preference !== 'any') {
-                rows.push(['Floor Preference', FLOOR_LABELS[r.floor.preference] || r.floor.preference]);
+                rows.push(['Floor', FLOOR_LABELS[r.floor.preference] || r.floor.preference]);
               }
               if (r.facing && r.facing !== 'Any') rows.push(['Facing', r.facing]);
               if (Array.isArray(r.amenities) && r.amenities.length) {
@@ -226,7 +227,7 @@ const LeadRegistrationsPage = () => {
               return (
                 <>
                   <Divider sx={{ my: 2 }} />
-                  <Typography variant="overline" color="text.secondary">Requirements</Typography>
+                  <Typography variant="overline" color="text.secondary">What they want</Typography>
                   {rows.map(([k, v]) => (
                     <Typography key={k} variant="body2">
                       <strong>{k}:</strong> {v}
@@ -234,7 +235,7 @@ const LeadRegistrationsPage = () => {
                   ))}
                   {r.specialRequirements && (
                     <Typography variant="body2" sx={{ mt: 0.5, whiteSpace: 'pre-wrap' }}>
-                      <strong>Special:</strong> {r.specialRequirements}
+                      <strong>Other:</strong> {r.specialRequirements}
                     </Typography>
                   )}
                 </>
@@ -244,7 +245,7 @@ const LeadRegistrationsPage = () => {
             {drawerLead.sourceProspect?.notes && (
               <>
                 <Divider sx={{ my: 2 }} />
-                <Typography variant="overline" color="text.secondary">CP Agent's Note</Typography>
+                <Typography variant="overline" color="text.secondary">Broker's note</Typography>
                 <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
                   {drawerLead.sourceProspect.notes}
                 </Typography>
@@ -255,10 +256,10 @@ const LeadRegistrationsPage = () => {
               <Alert severity="warning" sx={{ mt: 2 }}
                 action={
                   <Button color="inherit" size="small" onClick={() => navigate(`/leads/${drawerLead.duplicateMatch._id}`)}>
-                    View
+                    Open lead
                   </Button>
                 }>
-                Possible duplicate of {drawerLead.duplicateMatch.name} ({drawerLead.duplicateMatch.lastContactedDaysAgo}d ago).
+                May be the same as {drawerLead.duplicateMatch.name} (last contact {drawerLead.duplicateMatch.lastContactedDaysAgo} days ago).
               </Alert>
             )}
 
@@ -267,7 +268,7 @@ const LeadRegistrationsPage = () => {
               <Stack direction="row" spacing={1}>
                 <Button variant="contained" color="success" startIcon={<Check />}
                   onClick={() => handleDecide(drawerLead._id, 'accept')} disabled={actionBusy}>
-                  Accept
+                  Accept lead
                 </Button>
                 <Button variant="outlined" color="error" startIcon={<Cancel />}
                   onClick={() => setRejectMode(true)} disabled={actionBusy}>
@@ -276,7 +277,7 @@ const LeadRegistrationsPage = () => {
               </Stack>
             ) : (
               <Box>
-                <Typography variant="overline" color="text.secondary">Reject Reason</Typography>
+                <Typography variant="overline" color="text.secondary">Reason for rejecting</Typography>
                 <TextField fullWidth multiline minRows={3} sx={{ mt: 1, mb: 1 }}
                   placeholder="Why are you rejecting this lead?"
                   value={rejectNote} onChange={(e) => setRejectNote(e.target.value)} />
@@ -284,10 +285,10 @@ const LeadRegistrationsPage = () => {
                   <Button variant="contained" color="error"
                     onClick={() => handleDecide(drawerLead._id, 'reject', rejectNote)}
                     disabled={actionBusy}>
-                    Confirm Reject
+                    Reject lead
                   </Button>
                   <Button onClick={() => { setRejectMode(false); setRejectNote(''); }} disabled={actionBusy}>
-                    Cancel
+                    Go back
                   </Button>
                 </Stack>
               </Box>

@@ -12,19 +12,19 @@ import ReflectionEditor from '../../components/people/ReflectionEditor';
 import ReflectionHistory from '../../components/people/ReflectionHistory';
 
 const RANGES = [
-  { value: 'this_week',   label: 'This Week'   },
-  { value: 'last_week',   label: 'Last Week'   },
-  { value: 'last_2_weeks',label: 'Last 2 Weeks'},
-  { value: 'this_month',  label: 'This Month'  },
+  { value: 'this_week',   label: 'This week'   },
+  { value: 'last_week',   label: 'Last week'   },
+  { value: 'last_2_weeks',label: 'Last 2 weeks'},
+  { value: 'this_month',  label: 'This month'  },
 ];
 
 const METRIC_TILES = [
-  { label: 'Sales Value',    key: 'salesValue',         unit: 'currency' },
-  { label: 'Sales Count',    key: 'salesCount',         unit: 'number'   },
-  { label: 'Leads Worked',   key: 'leadsWorked',        unit: 'number'   },
-  { label: 'Conversion %',   key: 'conversionRate',     unit: 'percent'  },
-  { label: 'Tasks SLA',      key: 'taskSlaRate',        unit: 'percent'  },
-  { label: 'Interactions',   key: 'interactionsLogged', unit: 'number'   },
+  { label: 'Booking value',  key: 'salesValue',         unit: 'currency' },
+  { label: 'Bookings',       key: 'salesCount',         unit: 'number'   },
+  { label: 'Leads worked',   key: 'leadsWorked',        unit: 'number'   },
+  { label: 'Leads that booked', key: 'conversionRate',     unit: 'percent'  },
+  { label: 'Tasks on time',  key: 'taskSlaRate',        unit: 'percent'  },
+  { label: 'Calls and meetings', key: 'interactionsLogged', unit: 'number'   },
 ];
 
 const MyPerformancePage = () => {
@@ -58,7 +58,7 @@ const MyPerformancePage = () => {
       setFlags(flagsRes.data?.data?.flags || {});
       setCurrentWeek(currentRes.data?.data?.isoWeek || currentRes.data?.isoWeek);
     } catch (e) {
-      enqueueSnackbar(e.response?.data?.message || 'Failed to load performance data.', { variant: 'error' });
+      enqueueSnackbar('We could not load your numbers. Check your internet and try again.', { variant: 'error' });
     } finally {
       setLoading(false);
     }
@@ -77,7 +77,7 @@ const MyPerformancePage = () => {
   return (
     <Box>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 3 }}>
-        <Typography variant="h5" sx={{ fontWeight: 700 }}>My Performance</Typography>
+        <Typography variant="h5" sx={{ fontWeight: 700 }}>My numbers</Typography>
         <ToggleButtonGroup value={range} exclusive onChange={(_, v) => v && setRange(v)} size="small">
           {RANGES.map(r => <ToggleButton key={r.value} value={r.value}>{r.label}</ToggleButton>)}
         </ToggleButtonGroup>
@@ -99,9 +99,9 @@ const MyPerformancePage = () => {
       </Grid>
 
       <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2 }}>
-        <Tab label="Red Flags" />
-        <Tab label="Weekly Reflection" />
-        <Tab label="History" />
+        <Tab label="Warnings" />
+        <Tab label="Weekly note" />
+        <Tab label="Past notes" />
       </Tabs>
 
       {tab === 0 && (
@@ -114,7 +114,7 @@ const MyPerformancePage = () => {
           {currentWeek ? (
             <ReflectionEditor isoWeek={currentWeek} onSubmitted={() => { loadData(); loadReflHistory(); }} />
           ) : (
-            <Alert severity="info">No current reflection period found.</Alert>
+            <Alert severity="info">No weekly note is due right now.</Alert>
           )}
         </Paper>
       )}

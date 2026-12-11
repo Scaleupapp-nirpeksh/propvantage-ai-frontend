@@ -67,25 +67,26 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { salesAPI, pricingAPI } from '../../services/api';
 import { formatCurrency, formatDateTime } from '../../utils/formatters';
+import { serverReason } from '../../utils/plainError';
 
 // Sale Status Options
 const SALE_STATUSES = [
   { value: 'Booked', label: 'Booked', color: 'success' },
   { value: 'Confirmed', label: 'Confirmed', color: 'primary' },
-  { value: 'In Progress', label: 'In Progress', color: 'warning' },
+  { value: 'In Progress', label: 'In progress', color: 'warning' },
   { value: 'Completed', label: 'Completed', color: 'success' },
   { value: 'Cancelled', label: 'Cancelled', color: 'error' },
-  { value: 'On Hold', label: 'On Hold', color: 'default' },
+  { value: 'On Hold', label: 'On hold', color: 'default' },
 ];
 
 // Cost Component Categories
 const COST_COMPONENT_CATEGORIES = [
-  { id: 'primary', label: 'Primary Costs', icon: <Home /> },
-  { id: 'amenities', label: 'Amenities & Features', icon: <Business /> },
-  { id: 'development', label: 'Development Charges', icon: <TrendingUp /> },
-  { id: 'utilities', label: 'Utilities & Services', icon: <AccountBalance /> },
-  { id: 'legal', label: 'Legal & Registration', icon: <Assignment /> },
-  { id: 'taxes', label: 'Taxes & Government Charges', icon: <Receipt /> },
+  { id: 'primary', label: 'Main price', icon: <Home /> },
+  { id: 'amenities', label: 'Amenities', icon: <Business /> },
+  { id: 'development', label: 'Development charges', icon: <TrendingUp /> },
+  { id: 'utilities', label: 'Utilities', icon: <AccountBalance /> },
+  { id: 'legal', label: 'Legal and registration', icon: <Assignment /> },
+  { id: 'taxes', label: 'Taxes', icon: <Receipt /> },
 ];
 
 const EditSalePage = () => {
@@ -139,7 +140,7 @@ const EditSalePage = () => {
     
     if (!saleId) {
       console.error('❌ No sale ID provided');
-      setError('No sale ID provided');
+      setError('We could not tell which booking to open. Go back and open it from the list.');
       setLoading(false);
       return;
     }
@@ -147,7 +148,7 @@ const EditSalePage = () => {
     // Check if salesAPI exists
     if (!salesAPI || !salesAPI.getSale) {
       console.error('❌ salesAPI.getSale is not available');
-      setError('We could not load this booking. Please try again.');
+      setError('We could not load this booking. Check your internet and try again.');
       setLoading(false);
       return;
     }
@@ -171,7 +172,7 @@ const EditSalePage = () => {
         console.log('✅ Using direct response.data structure');
       } else {
         console.error('❌ Unexpected response structure:', response);
-        setError('Unexpected response format from server');
+        setError('We could not load this booking. Check your internet and try again.');
         setLoading(false);
         return;
       }
@@ -202,11 +203,11 @@ const EditSalePage = () => {
 
       } else {
         console.error('❌ Invalid sale data received:', saleData);
-        setError('Sale not found or invalid data received');
+        setError('We could not find this booking. Go back and open it from the list.');
       }
     } catch (error) {
       console.error('❌ Error loading sale:', error);
-      setError(error.response?.data?.message || error.message || 'Failed to load sale data');
+      setError('We could not load this booking. Check your internet and try again.');
     } finally {
       console.log('🔚 Setting loading to false');
       setLoading(false);
@@ -220,7 +221,7 @@ const EditSalePage = () => {
       loadSale();
     } else {
       console.error('❌ No saleId provided to EditSalePage');
-      setError('No sale ID provided in URL');
+      setError('We could not tell which booking to open. Go back and open it from the list.');
       setLoading(false);
     }
   }, [saleId, loadSale]);
@@ -230,7 +231,7 @@ const EditSalePage = () => {
     if (loading) {
       const timeout = setTimeout(() => {
         console.warn('⚠️ Loading timeout reached');
-        setError('Loading timeout - please try refreshing the page');
+        setError('This is taking too long. Check your internet and try again.');
         setLoading(false);
       }, 15000); // 15 second timeout
 
@@ -282,10 +283,10 @@ const EditSalePage = () => {
     return (
       <Box sx={{ p: 3 }}>
         <Alert severity="error" sx={{ mb: 2 }}>
-          We could not tell which booking to open. Please go back and open it from the list.
+          We could not tell which booking to open. Go back and open it from the list.
         </Alert>
         <Button variant="contained" onClick={() => navigate('/sales')}>
-          Back to Sales List
+          Back to bookings
         </Button>
       </Box>
     );
@@ -312,19 +313,19 @@ const EditSalePage = () => {
     const newErrors = {};
 
     if (!formData.status) {
-      newErrors.status = 'Status is required';
+      newErrors.status = 'Choose a status';
     }
 
     if (formData.salePrice <= 0) {
-      newErrors.salePrice = 'Sale price must be greater than 0';
+      newErrors.salePrice = 'Enter a price more than 0';
     }
 
     if (formData.discountPercentage < 0 || formData.discountPercentage > 100) {
-      newErrors.discountPercentage = 'Discount percentage must be between 0 and 100';
+      newErrors.discountPercentage = 'Discount must be between 0 and 100%';
     }
 
     if (formData.discountAmount < 0) {
-      newErrors.discountAmount = 'Discount amount cannot be negative';
+      newErrors.discountAmount = 'Discount cannot be less than 0';
     }
 
     setErrors(newErrors);
@@ -334,7 +335,7 @@ const EditSalePage = () => {
   // Regenerate cost sheet
   const handleRegenerateCostSheet = async () => {
     if (!sale?.unit?._id) {
-      setError('Cannot regenerate cost sheet: Unit information not available');
+      setError('We could not make the cost sheet because the flat details are missing.');
       return;
     }
 
@@ -358,13 +359,13 @@ const EditSalePage = () => {
           salePrice: newCostSheet.totals?.finalAmount || newCostSheet.finalPayableAmount || prev.salePrice,
         }));
 
-        setSuccess('Cost sheet regenerated successfully');
+        setSuccess('Cost sheet updated');
       } else {
-        setError('Failed to regenerate cost sheet');
+        setError('We could not make the cost sheet. Try again.');
       }
     } catch (error) {
       console.error('Error regenerating cost sheet:', error);
-      setError(error.response?.data?.message || 'Failed to regenerate cost sheet');
+      setError(serverReason(error, 'We could not make the cost sheet. Try again.'));
     } finally {
       setRegeneratingCostSheet(false);
     }
@@ -373,7 +374,7 @@ const EditSalePage = () => {
   // Handle save
   const handleSave = async () => {
     if (!validateForm()) {
-      setError('Please fix the validation errors before saving');
+      setError('Fix the fields marked in red, then save.');
       return;
     }
 
@@ -402,18 +403,18 @@ const EditSalePage = () => {
       const response = await salesAPI.updateSale(saleId, updateData);
 
       if (response.data.success) {
-        setSuccess('Sale updated successfully');
+        setSuccess('Booking saved');
         setHasChanges(false);
         setCostSheetModified(false);
         
         // Reload sale data to get updated information
         await loadSale();
       } else {
-        setError('Failed to update sale');
+        setError('We could not save this booking. Try again.');
       }
     } catch (error) {
       console.error('Error updating sale:', error);
-      setError(error.response?.data?.message || 'Failed to update sale');
+      setError(serverReason(error, 'We could not save this booking. Check your internet and try again.'));
     } finally {
       setSaving(false);
     }
@@ -423,8 +424,8 @@ const EditSalePage = () => {
   const handleCancelSale = () => {
     setConfirmDialog({
       open: true,
-      title: 'Cancel Sale',
-      message: 'Are you sure you want to cancel this sale? This action cannot be undone.',
+      title: 'Cancel booking',
+      message: 'Cancel this booking? You cannot undo this.',
       action: confirmCancelSale,
     });
   };
@@ -439,14 +440,14 @@ const EditSalePage = () => {
       });
 
       if (response.data.success) {
-        setSuccess('Sale cancelled successfully');
+        setSuccess('Booking cancelled');
         navigate('/sales');
       } else {
-        setError('Failed to cancel sale');
+        setError(serverReason(error, 'We could not cancel this booking. Try again.'));
       }
     } catch (error) {
       console.error('Error cancelling sale:', error);
-      setError(error.response?.data?.message || 'Failed to cancel sale');
+      setError(serverReason(error, 'We could not cancel this booking. Check your internet and try again.'));
     } finally {
       setSaving(false);
       setConfirmDialog({ open: false, title: '', message: '', action: null });
@@ -488,7 +489,7 @@ const EditSalePage = () => {
                     <Table size="small">
                       <TableHead>
                         <TableRow>
-                          <TableCell>Component</TableCell>
+                          <TableCell>Charge</TableCell>
                           <TableCell align="right">Amount</TableCell>
                           <TableCell>Description</TableCell>
                         </TableRow>
@@ -549,7 +550,7 @@ const EditSalePage = () => {
             Try again
           </Button>
           <Button variant="outlined" onClick={() => navigate('/sales')}>
-            Back to Sales
+            Back to bookings
           </Button>
         </Stack>
       </Box>
@@ -559,7 +560,7 @@ const EditSalePage = () => {
   if (!sale) {
     return (
       <Box sx={{ p: 3 }}>
-        <Alert severity="warning">Sale not found</Alert>
+        <Alert severity="warning">We could not find this booking.</Alert>
       </Box>
     );
   }
@@ -574,7 +575,7 @@ const EditSalePage = () => {
           </IconButton>
           <Box>
             <Typography variant="h4" component="h1" fontWeight="bold">
-              Edit Sale
+              Edit booking
             </Typography>
             <Typography variant="body2" color="textSecondary">
               {sale.saleNumber || ''}
@@ -588,7 +589,7 @@ const EditSalePage = () => {
             onClick={() => navigate(`/sales/${saleId}`)}
             startIcon={<Info />}
           >
-            View Details
+            View booking
           </Button>
           
           {canCancel && sale.status !== 'Cancelled' && (
@@ -599,7 +600,7 @@ const EditSalePage = () => {
               startIcon={<Cancel />}
               disabled={saving}
             >
-              Cancel Sale
+              Cancel booking
             </Button>
           )}
           
@@ -610,7 +611,7 @@ const EditSalePage = () => {
               disabled={!hasChanges || saving}
               startIcon={saving ? <CircularProgress size={20} /> : <Save />}
             >
-              {saving ? 'Saving...' : 'Save Changes'}
+              {saving ? 'Saving...' : 'Save changes'}
             </Button>
           )}
         </Box>
@@ -626,14 +627,14 @@ const EditSalePage = () => {
       {/* Changes indicator */}
       {hasChanges && (
         <Alert severity="info" sx={{ mb: 2 }}>
-          You have unsaved changes. Remember to save your changes before leaving this page.
+          You have changes that are not saved. Save before you leave this page.
         </Alert>
       )}
 
       {/* Permission check */}
       {!canEdit && (
         <Alert severity="warning" sx={{ mb: 2 }}>
-          You don't have permission to edit sales. Contact your administrator for access.
+          Your login is not allowed to edit bookings. Ask your admin.
         </Alert>
       )}
 
@@ -644,7 +645,7 @@ const EditSalePage = () => {
           <Stack spacing={3}>
             {/* Basic Information */}
             <Card>
-              <CardHeader title="Sale Information" />
+              <CardHeader title="Booking" />
               <CardContent>
                 <Stack spacing={2}>
                   {/* Status */}
@@ -674,7 +675,7 @@ const EditSalePage = () => {
                   {/* Sale Price */}
                   <TextField
                     fullWidth
-                    label="Sale Price"
+                    label="Price"
                     type="number"
                     value={formData.salePrice}
                     onChange={(e) => handleFieldChange('salePrice', parseFloat(e.target.value) || 0)}
@@ -689,7 +690,7 @@ const EditSalePage = () => {
                   {/* Discount Percentage */}
                   <TextField
                     fullWidth
-                    label="Discount Percentage"
+                    label="Discount (%)"
                     type="number"
                     value={formData.discountPercentage}
                     onChange={(e) => handleFieldChange('discountPercentage', parseFloat(e.target.value) || 0)}
@@ -705,7 +706,7 @@ const EditSalePage = () => {
                   {/* Discount Amount */}
                   <TextField
                     fullWidth
-                    label="Discount Amount"
+                    label="Discount amount"
                     type="number"
                     value={formData.discountAmount}
                     onChange={(e) => handleFieldChange('discountAmount', parseFloat(e.target.value) || 0)}
@@ -726,7 +727,7 @@ const EditSalePage = () => {
                     value={formData.notes}
                     onChange={(e) => handleFieldChange('notes', e.target.value)}
                     disabled={!canEdit}
-                    placeholder="Add any notes about this sale..."
+                    placeholder="Add a note about this booking"
                   />
                 </Stack>
               </CardContent>
@@ -734,7 +735,7 @@ const EditSalePage = () => {
 
             {/* Unit Information */}
             <Card>
-              <CardHeader title="Unit Information" />
+              <CardHeader title="Flat" />
               <CardContent>
                 <Stack spacing={2}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -760,7 +761,7 @@ const EditSalePage = () => {
 
             {/* Customer Information */}
             <Card>
-              <CardHeader title="Customer Information" />
+              <CardHeader title="Buyer" />
               <CardContent>
                 <Stack spacing={2}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -787,9 +788,9 @@ const EditSalePage = () => {
             <CardHeader
               title={
                 <Tabs value={activeTab} onChange={(e, v) => setActiveTab(v)}>
-                  <Tab label="Cost Sheet" icon={<Receipt />} />
-                  <Tab label="Payment Plan" icon={<AccountBalance />} />
-                  <Tab label="Timeline" icon={<Timeline />} />
+                  <Tab label="Cost sheet" icon={<Receipt />} />
+                  <Tab label="Payment plan" icon={<AccountBalance />} />
+                  <Tab label="History" icon={<Timeline />} />
                 </Tabs>
               }
               action={
@@ -816,7 +817,7 @@ const EditSalePage = () => {
                         <CardContent>
                           <Grid container spacing={3}>
                             <Grid item xs={6} sm={3}>
-                              <Typography variant="caption" color="textSecondary">Base Price</Typography>
+                              <Typography variant="caption" color="textSecondary">Base price</Typography>
                               <Typography variant="h6">
                                 {formatCurrency(costSheet.basePrice || costSheet.totals?.basePrice || 0)}
                               </Typography>
@@ -828,13 +829,13 @@ const EditSalePage = () => {
                               </Typography>
                             </Grid>
                             <Grid item xs={6} sm={3}>
-                              <Typography variant="caption" color="textSecondary">Total Amount</Typography>
+                              <Typography variant="caption" color="textSecondary">Total amount</Typography>
                               <Typography variant="h6">
                                 {formatCurrency(costSheet.totals?.totalAmount || costSheet.totalAmount || 0)}
                               </Typography>
                             </Grid>
                             <Grid item xs={6} sm={3}>
-                              <Typography variant="caption" color="textSecondary">Final Payable</Typography>
+                              <Typography variant="caption" color="textSecondary">Total to pay</Typography>
                               <Typography variant="h6" color="primary.main">
                                 {formatCurrency(formData.salePrice)}
                               </Typography>
@@ -848,10 +849,10 @@ const EditSalePage = () => {
                     </>
                   ) : (
                     <Alert severity="info">
-                      No cost sheet available. 
+                      No cost sheet yet. 
                       {canEdit && (
                         <Button onClick={handleRegenerateCostSheet} sx={{ ml: 2 }}>
-                          Generate Cost Sheet
+                          Make cost sheet
                         </Button>
                       )}
                     </Alert>
@@ -870,7 +871,7 @@ const EditSalePage = () => {
                     startIcon={<AccountBalance />}
                     onClick={() => navigate(`/payments/plans/${saleId}`)}
                   >
-                    Open Payment Plan
+                    Open payment plan
                   </Button>
                 </Box>
               )}
@@ -882,7 +883,7 @@ const EditSalePage = () => {
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                       <CheckCircle color="success" />
                       <Box>
-                        <Typography variant="subtitle2">Sale Booked</Typography>
+                        <Typography variant="subtitle2">Flat booked</Typography>
                         <Typography variant="caption" color="textSecondary">
                           {formatDateTime(sale.bookingDate || sale.createdAt)}
                         </Typography>
@@ -892,7 +893,7 @@ const EditSalePage = () => {
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                         <Cancel color="error" />
                         <Box>
-                          <Typography variant="subtitle2">Sale Cancelled</Typography>
+                          <Typography variant="subtitle2">Booking cancelled</Typography>
                           <Typography variant="caption" color="textSecondary">
                             {formatDateTime(sale.cancelledAt)}
                           </Typography>
@@ -920,10 +921,10 @@ const EditSalePage = () => {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setConfirmDialog(prev => ({ ...prev, open: false }))}>
-            Cancel
+            Keep booking
           </Button>
           <Button onClick={confirmDialog.action} color="error" variant="contained">
-            Confirm
+            Cancel booking
           </Button>
         </DialogActions>
       </Dialog>

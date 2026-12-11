@@ -6,6 +6,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { CP_CATEGORY_OPTIONS } from '../../constants/channelPartnerCategories';
 import { partnershipAPI } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 
 const ChannelPartnerRegisterPage = () => {
   const navigate = useNavigate();
@@ -49,8 +50,8 @@ const ChannelPartnerRegisterPage = () => {
       .catch(() => {
         if (cancelled) return;
         setInviteWarning(
-          'This invite link is invalid or has already been used. '
-          + 'You can still register normally below.',
+          'This invite link does not work, or was already used. '
+          + 'You can still sign up below.',
         );
       })
       .finally(() => {
@@ -65,7 +66,7 @@ const ChannelPartnerRegisterPage = () => {
     const required = ['orgName', 'category', 'reraRegistrationNumber', 'country', 'city',
       'firstName', 'lastName', 'email', 'password'];
     for (const k of required) {
-      if (!String(form[k]).trim()) { setError('Please fill in all fields.'); return; }
+      if (!String(form[k]).trim()) { setError('Fill in every box.'); return; }
     }
     setLoading(true);
     try {
@@ -82,10 +83,10 @@ const ChannelPartnerRegisterPage = () => {
         }
         navigate('/partner/dashboard');
       } else {
-        setError(result?.error || 'Registration failed.');
+        setError(result?.error || 'We could not create your account. Check the details and try again.');
       }
     } catch (err) {
-      setError(err.response?.data?.message || 'Registration failed.');
+      setError(serverReason(err, 'We could not create your account. Check the details and try again.'));
     } finally {
       setLoading(false);
     }
@@ -95,10 +96,10 @@ const ChannelPartnerRegisterPage = () => {
     <Box component="form" onSubmit={submit}>
       <Box sx={{ textAlign: 'center', mb: 4 }}>
         <Typography sx={{ fontSize: '1.7rem', fontWeight: 800, letterSpacing: '-0.01em', color: '#fff', mb: 0.75 }}>
-          Register as a channel partner
+          Sign up as a broker
         </Typography>
         <Typography sx={{ fontSize: '0.95rem', color: 'rgba(255,255,255,0.74)' }}>
-          Set up your channel-partner workspace in one step.
+          Create your broker account in one step.
         </Typography>
       </Box>
 
@@ -113,7 +114,7 @@ const ChannelPartnerRegisterPage = () => {
       {inviteInfo && (
         <Alert severity="info" sx={{ mb: 2 }}>
           You&apos;ve been invited by {inviteInfo.developerName} to join PropVantage
-          as their channel partner.
+          as their broker.
         </Alert>
       )}
       {inviteWarning && (
@@ -126,12 +127,12 @@ const ChannelPartnerRegisterPage = () => {
           <TextField fullWidth label="Firm name" value={form.orgName} onChange={set('orgName')} disabled={loading} />
         </Grid>
         <Grid item xs={12} sm={6}>
-          <TextField fullWidth select label="Category" value={form.category} onChange={set('category')} disabled={loading}>
+          <TextField fullWidth select label="Type of firm" value={form.category} onChange={set('category')} disabled={loading}>
             {CP_CATEGORY_OPTIONS.map((c) => <MenuItem key={c.value} value={c.value}>{c.label}</MenuItem>)}
           </TextField>
         </Grid>
         <Grid item xs={12} sm={6}>
-          <TextField fullWidth label="RERA registration number"
+          <TextField fullWidth label="RERA number"
             value={form.reraRegistrationNumber} onChange={set('reraRegistrationNumber')} disabled={loading} />
         </Grid>
         <Grid item xs={12} sm={6}>
@@ -156,7 +157,7 @@ const ChannelPartnerRegisterPage = () => {
       <Button type="submit" fullWidth variant="contained" size="large" disabled={loading}
         startIcon={loading ? <CircularProgress size={20} color="inherit" /> : null}
         sx={{ mt: 3, py: 1.3, fontWeight: 700, borderRadius: '11px' }}>
-        {loading ? 'Creating account…' : 'Create channel partner account'}
+        {loading ? 'Creating account…' : 'Create broker account'}
       </Button>
 
       <Divider sx={{ my: 3 }}>
@@ -166,7 +167,7 @@ const ChannelPartnerRegisterPage = () => {
       </Divider>
       <Box sx={{ textAlign: 'center' }}>
         <Link component={RouterLink} to="/login" sx={{ fontWeight: 700, textDecoration: 'none' }}>
-          Sign in to your account
+          Sign in
         </Link>
       </Box>
     </Box>

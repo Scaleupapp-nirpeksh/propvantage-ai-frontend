@@ -89,6 +89,7 @@ import { useAuth } from '../../context/AuthContext';
 import { userAPI, invitationAPI, rolesAPI, projectAccessAPI, handleAPIError } from '../../services/api';
 import { PageHeader } from '../../components/common';
 import UserProjectsDrawer from '../../components/users/UserProjectsDrawer';
+import { serverReason } from '../../utils/plainError';
 
 // =============================================================================
 // CONSTANTS AND CONFIGURATION
@@ -101,91 +102,91 @@ const USER_MANAGEMENT_CONFIG = {
       label: 'Business Head',
       color: 'error',
       icon: <AdminPanelSettings />,
-      description: 'Full system access and organization management',
+      description: 'Can see and do everything',
       priority: 1,
     },
     'Project Director': {
       label: 'Project Director',
       color: 'warning',
       icon: <Construction />,
-      description: 'Project oversight and construction management',
+      description: 'Looks after projects and construction',
       priority: 2,
     },
     'Sales Head': {
       label: 'Sales Head',
       color: 'info',
       icon: <TrendingUp />,
-      description: 'Sales team leadership and strategy',
+      description: 'Leads the sales team',
       priority: 3,
     },
     'Marketing Head': {
       label: 'Marketing Head',
       color: 'secondary',
       icon: <Assignment />,
-      description: 'Marketing campaigns and lead generation',
+      description: 'Runs marketing and brings in leads',
       priority: 4,
     },
     'Finance Head': {
       label: 'Finance Head',
       color: 'success',
       icon: <AttachMoney />,
-      description: 'Financial oversight and budget management',
+      description: 'Looks after money and budgets',
       priority: 5,
     },
     'Legal Head': {
       label: 'Legal Head',
       color: 'warning',
       icon: <Assignment />,
-      description: 'Legal & compliance leadership',
+      description: 'Looks after legal work',
       priority: 5,
     },
     'CRM Head': {
       label: 'CRM Head',
       color: 'info',
       icon: <People />,
-      description: 'Customer relationship & support leadership',
+      description: 'Looks after buyers after booking',
       priority: 5,
     },
     'Sales Manager': {
       label: 'Sales Manager',
       color: 'primary',
       icon: <People />,
-      description: 'Sales team management and operations',
+      description: 'Manages salespeople day to day',
       priority: 6,
     },
     'Finance Manager': {
       label: 'Finance Manager',
       color: 'success',
       icon: <AttachMoney />,
-      description: 'Financial operations and reporting',
+      description: 'Handles payments and accounts',
       priority: 7,
     },
     'Channel Partner Manager': {
       label: 'Channel Partner Manager',
       color: 'info',
       icon: <BusinessCenter />,
-      description: 'Partner relationship management',
+      description: 'Looks after brokers',
       priority: 8,
     },
     'Sales Executive': {
       label: 'Sales Executive',
       color: 'default',
       icon: <PersonOutline />,
-      description: 'Direct sales and customer interaction',
+      description: 'Talks to leads and makes bookings',
       priority: 9,
     },
     'Channel Partner Admin': {
       label: 'Channel Partner Admin',
       color: 'secondary',
       icon: <Settings />,
-      description: 'Partner administrative functions',
+      description: 'Admin at a broker firm',
       priority: 10,
     },
     'Channel Partner Agent': {
       label: 'Channel Partner Agent',
       color: 'default',
       icon: <PersonOutline />,
-      description: 'Partner sales agent',
+      description: 'Salesperson at a broker firm',
       priority: 11,
     },
   },
@@ -198,22 +199,22 @@ const USER_MANAGEMENT_CONFIG = {
       icon: <CheckCircle />,
     },
     INACTIVE: {
-      label: 'Inactive',
+      label: 'Switched off',
       color: 'error',
       icon: <Block />,
     },
     PENDING: {
-      label: 'Pending Invitation',
+      label: 'Invite sent',
       color: 'warning',
       icon: <Email />,
     },
     EXPIRED: {
-      label: 'Invitation Expired',
+      label: 'Invite expired',
       color: 'error',
       icon: <Timer />,
     },
     REVOKED: {
-      label: 'Invitation Revoked',
+      label: 'Invite cancelled',
       color: 'default',
       icon: <Cancel />,
     },
@@ -227,10 +228,10 @@ const USER_MANAGEMENT_CONFIG = {
 
   // Tab configuration - Updated with 4 tabs
   TABS: [
-    { id: 'users', label: 'Active Users', icon: <People /> },
-    { id: 'invitations', label: 'Invitations', icon: <Email /> },
-    { id: 'archived', label: 'Archived Users', icon: <Archive /> },
-    { id: 'analytics', label: 'Analytics', icon: <Assessment /> },
+    { id: 'users', label: 'People', icon: <People /> },
+    { id: 'invitations', label: 'Invites', icon: <Email /> },
+    { id: 'archived', label: 'Switched off', icon: <Archive /> },
+    { id: 'analytics', label: 'Numbers', icon: <Assessment /> },
   ],
 };
 
@@ -370,28 +371,28 @@ const InviteUserDialog = ({
     const newErrors = {};
 
     if (!formData.firstName.trim()) {
-      newErrors.firstName = 'First name is required';
+      newErrors.firstName = 'Enter the first name';
     } else if (formData.firstName.trim().length < 2) {
-      newErrors.firstName = 'First name must be at least 2 characters';
+      newErrors.firstName = 'First name needs 2 letters or more';
     }
 
     if (!formData.lastName.trim()) {
-      newErrors.lastName = 'Last name is required';
+      newErrors.lastName = 'Enter the last name';
     } else if (formData.lastName.trim().length < 2) {
-      newErrors.lastName = 'Last name must be at least 2 characters';
+      newErrors.lastName = 'Last name needs 2 letters or more';
     }
 
     if (!formData.email.trim()) {
-      newErrors.email = 'Email is required';
+      newErrors.email = 'Enter the email address';
     } else {
       const emailRegex = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
       if (!emailRegex.test(formData.email)) {
-        newErrors.email = 'Please enter a valid email address';
+        newErrors.email = 'This email address does not look right';
       }
     }
 
     if (!formData.role) {
-      newErrors.role = 'Role is required';
+      newErrors.role = 'Choose a role';
     }
 
     setErrors(newErrors);
@@ -409,7 +410,7 @@ const InviteUserDialog = ({
             await projectAccessAPI.bulkAssign([result.data.user._id], selectedProjectIds);
           } catch {
             enqueueSnackbar(
-              'Invitation sent but project assignment failed. Assign projects manually from Settings → Project Access.',
+              'The invite is ready, but we could not add the projects. Add them from Settings, under "Who sees which project".',
               { variant: 'warning' }
             );
           }
@@ -419,13 +420,10 @@ const InviteUserDialog = ({
           setInvitationLink(result.invitationLink);
           setShowLink(true);
         } else {
-          const mockLink = `${window.location.origin}/invite/user123?token=abc123&email=${encodeURIComponent(formData.email)}`;
-          setInvitationLink(mockLink);
-          setShowLink(true);
-          enqueueSnackbar('Using test invitation link (check console for API response)', { variant: 'warning' });
+          enqueueSnackbar('We could not make the invite link. Check the list below: if the person is there, use "Send invite again".', { variant: 'warning' });
         }
       } catch (error) {
-        enqueueSnackbar('Error generating invitation link', { variant: 'error' });
+        enqueueSnackbar(serverReason(error, 'We could not make the invite link. Try again.'), { variant: 'error' });
       }
     }
   };
@@ -433,10 +431,10 @@ const InviteUserDialog = ({
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(invitationLink);
-      enqueueSnackbar('Invitation link copied to clipboard!', { variant: 'success' });
+      enqueueSnackbar('Invite link copied', { variant: 'success' });
     } catch (error) {
       console.error('Failed to copy link:', error);
-      enqueueSnackbar('Failed to copy link. Please copy manually.', { variant: 'error' });
+      enqueueSnackbar(serverReason(error, 'We could not copy the link. Select it and copy it yourself.'), { variant: 'error' });
     }
   };
 
@@ -466,12 +464,12 @@ const InviteUserDialog = ({
           </Avatar>
           <Box>
             <Typography variant="h6">
-              {showLink ? 'Invitation Link Generated' : 'Invite New User'}
+              {showLink ? 'Invite link ready' : 'Add a person'}
             </Typography>
             <Typography variant="body2" color="text.secondary">
               {showLink 
-                ? 'Copy and share this link with the user' 
-                : 'Send an invitation to join your organization'
+                ? 'Copy this link and send it to them' 
+                : 'Invite someone to join your company'
               }
             </Typography>
           </Box>
@@ -486,40 +484,40 @@ const InviteUserDialog = ({
               <Grid item xs={12} sm={6}>
                 <TextField
                   fullWidth
-                  label="First Name"
+                  label="First name"
                   value={formData.firstName}
                   onChange={handleInputChange('firstName')}
                   error={!!errors.firstName}
                   helperText={errors.firstName}
                   disabled={inviting}
-                  placeholder="Enter first name"
+                  placeholder="First name"
                 />
               </Grid>
               
               <Grid item xs={12} sm={6}>
                 <TextField
                   fullWidth
-                  label="Last Name"
+                  label="Last name"
                   value={formData.lastName}
                   onChange={handleInputChange('lastName')}
                   error={!!errors.lastName}
                   helperText={errors.lastName}
                   disabled={inviting}
-                  placeholder="Enter last name"
+                  placeholder="Last name"
                 />
               </Grid>
               
               <Grid item xs={12}>
                 <TextField
                   fullWidth
-                  label="Email Address"
+                  label="Email address"
                   type="email"
                   value={formData.email}
                   onChange={handleInputChange('email')}
                   error={!!errors.email}
                   helperText={errors.email}
                   disabled={inviting}
-                  placeholder="Enter email address"
+                  placeholder="name@company.com"
                   InputProps={{
                     startAdornment: (
                       <InputAdornment position="start">
@@ -573,14 +571,14 @@ const InviteUserDialog = ({
                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <FolderSpecial sx={{ fontSize: 18, color: 'primary.main' }} />
-                    <Typography variant="subtitle2" fontWeight={600}>Project Access</Typography>
+                    <Typography variant="subtitle2" fontWeight={600}>Projects they can open</Typography>
                   </Box>
                   <Box sx={{ display: 'flex', gap: 1 }}>
                     <Button size="small" onClick={() => setSelectedProjectIds(myProjects.map((p) => p._id))} sx={{ textTransform: 'none', fontSize: '0.75rem' }}>
-                      Select All
+                      Tick all
                     </Button>
                     <Button size="small" onClick={() => setSelectedProjectIds([])} sx={{ textTransform: 'none', fontSize: '0.75rem' }}>
-                      Deselect All
+                      Untick all
                     </Button>
                   </Box>
                 </Box>
@@ -619,11 +617,11 @@ const InviteUserDialog = ({
                   )}
                 </Box>
                 <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
-                  The user will only be able to see data from selected projects.
+                  They will see only the projects you tick.
                 </Typography>
                 {selectedProjectIds.length === 0 && (
                   <Alert severity="warning" icon={<WarningAmber />} sx={{ mt: 1, py: 0.5 }}>
-                    <Typography variant="caption">Warning: This user won't be able to see any projects until you assign them later.</Typography>
+                    <Typography variant="caption">They will not see any project until you add one later.</Typography>
                   </Alert>
                 )}
               </Box>
@@ -631,8 +629,8 @@ const InviteUserDialog = ({
 
             {availableRoles.length === 0 && (
               <Alert severity="warning" sx={{ mt: 2 }}>
-                <AlertTitle>No Available Roles</AlertTitle>
-                You don't have permission to invite users. Please contact your administrator.
+                <AlertTitle>No roles to give</AlertTitle>
+                You are not allowed to add people. Ask your admin.
               </Alert>
             )}
           </>
@@ -640,12 +638,12 @@ const InviteUserDialog = ({
           // Display generated invitation link
           <>
             <Alert severity="success" sx={{ mb: 3 }}>
-              <AlertTitle>Invitation Created Successfully!</AlertTitle>
-              The invitation link has been generated for <strong>{formData.firstName} {formData.lastName}</strong> ({formData.email}).
+              <AlertTitle>Invite ready</AlertTitle>
+              Here is the invite link for <strong>{formData.firstName} {formData.lastName}</strong> ({formData.email}).
             </Alert>
 
             <Typography variant="subtitle2" gutterBottom>
-              Invitation Link:
+              Invite link:
             </Typography>
             
             <Paper 
@@ -674,7 +672,7 @@ const InviteUserDialog = ({
                 >
                   {invitationLink}
                 </Typography>
-                <Tooltip title="Copy Link">
+                <Tooltip title="Copy link">
                   <IconButton 
                     onClick={handleCopyLink}
                     color="primary"
@@ -691,12 +689,12 @@ const InviteUserDialog = ({
             </Paper>
 
             <Alert severity="info">
-              <AlertTitle>Next Steps:</AlertTitle>
+              <AlertTitle>What to do next</AlertTitle>
               <Typography variant="body2" component="div">
-                1. Copy the invitation link above<br/>
-                2. Send it to <strong>{formData.email}</strong> via email, WhatsApp, or any messaging platform<br/>
-                3. The user will click the link to set up their password and access the system<br/>
-                4. The invitation link will expire in 7 days
+                1. Copy the link above<br/>
+                2. Send it to <strong>{formData.email}</strong> by email or WhatsApp<br/>
+                3. They open the link and set a password<br/>
+                4. The link works for 7 days
               </Typography>
             </Alert>
           </>
@@ -720,7 +718,7 @@ const InviteUserDialog = ({
               disabled={inviting || availableRoles.length === 0}
               startIcon={inviting ? <CircularProgress size={16} /> : <Send />}
             >
-              {inviting ? 'Generating Link...' : 'Generate Invitation Link'}
+              {inviting ? 'Making link...' : 'Make invite link'}
             </Button>
           </>
         ) : (
@@ -731,7 +729,7 @@ const InviteUserDialog = ({
               startIcon={<ContentCopy />}
               variant="outlined"
             >
-              Copy Link
+              Copy link
             </Button>
             <Button
               onClick={handleClose}
@@ -794,7 +792,7 @@ const AnalyticsOverview = ({ users }) => {
       {/* Key Metrics */}
       <Grid item xs={12}>
         <Typography variant="h6" gutterBottom>
-          Key Metrics
+          Main numbers
         </Typography>
       </Grid>
       
@@ -810,7 +808,7 @@ const AnalyticsOverview = ({ users }) => {
                   {analytics.total}
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  Total Users
+                  All people
                 </Typography>
               </Box>
             </Box>
@@ -830,7 +828,7 @@ const AnalyticsOverview = ({ users }) => {
                   {analytics.activeUsers}
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  Active Users
+                  Can sign in
                 </Typography>
                 <LinearProgress 
                   variant="determinate" 
@@ -855,7 +853,7 @@ const AnalyticsOverview = ({ users }) => {
                   {analytics.pendingInvites}
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  Pending Invites
+                  Invites not yet accepted
                 </Typography>
               </Box>
             </Box>
@@ -875,7 +873,7 @@ const AnalyticsOverview = ({ users }) => {
                   {analytics.acceptanceRate}%
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  Acceptance Rate
+                  Invites accepted
                 </Typography>
               </Box>
             </Box>
@@ -886,7 +884,7 @@ const AnalyticsOverview = ({ users }) => {
       {/* Role Distribution */}
       <Grid item xs={12} md={6}>
         <Card>
-          <CardHeader title="Role Distribution" />
+          <CardHeader title="People in each role" />
           <CardContent>
             {Object.entries(analytics.roleDistribution).map(([role, count]) => {
               const roleConfig = USER_MANAGEMENT_CONFIG.ROLES[role];
@@ -931,7 +929,7 @@ const AnalyticsOverview = ({ users }) => {
       {/* Activity Overview */}
       <Grid item xs={12} md={6}>
         <Card>
-          <CardHeader title="User Activity" />
+          <CardHeader title="Who is using the app" />
           <CardContent>
             <List>
               <ListItem>
@@ -939,8 +937,8 @@ const AnalyticsOverview = ({ users }) => {
                   <DateRange />
                 </ListItemIcon>
                 <ListItemText 
-                  primary="Recently Active (30 days)"
-                  secondary={`${analytics.recentlyActive} users logged in recently`}
+                  primary="Signed in during the last 30 days"
+                  secondary={`${analytics.recentlyActive} people`}
                 />
               </ListItem>
               <ListItem>
@@ -948,8 +946,8 @@ const AnalyticsOverview = ({ users }) => {
                   <Email />
                 </ListItemIcon>
                 <ListItemText 
-                  primary="Invitation Status"
-                  secondary={`${analytics.acceptedInvites} accepted, ${analytics.pendingInvites} pending`}
+                  primary="Invites"
+                  secondary={`${analytics.acceptedInvites} accepted, ${analytics.pendingInvites} waiting`}
                 />
               </ListItem>
               <ListItem>
@@ -957,8 +955,8 @@ const AnalyticsOverview = ({ users }) => {
                   <Group />
                 </ListItemIcon>
                 <ListItemText 
-                  primary="User Engagement"
-                  secondary={`${((analytics.recentlyActive / analytics.activeUsers) * 100).toFixed(1)}% of active users engaged recently`}
+                  primary="Share of people using the app"
+                  secondary={`${((analytics.recentlyActive / analytics.activeUsers) * 100).toFixed(1)}% signed in during the last 30 days`}
                 />
               </ListItem>
             </List>
@@ -1015,7 +1013,7 @@ const InvitationsTab = ({
                 {invitationStats.pending}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Pending
+                Waiting
               </Typography>
             </CardContent>
           </Card>
@@ -1051,7 +1049,7 @@ const InvitationsTab = ({
                 {invitationStats.revoked}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Revoked
+                Cancelled
               </Typography>
             </CardContent>
           </Card>
@@ -1061,17 +1059,17 @@ const InvitationsTab = ({
       {/* Filter */}
       <Box sx={{ mb: 3 }}>
         <FormControl size="small" sx={{ minWidth: 200 }}>
-          <InputLabel>Filter Invitations</InputLabel>
+          <InputLabel>Show</InputLabel>
           <Select
             value={invitationFilter}
             onChange={(e) => setInvitationFilter(e.target.value)}
-            label="Filter Invitations"
+            label="Show"
           >
-            <MenuItem value="all">All Invitations</MenuItem>
-            <MenuItem value="pending">Pending Only</MenuItem>
-            <MenuItem value="accepted">Accepted Only</MenuItem>
-            <MenuItem value="expired">Expired Only</MenuItem>
-            <MenuItem value="revoked">Revoked Only</MenuItem>
+            <MenuItem value="all">All invites</MenuItem>
+            <MenuItem value="pending">Waiting</MenuItem>
+            <MenuItem value="accepted">Accepted</MenuItem>
+            <MenuItem value="expired">Expired</MenuItem>
+            <MenuItem value="revoked">Cancelled</MenuItem>
           </Select>
         </FormControl>
       </Box>
@@ -1082,11 +1080,11 @@ const InvitationsTab = ({
           <Table>
             <TableHead>
               <TableRow>
-                <TableCell>User</TableCell>
+                <TableCell>Person</TableCell>
                 <TableCell>Status</TableCell>
                 <TableCell>Invited</TableCell>
-                <TableCell>Expires/Accepted</TableCell>
-                <TableCell align="right">Actions</TableCell>
+                <TableCell>Expires or accepted on</TableCell>
+                <TableCell align="right"></TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -1094,7 +1092,7 @@ const InvitationsTab = ({
                 <TableRow>
                   <TableCell colSpan={5} align="center">
                     <Typography variant="body2" color="text.secondary">
-                      No invitations found for the selected filter
+                      No invites to show
                     </Typography>
                   </TableCell>
                 </TableRow>
@@ -1135,7 +1133,7 @@ const InvitationsTab = ({
                         {user.invitedAt ? (
                           <Box>
                             <Typography variant="body2">
-                              {format(new Date(user.invitedAt), 'MMM dd, yyyy')}
+                              {format(new Date(user.invitedAt), 'd MMM yyyy')}
                             </Typography>
                             <Typography variant="caption" color="text.secondary">
                               {formatDistanceToNow(new Date(user.invitedAt), { addSuffix: true })}
@@ -1155,21 +1153,21 @@ const InvitationsTab = ({
                               Accepted
                             </Typography>
                             <Typography variant="caption" color="text.secondary">
-                              {format(new Date(user.acceptedAt), 'MMM dd, yyyy')}
+                              {format(new Date(user.acceptedAt), 'd MMM yyyy')}
                             </Typography>
                           </Box>
                         ) : user.invitationExpiry ? (
                           <Box>
                             <Typography variant="body2">
-                              {format(new Date(user.invitationExpiry), 'MMM dd, yyyy')}
+                              {format(new Date(user.invitationExpiry), 'd MMM yyyy')}
                             </Typography>
                             <Typography variant="caption" color="text.secondary">
-                              {isAfter(new Date(), new Date(user.invitationExpiry)) ? 'Expired' : 'Active'}
+                              {isAfter(new Date(), new Date(user.invitationExpiry)) ? 'Expired' : 'Still works'}
                             </Typography>
                           </Box>
                         ) : (
                           <Typography variant="body2" color="text.secondary">
-                            No expiry
+                            Does not expire
                           </Typography>
                         )}
                       </TableCell>
@@ -1177,7 +1175,7 @@ const InvitationsTab = ({
                       <TableCell align="right">
                         {user.invitationStatus === 'pending' && canEdit && (
                           <Box sx={{ display: 'flex', gap: 1 }}>
-                            <Tooltip title="Resend Invitation">
+                            <Tooltip title="Send invite again">
                               <IconButton 
                                 size="small" 
                                 onClick={() => onResendInvite(user._id)}
@@ -1186,7 +1184,7 @@ const InvitationsTab = ({
                                 <Send />
                               </IconButton>
                             </Tooltip>
-                            <Tooltip title="Revoke Invitation">
+                            <Tooltip title="Cancel invite">
                               <IconButton 
                                 size="small" 
                                 onClick={() => onRevokeInvite(user._id)}
@@ -1198,7 +1196,7 @@ const InvitationsTab = ({
                           </Box>
                         )}
                         {user.invitationStatus === 'expired' && canEdit && (
-                          <Tooltip title="Resend Invitation">
+                          <Tooltip title="Send invite again">
                             <IconButton 
                               size="small" 
                               onClick={() => onResendInvite(user._id)}
@@ -1238,24 +1236,24 @@ const ArchivedUsersTab = ({
   return (
     <Box>
       <Alert severity="info" sx={{ mb: 3 }}>
-        <AlertTitle>Archived Users</AlertTitle>
-        These users have been soft-deleted and are inactive. You can restore them or permanently delete them.
+        <AlertTitle>Switched-off accounts</AlertTitle>
+        These people cannot sign in. You can switch them back on, or delete them for good.
       </Alert>
 
       <Card>
         <CardHeader 
-          title={`Archived Users (${archivedUsers.length})`}
+          title={`Switched off (${archivedUsers.length})`}
           avatar={<Archive />}
         />
         <TableContainer>
           <Table>
             <TableHead>
               <TableRow>
-                <TableCell>User</TableCell>
+                <TableCell>Person</TableCell>
                 <TableCell>Role</TableCell>
-                <TableCell>Archived Date</TableCell>
-                <TableCell>Last Login</TableCell>
-                <TableCell align="right">Actions</TableCell>
+                <TableCell>Switched off on</TableCell>
+                <TableCell>Last signed in</TableCell>
+                <TableCell align="right"></TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -1265,7 +1263,7 @@ const ArchivedUsersTab = ({
                     <Box sx={{ py: 4 }}>
                       <Archive sx={{ fontSize: 48, color: 'text.secondary', mb: 2 }} />
                       <Typography variant="body1" color="text.secondary">
-                        No archived users found
+                        No switched-off accounts
                       </Typography>
                     </Box>
                   </TableCell>
@@ -1304,7 +1302,7 @@ const ArchivedUsersTab = ({
                       
                       <TableCell>
                         <Typography variant="body2">
-                          {format(new Date(user.updatedAt), 'MMM dd, yyyy')}
+                          {format(new Date(user.updatedAt), 'd MMM yyyy')}
                         </Typography>
                         <Typography variant="caption" color="text.secondary">
                           {formatDistanceToNow(new Date(user.updatedAt), { addSuffix: true })}
@@ -1326,7 +1324,7 @@ const ArchivedUsersTab = ({
                       <TableCell align="right">
                         {canEdit && (
                           <Box sx={{ display: 'flex', gap: 1 }}>
-                            <Tooltip title="Restore User">
+                            <Tooltip title="Switch back on">
                               <IconButton 
                                 size="small" 
                                 onClick={() => onRestoreUser(user._id)}
@@ -1335,7 +1333,7 @@ const ArchivedUsersTab = ({
                                 <RestoreFromTrash />
                               </IconButton>
                             </Tooltip>
-                            <Tooltip title="Permanently Delete">
+                            <Tooltip title="Delete for good">
                               <IconButton 
                                 size="small" 
                                 onClick={() => onPermanentDelete(user._id)}
@@ -1382,10 +1380,10 @@ const TransferOwnershipDialog = ({ open, onClose, users, onTransfer }) => {
     try {
       setTransferring(true);
       await onTransfer(selectedUserId);
-      enqueueSnackbar('Ownership transferred successfully. Please log in again.', { variant: 'success' });
+      enqueueSnackbar('Done. The new owner is set. Sign in again.', { variant: 'success' });
       handleClose();
     } catch (err) {
-      enqueueSnackbar(err.response?.data?.message || 'Failed to transfer ownership', { variant: 'error' });
+      enqueueSnackbar(serverReason(err, 'We could not change the owner. Try again.'), { variant: 'error' });
     } finally {
       setTransferring(false);
     }
@@ -1405,27 +1403,27 @@ const TransferOwnershipDialog = ({ open, onClose, users, onTransfer }) => {
             <AdminPanelSettings />
           </Avatar>
           <Box>
-            <Typography variant="h6">Transfer Organization Ownership</Typography>
+            <Typography variant="h6">Make someone else the owner</Typography>
             <Typography variant="body2" color="text.secondary">
-              This action is irreversible. You will lose owner privileges.
+              You cannot undo this. You will stop being the owner.
             </Typography>
           </Box>
         </Box>
       </DialogTitle>
       <DialogContent>
         <Alert severity="error" sx={{ mb: 3 }}>
-          <AlertTitle>Warning</AlertTitle>
-          Transferring ownership will give the selected user full control of this organization,
-          including the ability to delete roles, remove users, and manage all settings. Your role
-          will be reassigned.
+          <AlertTitle>Be careful</AlertTitle>
+          The person you choose will control everything in this company.
+          They can delete roles, remove people and change all settings.
+          You will get a different role.
         </Alert>
 
         <FormControl fullWidth sx={{ mb: 3 }}>
-          <InputLabel>Select New Owner</InputLabel>
+          <InputLabel>Choose the new owner</InputLabel>
           <Select
             value={selectedUserId}
             onChange={(e) => setSelectedUserId(e.target.value)}
-            label="Select New Owner"
+            label="Choose the new owner"
           >
             {eligibleUsers.map(u => (
               <MenuItem key={u._id} value={u._id}>
@@ -1446,11 +1444,11 @@ const TransferOwnershipDialog = ({ open, onClose, users, onTransfer }) => {
         {selectedUser && (
           <TextField
             fullWidth
-            label={`Type "${confirmPhrase}" to confirm`}
+            label={`To go ahead, type "${confirmPhrase}"`}
             value={confirmText}
             onChange={(e) => setConfirmText(e.target.value)}
             error={confirmText.length > 0 && confirmText !== confirmPhrase}
-            helperText={`Transfer ownership to ${selectedUser.firstName} ${selectedUser.lastName}`}
+            helperText={`${selectedUser.firstName} ${selectedUser.lastName} will become the owner`}
           />
         )}
       </DialogContent>
@@ -1463,7 +1461,7 @@ const TransferOwnershipDialog = ({ open, onClose, users, onTransfer }) => {
           disabled={!canConfirm || transferring}
           startIcon={transferring ? <CircularProgress size={16} /> : null}
         >
-          {transferring ? 'Transferring...' : 'Transfer Ownership'}
+          {transferring ? 'Changing owner...' : 'Change owner'}
         </Button>
       </DialogActions>
     </Dialog>
@@ -1499,7 +1497,7 @@ const EditUserDialog = ({ open, onClose, user, dynamicRoles, onSuccess }) => {
         setMyProjects(adminProjects);
         setSelectedProjectIds(adminProjects.filter((p) => userProjectIds.has(p._id)).map((p) => p._id));
       })
-      .catch(() => enqueueSnackbar('Failed to load project data', { variant: 'error' }))
+      .catch(() => enqueueSnackbar('We could not open the projects. Check your internet and try again.', { variant: 'error' }))
       .finally(() => setLoading(false));
   }, [open, user, enqueueSnackbar]);
 
@@ -1519,11 +1517,11 @@ const EditUserDialog = ({ open, onClose, user, dynamicRoles, onSuccess }) => {
           : Promise.resolve(),
         projectAccessAPI.syncUserProjects(user._id, selectedProjectIds),
       ]);
-      enqueueSnackbar('User updated successfully', { variant: 'success' });
+      enqueueSnackbar('Changes saved', { variant: 'success' });
       onSuccess?.();
       onClose();
     } catch (err) {
-      enqueueSnackbar(err.response?.data?.message || 'Failed to update user', { variant: 'error' });
+      enqueueSnackbar(serverReason(err, 'We could not save your changes. Try again.'), { variant: 'error' });
     } finally {
       setSubmitting(false);
     }
@@ -1536,7 +1534,7 @@ const EditUserDialog = ({ open, onClose, user, dynamicRoles, onSuccess }) => {
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        Edit User
+        Edit person
         <Typography variant="body2" color="text.secondary">
           {user?.firstName} {user?.lastName}
         </Typography>
@@ -1560,19 +1558,19 @@ const EditUserDialog = ({ open, onClose, user, dynamicRoles, onSuccess }) => {
 
         {/* Project Access */}
         <Typography variant="subtitle2" fontWeight={600} gutterBottom>
-          Project Access
+          Projects they can open
         </Typography>
         <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1.5 }}>
-          Select the projects this user can access. Unchecking all removes all project access.
+          Tick the projects this person can open. With none ticked, they see no project.
         </Typography>
         {selectedProjectIds.length === 0 && !loading && (
           <Alert severity="warning" sx={{ mb: 1.5 }}>
-            This user will not be able to see any projects.
+            This person will not see any project.
           </Alert>
         )}
         <TextField
           size="small"
-          placeholder="Search projects…"
+          placeholder="Search projects"
           fullWidth
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -1585,7 +1583,7 @@ const EditUserDialog = ({ open, onClose, user, dynamicRoles, onSuccess }) => {
           </Box>
         ) : myProjects.length === 0 ? (
           <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: 'center' }}>
-            No accessible projects
+            No projects to choose from
           </Typography>
         ) : (
           <List dense disablePadding sx={{ maxHeight: 260, overflow: 'auto', border: '1px solid', borderColor: 'divider', borderRadius: 1 }}>
@@ -1611,7 +1609,7 @@ const EditUserDialog = ({ open, onClose, user, dynamicRoles, onSuccess }) => {
           </List>
         )}
         <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
-          {selectedProjectIds.length} of {myProjects.length} project{myProjects.length !== 1 ? 's' : ''} selected
+          {selectedProjectIds.length} of {myProjects.length} project{myProjects.length !== 1 ? 's' : ''} ticked
         </Typography>
       </DialogContent>
       <DialogActions sx={{ px: 2.5, py: 1.5 }}>
@@ -1623,7 +1621,7 @@ const EditUserDialog = ({ open, onClose, user, dynamicRoles, onSuccess }) => {
           disabled={submitting}
           startIcon={submitting ? <CircularProgress size={14} /> : null}
         >
-          Save Changes
+          Save changes
         </Button>
       </DialogActions>
     </Dialog>
@@ -1793,9 +1791,9 @@ const UserManagementPage = () => {
       
     } catch (error) {
       console.error('❌ Error fetching users:', error);
-      const apiError = handleAPIError(error);
-      setError(apiError.message);
-      enqueueSnackbar(apiError.message || 'Failed to load users', {
+      handleAPIError(error);
+      setError('We could not open the list of people. Check your internet and try again.');
+      enqueueSnackbar('We could not open the list of people. Check your internet and try again.', {
         variant: 'error',
       });
     } finally {
@@ -1821,7 +1819,7 @@ const UserManagementPage = () => {
         d.user?.invitationLink || d.invitation?.link || d.result?.link;
 
       if (foundLink) {
-        enqueueSnackbar(`Invitation link generated for ${invitationData.email}`, { variant: 'success' });
+        enqueueSnackbar(`Invite link ready for ${invitationData.email}`, { variant: 'success' });
         await fetchUsers();
         return { success: true, invitationLink: foundLink };
       }
@@ -1833,19 +1831,19 @@ const UserManagementPage = () => {
 
       if (userId && token) {
         const manualLink = `${window.location.origin}/invite/${userId}?token=${token}&email=${encodeURIComponent(invitationData.email)}`;
-        enqueueSnackbar(`Invitation link generated for ${invitationData.email}`, { variant: 'success' });
+        enqueueSnackbar(`Invite link ready for ${invitationData.email}`, { variant: 'success' });
         await fetchUsers();
         return { success: true, invitationLink: manualLink };
       }
 
       // Fallback
       const fallbackLink = `${window.location.origin}/invite/pending?email=${encodeURIComponent(invitationData.email)}`;
-      enqueueSnackbar('Invitation created — link may not be available yet', { variant: 'warning' });
+      enqueueSnackbar('The invite is saved, but the link may not work yet. Try "Send invite again" in a minute.', { variant: 'warning' });
       return { success: true, invitationLink: fallbackLink };
 
     } catch (error) {
       const apiError = handleAPIError(error);
-      enqueueSnackbar(apiError.message || 'Failed to generate invitation link', { variant: 'error' });
+      enqueueSnackbar(serverReason(error, 'We could not make the invite link. Check the email address and try again.'), { variant: 'error' });
       return { success: false, error: apiError.message };
     } finally {
       setInviting(false);
@@ -1857,7 +1855,7 @@ const UserManagementPage = () => {
     try {
       await userAPI.updateUser(userId, { isActive: true });
       
-      enqueueSnackbar('User restored successfully', {
+      enqueueSnackbar('Account switched back on', {
         variant: 'success',
       });
       
@@ -1867,8 +1865,8 @@ const UserManagementPage = () => {
       
     } catch (error) {
       console.error('Error restoring user:', error);
-      const apiError = handleAPIError(error);
-      enqueueSnackbar(apiError.message || 'Failed to restore user', {
+      handleAPIError(error);
+      enqueueSnackbar(serverReason(error, 'We could not switch this account back on. Try again.'), {
         variant: 'error',
       });
     }
@@ -1878,7 +1876,7 @@ const UserManagementPage = () => {
     try {
       await userAPI.updateUser(userId, { isActive });
       
-      enqueueSnackbar(`User ${isActive ? 'activated' : 'deactivated'} successfully`, {
+      enqueueSnackbar(`Account switched ${isActive ? 'on' : 'off'}`, {
         variant: 'success',
       });
       
@@ -1888,8 +1886,8 @@ const UserManagementPage = () => {
       
     } catch (error) {
       console.error('Error updating user status:', error);
-      const apiError = handleAPIError(error);
-      enqueueSnackbar(apiError.message || 'Failed to update user status', {
+      handleAPIError(error);
+      enqueueSnackbar(serverReason(error, 'We could not change this account. Try again.'), {
         variant: 'error',
       });
     }
@@ -1900,7 +1898,7 @@ const UserManagementPage = () => {
       const response = await invitationAPI.resendInvitation(userId);
       
       if (response.data && response.data.success) {
-        enqueueSnackbar('Invitation resent successfully', {
+        enqueueSnackbar('Invite sent again', {
           variant: 'success',
         });
         await fetchUsers();
@@ -1909,8 +1907,8 @@ const UserManagementPage = () => {
       }
     } catch (error) {
       console.error('❌ Error resending invitation:', error);
-      const apiError = handleAPIError(error);
-      enqueueSnackbar(apiError.message || 'Failed to resend invitation', {
+      handleAPIError(error);
+      enqueueSnackbar(serverReason(error, 'We could not send the invite again. Try again.'), {
         variant: 'error',
       });
     }
@@ -1920,15 +1918,15 @@ const UserManagementPage = () => {
     try {
       await invitationAPI.revokeInvitation(userId);
       
-      enqueueSnackbar('Invitation revoked successfully', {
+      enqueueSnackbar('Invite cancelled', {
         variant: 'success',
       });
       
       await fetchUsers();
     } catch (error) {
       console.error('Error revoking invitation:', error);
-      const apiError = handleAPIError(error);
-      enqueueSnackbar(apiError.message || 'Failed to revoke invitation', {
+      handleAPIError(error);
+      enqueueSnackbar(serverReason(error, 'We could not cancel the invite. Try again.'), {
         variant: 'error',
       });
     }
@@ -1938,15 +1936,15 @@ const UserManagementPage = () => {
     try {
       await userAPI.deleteUser(userId);
       
-      enqueueSnackbar('User deleted successfully', {
+      enqueueSnackbar('Person deleted', {
         variant: 'success',
       });
       
       await fetchUsers();
     } catch (error) {
       console.error('Error deleting user:', error);
-      const apiError = handleAPIError(error);
-      enqueueSnackbar(apiError.message || 'Failed to delete user', {
+      handleAPIError(error);
+      enqueueSnackbar(serverReason(error, 'We could not delete this person. Try again.'), {
         variant: 'error',
       });
     }
@@ -1999,8 +1997,8 @@ const UserManagementPage = () => {
     return (
       <Box sx={{ p: 3 }}>
         <Alert severity="error">
-          <AlertTitle>Access Denied</AlertTitle>
-          You don't have permission to manage users. Please contact your administrator.
+          <AlertTitle>No access</AlertTitle>
+          You are not allowed to manage people. Ask your admin.
         </Alert>
       </Box>
     );
@@ -2014,11 +2012,11 @@ const UserManagementPage = () => {
           action={
             <Button color="inherit" size="small" onClick={fetchUsers}>
               <Refresh sx={{ mr: 1 }} />
-              Retry
+              Try again
             </Button>
           }
         >
-          <AlertTitle>Error Loading Users</AlertTitle>
+          <AlertTitle>We could not open this page</AlertTitle>
           {error}
         </Alert>
       </Box>
@@ -2049,7 +2047,7 @@ const UserManagementPage = () => {
                   <Grid item xs={12} md={6}>
                     <TextField
                       fullWidth
-                      placeholder="Search users by name, email, or role..."
+                      placeholder="Search by name, email or role"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                       InputProps={{
@@ -2064,17 +2062,17 @@ const UserManagementPage = () => {
                   
                   <Grid item xs={12} sm={6} md={3}>
                     <FormControl fullWidth>
-                      <InputLabel>Role Filter</InputLabel>
+                      <InputLabel>Role</InputLabel>
                       <Select
                         value={roleFilter}
                         onChange={(e) => setRoleFilter(e.target.value)}
-                        label="Role Filter"
+                        label="Role"
                       >
-                        <MenuItem value="All Roles">All Roles</MenuItem>
+                        <MenuItem value="All Roles">All roles</MenuItem>
                         {availableRoles.length > 0 ? (
                           availableRoles.map(r => (
                             <MenuItem key={r._id || r.name} value={r.name}>
-                              {r.name} (L{r.level})
+                              {r.name} (level {r.level})
                             </MenuItem>
                           ))
                         ) : (
@@ -2082,7 +2080,7 @@ const UserManagementPage = () => {
                             <MenuItem key="mgmt" value="Management">Management</MenuItem>,
                             <MenuItem key="sales" value="Sales">Sales</MenuItem>,
                             <MenuItem key="finance" value="Finance">Finance</MenuItem>,
-                            <MenuItem key="partners" value="Partners">Partners</MenuItem>,
+                            <MenuItem key="partners" value="Partners">Brokers</MenuItem>,
                           ]
                         )}
                       </Select>
@@ -2091,16 +2089,16 @@ const UserManagementPage = () => {
                   
                   <Grid item xs={12} sm={6} md={3}>
                     <FormControl fullWidth>
-                      <InputLabel>Status Filter</InputLabel>
+                      <InputLabel>Status</InputLabel>
                       <Select
                         value={statusFilter}
                         onChange={(e) => setStatusFilter(e.target.value)}
-                        label="Status Filter"
+                        label="Status"
                       >
-                        <MenuItem value="All Status">All Status</MenuItem>
+                        <MenuItem value="All Status">All</MenuItem>
                         <MenuItem value="Active">Active</MenuItem>
-                        <MenuItem value="Pending">Pending</MenuItem>
-                        <MenuItem value="Expired">Expired</MenuItem>
+                        <MenuItem value="Pending">Invite sent</MenuItem>
+                        <MenuItem value="Expired">Invite expired</MenuItem>
                       </Select>
                     </FormControl>
                   </Grid>
@@ -2111,7 +2109,7 @@ const UserManagementPage = () => {
             {/* Users Table */}
             <Card>
               <CardHeader
-                title={`Active Users (${displayUsers.length})`}
+                title={`People (${displayUsers.length})`}
                 action={
                   <IconButton onClick={fetchUsers} disabled={loading}>
                     <Refresh />
@@ -2123,11 +2121,11 @@ const UserManagementPage = () => {
                 <Table>
                   <TableHead>
                     <TableRow>
-                      <TableCell>User</TableCell>
+                      <TableCell>Person</TableCell>
                       <TableCell>Role</TableCell>
                       <TableCell>Status</TableCell>
-                      <TableCell>Last Login</TableCell>
-                      <TableCell align="right">Actions</TableCell>
+                      <TableCell>Last signed in</TableCell>
+                      <TableCell align="right"></TableCell>
                     </TableRow>
                   </TableHead>
                   
@@ -2137,7 +2135,7 @@ const UserManagementPage = () => {
                         <TableCell colSpan={5} align="center">
                           <Box sx={{ py: 4 }}>
                             <Typography variant="body1" color="text.secondary">
-                              No active users found
+                              No people to show
                             </Typography>
                           </Box>
                         </TableCell>
@@ -2205,7 +2203,7 @@ const UserManagementPage = () => {
                               
                               <TableCell align="right">
                                 <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 0.5 }}>
-                                  <Tooltip title="View Project Access">
+                                  <Tooltip title="Projects they can open">
                                     <IconButton
                                       size="small"
                                       onClick={() => setProjectDrawerUser(user)}
@@ -2214,7 +2212,7 @@ const UserManagementPage = () => {
                                     </IconButton>
                                   </Tooltip>
                                   {canManageUsers && (
-                                    <Tooltip title="Edit User">
+                                    <Tooltip title="Edit person">
                                       <IconButton
                                         size="small"
                                         onClick={() => setEditingUser(user)}
@@ -2224,7 +2222,7 @@ const UserManagementPage = () => {
                                     </Tooltip>
                                   )}
                                   {currentUser?._id !== user._id && canManageUsers && (
-                                    <Tooltip title="Deactivate User">
+                                    <Tooltip title="Switch off this account">
                                       <IconButton
                                         size="small"
                                         onClick={() => handleToggleUserStatus(user._id, false)}
@@ -2295,8 +2293,8 @@ const UserManagementPage = () => {
   return (
     <Box>
       <PageHeader
-        title="User Management"
-        subtitle={`${userStats.total} users · ${userStats.active} active`}
+        title="People"
+        subtitle={`${userStats.total} people · ${userStats.active} active`}
         icon={People}
         actions={
           <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
@@ -2307,7 +2305,7 @@ const UserManagementPage = () => {
                 color="warning"
                 onClick={() => setTransferDialogOpen(true)}
               >
-                Transfer Ownership
+                Change owner
               </Button>
             )}
             <Button
@@ -2316,7 +2314,7 @@ const UserManagementPage = () => {
               onClick={() => setInviteDialogOpen(true)}
               size="small"
             >
-              Invite User
+              Add a person
             </Button>
           </Box>
         }
@@ -2329,7 +2327,7 @@ const UserManagementPage = () => {
             { label: 'Total', value: userStats.total, color: theme.palette.primary.main, icon: People },
             { label: 'Active', value: userStats.active, color: theme.palette.success.main, icon: CheckCircle },
             { label: 'Pending', value: userStats.pending, color: theme.palette.warning.main, icon: Email },
-            { label: 'Archived', value: userStats.inactive, color: theme.palette.grey[500], icon: Archive },
+            { label: 'Switched off', value: userStats.inactive, color: theme.palette.grey[500], icon: Archive },
           ].map(s => (
             <Grid item xs={6} sm={3} key={s.label}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>

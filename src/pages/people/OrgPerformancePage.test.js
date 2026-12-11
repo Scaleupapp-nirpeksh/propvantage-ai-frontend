@@ -123,14 +123,14 @@ describe('OrgPerformancePage', () => {
   it('renders the org rollup section', async () => {
     render(<Wrapper><OrgPerformancePage /></Wrapper>);
     await screen.findByText('Priya Sharma');
-    expect(screen.getByText('Organization')).toBeInTheDocument();
+    expect(screen.getByText('Whole company')).toBeInTheDocument();
   });
 
-  it('shows "No department heads found" when heads array is empty', async () => {
+  it('shows "No department heads yet" when heads array is empty', async () => {
     peopleAPI.org.mockResolvedValue({
       data: { data: { heads: [], orgRollup: {} } },
     });
     render(<Wrapper><OrgPerformancePage /></Wrapper>);
-    expect(await screen.findByText(/No department heads found/)).toBeInTheDocument();
+    expect(await screen.findByText(/No department heads yet/)).toBeInTheDocument();
   });
 });

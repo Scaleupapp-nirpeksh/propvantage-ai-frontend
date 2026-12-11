@@ -85,10 +85,10 @@ import { KPICard } from '../../components/common';
  */
 const PAYMENT_METHOD_CONFIG = {
   cash: { label: 'Cash', icon: MonetizationOn, color: '#4caf50' },
-  bank_transfer: { label: 'Bank Transfer', icon: AccountBalance, color: '#2196f3' },
+  bank_transfer: { label: 'Bank transfer', icon: AccountBalance, color: '#2196f3' },
   cheque: { label: 'Cheque', icon: Receipt, color: '#ff9800' },
-  credit_card: { label: 'Credit Card', icon: CreditCard, color: '#9c27b0' },
-  online: { label: 'Online Payment', icon: Payment, color: '#00bcd4' },
+  credit_card: { label: 'Credit card', icon: CreditCard, color: '#9c27b0' },
+  online: { label: 'Online payment', icon: Payment, color: '#00bcd4' },
   other: { label: 'Other', icon: Assignment, color: '#607d8b' },
 };
 
@@ -98,32 +98,32 @@ const PAYMENT_METHOD_CONFIG = {
 const QUICK_ACTIONS = [
   {
     id: 'record-payment',
-    title: 'Record Payment',
-    description: 'Record a new payment transaction',
+    title: 'Enter payment',
+    description: 'Enter money a buyer has paid',
     icon: Add,
     path: '/payments/record',
     color: 'primary',
   },
   {
     id: 'view-overdue',
-    title: 'View Overdue',
-    description: 'See all overdue payments',
+    title: 'Late payments',
+    description: 'See all late payments',
     icon: Warning,
     path: '/payments/overdue',
     color: 'error',
   },
   {
     id: 'payment-reports',
-    title: 'Payment Reports',
-    description: 'Generate payment analytics reports',
+    title: 'Payment reports',
+    description: 'See and download payment reports',
     icon: Analytics,
     path: '/payments/reports',
     color: 'info',
   },
   {
     id: 'collection-summary',
-    title: 'Collection Summary',
-    description: 'View collection performance',
+    title: 'Money received',
+    description: 'See how much money came in',
     icon: Timeline,
     path: '/payments/collections',
     color: 'success',
@@ -134,11 +134,11 @@ const QUICK_ACTIONS = [
  * Time period options for filtering
  */
 const TIME_PERIODS = [
-  { value: '7', label: 'Last 7 Days' },
-  { value: '30', label: 'Last 30 Days' },
-  { value: '60', label: 'Last 60 Days' },
-  { value: '90', label: 'Last 90 Days' },
-  { value: '365', label: 'Last Year' },
+  { value: '7', label: 'Last 7 days' },
+  { value: '30', label: 'Last 30 days' },
+  { value: '60', label: 'Last 60 days' },
+  { value: '90', label: 'Last 90 days' },
+  { value: '365', label: 'Last year' },
 ];
 
 // ============================================================================
@@ -175,7 +175,7 @@ const PaymentOverviewCards = ({ statistics, loading }) => {
     <Grid container spacing={2}>
       <Grid item xs={12} sm={4}>
         <KPICard
-          title="Total Collections"
+          title="Money received"
           value={fmtCurrency(totalAmount)}
           subtitle={`${totalPayments} payments`}
           icon={AccountBalanceWallet}
@@ -185,9 +185,9 @@ const PaymentOverviewCards = ({ statistics, loading }) => {
       </Grid>
       <Grid item xs={12} sm={4}>
         <KPICard
-          title="Average Payment"
+          title="Average payment"
           value={fmtCurrency(averagePayment)}
-          subtitle="Per transaction"
+          subtitle="Per payment"
           icon={TrendingUp}
           color="success"
           loading={loading}
@@ -195,7 +195,7 @@ const PaymentOverviewCards = ({ statistics, loading }) => {
       </Grid>
       <Grid item xs={12} sm={4}>
         <KPICard
-          title="Overdue Payments"
+          title="Late payments"
           value={overdueCount}
           subtitle={fmtCurrency(overdueAmount)}
           icon={Warning}
@@ -245,7 +245,7 @@ const DuePaymentsSection = ({ dueToday, overdue, loading, onRefresh }) => {
       <Grid item xs={12} md={6}>
         <Card>
           <CardHeader
-            title="Due Today"
+            title="Due today"
             avatar={
               <Badge badgeContent={dueToday?.length || 0} color="warning" max={99}>
                 <Today color="warning" />
@@ -293,7 +293,7 @@ const DuePaymentsSection = ({ dueToday, overdue, loading, onRefresh }) => {
                         color="warning"
                         onClick={() => handlePaymentAction('record', payment)}
                       >
-                        Record
+                        Enter payment
                       </Button>
                     </ListItemSecondaryAction>
                   </ListItem>
@@ -303,7 +303,7 @@ const DuePaymentsSection = ({ dueToday, overdue, loading, onRefresh }) => {
               <Box sx={{ textAlign: 'center', py: 4 }}>
                 <CheckCircle sx={{ fontSize: 48, color: 'success.main', mb: 2 }} />
                 <Typography variant="body2" color="textSecondary">
-                  No payments due today
+                  No payments are due today.
                 </Typography>
               </Box>
             )}
@@ -315,7 +315,7 @@ const DuePaymentsSection = ({ dueToday, overdue, loading, onRefresh }) => {
       <Grid item xs={12} md={6}>
         <Card>
           <CardHeader
-            title="Overdue Payments"
+            title="Late payments"
             avatar={
               <Badge badgeContent={overdue?.length || 0} color="error" max={99}>
                 <Warning color="error" />
@@ -329,7 +329,7 @@ const DuePaymentsSection = ({ dueToday, overdue, loading, onRefresh }) => {
                 onClick={() => navigate('/payments/overdue')}
                 disabled={!overdue?.length}
               >
-                View All
+                See all
               </Button>
             }
           />
@@ -386,7 +386,7 @@ const DuePaymentsSection = ({ dueToday, overdue, loading, onRefresh }) => {
               <Box sx={{ textAlign: 'center', py: 4 }}>
                 <CheckCircle sx={{ fontSize: 48, color: 'success.main', mb: 2 }} />
                 <Typography variant="body2" color="textSecondary">
-                  No overdue payments
+                  No late payments.
                 </Typography>
               </Box>
             )}
@@ -418,7 +418,7 @@ const PaymentAnalyticsSection = ({ statistics, loading }) => {
       <Grid item xs={12}>
         <Card>
           <CardHeader
-            title="Payment Methods"
+            title="By way of payment"
             avatar={<PieChart color="primary" />}
           />
           <CardContent>
@@ -445,7 +445,7 @@ const PaymentAnalyticsSection = ({ statistics, loading }) => {
                               {formatCurrency(method.amount)}
                             </Typography>
                             <Typography variant="caption" color="textSecondary">
-                              ({method.count} transactions)
+                              ({method.count} payments)
                             </Typography>
                           </Stack>
                         }
@@ -470,7 +470,7 @@ const PaymentAnalyticsSection = ({ statistics, loading }) => {
               <Box sx={{ textAlign: 'center', py: 4 }}>
                 <BarChart sx={{ fontSize: 48, color: 'text.disabled', mb: 2 }} />
                 <Typography variant="body2" color="textSecondary">
-                  No payment method data available
+                  No payments in this period.
                 </Typography>
               </Box>
             )}
@@ -499,7 +499,7 @@ const QuickActionsSection = () => {
   return (
     <Card>
       <CardHeader
-        title="Quick Actions"
+        title="Shortcuts"
         avatar={<Speed color="primary" />}
       />
       <CardContent>
@@ -621,7 +621,7 @@ const PaymentDashboardPage = () => {
 
     } catch (err) {
       console.error('❌ Error fetching payment dashboard:', err);
-      setError(err.response?.data?.message || 'Failed to load payment dashboard');
+      setError('We could not load payments. Check your internet and try again.');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -672,7 +672,7 @@ const PaymentDashboardPage = () => {
     return (
       <Box sx={{ p: 3 }}>
         <Alert severity="error">
-          You don't have permission to view payment dashboard.
+          You are not allowed to see payments. Ask your admin.
         </Alert>
       </Box>
     );
@@ -686,7 +686,7 @@ const PaymentDashboardPage = () => {
           severity="error" 
           action={
             <Button color="inherit" size="small" onClick={handleRefresh}>
-              Retry
+              Try again
             </Button>
           }
         >
@@ -702,18 +702,18 @@ const PaymentDashboardPage = () => {
       <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <Box>
           <Typography variant="h4" fontWeight="bold" gutterBottom>
-            Payment Dashboard
+            Payments overview
           </Typography>
           <Typography variant="body1" color="text.secondary">
-            Monitor payment collections, track due payments, and manage financial performance
+            Money received, payments due and late payments
           </Typography>
         </Box>
         <Stack direction="row" spacing={2} alignItems="center">
           <FormControl size="small" sx={{ minWidth: 150 }}>
-            <InputLabel>Time Period</InputLabel>
+            <InputLabel>Period</InputLabel>
             <Select
               value={timePeriod}
-              label="Time Period"
+              label="Period"
               onChange={handleTimePeriodChange}
             >
               {TIME_PERIODS.map((period) => (
@@ -739,7 +739,7 @@ const PaymentDashboardPage = () => {
         {/* Payment Overview Cards */}
         <Box>
           <Typography variant="h6" fontWeight="bold" gutterBottom>
-            Payment Overview
+            Summary
           </Typography>
           <PaymentOverviewCards 
             statistics={dashboardData.statistics} 
@@ -750,7 +750,7 @@ const PaymentDashboardPage = () => {
         {/* Due Payments Section */}
         <Box>
           <Typography variant="h6" fontWeight="bold" gutterBottom>
-            Payment Management
+            Due and late
           </Typography>
           <DuePaymentsSection
             dueToday={dashboardData.dueToday}
@@ -763,7 +763,7 @@ const PaymentDashboardPage = () => {
         {/* Payment Analytics */}
         <Box>
           <Typography variant="h6" fontWeight="bold" gutterBottom>
-            Payment Analytics
+            How buyers paid
           </Typography>
           <PaymentAnalyticsSection
             statistics={dashboardData.statistics}

@@ -50,7 +50,7 @@ const TaskDetailPage = () => {
         }
       } catch {
         if (!cancelled) {
-          enqueueSnackbar('Failed to load task', { variant: 'error' });
+          enqueueSnackbar('We could not open this task. Try again.', { variant: 'error' });
           navigate('/tasks');
         }
       } finally {
@@ -67,7 +67,7 @@ const TaskDetailPage = () => {
       enqueueSnackbar('Status updated', { variant: 'success' });
       setTask((prev) => ({ ...prev, status: newStatus }));
     } catch {
-      enqueueSnackbar('Failed to update status', { variant: 'error' });
+      enqueueSnackbar('We could not change the status. Try again.', { variant: 'error' });
     }
   };
 
@@ -81,7 +81,7 @@ const TaskDetailPage = () => {
         ),
       }));
     } catch {
-      enqueueSnackbar('Failed to update checklist', { variant: 'error' });
+      enqueueSnackbar('We could not update the checklist. Try again.', { variant: 'error' });
     }
   };
 
@@ -93,9 +93,9 @@ const TaskDetailPage = () => {
         ...prev,
         subTasks: [...(prev.subTasks || []), newSub],
       }));
-      enqueueSnackbar('Sub-task added', { variant: 'success' });
+      enqueueSnackbar('Smaller task added', { variant: 'success' });
     } catch {
-      enqueueSnackbar('Failed to add sub-task', { variant: 'error' });
+      enqueueSnackbar('We could not add the smaller task. Try again.', { variant: 'error' });
     }
   };
 
@@ -103,9 +103,9 @@ const TaskDetailPage = () => {
     try {
       await tasksAPI.updateTask(taskId, { recurrence: { isRecurring: false } });
       setTask((prev) => ({ ...prev, recurrence: { ...prev.recurrence, isRecurring: false } }));
-      enqueueSnackbar('Recurrence stopped', { variant: 'success' });
+      enqueueSnackbar('This task will not repeat any more', { variant: 'success' });
     } catch {
-      enqueueSnackbar('Failed to stop recurrence', { variant: 'error' });
+      enqueueSnackbar('We could not stop the repeat. Try again.', { variant: 'error' });
     }
   };
 
@@ -115,7 +115,7 @@ const TaskDetailPage = () => {
       enqueueSnackbar('Task deleted', { variant: 'success' });
       navigate('/tasks');
     } catch {
-      enqueueSnackbar('Failed to delete task', { variant: 'error' });
+      enqueueSnackbar('We could not delete this task. Try again.', { variant: 'error' });
     }
   };
 
@@ -123,7 +123,7 @@ const TaskDetailPage = () => {
     return (
       <Box>
         <PageHeader
-          title="Task Detail"
+          title="Task"
           actions={<Button startIcon={<ArrowBack />} onClick={() => navigate('/tasks')} sx={{ textTransform: 'none' }}>Back</Button>}
           loading
         />
@@ -138,7 +138,7 @@ const TaskDetailPage = () => {
   const assignee = task.assignedTo;
   const assigneeName = assignee
     ? formatName(assignee.firstName, assignee.lastName, { format: 'full' })
-    : 'Unassigned';
+    : 'Nobody yet';
 
   // Sidebar details
   const detailItems = [
@@ -154,24 +154,24 @@ const TaskDetailPage = () => {
         />
       ),
     },
-    { label: 'Assigned To', icon: Person, value: assigneeName },
+    { label: 'Given to', icon: Person, value: assigneeName },
     {
-      label: 'Due Date',
+      label: 'Due date',
       icon: CalendarToday,
       value: task.dueDate ? formatDate(task.dueDate, { format: 'medium' }) : '-',
       color: task.isOverdue ? 'error.main' : undefined,
     },
     { label: 'Tags', icon: LocalOffer, value: task.tags?.length > 0 ? task.tags.join(', ') : '-' },
     {
-      label: 'Watchers',
+      label: 'Following',
       icon: Visibility,
-      value: task.watchers?.length > 0 ? `${task.watchers.length} watching` : 'None',
+      value: task.watchers?.length > 0 ? `${task.watchers.length} people` : 'Nobody',
     },
   ];
 
   if (task.linkedEntity?.displayLabel) {
     detailItems.push({
-      label: 'Linked Entity',
+      label: 'Linked to',
       icon: LinkIcon,
       value: (
         <Chip
@@ -206,7 +206,7 @@ const TaskDetailPage = () => {
       {task.sla && (
         <Box sx={{ mt: 2, p: 1.5, borderRadius: 1.5, bgcolor: alpha(task.sla.breached ? theme.palette.error.main : theme.palette.success.main, 0.04) }}>
           <Typography variant="caption" fontWeight={600} color={task.sla.breached ? 'error.main' : 'success.main'}>
-            SLA: {task.sla.breached ? 'Breached' : 'On Track'}
+            Time allowed: {task.sla.breached ? 'Over' : 'On time'}
           </Typography>
         </Box>
       )}
@@ -217,15 +217,15 @@ const TaskDetailPage = () => {
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5 }}>
             <ReportProblem sx={{ fontSize: 16, color: ESCALATION_COLORS[task.currentEscalationLevel] || '#D32F2F' }} />
             <Typography variant="caption" fontWeight={600} sx={{ color: ESCALATION_COLORS[task.currentEscalationLevel] || '#D32F2F' }}>
-              Escalation Level {task.currentEscalationLevel}
+              Sent to a senior (level {task.currentEscalationLevel})
             </Typography>
           </Box>
           {task.escalations?.length > 0 && (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, mt: 1 }}>
               {task.escalations.map((esc, idx) => (
                 <Typography key={idx} variant="caption" color="text.secondary">
-                  L{esc.level}: {esc.escalatedTo?.firstName} {esc.escalatedTo?.lastName} — {esc.reason}
-                  {esc.acknowledged && ' (Acknowledged)'}
+                  Level {esc.level}: {esc.escalatedTo?.firstName} {esc.escalatedTo?.lastName} — {esc.reason}
+                  {esc.acknowledged && ' (seen)'}
                 </Typography>
               ))}
             </Box>
@@ -239,7 +239,7 @@ const TaskDetailPage = () => {
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, mb: 0.5 }}>
             <Repeat sx={{ fontSize: 16, color: 'secondary.main' }} />
             <Typography variant="caption" fontWeight={600} color="secondary.main">
-              Recurring — {task.recurrence.pattern} (every {task.recurrence.interval || 1})
+              Repeats — {task.recurrence.pattern} (every {task.recurrence.interval || 1})
             </Typography>
           </Box>
           {task.recurrence.nextOccurrence && (
@@ -254,7 +254,7 @@ const TaskDetailPage = () => {
               onClick={handleStopRecurrence}
               sx={{ mt: 0.5, textTransform: 'none', fontSize: '0.75rem' }}
             >
-              Stop Recurrence
+              Stop repeating
             </Button>
           )}
         </Box>
@@ -301,7 +301,7 @@ const TaskDetailPage = () => {
       {/* Auto-generated banner */}
       {task.autoGenerated?.isAutoGenerated && (
         <Alert icon={<SmartToy />} severity="info" sx={{ mb: 3 }}>
-          This task was auto-generated by the system ({task.autoGenerated.triggerType?.replace(/_/g, ' ') || 'system'}).
+          This task was added automatically ({task.autoGenerated.triggerType?.replace(/_/g, ' ') || 'by the app'}).
         </Alert>
       )}
 
@@ -312,7 +312,7 @@ const TaskDetailPage = () => {
           {isMobile && (
             <Accordion defaultExpanded={false} sx={{ mb: 2, '&:before': { display: 'none' } }}>
               <AccordionSummary expandIcon={<ExpandMore />}>
-                <Typography variant="subtitle2" fontWeight={600}>Task Details</Typography>
+                <Typography variant="subtitle2" fontWeight={600}>Task details</Typography>
               </AccordionSummary>
               <AccordionDetails sx={{ pt: 0 }}><SidebarContent /></AccordionDetails>
             </Accordion>
@@ -360,7 +360,7 @@ const TaskDetailPage = () => {
               sx={{ borderBottom: 1, borderColor: 'divider', px: 2 }}
             >
               <Tab label="Comments" sx={{ textTransform: 'none' }} />
-              <Tab label="Activity" sx={{ textTransform: 'none' }} />
+              <Tab label="History" sx={{ textTransform: 'none' }} />
             </Tabs>
             <Box sx={{ p: 2.5 }}>
               {tabValue === 0 && (
@@ -387,8 +387,8 @@ const TaskDetailPage = () => {
 
       <ConfirmDialog
         open={deleteDialog}
-        title="Delete Task"
-        message={`Are you sure you want to delete "${task.title}"? This action cannot be undone.`}
+        title="Delete task"
+        message={`Delete "${task.title}"? You cannot undo this.`}
         confirmLabel="Delete"
         confirmColor="error"
         onConfirm={handleDelete}

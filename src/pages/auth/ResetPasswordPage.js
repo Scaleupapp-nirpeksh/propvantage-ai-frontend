@@ -37,6 +37,7 @@ import {
   passwordMeetsRules,
   apiErrorMessage,
 } from './authFormStyles';
+import { serverReason } from '../../utils/plainError';
 
 const TOKEN_RE = /^[a-f0-9]{64}$/i;
 
@@ -57,8 +58,8 @@ const ResetPasswordPage = () => {
   const handleSubmit = async (event) => {
     event.preventDefault();
     const next = {};
-    if (!passwordMeetsRules(password)) next.password = 'Password does not meet the requirements below';
-    if (confirm !== password) next.confirm = 'Passwords do not match';
+    if (!passwordMeetsRules(password)) next.password = 'Password does not follow the rules below';
+    if (confirm !== password) next.confirm = 'The two passwords are not the same';
     setErrors(next);
     if (Object.keys(next).length > 0) return;
 
@@ -68,7 +69,7 @@ const ResetPasswordPage = () => {
       await authAPI.resetPassword(token, password);
       setDone(true);
     } catch (error) {
-      const message = apiErrorMessage(error, 'We could not reset your password. Please try again.');
+      const message = apiErrorMessage(error, serverReason(error, 'We could not change your password. Try again.'));
       if (error?.response?.status === 400 && /invalid|expired/i.test(message)) setLinkExpired(true);
       setSubmitError(message);
     } finally {
@@ -80,10 +81,10 @@ const ResetPasswordPage = () => {
     return (
       <Box>
         <TaskAltOutlined sx={{ fontSize: 44, color: '#fff', mb: 1 }} />
-        <Typography sx={titleSx}>Password updated</Typography>
+        <Typography sx={titleSx}>Password changed</Typography>
         <Typography sx={subtitleSx}>
-          Your password has been changed and you have been signed out on all devices. Sign in
-          with your new password to continue.
+          Your password is changed and you are signed out everywhere. Sign in
+          with your new password.
         </Typography>
         <Button component={RouterLink} to="/login" fullWidth variant="contained" size="large" disableElevation sx={submitSx}>
           Go to sign in
@@ -95,15 +96,15 @@ const ResetPasswordPage = () => {
   if (!tokenLooksValid || linkExpired) {
     return (
       <Box>
-        <Typography sx={titleSx}>This link is no longer valid</Typography>
+        <Typography sx={titleSx}>This link does not work any more</Typography>
         <Typography sx={subtitleSx}>
           {tokenLooksValid
-            ? 'This reset link has expired or has already been used.'
-            : 'This reset link is incomplete. Open the link from your email again, or request a new one.'}{' '}
-          Reset links work once and expire after 30 minutes.
+            ? 'This link is too old, or was already used.'
+            : 'This link is not complete. Open the link from your email again, or ask for a new one.'}{' '}
+          Each link works once, for 30 minutes.
         </Typography>
         <Button component={RouterLink} to="/forgot-password" fullWidth variant="contained" size="large" disableElevation sx={{ ...submitSx, mb: 2.5 }}>
-          Request a new link
+          Send me a new link
         </Button>
         <Link component={RouterLink} to="/login" sx={backLinkSx}>
           <ArrowBack fontSize="small" /> Back to sign in
@@ -129,7 +130,7 @@ const ResetPasswordPage = () => {
   return (
     <Box>
       <Typography sx={titleSx}>Choose a new password</Typography>
-      <Typography sx={subtitleSx}>You will be signed out everywhere once it is changed.</Typography>
+      <Typography sx={subtitleSx}>After the change you will be signed out everywhere.</Typography>
 
       {submitError && (
         <Alert severity="error" sx={{ mb: 2 }}>
@@ -183,12 +184,12 @@ const ResetPasswordPage = () => {
         </Box>
 
         <Box sx={{ mb: 2.75 }}>
-          <Typography component="label" htmlFor="reset-confirm" sx={labelSx}>Confirm new password</Typography>
+          <Typography component="label" htmlFor="reset-confirm" sx={labelSx}>Type the new password again</Typography>
           <TextField
             id="reset-confirm"
             fullWidth
             type={showPassword ? 'text' : 'password'}
-            placeholder="Re-enter the new password"
+            placeholder="Same password again"
             value={confirm}
             onChange={(e) => {
               setConfirm(e.target.value);
@@ -219,7 +220,7 @@ const ResetPasswordPage = () => {
           startIcon={isLoading ? <CircularProgress size={18} color="inherit" /> : null}
           sx={{ ...submitSx, mb: 2.5 }}
         >
-          {isLoading ? 'Updating...' : 'Update password'}
+          {isLoading ? 'Saving...' : 'Save new password'}
         </Button>
       </Box>
 

@@ -54,11 +54,11 @@ const UnauthorizedPage = () => {
       </Typography>
 
       <Typography variant="h5" sx={{ fontWeight: 600, mb: 1 }}>
-        Access Denied
+        No access
       </Typography>
 
       <Typography variant="body1" color="text.secondary" sx={{ maxWidth: 420, mb: 4 }}>
-        You don't have permission to view this page. Contact your administrator if you believe this is an error.
+        You are not allowed to open this page. If you need it, ask your admin.
       </Typography>
 
       {/* Actions */}
@@ -69,7 +69,7 @@ const UnauthorizedPage = () => {
           onClick={() => navigate(-1)}
           sx={{ borderRadius: 2 }}
         >
-          Go Back
+          Go back
         </Button>
         <Button
           variant="contained"
@@ -77,7 +77,7 @@ const UnauthorizedPage = () => {
           onClick={() => navigate('/dashboard')}
           sx={{ borderRadius: 2 }}
         >
-          Dashboard
+          Home
         </Button>
       </Box>
     </Box>

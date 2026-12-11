@@ -21,10 +21,6 @@ import {
   CircularProgress,
   Tooltip,
   Badge,
-  Menu,
-  MenuItem,
-  ListItemIcon,
-  ListItemText,
   Tab,
   Tabs,
   Breadcrumbs,
@@ -37,7 +33,6 @@ import {
 import {
   ArrowBack,
   Edit,
-  MoreVert,
   Business,
   LocationOn,
   AttachMoney,
@@ -48,8 +43,6 @@ import {
   Warning,
   Add,
   Domain,
-  Download,
-  Share,
   Refresh,
   Villa,
   QueryStats,
@@ -75,6 +68,7 @@ import BudgetVarianceSummaryCards from '../analytics/BudgetVarianceSummaryCards'
 import VarianceOverviewTab from '../analytics/VarianceOverviewTab';
 import AlertsActionsTab from '../analytics/AlertsActionsTab';
 import PricingSuggestionsTab from '../analytics/PricingSuggestionsTab';
+import { serverReason } from '../../utils/plainError';
 
 // Utility function to safely extract ID from object or string with debugging
 const extractId = (value, context = 'unknown') => {
@@ -110,12 +104,18 @@ const extractId = (value, context = 'unknown') => {
 };
 
 // Utility functions
+// Plain label for a stored status/type value (e.g. 'under-construction' -> 'Under construction')
+const plainLabel = (value) => {
+  const text = String(value || '').replace(/[-_]/g, ' ').trim();
+  return text ? text.charAt(0).toUpperCase() + text.slice(1).toLowerCase() : '';
+};
+
 const formatCurrency = (amount) => {
   if (!amount) return '₹0';
   if (amount >= 10000000) {
-    return `₹${(amount / 10000000).toFixed(1)}Cr`;
+    return `₹${(amount / 10000000).toFixed(1)} Cr`;
   } else if (amount >= 100000) {
-    return `₹${(amount / 100000).toFixed(1)}L`;
+    return `₹${(amount / 100000).toFixed(1)} lakh`;
   } else if (amount >= 1000) {
     return `₹${(amount / 1000).toFixed(1)}K`;
   }
@@ -155,15 +155,6 @@ const ProjectHeader = ({
   const { canAccess } = useAuth();
   const { openEntityConversation } = useChat();
   const navigate = useNavigate();
-  const [anchorEl, setAnchorEl] = useState(null);
-
-  const handleMenuClick = (event) => {
-    setAnchorEl(event.currentTarget);
-  };
-
-  const handleMenuClose = () => {
-    setAnchorEl(null);
-  };
 
   const getProjectTypeIcon = () => {
     switch (projectType) {
@@ -178,7 +169,7 @@ const ProjectHeader = ({
   // Calculate budget variance status
   const getVarianceStatus = () => {
     if (!budgetVarianceData || !budgetVarianceData.calculations) {
-      return { status: 'unknown', color: 'default', label: 'No Data' };
+      return { status: 'unknown', color: 'default', label: 'No target set' };
     }
     
     const variance = Math.abs(budgetVarianceData.calculations.variancePercentage || 0);
@@ -187,19 +178,19 @@ const ProjectHeader = ({
       return { 
         status: 'critical', 
         color: 'error', 
-        label: `${budgetVarianceData.calculations.variancePercentage.toFixed(1)}% Critical` 
+        label: `${budgetVarianceData.calculations.variancePercentage.toFixed(1)}% far from target` 
       };
     } else if (variance >= 10) {
       return { 
         status: 'warning', 
         color: 'warning', 
-        label: `${budgetVarianceData.calculations.variancePercentage.toFixed(1)}% Warning` 
+        label: `${budgetVarianceData.calculations.variancePercentage.toFixed(1)}% off target` 
       };
     } else {
       return { 
         status: 'success', 
         color: 'success', 
-        label: `${budgetVarianceData.calculations.variancePercentage.toFixed(1)}% On Track` 
+        label: `${budgetVarianceData.calculations.variancePercentage.toFixed(1)}% on track` 
       };
     }
   };
@@ -220,18 +211,18 @@ const ProjectHeader = ({
               </Typography>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
                 <Chip 
-                  label={project.type || 'Mixed Development'} 
+                  label={plainLabel(project.type) || 'Mixed'} 
                   color="primary" 
                   size="small" 
                   variant="outlined"
                 />
                 <Chip 
-                  label={project.status || 'Ongoing'} 
+                  label={plainLabel(project.status) || 'Ongoing'} 
                   color="success" 
                   size="small"
                 />
                 <Chip 
-                  label={projectType === 'hybrid' ? 'Towers + Villas' : projectType === 'villa' ? 'Villa Project' : 'Tower Project'} 
+                  label={projectType === 'hybrid' ? 'Towers and villas' : projectType === 'villa' ? 'Villas' : 'Towers'} 
                   color="info" 
                   size="small" 
                   variant="outlined"
@@ -270,7 +261,7 @@ const ProjectHeader = ({
         </Box>
 
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Tooltip title="Open Chat">
+          <Tooltip title="Chat about this project">
             <IconButton onClick={async () => {
               try {
                 const conv = await openEntityConversation('Project', project?._id);
@@ -280,7 +271,7 @@ const ProjectHeader = ({
               <ChatIcon />
             </IconButton>
           </Tooltip>
-          <Tooltip title="Refresh Data">
+          <Tooltip title="Refresh">
             <IconButton onClick={onRefresh} disabled={isLoading}>
               <Refresh />
             </IconButton>
@@ -293,38 +284,9 @@ const ProjectHeader = ({
               onClick={onEdit}
               sx={{ mr: 1 }}
             >
-              Edit Project
+              Edit project
             </Button>
           )}
-
-          <IconButton onClick={handleMenuClick}>
-            <MoreVert />
-          </IconButton>
-
-          <Menu
-            anchorEl={anchorEl}
-            open={Boolean(anchorEl)}
-            onClose={handleMenuClose}
-          >
-            <MenuItem onClick={handleMenuClose}>
-              <ListItemIcon>
-                <QueryStats fontSize="small" />
-              </ListItemIcon>
-              <ListItemText>Budget Variance Dashboard</ListItemText>
-            </MenuItem>
-            <MenuItem onClick={handleMenuClose}>
-              <ListItemIcon>
-                <Download fontSize="small" />
-              </ListItemIcon>
-              <ListItemText>Export Data</ListItemText>
-            </MenuItem>
-            <MenuItem onClick={handleMenuClose}>
-              <ListItemIcon>
-                <Share fontSize="small" />
-              </ListItemIcon>
-              <ListItemText>Share Project</ListItemText>
-            </MenuItem>
-          </Menu>
         </Box>
       </Box>
     </Paper>
@@ -377,23 +339,23 @@ const ProjectMetrics = ({
 
   const metrics = [
     {
-      title: 'Budget Target',
+      title: 'Sales target',
       value: formatCurrency(budgetTarget),
-      subtitle: `${Math.round((actualRevenue / budgetTarget) * 100)}% achieved`,
+      subtitle: `${Math.round((actualRevenue / budgetTarget) * 100)}% reached`,
       progress: Math.round((actualRevenue / budgetTarget) * 100),
       color: 'info',
       icon: AccountBalance,
     },
     {
-      title: 'Actual Revenue',
+      title: 'Sold so far',
       value: formatCurrency(actualRevenue),
-      subtitle: `${variancePercentage >= 0 ? '+' : ''}${variancePercentage.toFixed(1)}% variance`,
+      subtitle: `${variancePercentage >= 0 ? '+' : ''}${variancePercentage.toFixed(1)}% against target`,
       progress: revenuePercentage,
       color: variancePercentage >= 0 ? 'success' : 'error',
       icon: AttachMoney,
     },
     {
-      title: 'Units Sold',
+      title: 'Flats sold',
       value: `${soldUnits}/${totalUnits}`,
       subtitle: `${salesPercentage}% sold`,
       progress: salesPercentage,
@@ -401,7 +363,7 @@ const ProjectMetrics = ({
       icon: CheckCircle,
     },
     {
-      title: 'Remaining Units',
+      title: 'Flats left',
       value: remainingUnits,
       subtitle: `${blockedUnits} blocked`,
       color: 'warning',
@@ -504,7 +466,7 @@ const VillaUnitCard = ({ unit, projectId }) => {
           </Box>
           
           <Chip 
-            label={unit.status || 'Available'}
+            label={plainLabel(unit.status) || 'Available'}
             size="small"
             color={getStatusColor(unit.status)}
             sx={{ fontWeight: 500 }}
@@ -512,20 +474,20 @@ const VillaUnitCard = ({ unit, projectId }) => {
         </Box>
 
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          {unit.bhkType} • {unit.villaType || 'Independent Villa'}
+          {unit.bhkType} • {unit.villaType || 'Villa'}
         </Typography>
 
         {/* Areas */}
         <Grid container spacing={1} sx={{ mb: 2 }}>
           {unit.plotArea && (
             <Grid item xs={6}>
-              <Typography variant="caption" color="text.secondary">Plot Area</Typography>
+              <Typography variant="caption" color="text.secondary">Plot area</Typography>
               <Typography variant="body2" sx={{ fontWeight: 500 }}>{unit.plotArea} sq ft</Typography>
             </Grid>
           )}
           {unit.constructedArea && (
             <Grid item xs={6}>
-              <Typography variant="caption" color="text.secondary">Built Area</Typography>
+              <Typography variant="caption" color="text.secondary">Built-up area</Typography>
               <Typography variant="body2" sx={{ fontWeight: 500 }}>{unit.constructedArea} sq ft</Typography>
             </Grid>
           )}
@@ -628,7 +590,7 @@ const TowerCard = ({ tower, projectId }) => {
           </Box>
           
           <Chip 
-            label={`${tower.totalFloors || 0} Floors`}
+            label={`${tower.totalFloors || 0} floors`}
             size="small"
             color="primary"
             variant="outlined"
@@ -648,7 +610,7 @@ const TowerCard = ({ tower, projectId }) => {
             <Grid container spacing={2} sx={{ mb: 2 }}>
               <Grid item xs={4}>
                 <Typography variant="h6" sx={{ fontWeight: 700 }}>{totalUnits}</Typography>
-                <Typography variant="caption" color="text.secondary">Total Units</Typography>
+                <Typography variant="caption" color="text.secondary">Flats</Typography>
               </Grid>
               <Grid item xs={4}>
                 <Typography variant="h6" sx={{ fontWeight: 700, color: 'success.main' }}>{soldUnits}</Typography>
@@ -662,7 +624,7 @@ const TowerCard = ({ tower, projectId }) => {
 
             <Box>
               <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-                <Typography variant="caption" color="text.secondary">Sales Progress</Typography>
+                <Typography variant="caption" color="text.secondary">Flats sold</Typography>
                 <Typography variant="caption" sx={{ fontWeight: 500 }}>{salesPercentage}%</Typography>
               </Box>
               <LinearProgress
@@ -690,7 +652,7 @@ const VillaUnitsSection = ({ villaUnits, isLoading, onAddVilla, projectType, pro
   if (isLoading) {
     return (
       <Paper sx={{ p: 3 }}>
-        <Typography variant="h6" gutterBottom>Villa Units</Typography>
+        <Typography variant="h6" gutterBottom>Villas</Typography>
         <CircularProgress />
       </Paper>
     );
@@ -701,10 +663,10 @@ const VillaUnitsSection = ({ villaUnits, isLoading, onAddVilla, projectType, pro
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
         <Box>
           <Typography variant="h6" sx={{ fontWeight: 600 }}>
-            {projectType === 'villa' ? 'Villa Units' : 'Villa Units'} ({villaUnits.length})
+            Villas ({villaUnits.length})
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            {projectType === 'villa' ? 'Independent villa units in this project' : 'Villa units in this mixed development'}
+            All villas in this project
           </Typography>
         </Box>
         
@@ -714,7 +676,7 @@ const VillaUnitsSection = ({ villaUnits, isLoading, onAddVilla, projectType, pro
             startIcon={<Add />}
             onClick={onAddVilla}
           >
-            Add Villa
+            Add villa
           </Button>
         )}
       </Box>
@@ -731,10 +693,10 @@ const VillaUnitsSection = ({ villaUnits, isLoading, onAddVilla, projectType, pro
         <Box sx={{ textAlign: 'center', py: 8 }}>
           <Villa sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
           <Typography variant="h6" color="text.secondary" gutterBottom>
-            No villa units found
+            No villas yet
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-            Start by adding your first villa unit to this project
+            Add the first villa to this project.
           </Typography>
           {canAccess.projectManagement() && (
             <Button
@@ -742,7 +704,7 @@ const VillaUnitsSection = ({ villaUnits, isLoading, onAddVilla, projectType, pro
               startIcon={<Add />}
               onClick={onAddVilla}
             >
-              Add First Villa
+              Add villa
             </Button>
           )}
         </Box>
@@ -758,7 +720,7 @@ const TowersSection = ({ towers, isLoading, onAddTower, projectId }) => {
   if (isLoading) {
     return (
       <Paper sx={{ p: 3 }}>
-        <Typography variant="h6" gutterBottom>Project Towers</Typography>
+        <Typography variant="h6" gutterBottom>Towers</Typography>
         <CircularProgress />
       </Paper>
     );
@@ -769,10 +731,10 @@ const TowersSection = ({ towers, isLoading, onAddTower, projectId }) => {
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
         <Box>
           <Typography variant="h6" sx={{ fontWeight: 600 }}>
-            Project Towers ({towers.length})
+            Towers ({towers.length})
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Manage individual towers and their units
+            Open a tower to see its flats
           </Typography>
         </Box>
         
@@ -782,7 +744,7 @@ const TowersSection = ({ towers, isLoading, onAddTower, projectId }) => {
             startIcon={<Add />}
             onClick={onAddTower}
           >
-            Add Tower
+            Add tower
           </Button>
         )}
       </Box>
@@ -799,10 +761,10 @@ const TowersSection = ({ towers, isLoading, onAddTower, projectId }) => {
         <Box sx={{ textAlign: 'center', py: 8 }}>
           <Domain sx={{ fontSize: 64, color: 'text.secondary', mb: 2 }} />
           <Typography variant="h6" color="text.secondary" gutterBottom>
-            No towers found
+            No towers yet
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-            Start by adding your first tower to this project
+            Add the first tower to this project.
           </Typography>
           {canAccess.projectManagement() && (
             <Button
@@ -810,7 +772,7 @@ const TowersSection = ({ towers, isLoading, onAddTower, projectId }) => {
               startIcon={<Add />}
               onClick={onAddTower}
             >
-              Add First Tower
+              Add tower
             </Button>
           )}
         </Box>
@@ -857,22 +819,22 @@ const IntegratedBudgetVarianceDashboard = ({
   // Dashboard tabs configuration
   const DASHBOARD_TABS = [
     { 
-      label: 'Budget Overview', 
+      label: 'Overview', 
       value: 0, 
       icon: <AutoGraph />,
-      description: 'Real-time budget variance analysis'
+      description: 'Target against actual sales'
     },
     { 
-      label: 'Alerts & Actions', 
+      label: 'Alerts', 
       value: 1, 
       icon: <NotificationsActive />,
-      description: 'Critical alerts and recommendations'
+      description: 'What needs your attention'
     },
     { 
-      label: 'Pricing Suggestions', 
+      label: 'Price ideas', 
       value: 2, 
       icon: <PriceChange />,
-      description: 'AI-powered pricing optimization'
+      description: 'Suggested price changes'
     },
   ];
   
@@ -905,7 +867,7 @@ const IntegratedBudgetVarianceDashboard = ({
       
     } catch (error) {
       console.error(`❌ Error fetching project variance:`, error);
-      setError('Failed to load budget variance data');
+      setError('We could not open the target numbers. Check your internet and try again.');
       setDashboardData(prev => ({
         ...prev,
         projectVariance: null,
@@ -930,7 +892,7 @@ const IntegratedBudgetVarianceDashboard = ({
       
     } catch (error) {
       console.error('❌ Error refreshing dashboard:', error);
-      setError('Failed to refresh dashboard data');
+      setError('We could not refresh. Check your internet and try again.');
     } finally {
       if (showRefreshIndicator) {
         setRefreshing(false);
@@ -1009,9 +971,9 @@ const IntegratedBudgetVarianceDashboard = ({
           }}
         >
           <Home fontSize="small" sx={{ mr: 0.5 }} />
-          <Typography>Project Details</Typography>
+          <Typography>Project</Typography>
         </Link>
-        <Typography color="text.primary">Budget Variance</Typography>
+        <Typography color="text.primary">Target vs actual</Typography>
       </Breadcrumbs>
       
       <Box sx={{ 
@@ -1022,15 +984,15 @@ const IntegratedBudgetVarianceDashboard = ({
       }}>
         <Box>
           <Typography variant="h5" component="h2" gutterBottom>
-            Budget Variance Analysis
+            Target vs actual
           </Typography>
           <Typography variant="body1" color="text.secondary">
-            Real-time budget tracking for {projectName}
+            How {projectName} is doing against its sales target
           </Typography>
         </Box>
         
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-          <Tooltip title="Refresh Dashboard">
+          <Tooltip title="Refresh">
             <IconButton 
               onClick={handleManualRefresh}
               disabled={refreshing}
@@ -1152,7 +1114,7 @@ const IntegratedBudgetVarianceDashboard = ({
         sx={{ mb: 3 }}
         action={
           <Button color="inherit" size="small" onClick={handleManualRefresh}>
-            Retry
+            Try again
           </Button>
         }
       >
@@ -1220,7 +1182,7 @@ const PortfolioCard = ({ project }) => {
       setMsg('Saved.');
       setIsError(false);
     } catch (e) {
-      setMsg(e.response?.data?.message || 'Could not save.');
+      setMsg(serverReason(e, 'We could not save this. Try again.'));
       setIsError(true);
     } finally {
       setSaving(false);
@@ -1237,21 +1199,21 @@ const PortfolioCard = ({ project }) => {
           <Button size="small" component={RouterLink} to="/portfolio/preview">Preview portfolio</Button>
         </Box>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-          Control whether this project appears in your channel-partner-facing portfolio.
+          Choose if brokers can see this project in your portfolio.
         </Typography>
         <FormControlLabel
           control={<Switch checked={settings.isPublished} onChange={toggle('isPublished')} disabled={saving} />}
-          label="Published to portfolio" />
+          label="Show this project to brokers" />
         <Box sx={{ pl: 2 }}>
           <FormControlLabel
             control={<Switch checked={settings.showPriceRange} onChange={toggle('showPriceRange')} disabled={saving || !settings.isPublished} />}
             label="Show price range" />
           <FormControlLabel
             control={<Switch checked={settings.showConfigurations} onChange={toggle('showConfigurations')} disabled={saving || !settings.isPublished} />}
-            label="Show available configurations" />
+            label="Show flat types available" />
         </Box>
         <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start', mt: 1 }}>
-          <TextField size="small" fullWidth label="Cover image URL"
+          <TextField size="small" fullWidth label="Link to cover photo"
             value={settings.coverImageUrl}
             onChange={(e) => setSettings((s) => ({ ...s, coverImageUrl: e.target.value }))} />
           <Button variant="outlined" onClick={saveCover} disabled={saving}>Save</Button>
@@ -1354,7 +1316,7 @@ const ProjectDetailPage = () => {
       if (error.projectAccessDenied) {
         setError('ACCESS_DENIED');
       } else {
-        setError('Failed to load project details. Please try again.');
+        setError('We could not open this project. Check your internet and try again.');
       }
     } finally {
       setLoading(false);
@@ -1386,7 +1348,7 @@ const ProjectDetailPage = () => {
     console.error('❌ No valid projectId found in URL params:', params);
     return (
       <Alert severity="error">
-        Invalid project ID in URL. Please check the URL and try again.
+        We could not find this project. Go back to Projects and open it again.
       </Alert>
     );
   }
@@ -1402,7 +1364,7 @@ const ProjectDetailPage = () => {
   if (error === 'ACCESS_DENIED') {
     return (
       <Alert severity="warning" sx={{ mt: 2 }}>
-        <strong>Access Denied</strong> — You don't have access to this project. Contact your administrator to request access.
+        <strong>No access</strong> — You cannot open this project. Ask your admin to add you.
       </Alert>
     );
   }
@@ -1413,7 +1375,7 @@ const ProjectDetailPage = () => {
         severity="error"
         action={
           <Button color="inherit" size="small" onClick={fetchProjectData}>
-            Retry
+            Try again
           </Button>
         }
       >
@@ -1425,7 +1387,7 @@ const ProjectDetailPage = () => {
   if (!project) {
     return (
       <Alert severity="warning">
-        Project not found
+        We could not find this project.
       </Alert>
     );
   }
@@ -1450,7 +1412,7 @@ const ProjectDetailPage = () => {
     // Add Budget Analytics tab if user has financial permissions
     if (canAccess.viewFinancials()) {
       tabs.push({
-        label: 'Budget Analytics',
+        label: 'Target vs actual',
         value: tabs.length,
         icon: <QueryStats />,
         badge: budgetVarianceData?.alerts?.hasVariance ? 'alert' : null
@@ -1471,7 +1433,7 @@ const ProjectDetailPage = () => {
           onClick={() => navigate('/projects')}
           sx={{ mb: 2 }}
         >
-          Back to Projects
+          Back to projects
         </Button>
       </Box>
 
@@ -1502,14 +1464,14 @@ const ProjectDetailPage = () => {
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1.5 }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Insights sx={{ color: 'primary.main' }} />
-                <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Market Position</Typography>
+                <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Compared with competitors</Typography>
               </Box>
               <Button
                 size="small"
                 variant="outlined"
                 onClick={() => navigate(`/competitive-analysis/analysis/${projectId}`)}
               >
-                View Full Analysis
+                See full comparison
               </Button>
             </Box>
             <Grid container spacing={2}>
@@ -1520,15 +1482,15 @@ const ProjectDetailPage = () => {
                 </Typography>
               </Grid>
               <Grid item xs={6} sm={3}>
-                <Typography variant="caption" color="text.secondary">Market Avg</Typography>
+                <Typography variant="caption" color="text.secondary">Average market price</Typography>
                 <Typography variant="h6" sx={{ fontWeight: 700, color: 'primary.main' }}>
                   {project.competitiveData.marketAvgPricePerSqft
-                    ? `₹${project.competitiveData.marketAvgPricePerSqft.toLocaleString('en-IN')}/sqft`
+                    ? `₹${project.competitiveData.marketAvgPricePerSqft.toLocaleString('en-IN')}/sq ft`
                     : '—'}
                 </Typography>
               </Grid>
               <Grid item xs={6} sm={3}>
-                <Typography variant="caption" color="text.secondary">Market Min</Typography>
+                <Typography variant="caption" color="text.secondary">Lowest market price</Typography>
                 <Typography variant="h6" sx={{ fontWeight: 700 }}>
                   {project.competitiveData.marketMinPricePerSqft
                     ? `₹${project.competitiveData.marketMinPricePerSqft.toLocaleString('en-IN')}`
@@ -1536,7 +1498,7 @@ const ProjectDetailPage = () => {
                 </Typography>
               </Grid>
               <Grid item xs={6} sm={3}>
-                <Typography variant="caption" color="text.secondary">Market Max</Typography>
+                <Typography variant="caption" color="text.secondary">Highest market price</Typography>
                 <Typography variant="h6" sx={{ fontWeight: 700 }}>
                   {project.competitiveData.marketMaxPricePerSqft
                     ? `₹${project.competitiveData.marketMaxPricePerSqft.toLocaleString('en-IN')}`

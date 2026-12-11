@@ -11,7 +11,7 @@ const TrendBadge = ({ value, direction }) => {
   const dir = direction || (Number(value) > 0 ? 'up' : Number(value) < 0 ? 'down' : 'flat');
   const Icon = dir === 'up' ? TrendingUp : dir === 'down' ? TrendingDown : TrendingFlat;
   const color = dir === 'up' ? 'success' : dir === 'down' ? 'error' : 'default';
-  const label = value !== undefined ? `${Number(value) > 0 ? '+' : ''}${value}%` : dir;
+  const label = value !== undefined ? `${Number(value) > 0 ? '+' : ''}${value}%` : ({ up: 'Up', down: 'Down', flat: 'No change' }[dir] || dir);
 
   return (
     <Chip

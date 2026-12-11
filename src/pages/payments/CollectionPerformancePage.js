@@ -82,8 +82,8 @@ import { formatCurrency, formatPercentage } from '../../utils/formatters';
 const PERFORMANCE_METRICS = [
   {
     id: 'collection_rate',
-    label: 'Collection Rate',
-    description: 'Amount collected out of the amount that fell due in the period',
+    label: 'Share received',
+    description: 'Money received out of the money that became due in this period',
     icon: Speed,
     format: 'percentage',
     target: 85,
@@ -91,8 +91,8 @@ const PERFORMANCE_METRICS = [
   },
   {
     id: 'avg_collection_time',
-    label: 'Avg Collection Time',
-    description: 'Average days from due date to collection',
+    label: 'Average days to pay',
+    description: 'Average days from due date to payment',
     icon: Schedule,
     format: 'days',
     target: 7,
@@ -100,8 +100,8 @@ const PERFORMANCE_METRICS = [
   },
   {
     id: 'overdue_ratio',
-    label: 'Overdue Ratio',
-    description: 'Share of instalments paid late or still unpaid',
+    label: 'Share paid late',
+    description: 'Share of instalments paid late or still not paid',
     icon: Warning,
     format: 'percentage',
     target: 15,
@@ -117,19 +117,19 @@ const PERFORMANCE_RANKINGS = [
   { rank: 1, label: 'Excellent', color: 'gold', icon: EmojiEvents, threshold: 90 },
   { rank: 2, label: 'Good', color: 'silver', icon: Star, threshold: 75 },
   { rank: 3, label: 'Average', color: 'bronze', icon: Flag, threshold: 60 },
-  { rank: 4, label: 'Needs Improvement', color: 'grey', icon: TrendingDown, threshold: 0 },
+  { rank: 4, label: 'Needs work', color: 'grey', icon: TrendingDown, threshold: 0 },
 ];
 
 /**
  * Time period options
  */
 const TIME_PERIODS = [
-  { value: '7', label: 'Last 7 Days' },
-  { value: '30', label: 'Last 30 Days' },
-  { value: '60', label: 'Last 60 Days' },
-  { value: '90', label: 'Last 90 Days' },
-  { value: '180', label: 'Last 6 Months' },
-  { value: '365', label: 'Last 12 Months' },
+  { value: '7', label: 'Last 7 days' },
+  { value: '30', label: 'Last 30 days' },
+  { value: '60', label: 'Last 60 days' },
+  { value: '90', label: 'Last 90 days' },
+  { value: '180', label: 'Last 6 months' },
+  { value: '365', label: 'Last 12 months' },
 ];
 
 // ============================================================================
@@ -244,7 +244,7 @@ const PerformanceOverview = ({ performanceData, loading }) => {
       <Card>
         <CardContent sx={{ textAlign: 'center', py: 6 }}>
           <Typography color="text.secondary">
-            No performance data available
+            Nothing to show yet.
           </Typography>
         </CardContent>
       </Card>
@@ -258,8 +258,8 @@ const PerformanceOverview = ({ performanceData, loading }) => {
       <Card>
         <CardContent sx={{ textAlign: 'center', py: 6 }}>
           <Typography color="text.secondary">
-            No instalments fell due in this period, so there is nothing to measure yet.
-            Try a longer time period.
+            No instalments became due in this period, so there is nothing to show yet.
+            Choose a longer period.
           </Typography>
         </CardContent>
       </Card>
@@ -276,7 +276,7 @@ const PerformanceOverview = ({ performanceData, loading }) => {
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <Box>
               <Typography variant="h6" sx={{ opacity: 0.9 }}>
-                Overall Collection Performance
+                Overall score
               </Typography>
               <Typography variant="h3" fontWeight="bold" sx={{ my: 1 }}>
                 {performanceScore}%
@@ -302,7 +302,7 @@ const PerformanceOverview = ({ performanceData, loading }) => {
                 }}
               />
               <Typography variant="caption" sx={{ mt: 1, display: 'block', opacity: 0.8 }}>
-                Performance Score
+                Score
               </Typography>
             </Box>
           </Box>
@@ -373,7 +373,7 @@ const PerformanceOverview = ({ performanceData, loading }) => {
                   {isOnTarget && (
                     <Chip 
                       size="small" 
-                      label="On Target" 
+                      label="On target" 
                       color="success" 
                       variant="outlined"
                       icon={<CheckCircle />}
@@ -402,7 +402,7 @@ const TeamPerformanceLeaderboard = ({ teamData, loading }) => {
   if (loading) {
     return (
       <Card>
-        <CardHeader title="Team Performance" />
+        <CardHeader title="Team ranking" />
         <CardContent sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
           <CircularProgress size={40} />
         </CardContent>
@@ -414,13 +414,13 @@ const TeamPerformanceLeaderboard = ({ teamData, loading }) => {
     return (
       <Card>
         <CardHeader
-          title="Team Performance Leaderboard"
-          subheader="Top performers based on collection efficiency metrics"
+          title="Team ranking"
+          subheader="Who brought in the most of the money that was due"
           avatar={<Group color="primary" />}
         />
         <CardContent sx={{ textAlign: 'center', py: 6 }}>
           <Typography color="text.secondary">
-            No team performance data available
+            No team numbers yet.
           </Typography>
         </CardContent>
       </Card>
@@ -442,8 +442,8 @@ const TeamPerformanceLeaderboard = ({ teamData, loading }) => {
   return (
     <Card>
       <CardHeader
-        title="Team Performance Leaderboard"
-        subheader="By salesperson, for instalments that fell due in the selected period"
+        title="Team ranking"
+        subheader="By salesperson, for instalments due in this period"
         avatar={<Group color="primary" />}
       />
       <CardContent>
@@ -514,14 +514,14 @@ const TeamPerformanceLeaderboard = ({ teamData, loading }) => {
                   secondary={
                     <Box>
                       <Typography variant="caption" color="text.secondary">
-                        {member.role ? `${member.role} • ` : ''}Collected: {formatCurrency(member.collectedAmount || 0)} of {formatCurrency(member.dueAmount || 0)} due
+                        {member.role ? `${member.role} • ` : ''}Received: {formatCurrency(member.collectedAmount || 0)} of {formatCurrency(member.dueAmount || 0)} due
                       </Typography>
                       <Box sx={{ display: 'flex', gap: 2, mt: 0.5 }}>
                         <Typography variant="caption">
-                          Rate: {typeof member.collectionRate === 'number' ? formatPercentage(member.collectionRate / 100) : '—'}
+                          Share received: {typeof member.collectionRate === 'number' ? formatPercentage(member.collectionRate / 100) : '—'}
                         </Typography>
                         <Typography variant="caption">
-                          Avg delay: {typeof member.avgCollectionTime === 'number' ? `${member.avgCollectionTime} days` : '—'}
+                          Average delay: {typeof member.avgCollectionTime === 'number' ? `${member.avgCollectionTime} days` : '—'}
                         </Typography>
                       </Box>
                     </Box>
@@ -568,7 +568,7 @@ const ProjectPerformanceAnalysis = ({ projectData, loading }) => {
   if (loading) {
     return (
       <Card>
-        <CardHeader title="Project Performance" />
+        <CardHeader title="Money received by project" />
         <CardContent sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
           <CircularProgress size={40} />
         </CardContent>
@@ -580,13 +580,13 @@ const ProjectPerformanceAnalysis = ({ projectData, loading }) => {
     return (
       <Card>
         <CardHeader
-          title="Project Collection Performance"
-          subheader="Overall position per project: booked value, collected, outstanding and overdue to date"
+          title="Money received by project"
+          subheader="For each project: booking value, money received, still to pay and late"
           avatar={<Business color="primary" />}
         />
         <CardContent sx={{ textAlign: 'center', py: 6 }}>
           <Typography color="text.secondary">
-            No project performance data available
+            No project numbers yet.
           </Typography>
         </CardContent>
       </Card>
@@ -596,8 +596,8 @@ const ProjectPerformanceAnalysis = ({ projectData, loading }) => {
   return (
     <Card>
       <CardHeader
-        title="Project Collection Performance"
-        subheader="Collection efficiency across active projects"
+        title="Money received by project"
+        subheader="For each project: booking value, money received, still to pay and late"
         avatar={<Business color="primary" />}
       />
       <CardContent>
@@ -606,11 +606,11 @@ const ProjectPerformanceAnalysis = ({ projectData, loading }) => {
             <TableHead>
               <TableRow>
                 <TableCell>Project</TableCell>
-                <TableCell align="right">Total Sales</TableCell>
-                <TableCell align="right">Collected</TableCell>
-                <TableCell align="right">Collection Rate</TableCell>
-                <TableCell align="right">Pending</TableCell>
-                <TableCell align="right">Overdue</TableCell>
+                <TableCell align="right">Booking value</TableCell>
+                <TableCell align="right">Received</TableCell>
+                <TableCell align="right">Share received</TableCell>
+                <TableCell align="right">Still to pay</TableCell>
+                <TableCell align="right">Late</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -622,7 +622,7 @@ const ProjectPerformanceAnalysis = ({ projectData, loading }) => {
                         {project.name}
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
-                        {project.soldUnits || 0}/{project.totalUnits || 0} units sold
+                        {project.soldUnits || 0}/{project.totalUnits || 0} flats booked
                       </Typography>
                     </Box>
                   </TableCell>
@@ -684,7 +684,7 @@ const PerformanceInsights = ({ performanceData, loading, onAct }) => {
   if (loading) {
     return (
       <Card>
-        <CardHeader title="Performance Insights" />
+        <CardHeader title="Things to look at" />
         <CardContent sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
           <CircularProgress size={40} />
         </CardContent>
@@ -698,13 +698,13 @@ const PerformanceInsights = ({ performanceData, loading, onAct }) => {
     return (
       <Card>
         <CardHeader
-          title="Performance Insights & Recommendations"
-          subheader="Observations computed from your instalment and payment data"
+          title="Things to look at"
+          subheader="Worked out from your instalments and payments"
           avatar={<Insights color="primary" />}
         />
         <CardContent sx={{ textAlign: 'center', py: 6 }}>
           <Typography color="text.secondary">
-            Nothing to flag. Observations appear here once instalments fall due in the selected period.
+            Nothing to point out. Notes appear here once instalments become due in this period.
           </Typography>
         </CardContent>
       </Card>
@@ -714,8 +714,8 @@ const PerformanceInsights = ({ performanceData, loading, onAct }) => {
   return (
     <Card>
       <CardHeader
-        title="Performance Insights & Recommendations"
-        subheader="Observations computed from your instalment and payment data"
+        title="Things to look at"
+        subheader="Worked out from your instalments and payments"
         avatar={<Insights color="primary" />}
       />
       <CardContent>
@@ -728,7 +728,7 @@ const PerformanceInsights = ({ performanceData, loading, onAct }) => {
               action={
                 insight.link ? (
                   <Button size="small" color="inherit" onClick={() => onAct && onAct(insight.link)}>
-                    View
+                    Open
                   </Button>
                 ) : null
               }
@@ -740,7 +740,7 @@ const PerformanceInsights = ({ performanceData, loading, onAct }) => {
                 {insight.description}
               </Typography>
               <Typography variant="caption" color="text.secondary">
-                Recommended Action: {insight.action}
+                What to do: {insight.action}
               </Typography>
             </Alert>
           ))}
@@ -764,10 +764,10 @@ const CollectionFilters = ({ filters, onFilterChange }) => (
     <CardContent sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
       <FilterList color="primary" />
       <FormControl size="small" sx={{ minWidth: 220 }}>
-        <InputLabel>Time Period</InputLabel>
+        <InputLabel>Period</InputLabel>
         <Select
           value={filters.period || '30'}
-          label="Time Period"
+          label="Period"
           onChange={(e) => onFilterChange({ ...filters, period: e.target.value })}
         >
           {TIME_PERIODS.map((period) => (
@@ -778,7 +778,7 @@ const CollectionFilters = ({ filters, onFilterChange }) => (
         </Select>
       </FormControl>
       <Typography variant="body2" color="text.secondary">
-        Metrics cover instalments whose due date falls in this period, compared with the period before it.
+        Numbers are for instalments due in this period, compared with the period before.
       </Typography>
     </CardContent>
   </Card>
@@ -854,7 +854,7 @@ const CollectionPerformancePage = () => {
 
     } catch (err) {
       console.error('❌ Error fetching collection performance:', err);
-      setError(err.response?.data?.message || 'Failed to load collection performance data');
+      setError('We could not load these numbers. Check your internet and try again.');
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -916,7 +916,7 @@ const CollectionPerformancePage = () => {
     return (
       <Box sx={{ p: 3 }}>
         <Alert severity="error">
-          You don't have permission to view collection performance data.
+          You are not allowed to see this page. Ask your admin.
         </Alert>
       </Box>
     );
@@ -930,7 +930,7 @@ const CollectionPerformancePage = () => {
           severity="error" 
           action={
             <Button color="inherit" size="small" onClick={handleRefresh}>
-              Retry
+              Try again
             </Button>
           }
         >
@@ -946,10 +946,10 @@ const CollectionPerformancePage = () => {
       <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <Box>
           <Typography variant="h4" fontWeight="bold" gutterBottom>
-            Collection Performance
+            Money received
           </Typography>
           <Typography variant="body1" color="text.secondary">
-            Advanced collection efficiency analytics and team performance insights
+            How much of the money due has come in, by team and by project
           </Typography>
         </Box>
         <Stack direction="row" spacing={2} alignItems="center">
@@ -966,7 +966,7 @@ const CollectionPerformancePage = () => {
             startIcon={<Analytics />}
             onClick={() => navigate('/payments/reports')}
           >
-            Detailed Reports
+            Payment reports
           </Button>
         </Stack>
       </Box>
@@ -982,7 +982,7 @@ const CollectionPerformancePage = () => {
         {/* Performance Overview */}
         <Box>
           <Typography variant="h6" fontWeight="bold" gutterBottom>
-            Performance Overview
+            Summary
           </Typography>
           <PerformanceOverview 
             performanceData={performanceData} 

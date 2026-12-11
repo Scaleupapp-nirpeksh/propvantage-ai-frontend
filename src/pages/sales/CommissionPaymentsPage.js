@@ -67,6 +67,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { commissionAPI } from '../../services/api';
 import { formatCurrency, formatDate } from '../../utils/formatters';
+import { serverReason } from '../../utils/plainError';
 
 // ============================================================================
 // CONSTANTS AND CONFIGURATIONS
@@ -74,12 +75,12 @@ import { formatCurrency, formatDate } from '../../utils/formatters';
 
 // Payment methods
 const PAYMENT_METHODS = [
-  { value: 'bank_transfer', label: 'Bank Transfer', icon: AccountBalance },
-  { value: 'upi', label: 'UPI Payment', icon: SwapHoriz },
+  { value: 'bank_transfer', label: 'Bank transfer', icon: AccountBalance },
+  { value: 'upi', label: 'UPI', icon: SwapHoriz },
   { value: 'cheque', label: 'Cheque', icon: Receipt },
   { value: 'cash', label: 'Cash', icon: LocalAtm },
-  { value: 'credit_card', label: 'Credit Card', icon: CreditCard },
-  { value: 'wallet', label: 'Digital Wallet', icon: AccountBalanceWallet },
+  { value: 'credit_card', label: 'Credit card', icon: CreditCard },
+  { value: 'wallet', label: 'Wallet', icon: AccountBalanceWallet },
 ];
 
 // ============================================================================
@@ -138,23 +139,23 @@ const validatePaymentForm = (formData) => {
   const errors = {};
 
   if (!formData.amount || formData.amount <= 0) {
-    errors.amount = 'Payment amount must be greater than 0';
+    errors.amount = 'Enter an amount more than 0';
   }
 
   if (!formData.paymentMethod) {
-    errors.paymentMethod = 'Payment method is required';
+    errors.paymentMethod = 'Choose how it was paid';
   }
 
   if (!formData.paymentDate) {
-    errors.paymentDate = 'Payment date is required';
+    errors.paymentDate = 'Choose the payment date';
   }
 
   if (formData.paymentMethod === 'cheque' && !formData.chequeNumber) {
-    errors.chequeNumber = 'Cheque number is required for cheque payments';
+    errors.chequeNumber = 'Enter the cheque no.';
   }
 
   if (formData.paymentMethod === 'bank_transfer' && !formData.transactionId) {
-    errors.transactionId = 'Transaction ID is required for bank transfers';
+    errors.transactionId = 'Enter the bank reference no.';
   }
 
   return errors;
@@ -170,28 +171,28 @@ const validatePaymentForm = (formData) => {
 const PaymentSummaryCard = ({ summary, isLoading }) => {
   const summaryItems = [
     {
-      title: 'Ready for Payment',
+      title: 'Ready to pay',
       value: summary.readyForPayment,
       amount: summary.readyAmount,
       color: 'success',
       icon: CheckCircle,
     },
     {
-      title: 'Partially Paid',
+      title: 'Part paid',
       value: summary.partiallyPaid,
       amount: summary.partialAmount,
       color: 'warning',
       icon: Schedule,
     },
     {
-      title: 'Overdue',
+      title: 'Late',
       value: summary.overdue,
       amount: summary.overdueAmount,
       color: 'error',
       icon: Warning,
     },
     {
-      title: 'Total Outstanding',
+      title: 'Total still to pay',
       value: summary.totalCommissions,
       amount: summary.totalAmount,
       color: 'primary',
@@ -283,14 +284,14 @@ const CommissionPaymentTable = ({
                 disabled={selectableCommissions.length === 0}
               />
             </TableCell>
-            <TableCell>Partner</TableCell>
+            <TableCell>Broker</TableCell>
             <TableCell>Project</TableCell>
-            <TableCell align="right">Commission Amount</TableCell>
-            <TableCell align="right">Paid Amount</TableCell>
-            <TableCell align="right">Outstanding</TableCell>
+            <TableCell align="right">Commission</TableCell>
+            <TableCell align="right">Paid</TableCell>
+            <TableCell align="right">Still to pay</TableCell>
             <TableCell>Status</TableCell>
-            <TableCell>Approved Date</TableCell>
-            <TableCell align="right">Actions</TableCell>
+            <TableCell>Approved on</TableCell>
+            <TableCell align="right"></TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -301,7 +302,7 @@ const CommissionPaymentTable = ({
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, py: 1 }}>
                     <CircularProgress size={20} />
                     <Typography variant="body2" color="text.secondary">
-                      Loading commission data...
+                      Loading commissions...
                     </Typography>
                   </Box>
                 </TableCell>
@@ -313,10 +314,10 @@ const CommissionPaymentTable = ({
                 <Box sx={{ textAlign: 'center', py: 4 }}>
                   <Payment sx={{ fontSize: 48, color: 'text.secondary', mb: 2 }} />
                   <Typography variant="h6" color="text.secondary" gutterBottom>
-                    No commissions ready for payment
+                    No commissions to pay
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
-                    Approved commissions will appear here for payment processing
+                    Commissions show here once they are approved.
                   </Typography>
                 </Box>
               </TableCell>
@@ -358,7 +359,7 @@ const CommissionPaymentTable = ({
                   </TableCell>
                   <TableCell>
                     <Typography variant="body2" fontWeight="medium">
-                      {commission.project?.name || 'Unknown Project'}
+                      {commission.project?.name || 'Project not set'}
                     </Typography>
                   </TableCell>
                   <TableCell align="right">
@@ -392,11 +393,11 @@ const CommissionPaymentTable = ({
                     <Typography variant="body2">
                       {commission.approvalWorkflow?.approvedAt 
                         ? formatDate(commission.approvalWorkflow.approvedAt)
-                        : 'Not approved'}
+                        : 'Not approved yet'}
                     </Typography>
                   </TableCell>
                   <TableCell align="right">
-                    <Tooltip title="Record Payment">
+                    <Tooltip title="Enter payment">
                       <IconButton 
                         size="small" 
                         onClick={() => onPaymentAction('single', commission)}
@@ -482,19 +483,19 @@ const SinglePaymentDialog = ({ open, onClose, commission, onSubmit }) => {
   return (
     <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
       <DialogTitle>
-        Record Commission Payment
+        Enter commission payment
       </DialogTitle>
       <DialogContent>
         <Stack spacing={3} sx={{ mt: 2 }}>
           {/* Commission Summary */}
           <Paper sx={{ p: 2, bgcolor: 'grey.50' }}>
             <Typography variant="subtitle1" gutterBottom>
-              Commission Details
+              Commission
             </Typography>
             <Grid container spacing={2}>
               <Grid item xs={12} md={6}>
                 <Typography variant="body2" color="text.secondary">
-                  Partner: {commission.partner?.firstName} {commission.partner?.lastName}
+                  Broker: {commission.partner?.firstName} {commission.partner?.lastName}
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
                   Project: {commission.project?.name}
@@ -502,13 +503,13 @@ const SinglePaymentDialog = ({ open, onClose, commission, onSubmit }) => {
               </Grid>
               <Grid item xs={12} md={6}>
                 <Typography variant="body2" color="text.secondary">
-                  Total Commission: {formatCurrency(netAmount)}
+                  Total commission: {formatCurrency(netAmount)}
                 </Typography>
                 <Typography variant="body2" color="text.secondary">
-                  Already Paid: {formatCurrency(paidAmount)}
+                  Already paid: {formatCurrency(paidAmount)}
                 </Typography>
                 <Typography variant="body1" fontWeight="bold" color="warning.main">
-                  Outstanding: {formatCurrency(outstanding)}
+                  Still to pay: {formatCurrency(outstanding)}
                 </Typography>
               </Grid>
             </Grid>
@@ -519,7 +520,7 @@ const SinglePaymentDialog = ({ open, onClose, commission, onSubmit }) => {
             <Grid item xs={12} md={6}>
               <TextField
                 fullWidth
-                label="Payment Amount"
+                label="Amount"
                 type="number"
                 value={formData.amount}
                 onChange={(e) => handleInputChange('amount', parseFloat(e.target.value) || 0)}
@@ -533,11 +534,11 @@ const SinglePaymentDialog = ({ open, onClose, commission, onSubmit }) => {
             </Grid>
             <Grid item xs={12} md={6}>
               <FormControl fullWidth error={!!errors.paymentMethod}>
-                <InputLabel>Payment Method</InputLabel>
+                <InputLabel>Paid by</InputLabel>
                 <Select
                   value={formData.paymentMethod}
                   onChange={(e) => handleInputChange('paymentMethod', e.target.value)}
-                  label="Payment Method"
+                  label="Paid by"
                 >
                   {PAYMENT_METHODS.map((method) => (
                     <MenuItem key={method.value} value={method.value}>
@@ -556,7 +557,7 @@ const SinglePaymentDialog = ({ open, onClose, commission, onSubmit }) => {
             <Grid item xs={12} md={6}>
               <TextField
                 fullWidth
-                label="Payment Date"
+                label="Payment date"
                 type="date"
                 value={formData.paymentDate}
                 onChange={(e) => handleInputChange('paymentDate', e.target.value)}
@@ -568,10 +569,10 @@ const SinglePaymentDialog = ({ open, onClose, commission, onSubmit }) => {
             <Grid item xs={12} md={6}>
               <TextField
                 fullWidth
-                label="Payment Reference"
+                label="Your reference no."
                 value={formData.paymentReference}
                 onChange={(e) => handleInputChange('paymentReference', e.target.value)}
-                placeholder="Internal reference number"
+                placeholder="For your own records"
               />
             </Grid>
 
@@ -581,7 +582,7 @@ const SinglePaymentDialog = ({ open, onClose, commission, onSubmit }) => {
                 <Grid item xs={12} md={6}>
                   <TextField
                     fullWidth
-                    label="Transaction ID"
+                    label="Bank reference no."
                     value={formData.transactionId}
                     onChange={(e) => handleInputChange('transactionId', e.target.value)}
                     error={!!errors.transactionId}
@@ -592,7 +593,7 @@ const SinglePaymentDialog = ({ open, onClose, commission, onSubmit }) => {
                 <Grid item xs={12} md={6}>
                   <TextField
                     fullWidth
-                    label="Bank Name"
+                    label="Bank name"
                     value={formData.bankName}
                     onChange={(e) => handleInputChange('bankName', e.target.value)}
                   />
@@ -604,7 +605,7 @@ const SinglePaymentDialog = ({ open, onClose, commission, onSubmit }) => {
               <Grid item xs={12} md={6}>
                 <TextField
                   fullWidth
-                  label="Cheque Number"
+                  label="Cheque no."
                   value={formData.chequeNumber}
                   onChange={(e) => handleInputChange('chequeNumber', e.target.value)}
                   error={!!errors.chequeNumber}
@@ -622,7 +623,7 @@ const SinglePaymentDialog = ({ open, onClose, commission, onSubmit }) => {
                 onChange={(e) => handleInputChange('notes', e.target.value)}
                 multiline
                 rows={2}
-                placeholder="Additional notes about this payment"
+                placeholder="Add a note about this payment"
               />
             </Grid>
           </Grid>
@@ -636,7 +637,7 @@ const SinglePaymentDialog = ({ open, onClose, commission, onSubmit }) => {
           disabled={saving}
           startIcon={saving ? <CircularProgress size={16} /> : <Save />}
         >
-          {saving ? 'Recording...' : 'Record Payment'}
+          {saving ? 'Saving...' : 'Save payment'}
         </Button>
       </DialogActions>
     </Dialog>
@@ -674,7 +675,7 @@ const BulkPaymentDialog = ({ open, onClose, selectedCommissions, onSubmit }) => 
 
   const handleSubmit = async () => {
     if (!formData.paymentMethod) {
-      setErrors({ paymentMethod: 'Payment method is required' });
+      setErrors({ paymentMethod: 'Choose how it was paid' });
       return;
     }
 
@@ -693,27 +694,27 @@ const BulkPaymentDialog = ({ open, onClose, selectedCommissions, onSubmit }) => 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
       <DialogTitle>
-        Process Bulk Commission Payments
+        Pay selected commissions
       </DialogTitle>
       <DialogContent>
         <Stack spacing={3} sx={{ mt: 2 }}>
           {/* Summary */}
           <Paper sx={{ p: 2, bgcolor: 'grey.50' }}>
             <Typography variant="subtitle1" gutterBottom>
-              Payment Summary
+              Summary
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Selected Commissions: {selectedCommissions.length}
+              Commissions selected: {selectedCommissions.length}
             </Typography>
             <Typography variant="h6" color="primary.main" fontWeight="bold">
-              Total Amount: {formatCurrency(totalAmount)}
+              Total amount: {formatCurrency(totalAmount)}
             </Typography>
           </Paper>
 
           {/* Commission List */}
           <Paper sx={{ p: 2, maxHeight: 200, overflow: 'auto' }}>
             <Typography variant="subtitle2" gutterBottom>
-              Selected Commissions
+              Commissions selected
             </Typography>
             <List dense>
               {selectedCommissions.map((commission) => {
@@ -742,11 +743,11 @@ const BulkPaymentDialog = ({ open, onClose, selectedCommissions, onSubmit }) => 
           <Grid container spacing={2}>
             <Grid item xs={12} md={6}>
               <FormControl fullWidth error={!!errors.paymentMethod}>
-                <InputLabel>Payment Method</InputLabel>
+                <InputLabel>Paid by</InputLabel>
                 <Select
                   value={formData.paymentMethod}
                   onChange={(e) => handleInputChange('paymentMethod', e.target.value)}
-                  label="Payment Method"
+                  label="Paid by"
                 >
                   {PAYMENT_METHODS.map((method) => (
                     <MenuItem key={method.value} value={method.value}>
@@ -765,7 +766,7 @@ const BulkPaymentDialog = ({ open, onClose, selectedCommissions, onSubmit }) => 
             <Grid item xs={12} md={6}>
               <TextField
                 fullWidth
-                label="Payment Date"
+                label="Payment date"
                 type="date"
                 value={formData.paymentDate}
                 onChange={(e) => handleInputChange('paymentDate', e.target.value)}
@@ -775,19 +776,19 @@ const BulkPaymentDialog = ({ open, onClose, selectedCommissions, onSubmit }) => 
             <Grid item xs={12} md={6}>
               <TextField
                 fullWidth
-                label="Batch Reference"
+                label="Your reference no."
                 value={formData.paymentReference}
                 onChange={(e) => handleInputChange('paymentReference', e.target.value)}
-                placeholder="Batch reference number"
+                placeholder="For your own records"
               />
             </Grid>
             <Grid item xs={12} md={6}>
               <TextField
                 fullWidth
-                label="Transaction ID"
+                label="Bank reference no."
                 value={formData.transactionId}
                 onChange={(e) => handleInputChange('transactionId', e.target.value)}
-                placeholder="Bank transaction ID"
+                placeholder="From the bank"
               />
             </Grid>
             <Grid item xs={12}>
@@ -798,7 +799,7 @@ const BulkPaymentDialog = ({ open, onClose, selectedCommissions, onSubmit }) => 
                 onChange={(e) => handleInputChange('notes', e.target.value)}
                 multiline
                 rows={2}
-                placeholder="Additional notes for this batch payment"
+                placeholder="Add a note about these payments"
               />
             </Grid>
           </Grid>
@@ -812,7 +813,7 @@ const BulkPaymentDialog = ({ open, onClose, selectedCommissions, onSubmit }) => 
           disabled={saving}
           startIcon={saving ? <CircularProgress size={16} /> : <Payment />}
         >
-          {saving ? 'Processing...' : `Process ${selectedCommissions.length} Payments`}
+          {saving ? 'Saving...' : `Save ${selectedCommissions.length} payments`}
         </Button>
       </DialogActions>
     </Dialog>
@@ -949,7 +950,7 @@ const CommissionPaymentsPage = () => {
 
     } catch (err) {
       console.error('Error fetching commissions:', err);
-      setError(err.response?.data?.message || 'Failed to load commissions');
+      setError('We could not load commissions. Check your internet and try again.');
     } finally {
       setLoading(false);
     }
@@ -1003,7 +1004,7 @@ const CommissionPaymentsPage = () => {
       
       setSnackbar({
         open: true,
-        message: 'Payment recorded successfully',
+        message: 'Payment saved',
         severity: 'success',
       });
 
@@ -1014,7 +1015,7 @@ const CommissionPaymentsPage = () => {
     } catch (err) {
       setSnackbar({
         open: true,
-        message: err.response?.data?.message || 'Failed to record payment',
+        message: serverReason(err, 'We could not save this payment. Check your internet and try again.'),
         severity: 'error',
       });
       throw err;
@@ -1033,7 +1034,7 @@ const CommissionPaymentsPage = () => {
 
       setSnackbar({
         open: true,
-        message: `${commissionIds.length} payments processed successfully`,
+        message: `${commissionIds.length} payments saved`,
         severity: 'success',
       });
 
@@ -1045,7 +1046,7 @@ const CommissionPaymentsPage = () => {
     } catch (err) {
       setSnackbar({
         open: true,
-        message: err.response?.data?.message || 'Failed to process bulk payments',
+        message: serverReason(err, 'We could not save these payments. Check your internet and try again.'),
         severity: 'error',
       });
       throw err;
@@ -1062,10 +1063,10 @@ const CommissionPaymentsPage = () => {
       <Box sx={{ textAlign: 'center', py: 4 }}>
         <Warning sx={{ fontSize: 64, color: 'warning.main', mb: 2 }} />
         <Typography variant="h5" color="warning.main" gutterBottom>
-          Access Restricted
+          You cannot pay commissions
         </Typography>
         <Typography variant="body1" color="text.secondary">
-          You don't have permission to process commission payments.
+          Your login is not allowed to pay commissions. Ask your admin.
         </Typography>
       </Box>
     );
@@ -1077,10 +1078,10 @@ const CommissionPaymentsPage = () => {
       <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <Box>
           <Typography variant="h4" fontWeight="bold" gutterBottom>
-            Commission Payments
+            Pay commissions
           </Typography>
           <Typography variant="body1" color="text.secondary">
-            Process and manage commission payments
+            Pay approved commissions to brokers
           </Typography>
         </Box>
         <Box sx={{ display: 'flex', gap: 1 }}>
@@ -1098,7 +1099,7 @@ const CommissionPaymentsPage = () => {
             onClick={() => handlePaymentAction('bulk')}
             disabled={selectedCommissions.length === 0}
           >
-            Process Bulk Payments ({selectedCommissions.length})
+            Pay selected ({selectedCommissions.length})
           </Button>
         </Box>
       </Box>
@@ -1113,7 +1114,7 @@ const CommissionPaymentsPage = () => {
       {/* Payment Summary */}
       <Box sx={{ mb: 4 }}>
         <Typography variant="h6" gutterBottom>
-          Payment Summary
+          Summary
         </Typography>
         <PaymentSummaryCard summary={paymentSummary} isLoading={loading} />
       </Box>
@@ -1128,7 +1129,7 @@ const CommissionPaymentsPage = () => {
                 label="Search"
                 value={filters.search}
                 onChange={(e) => handleFilterChange('search', e.target.value)}
-                placeholder="Partner name, email, project..."
+                placeholder="Broker name, email or project"
                 InputProps={{
                   startAdornment: (
                     <InputAdornment position="start">
@@ -1140,13 +1141,13 @@ const CommissionPaymentsPage = () => {
             </Grid>
             <Grid item xs={12} md={3}>
               <FormControl fullWidth>
-                <InputLabel>Commission Status</InputLabel>
+                <InputLabel>Commission status</InputLabel>
                 <Select
                   value={filters.status}
                   onChange={(e) => handleFilterChange('status', e.target.value)}
-                  label="Commission Status"
+                  label="Commission status"
                 >
-                  <MenuItem value="all">All Status</MenuItem>
+                  <MenuItem value="all">All statuses</MenuItem>
                   <MenuItem value="approved">Approved</MenuItem>
                   <MenuItem value="paid">Paid</MenuItem>
                 </Select>
@@ -1154,16 +1155,16 @@ const CommissionPaymentsPage = () => {
             </Grid>
             <Grid item xs={12} md={3}>
               <FormControl fullWidth>
-                <InputLabel>Payment Status</InputLabel>
+                <InputLabel>Payment status</InputLabel>
                 <Select
                   value={filters.paymentStatus}
                   onChange={(e) => handleFilterChange('paymentStatus', e.target.value)}
-                  label="Payment Status"
+                  label="Payment status"
                 >
                   <MenuItem value="all">All</MenuItem>
-                  <MenuItem value="unpaid">Unpaid</MenuItem>
-                  <MenuItem value="partially_paid">Partially Paid</MenuItem>
-                  <MenuItem value="fully_paid">Fully Paid</MenuItem>
+                  <MenuItem value="unpaid">Not paid</MenuItem>
+                  <MenuItem value="partially_paid">Part paid</MenuItem>
+                  <MenuItem value="fully_paid">Fully paid</MenuItem>
                 </Select>
               </FormControl>
             </Grid>
@@ -1188,7 +1189,7 @@ const CommissionPaymentsPage = () => {
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
               <Payment />
               <Typography variant="h6">
-                Commissions Ready for Payment ({filteredCommissions.length})
+                Commissions to pay ({filteredCommissions.length})
               </Typography>
             </Box>
           }

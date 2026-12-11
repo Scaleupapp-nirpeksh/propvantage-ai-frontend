@@ -6,18 +6,18 @@ import { Business, Handshake } from '@mui/icons-material';
 const RegisterChoicePage = () => {
   const navigate = useNavigate();
   const options = [
-    { key: 'developer', title: "I'm a Real Estate Developer",
-      desc: 'Manage your projects, inventory, leads, and sales.',
+    { key: 'developer', title: "I'm a developer",
+      desc: 'Look after your projects, flats, leads and bookings.',
       icon: Business, to: '/register/developer' },
-    { key: 'channel_partner', title: "I'm a Channel Partner",
-      desc: 'Manage your team and the developers you work with, all in one place.',
+    { key: 'channel_partner', title: "I'm a broker",
+      desc: 'Look after your team and the developers you work with.',
       icon: Handshake, to: '/register/channel-partner' },
   ];
   return (
     <Box sx={{ maxWidth: 520, mx: 'auto' }}>
       <Typography variant="h5" sx={{ fontWeight: 700, mb: 1 }}>Create your account</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        Tell us who you are so we can set up the right workspace.
+        Tell us who you are.
       </Typography>
       <Stack spacing={2}>
         {options.map((o) => (

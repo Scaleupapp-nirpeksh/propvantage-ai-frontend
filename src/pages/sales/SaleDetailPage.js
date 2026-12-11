@@ -92,6 +92,7 @@ import ChannelPartnerAttributionSummary from '../../components/channel-partners/
 import { paymentAPI, salesAPI as salesApiClient } from '../../services/api';
 import { downloadFromApi, blobErrorMessage } from '../../utils/downloadFile';
 import { BookingTrackerCard } from '../../components/imported/SourceRecordCards';
+import { serverReason } from '../../utils/plainError';
 // LinearProgress already imported from '@mui/material' at line 32.
 
 // ============================================================================
@@ -129,7 +130,7 @@ const safeString = (value) => {
 };
 
 const getCustomerName = (sale) => {
-  if (!sale?.lead) return 'Unknown Customer';
+  if (!sale?.lead) return 'Unknown buyer';
   
   if (typeof sale.lead === 'object') {
     const { firstName, lastName, email, phone } = sale.lead;
@@ -140,23 +141,23 @@ const getCustomerName = (sale) => {
     if (phone) return phone;
   }
   
-  return typeof sale.lead === 'string' ? sale.lead : 'Unknown Customer';
+  return typeof sale.lead === 'string' ? sale.lead : 'Unknown buyer';
 };
 
 const getProjectName = (sale) => {
-  if (!sale?.project) return 'Unknown Project';
+  if (!sale?.project) return 'Project not set';
   if (typeof sale.project === 'object') {
-    return sale.project.name || sale.project.title || 'Unknown Project';
+    return sale.project.name || sale.project.title || 'Project not set';
   }
-  return typeof sale.project === 'string' ? sale.project : 'Unknown Project';
+  return typeof sale.project === 'string' ? sale.project : 'Project not set';
 };
 
 const getUnitDisplayName = (sale) => {
-  if (!sale?.unit) return 'Unknown Unit';
+  if (!sale?.unit) return 'Flat not set';
   if (typeof sale.unit === 'object') {
-    return sale.unit.unitNumber || sale.unit.fullAddress || sale.unit.name || 'Unknown Unit';
+    return sale.unit.unitNumber || sale.unit.fullAddress || sale.unit.name || 'Flat not set';
   }
-  return typeof sale.unit === 'string' ? sale.unit : 'Unknown Unit';
+  return typeof sale.unit === 'string' ? sale.unit : 'Flat not set';
 };
 
 const getSalespersonName = (sale) => {
@@ -175,11 +176,11 @@ const getStatusInfo = (status) => {
   const statusMap = {
     'booked': { color: 'success', label: 'Booked', icon: CheckCircle },
     'Booked': { color: 'success', label: 'Booked', icon: CheckCircle },
-    'agreement_signed': { color: 'info', label: 'Agreement Signed', icon: Assignment },
-    'registration_pending': { color: 'warning', label: 'Registration Pending', icon: Schedule },
-    'registration_complete': { color: 'success', label: 'Registration Complete', icon: CheckCircle },
+    'agreement_signed': { color: 'info', label: 'Agreement signed', icon: Assignment },
+    'registration_pending': { color: 'warning', label: 'Registration pending', icon: Schedule },
+    'registration_complete': { color: 'success', label: 'Registration done', icon: CheckCircle },
     'cancelled': { color: 'error', label: 'Cancelled', icon: Delete },
-    'on_hold': { color: 'default', label: 'On Hold', icon: Schedule },
+    'on_hold': { color: 'default', label: 'On hold', icon: Schedule },
   };
   return statusMap[status] || { color: 'default', label: 'Pending', icon: Schedule };
 };
@@ -244,7 +245,7 @@ const SaleOverviewCard = ({ sale, onEdit, onCancel, canEdit }) => {
         title={
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
             <Typography variant="h4" component="h2" sx={{ color: 'white', fontWeight: 'bold' }}>
-              Sale #{sale.saleNumber || sale._id?.slice(-6)?.toUpperCase() || 'N/A'}
+              Booking #{sale.saleNumber || sale._id?.slice(-6)?.toUpperCase() || '-'}
             </Typography>
             <Chip
               icon={<StatusIcon sx={{ fontSize: 18, color: 'inherit' }} />}
@@ -256,7 +257,7 @@ const SaleOverviewCard = ({ sale, onEdit, onCancel, canEdit }) => {
               }}
               variant="outlined"
             />
-            <Tooltip title="Copy Sale ID">
+            <Tooltip title="Copy booking reference">
               <IconButton size="small" onClick={handleCopyId} sx={{ color: 'white' }}>
                 <ContentCopy fontSize="small" />
               </IconButton>
@@ -272,7 +273,7 @@ const SaleOverviewCard = ({ sale, onEdit, onCancel, canEdit }) => {
                 onClick={onEdit}
                 sx={{ mr: 1, bgcolor: 'rgba(255,255,255,0.2)', '&:hover': { bgcolor: 'rgba(255,255,255,0.3)' } }}
               >
-                Edit Sale
+                Edit booking
               </Button>
               <Button
                 variant="outlined"
@@ -280,7 +281,7 @@ const SaleOverviewCard = ({ sale, onEdit, onCancel, canEdit }) => {
                 onClick={onCancel}
                 sx={{ color: 'white', borderColor: 'rgba(255,255,255,0.5)' }}
               >
-                Cancel Sale
+                Cancel booking
               </Button>
             </Box>
           )
@@ -294,11 +295,11 @@ const SaleOverviewCard = ({ sale, onEdit, onCancel, canEdit }) => {
                 {formatCurrency(negotiatedPrice || sale.salePrice || 0)}
               </Typography>
               <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.8)' }}>
-                Final Sale Amount
+                Final price
               </Typography>
               {discountAmount > 0 && (
                 <Typography variant="body2" sx={{ color: '#4caf50', mt: 1 }}>
-                  Saved: {formatCurrency(discountAmount)}
+                  Discount: {formatCurrency(discountAmount)}
                 </Typography>
               )}
             </Box>
@@ -310,7 +311,7 @@ const SaleOverviewCard = ({ sale, onEdit, onCancel, canEdit }) => {
                 {formatDate(sale.bookingDate || sale.createdAt)}
               </Typography>
               <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.8)' }}>
-                Booking Date
+                Booking date
               </Typography>
             </Box>
           </Grid>
@@ -321,7 +322,7 @@ const SaleOverviewCard = ({ sale, onEdit, onCancel, canEdit }) => {
                 {getCustomerName(sale)}
               </Typography>
               <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.8)' }}>
-                Customer
+                Buyer
               </Typography>
             </Box>
           </Grid>
@@ -348,7 +349,7 @@ const SaleOverviewCard = ({ sale, onEdit, onCancel, canEdit }) => {
                 sx={{ color: 'white', borderColor: 'rgba(255,255,255,0.5)' }}
                 onClick={() => window.open(`/payments/plans/${sale._id}`, '_blank')}
               >
-                Payment Plan
+                Payment plan
               </Button>
             </Box>
           </Grid>
@@ -370,7 +371,7 @@ const CustomerInfoCard = ({ sale }) => {
   return (
     <Card>
       <CardHeader
-        title="Customer Information"
+        title="Buyer"
         avatar={
           <Avatar sx={{ bgcolor: 'primary.main', width: 56, height: 56, fontSize: '1.5rem' }}>
             {customerName?.[0] || 'C'}
@@ -379,14 +380,14 @@ const CustomerInfoCard = ({ sale }) => {
         action={
           <Box sx={{ display: 'flex', gap: 1 }}>
             {leadData.phone && (
-              <Tooltip title="Call Customer">
+              <Tooltip title="Call buyer">
                 <IconButton color="primary" href={`tel:${leadData.phone}`}>
                   <Phone />
                 </IconButton>
               </Tooltip>
             )}
             {leadData.email && (
-              <Tooltip title="Email Customer">
+              <Tooltip title="Email buyer">
                 <IconButton color="primary" href={`mailto:${leadData.email}`}>
                   <Email />
                 </IconButton>
@@ -412,7 +413,7 @@ const CustomerInfoCard = ({ sale }) => {
             <Stack spacing={2}>
               <Box>
                 <Typography variant="body2" color="textSecondary" gutterBottom>
-                  Customer Name
+                  Name
                 </Typography>
                 <Typography variant="h6" fontWeight="medium">
                   {customerName}
@@ -421,7 +422,7 @@ const CustomerInfoCard = ({ sale }) => {
               
               <Box>
                 <Typography variant="body2" color="textSecondary" gutterBottom>
-                  Phone Number
+                  Phone
                 </Typography>
                 <Typography variant="body1" fontWeight="medium">
                   {leadData.phone ? formatPhoneNumber(leadData.phone) : '-'}
@@ -430,7 +431,7 @@ const CustomerInfoCard = ({ sale }) => {
               
               <Box>
                 <Typography variant="body2" color="textSecondary" gutterBottom>
-                  Email Address
+                  Email
                 </Typography>
                 <Typography variant="body1" fontWeight="medium">
                   {safeString(leadData.email)}
@@ -439,7 +440,7 @@ const CustomerInfoCard = ({ sale }) => {
               
               <Box>
                 <Typography variant="body2" color="textSecondary" gutterBottom>
-                  Lead Source
+                  Lead came from
                 </Typography>
                 <Chip 
                   label={safeString(leadData.source)} 
@@ -455,7 +456,7 @@ const CustomerInfoCard = ({ sale }) => {
             <Stack spacing={2}>
               <Box>
                 <Typography variant="body2" color="textSecondary" gutterBottom>
-                  Priority Level
+                  Priority
                 </Typography>
                 <Chip
                   label={safeString(leadData.priority) || 'Medium'}
@@ -466,7 +467,7 @@ const CustomerInfoCard = ({ sale }) => {
               
               <Box>
                 <Typography variant="body2" color="textSecondary" gutterBottom>
-                  Purchase Timeline
+                  Wants to buy in
                 </Typography>
                 <Typography variant="body1" fontWeight="medium">
                   {requirements.timeline?.replace('_', '-') || '-'}
@@ -475,7 +476,7 @@ const CustomerInfoCard = ({ sale }) => {
               
               <Box>
                 <Typography variant="body2" color="textSecondary" gutterBottom>
-                  Preferred Unit Type
+                  Flat type wanted
                 </Typography>
                 <Typography variant="body1" fontWeight="medium">
                   {safeString(requirements.unitType)}
@@ -484,7 +485,7 @@ const CustomerInfoCard = ({ sale }) => {
               
               <Box>
                 <Typography variant="body2" color="textSecondary" gutterBottom>
-                  Requirements
+                  Other needs
                 </Typography>
                 <Typography variant="body2" color="textSecondary">
                   {requirements.facing && `Facing: ${requirements.facing}`}
@@ -518,7 +519,7 @@ const PropertyDetailsCard = ({ sale }) => {
   return (
     <Card>
       <CardHeader
-        title="Property Details"
+        title="Flat and project"
         avatar={
           <Avatar sx={{ bgcolor: 'info.main', width: 56, height: 56 }}>
             <Home />
@@ -532,7 +533,7 @@ const PropertyDetailsCard = ({ sale }) => {
             <Stack spacing={2}>
               <Box>
                 <Typography variant="body2" color="textSecondary" gutterBottom>
-                  Project Name
+                  Project
                 </Typography>
                 <Typography variant="h6" fontWeight="medium">
                   {getProjectName(sale)}
@@ -541,7 +542,7 @@ const PropertyDetailsCard = ({ sale }) => {
               
               <Box>
                 <Typography variant="body2" color="textSecondary" gutterBottom>
-                  Unit Number
+                  Flat no.
                 </Typography>
                 <Typography variant="body1" fontWeight="medium">
                   {getUnitDisplayName(sale)}
@@ -550,7 +551,7 @@ const PropertyDetailsCard = ({ sale }) => {
               
               <Box>
                 <Typography variant="body2" color="textSecondary" gutterBottom>
-                  Project Type
+                  Project type
                 </Typography>
                 <Chip 
                   label={safeString(projectData.type)} 
@@ -561,7 +562,7 @@ const PropertyDetailsCard = ({ sale }) => {
               
               <Box>
                 <Typography variant="body2" color="textSecondary" gutterBottom>
-                  Project Status
+                  Project status
                 </Typography>
                 <Chip 
                   label={safeString(projectData.status)} 
@@ -577,7 +578,7 @@ const PropertyDetailsCard = ({ sale }) => {
             <Stack spacing={2}>
               <Box>
                 <Typography variant="body2" color="textSecondary" gutterBottom>
-                  Configuration
+                  Type
                 </Typography>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   {bedrooms && <Bed fontSize="small" />}
@@ -598,7 +599,7 @@ const PropertyDetailsCard = ({ sale }) => {
               
               <Box>
                 <Typography variant="body2" color="textSecondary" gutterBottom>
-                  Facing Direction
+                  Facing
                 </Typography>
                 <Typography variant="body1" fontWeight="medium">
                   {facing || '-'}
@@ -624,7 +625,7 @@ const PropertyDetailsCard = ({ sale }) => {
             <Grid item xs={12}>
               <Divider sx={{ my: 2 }} />
               <Typography variant="h6" gutterBottom>
-                Project Amenities & Features
+                Amenities
               </Typography>
               <Grid container spacing={2}>
                 {configuration.gym && (
@@ -646,7 +647,7 @@ const PropertyDetailsCard = ({ sale }) => {
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <Pool color="primary" />
                       <Box>
-                        <Typography variant="body2" fontWeight="medium">Swimming Pool</Typography>
+                        <Typography variant="body2" fontWeight="medium">Swimming pool</Typography>
                         <Typography variant="caption" color="textSecondary">
                           {configuration.swimmingPool}
                         </Typography>
@@ -674,7 +675,7 @@ const PropertyDetailsCard = ({ sale }) => {
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <Elevator color="primary" />
                       <Box>
-                        <Typography variant="body2" fontWeight="medium">Elevators</Typography>
+                        <Typography variant="body2" fontWeight="medium">Lifts</Typography>
                         <Typography variant="caption" color="textSecondary">
                           {configuration.elevators}
                         </Typography>
@@ -688,7 +689,7 @@ const PropertyDetailsCard = ({ sale }) => {
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                       <Visibility color="primary" />
                       <Box>
-                        <Typography variant="body2" fontWeight="medium">Power Backup</Typography>
+                        <Typography variant="body2" fontWeight="medium">Power backup</Typography>
                         <Typography variant="caption" color="textSecondary">
                           {configuration.powerBackup}
                         </Typography>
@@ -702,7 +703,7 @@ const PropertyDetailsCard = ({ sale }) => {
                     <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 1 }}>
                       <Restaurant color="primary" />
                       <Box>
-                        <Typography variant="body2" fontWeight="medium">Additional Amenities</Typography>
+                        <Typography variant="body2" fontWeight="medium">Other amenities</Typography>
                         <Typography variant="caption" color="textSecondary">
                           {configuration.amenities}
                         </Typography>
@@ -735,7 +736,7 @@ const PaymentBreakdownCard = ({ sale }) => {
   return (
     <Card>
       <CardHeader
-        title="Payment Breakdown"
+        title="Price"
         avatar={
           <Avatar sx={{ bgcolor: 'success.main', width: 56, height: 56 }}>
             <Calculate />
@@ -743,7 +744,7 @@ const PaymentBreakdownCard = ({ sale }) => {
         }
         action={
           costSheet.timestamp && (
-            <Tooltip title={`Updated: ${formatDateTime(costSheet.timestamp)}`}>
+            <Tooltip title={`Updated on ${formatDateTime(costSheet.timestamp)}`}>
               <IconButton>
                 <Info />
               </IconButton>
@@ -756,7 +757,7 @@ const PaymentBreakdownCard = ({ sale }) => {
           {/* Base Price */}
           {basePrice > 0 && (
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Typography variant="body1">Base Price</Typography>
+              <Typography variant="body1">Base price</Typography>
               <Typography variant="body1" fontWeight="medium">
                 {formatCurrency(basePrice)}
               </Typography>
@@ -766,7 +767,7 @@ const PaymentBreakdownCard = ({ sale }) => {
           {/* Discount */}
           {discountAmount > 0 && (
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Typography variant="body1" color="success.main">Discount Applied</Typography>
+              <Typography variant="body1" color="success.main">Discount</Typography>
               <Typography variant="body1" fontWeight="medium" color="success.main">
                 -{formatCurrency(discountAmount)}
               </Typography>
@@ -776,7 +777,7 @@ const PaymentBreakdownCard = ({ sale }) => {
           {/* Negotiated Price */}
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <Typography variant="body1">
-              {basePrice > 0 ? 'Negotiated Price' : 'Sale Price'}
+              {basePrice > 0 ? 'Price after discount' : 'Price'}
             </Typography>
             <Typography variant="body1" fontWeight="medium">
               {formatCurrency(negotiatedPrice)}
@@ -786,7 +787,7 @@ const PaymentBreakdownCard = ({ sale }) => {
           {/* Additional Charges */}
           {additionalCharges > 0 && (
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Typography variant="body1">Additional Charges</Typography>
+              <Typography variant="body1">Other charges</Typography>
               <Typography variant="body1" fontWeight="medium">
                 {formatCurrency(additionalCharges)}
               </Typography>
@@ -814,7 +815,7 @@ const PaymentBreakdownCard = ({ sale }) => {
             p: 2,
             borderRadius: 1
           }}>
-            <Typography variant="h6" fontWeight="bold">Total Amount</Typography>
+            <Typography variant="h6" fontWeight="bold">Total amount</Typography>
             <Typography variant="h6" fontWeight="bold" color="primary.main">
               {formatCurrency(totalAmount)}
             </Typography>
@@ -824,7 +825,7 @@ const PaymentBreakdownCard = ({ sale }) => {
           {discountAmount > 0 && (
             <Alert severity="success" sx={{ mt: 2 }}>
               <Typography variant="body2">
-                You saved <strong>{formatCurrency(discountAmount)}</strong> on this purchase!
+                Buyer saved <strong>{formatCurrency(discountAmount)}</strong> on this flat.
               </Typography>
             </Alert>
           )}
@@ -875,7 +876,7 @@ const CustomerPaymentProgressCard = ({ sale, saleId, onRefresh }) => {
   return (
     <Card>
       <CardHeader
-        title="Customer Payment Progress"
+        title="Payments from buyer"
         avatar={
           <Avatar sx={{ bgcolor: 'info.main', width: 56, height: 56 }}>
             <PaymentIcon />
@@ -909,7 +910,7 @@ const CustomerPaymentProgressCard = ({ sale, saleId, onRefresh }) => {
                   {paidPct.toFixed(1)}% paid
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
-                  {(100 - paidPct).toFixed(1)}% remaining
+                  {(100 - paidPct).toFixed(1)}% left to pay
                 </Typography>
               </Box>
             </Box>
@@ -922,23 +923,23 @@ const CustomerPaymentProgressCard = ({ sale, saleId, onRefresh }) => {
               >
                 {triggerCrossed ? (
                   <>
-                    <strong>Commission invoice triggered.</strong> Customer payments crossed
-                    the 20% threshold on{' '}
+                    <strong>Broker commission bill is ready.</strong> The buyer crossed
+                    20% paid on{' '}
                     {sale?.commissionInvoiceTriggered?.at
                       ? formatDate(sale.commissionInvoiceTriggered.at)
-                      : 'recently'}{' '}
-                    — a draft commission invoice is available for the channel partner.
+                      : 'a recent date'}.{' '}
+                    A draft commission bill has been made for the broker.
                   </>
                 ) : paidPct >= 15 ? (
                   <>
-                    <strong>Approaching 20% commission threshold.</strong> {(20 - paidPct).toFixed(1)}%
-                    more from the customer and a commission invoice will be auto-created.
+                    <strong>Close to 20% paid.</strong> When the buyer pays {(20 - paidPct).toFixed(1)}%
+                    more, a draft commission bill is made for the broker.
                   </>
                 ) : (
                   <>
-                    <strong>Commission threshold at 20% paid.</strong> A draft commission
-                    invoice will be auto-created for the channel partner when customer
-                    payments cross 20% of the sale price.
+                    <strong>Broker commission starts at 20% paid.</strong> A draft commission
+                    bill is made for the broker when the buyer has paid 20% of the
+                    price.
                   </>
                 )}
               </Alert>
@@ -951,7 +952,7 @@ const CustomerPaymentProgressCard = ({ sale, saleId, onRefresh }) => {
                     Next due
                   </Typography>
                   <Typography variant="body1" fontWeight={500}>
-                    {nextDue.installmentNumber ? `Installment ${nextDue.installmentNumber}` : nextDue.label || 'Next payment'}
+                    {nextDue.installmentNumber ? `Instalment ${nextDue.installmentNumber}` : nextDue.label || 'Next payment'}
                   </Typography>
                 </Box>
                 <Box sx={{ textAlign: 'right' }}>
@@ -981,43 +982,43 @@ const SaleTimeline = ({ sale }) => {
   const timelineEvents = [
     {
       date: sale.createdAt,
-      title: 'Sale Created',
-      description: 'Sale record was created in the system',
+      title: 'Booking added',
+      description: 'The booking was entered',
       color: 'info',
       icon: Assignment,
     },
     {
       date: sale.bookingDate || sale.createdAt,
-      title: 'Sale Booked',
-      description: 'Customer confirmed the booking',
+      title: 'Flat booked',
+      description: 'The buyer confirmed the booking',
       color: 'success',
       icon: CheckCircle,
     },
     sale.costSheetSnapshot?.timestamp && {
       date: sale.costSheetSnapshot.timestamp,
-      title: 'Cost Sheet Finalized',
+      title: 'Cost sheet final',
       description: `Final amount: ${formatCurrency(sale.costSheetSnapshot.totalAmount || 0)}`,
       color: 'info',
       icon: Calculate,
     },
     sale.agreementDate && {
       date: sale.agreementDate,
-      title: 'Agreement Signed',
-      description: 'Sale agreement was signed by customer',
+      title: 'Agreement signed',
+      description: 'The buyer signed the agreement',
       color: 'info',
       icon: Assignment,
     },
     sale.registrationDate && {
       date: sale.registrationDate,
-      title: 'Registration Complete',
-      description: 'Property registration was completed',
+      title: 'Registration done',
+      description: 'The flat was registered',
       color: 'success',
       icon: CheckCircle,
     },
     sale.cancelledAt && {
       date: sale.cancelledAt,
-      title: 'Sale Cancelled',
-      description: safeString(sale.cancellationReason) || 'Sale was cancelled',
+      title: 'Booking cancelled',
+      description: safeString(sale.cancellationReason) || 'The booking was cancelled',
       color: 'error',
       icon: Delete,
     },
@@ -1026,7 +1027,7 @@ const SaleTimeline = ({ sale }) => {
   return (
     <Card>
       <CardHeader 
-        title="Sale Timeline" 
+        title="History" 
         avatar={
           <Avatar sx={{ bgcolor: 'warning.main', width: 56, height: 56 }}>
             <TimelineIcon />
@@ -1084,7 +1085,7 @@ const SalesPersonCard = ({ sale }) => {
   return (
     <Card>
       <CardHeader
-        title="Sales Representative"
+        title="Salesperson"
         avatar={
           <Avatar sx={{ bgcolor: 'secondary.main', width: 56, height: 56, fontSize: '1.5rem' }}>
             {salespersonName?.[0] || 'S'}
@@ -1092,7 +1093,7 @@ const SalesPersonCard = ({ sale }) => {
         }
         action={
           salespersonData.email && (
-            <Tooltip title="Email Sales Rep">
+            <Tooltip title="Email salesperson">
               <IconButton color="primary" href={`mailto:${salespersonData.email}`}>
                 <Email />
               </IconButton>
@@ -1195,9 +1196,9 @@ const SaleDetailPage = () => {
       console.error('Error fetching sale data:', error);
       
       if (error.response?.status === 404) {
-        setError('Sale not found.');
+        setError('We could not find this booking.');
       } else {
-        setError('Failed to load sale details. Please try again.');
+        setError('We could not load this booking. Check your internet and try again.');
       }
       
       setLoading(false);
@@ -1227,14 +1228,14 @@ const SaleDetailPage = () => {
       setCancelDialog(false);
       // Check if cancellation requires approval
       if (response.data?.pendingApproval) {
-        setSnackbar({ open: true, message: 'Cancellation request submitted for approval. You\'ll be notified when it\'s reviewed.', severity: 'info' });
+        setSnackbar({ open: true, message: 'Cancellation sent for approval. We will tell you when it is decided.', severity: 'info' });
       } else {
-        setSnackbar({ open: true, message: 'Sale cancelled successfully', severity: 'success' });
+        setSnackbar({ open: true, message: 'Booking cancelled', severity: 'success' });
       }
       fetchSaleData(true);
     } catch (error) {
       console.error('Error cancelling sale:', error);
-      setSnackbar({ open: true, message: 'Failed to cancel sale', severity: 'error' });
+      setSnackbar({ open: true, message: serverReason(error, 'We could not cancel this booking. Try again.'), severity: 'error' });
     }
   };
 
@@ -1261,7 +1262,7 @@ const SaleDetailPage = () => {
     } catch (error) {
       setSnackbar({
         open: true,
-        message: await blobErrorMessage(error, 'Failed to download the cost sheet'),
+        message: await blobErrorMessage(error, 'We could not download the cost sheet. Try again.'),
         severity: 'error',
       });
     }
@@ -1281,10 +1282,10 @@ const SaleDetailPage = () => {
           {error}
         </Alert>
         <Button variant="contained" onClick={refreshData} sx={{ mr: 2 }}>
-          Try Again
+          Try again
         </Button>
         <Button variant="outlined" onClick={() => navigate('/sales')}>
-          Back to Sales
+          Back to bookings
         </Button>
       </Box>
     );
@@ -1294,7 +1295,7 @@ const SaleDetailPage = () => {
     return (
       <Box sx={{ p: 3 }}>
         <Alert severity="warning">
-          Sale not found.
+          We could not find this booking.
         </Alert>
         <Button
           variant="contained"
@@ -1302,7 +1303,7 @@ const SaleDetailPage = () => {
           onClick={() => navigate('/sales')}
           sx={{ mt: 2 }}
         >
-          Back to Sales
+          Back to bookings
         </Button>
       </Box>
     );
@@ -1318,7 +1319,7 @@ const SaleDetailPage = () => {
           </IconButton>
           <Box>
             <Typography variant="h4" component="h1" fontWeight="bold">
-              Sale Details
+              Booking
             </Typography>
             <Typography variant="body1" color="textSecondary">
               {getCustomerName(sale)} • {getProjectName(sale)} • {formatDate(sale.bookingDate || sale.createdAt)}
@@ -1327,7 +1328,7 @@ const SaleDetailPage = () => {
         </Box>
         
         <Box sx={{ display: 'flex', gap: 1 }}>
-          <Tooltip title="Open Chat">
+          <Tooltip title="Chat about this booking">
             <IconButton onClick={async () => {
               try {
                 const conv = await openEntityConversation('Sale', saleId);
@@ -1385,7 +1386,7 @@ const SaleDetailPage = () => {
             <SalesPersonCard sale={sale} />
 
             <Card>
-              <CardHeader title="Channel Partner" />
+              <CardHeader title="Broker" />
               <CardContent>
                 <ChannelPartnerAttributionSummary attribution={sale.channelPartnerAttribution} />
                 {/* 2026-05-24 lifecycle-repair (F17, F18): upstream Lead +
@@ -1395,7 +1396,7 @@ const SaleDetailPage = () => {
                   <Box sx={{ mt: 2, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
                     <Chip
                       icon={<Person />}
-                      label="From Lead"
+                      label="Open lead"
                       size="small"
                       clickable
                       onClick={() => navigate(`/leads/${sale.lead._id || sale.lead}`)}
@@ -1408,7 +1409,7 @@ const SaleDetailPage = () => {
 
             {/* Quick Actions */}
             <Card>
-              <CardHeader title="Quick Actions" />
+              <CardHeader title="Actions" />
               <CardContent>
                 <Stack spacing={2}>
                  {/*}
@@ -1431,7 +1432,7 @@ const SaleDetailPage = () => {
                     fullWidth
                     onClick={() => navigate(`/payments/record?saleId=${saleId}`)}
                   >
-                    Record Customer Payment
+                    Enter payment
                   </Button>
 
                   {/* 2026-05-24 lifecycle-repair (F4): "Generate Commission Invoice"
@@ -1448,7 +1449,7 @@ const SaleDetailPage = () => {
                       fullWidth
                       onClick={() => navigate(`/leads/${sale.lead?._id || sale.lead}`)}
                     >
-                      View Commission Invoice
+                      View commission bill
                     </Button>
                   )}
 
@@ -1458,7 +1459,7 @@ const SaleDetailPage = () => {
                     fullWidth
                     onClick={() => navigate(`/payments/plans/${saleId}`)}
                   >
-                    View Payment Plan
+                    View payment plan
                   </Button>
                   <Button
                     variant="outlined"
@@ -1466,7 +1467,7 @@ const SaleDetailPage = () => {
                     fullWidth
                     onClick={() => window.print()}
                   >
-                    Print Details
+                    Print
                   </Button>
                   <Button
                     variant="outlined"
@@ -1475,7 +1476,7 @@ const SaleDetailPage = () => {
                     href={`mailto:${sale.lead?.email || ''}`}
                     disabled={!sale.lead?.email}
                   >
-                    Email Customer
+                    Email buyer
                   </Button>
                   {/*}
                   <Button
@@ -1511,12 +1512,12 @@ const SaleDetailPage = () => {
         {canEditSales && (
           <MenuItem onClick={handleEditSale}>
             <ListItemIcon><Edit fontSize="small" /></ListItemIcon>
-            <ListItemText>Edit Sale</ListItemText>
+            <ListItemText>Edit booking</ListItemText>
           </MenuItem>
         )}
         <MenuItem onClick={() => navigate(`/payments/plans/${saleId}`)}>
           <ListItemIcon><AccountBalance fontSize="small" /></ListItemIcon>
-          <ListItemText>Payment Plan</ListItemText>
+          <ListItemText>Payment plan</ListItemText>
         </MenuItem>
         <MenuItem onClick={handleDownloadCostSheet}>
           <ListItemIcon><Receipt fontSize="small" /></ListItemIcon>
@@ -1524,17 +1525,17 @@ const SaleDetailPage = () => {
         </MenuItem>
         <MenuItem onClick={() => window.print()}>
           <ListItemIcon><Print fontSize="small" /></ListItemIcon>
-          <ListItemText>Print Details</ListItemText>
+          <ListItemText>Print</ListItemText>
         </MenuItem>
         <MenuItem onClick={() => navigator.clipboard?.writeText(window.location.href)}>
           <ListItemIcon><Share fontSize="small" /></ListItemIcon>
-          <ListItemText>Copy Link</ListItemText>
+          <ListItemText>Copy link</ListItemText>
         </MenuItem>
         <Divider />
         {canEditSales && (
           <MenuItem onClick={() => setCancelDialog(true)} sx={{ color: 'error.main' }}>
             <ListItemIcon><Delete fontSize="small" color="error" /></ListItemIcon>
-            <ListItemText>Cancel Sale</ListItemText>
+            <ListItemText>Cancel booking</ListItemText>
           </MenuItem>
         )}
       </Menu>
@@ -1546,22 +1547,22 @@ const SaleDetailPage = () => {
         maxWidth="sm"
         fullWidth
       >
-        <DialogTitle>Cancel Sale</DialogTitle>
+        <DialogTitle>Cancel booking</DialogTitle>
         <DialogContent>
           <DialogContentText>
-            Are you sure you want to cancel this sale? This action cannot be undone.
+            Cancel this booking? You cannot undo this.
             <br /><br />
-            <strong>Sale ID:</strong> #{sale.saleNumber || sale._id?.slice(-6)?.toUpperCase()}<br />
-            <strong>Customer:</strong> {getCustomerName(sale)}<br />
+            <strong>Booking:</strong> #{sale.saleNumber || sale._id?.slice(-6)?.toUpperCase()}<br />
+            <strong>Buyer:</strong> {getCustomerName(sale)}<br />
             <strong>Amount:</strong> {formatCurrency(sale.salePrice || 0)}
           </DialogContentText>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setCancelDialog(false)}>
-            Keep Sale
+            Keep booking
           </Button>
           <Button onClick={handleCancelSale} color="error" variant="contained">
-            Cancel Sale
+            Cancel booking
           </Button>
         </DialogActions>
       </Dialog>
@@ -1570,7 +1571,7 @@ const SaleDetailPage = () => {
       {isMobile && canEditSales && (
         <Fab
           color="primary"
-          aria-label="edit sale"
+          aria-label="edit booking"
           sx={{ position: 'fixed', bottom: 16, right: 16 }}
           onClick={handleEditSale}
         >

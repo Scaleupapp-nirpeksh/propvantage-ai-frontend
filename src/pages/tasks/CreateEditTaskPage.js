@@ -13,6 +13,12 @@ import { PageHeader } from '../../components/common';
 import { DetailPageSkeleton } from '../../components/common/LoadingSkeleton';
 import { TASK_CATEGORIES, TASK_PRIORITIES, RECURRENCE_PATTERNS, LINKED_ENTITY_TYPES } from '../../constants/taskConfig';
 
+const LINKED_ENTITY_LABELS = {
+  Lead: 'Lead', Sale: 'Booking', PaymentPlan: 'Payment plan', PaymentTransaction: 'Payment',
+  Installment: 'Instalment', Invoice: 'Invoice', ConstructionMilestone: 'Building stage',
+  Project: 'Project', Unit: 'Flat', Contractor: 'Contractor', User: 'Team member', File: 'File',
+};
+
 const CreateEditTaskPage = () => {
   const theme = useTheme();
   const navigate = useNavigate();
@@ -90,7 +96,7 @@ const CreateEditTaskPage = () => {
         }
       } catch {
         if (!cancelled) {
-          enqueueSnackbar('Failed to load data', { variant: 'error' });
+          enqueueSnackbar('We could not load this page. Check your internet and try again.', { variant: 'error' });
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -102,7 +108,7 @@ const CreateEditTaskPage = () => {
 
   const validate = () => {
     const next = {};
-    if (!title.trim()) next.title = 'Title is required';
+    if (!title.trim()) next.title = 'Enter a name for the task';
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -144,17 +150,16 @@ const CreateEditTaskPage = () => {
       let result;
       if (isEditMode) {
         result = await tasksAPI.updateTask(taskId, payload);
-        enqueueSnackbar('Task updated', { variant: 'success' });
+        enqueueSnackbar('Task saved', { variant: 'success' });
       } else {
         result = await tasksAPI.createTask(payload);
-        enqueueSnackbar('Task created', { variant: 'success' });
+        enqueueSnackbar('Task added', { variant: 'success' });
       }
 
       const newTaskId = result.data?.data?.task?._id || result.data?.data?._id || taskId;
       navigate(newTaskId ? `/tasks/${newTaskId}` : '/tasks');
-    } catch (err) {
-      const msg = err.response?.data?.message || err.response?.data?.error || 'Something went wrong';
-      enqueueSnackbar(msg, { variant: 'error' });
+    } catch {
+      enqueueSnackbar('We could not save this task. Check your internet and try again.', { variant: 'error' });
     } finally {
       setSubmitting(false);
     }
@@ -180,7 +185,7 @@ const CreateEditTaskPage = () => {
     return (
       <Box>
         <PageHeader
-          title={isEditMode ? 'Edit Task' : 'Create Task'}
+          title={isEditMode ? 'Edit task' : 'New task'}
           actions={<Button startIcon={<ArrowBack />} onClick={() => navigate('/tasks')} sx={{ textTransform: 'none' }}>Back</Button>}
           loading
         />
@@ -192,8 +197,8 @@ const CreateEditTaskPage = () => {
   return (
     <Box>
       <PageHeader
-        title={isEditMode ? 'Edit Task' : 'Create Task'}
-        subtitle={isEditMode ? 'Update task details' : 'Define a new task'}
+        title={isEditMode ? 'Edit task' : 'New task'}
+        subtitle={isEditMode ? 'Change this task' : 'Say what needs to be done'}
         actions={
           <Button startIcon={<ArrowBack />} onClick={() => navigate('/tasks')} sx={{ textTransform: 'none' }}>
             Back
@@ -203,14 +208,14 @@ const CreateEditTaskPage = () => {
 
       {/* Task details */}
       <Paper elevation={0} sx={{ border: `1px solid ${theme.palette.divider}`, borderRadius: 2, p: 3, mb: 3 }}>
-        <Typography variant="subtitle1" fontWeight={600} sx={{ mb: 2.5 }}>Task Details</Typography>
+        <Typography variant="subtitle1" fontWeight={600} sx={{ mb: 2.5 }}>About the task</Typography>
 
         <Grid container spacing={3}>
           {/* Left column */}
           <Grid item xs={12} md={7}>
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
               <TextField
-                label="Title"
+                label="Task name"
                 value={title}
                 onChange={(e) => { setTitle(e.target.value); if (errors.title) setErrors((p) => ({ ...p, title: '' })); }}
                 required
@@ -262,14 +267,14 @@ const CreateEditTaskPage = () => {
                   getOptionLabel={(u) => `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email || ''}
                   value={assignedTo}
                   onChange={(_, val) => setAssignedTo(val)}
-                  renderInput={(params) => <TextField {...params} label="Assign To" size="small" />}
+                  renderInput={(params) => <TextField {...params} label="Who does it" size="small" />}
                   isOptionEqualToValue={(opt, val) => (opt._id || opt.id) === (val?._id || val?.id)}
                   disabled={submitting}
                 />
               )}
 
               <TextField
-                label="Due Date"
+                label="Due date"
                 type="date"
                 value={dueDate}
                 onChange={(e) => setDueDate(e.target.value)}
@@ -280,7 +285,7 @@ const CreateEditTaskPage = () => {
               />
 
               <TextField
-                label="Start Date"
+                label="Start date"
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
@@ -294,7 +299,7 @@ const CreateEditTaskPage = () => {
               <Box>
                 <Box sx={{ display: 'flex', gap: 1, mb: 1 }}>
                   <TextField
-                    placeholder="Add a tag..."
+                    placeholder="Add a tag"
                     value={tagInput}
                     onChange={(e) => setTagInput(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addTag(); } }}
@@ -323,7 +328,7 @@ const CreateEditTaskPage = () => {
 
         <Box sx={{ display: 'flex', gap: 1, mb: 2 }}>
           <TextField
-            placeholder="Add checklist item..."
+            placeholder="Add a step"
             value={checklistInput}
             onChange={(e) => setChecklistInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addChecklistItem(); } }}
@@ -352,36 +357,36 @@ const CreateEditTaskPage = () => {
 
       {/* Linked Entity */}
       <Paper elevation={0} sx={{ border: `1px solid ${theme.palette.divider}`, borderRadius: 2, p: 3, mb: 3 }}>
-        <Typography variant="subtitle1" fontWeight={600} sx={{ mb: 2 }}>Link to Entity (Optional)</Typography>
+        <Typography variant="subtitle1" fontWeight={600} sx={{ mb: 2 }}>Link this task to something (optional)</Typography>
         <Grid container spacing={2}>
           <Grid item xs={12} sm={4}>
             <FormControl fullWidth size="small">
-              <InputLabel>Entity Type</InputLabel>
+              <InputLabel>Linked to</InputLabel>
               <Select
                 value={linkedEntityType}
-                label="Entity Type"
+                label="Linked to"
                 onChange={(e) => setLinkedEntityType(e.target.value)}
                 disabled={submitting}
               >
                 <MenuItem value="">None</MenuItem>
-                {LINKED_ENTITY_TYPES.map((t) => <MenuItem key={t} value={t}>{t}</MenuItem>)}
+                {LINKED_ENTITY_TYPES.map((t) => <MenuItem key={t} value={t}>{LINKED_ENTITY_LABELS[t] || t}</MenuItem>)}
               </Select>
             </FormControl>
           </Grid>
           <Grid item xs={12} sm={4}>
             <TextField
-              label="Entity ID"
+              label="Its code"
               value={linkedEntityId}
               onChange={(e) => setLinkedEntityId(e.target.value)}
               fullWidth
               size="small"
               disabled={submitting || !linkedEntityType}
-              placeholder="Paste entity ID"
+              placeholder="Paste the code"
             />
           </Grid>
           <Grid item xs={12} sm={4}>
             <TextField
-              label="Display Label"
+              label="Name to show"
               value={linkedEntityLabel}
               onChange={(e) => setLinkedEntityLabel(e.target.value)}
               fullWidth
@@ -395,11 +400,11 @@ const CreateEditTaskPage = () => {
 
       {/* SLA */}
       <Paper elevation={0} sx={{ border: `1px solid ${theme.palette.divider}`, borderRadius: 2, p: 3, mb: 3 }}>
-        <Typography variant="subtitle1" fontWeight={600} sx={{ mb: 2 }}>SLA Settings (Optional)</Typography>
+        <Typography variant="subtitle1" fontWeight={600} sx={{ mb: 2 }}>Time allowed (optional)</Typography>
         <Grid container spacing={2}>
           <Grid item xs={6}>
             <TextField
-              label="Target Resolution (hours)"
+              label="Finish within (hours)"
               type="number"
               value={slaTarget}
               onChange={(e) => setSlaTarget(e.target.value)}
@@ -411,7 +416,7 @@ const CreateEditTaskPage = () => {
           </Grid>
           <Grid item xs={6}>
             <TextField
-              label="Warning Threshold (hours)"
+              label="Warn after (hours)"
               type="number"
               value={slaWarning}
               onChange={(e) => setSlaWarning(e.target.value)}
@@ -419,7 +424,7 @@ const CreateEditTaskPage = () => {
               size="small"
               InputProps={{ inputProps: { min: 1 } }}
               disabled={submitting}
-              helperText="Alert before SLA breach"
+              helperText="Warn before the time allowed runs out"
             />
           </Grid>
         </Grid>
@@ -429,17 +434,17 @@ const CreateEditTaskPage = () => {
       <Paper elevation={0} sx={{ border: `1px solid ${theme.palette.divider}`, borderRadius: 2, p: 3, mb: 3 }}>
         <FormControlLabel
           control={<Switch checked={isRecurring} onChange={(e) => setIsRecurring(e.target.checked)} disabled={submitting} />}
-          label={<Typography variant="subtitle1" fontWeight={600}>Recurring Task</Typography>}
+          label={<Typography variant="subtitle1" fontWeight={600}>Repeat this task</Typography>}
         />
 
         {isRecurring && (
           <Grid container spacing={2} sx={{ mt: 1 }}>
             <Grid item xs={6}>
               <FormControl fullWidth size="small">
-                <InputLabel>Pattern</InputLabel>
+                <InputLabel>How often</InputLabel>
                 <Select
                   value={recurrence.pattern}
-                  label="Pattern"
+                  label="How often"
                   onChange={(e) => setRecurrence((p) => ({ ...p, pattern: e.target.value }))}
                   disabled={submitting}
                 >
@@ -449,7 +454,7 @@ const CreateEditTaskPage = () => {
             </Grid>
             <Grid item xs={6}>
               <TextField
-                label="Interval"
+                label="Every"
                 type="number"
                 value={recurrence.interval}
                 onChange={(e) => setRecurrence((p) => ({ ...p, interval: Number(e.target.value) }))}
@@ -475,7 +480,7 @@ const CreateEditTaskPage = () => {
           disabled={submitting}
           sx={{ textTransform: 'none', minWidth: 140 }}
         >
-          {submitting ? 'Saving...' : isEditMode ? 'Save Changes' : 'Create Task'}
+          {submitting ? 'Saving...' : isEditMode ? 'Save changes' : 'Add task'}
         </Button>
       </Box>
     </Box>

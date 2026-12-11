@@ -7,30 +7,38 @@ import {
 } from '@mui/material';
 import { Search, PersonAdd, ContentCopy } from '@mui/icons-material';
 import { marketplaceAPI, partnershipAPI, projectAPI } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 
 const STATUS_META = {
-  pending: { label: 'Pending', color: 'warning' },
+  pending: { label: 'Waiting', color: 'warning' },
   active: { label: 'Active', color: 'success' },
   rejected: { label: 'Rejected', color: 'error' },
-  suspended: { label: 'Suspended', color: 'warning' },
-  terminated: { label: 'Terminated', color: 'default' },
+  suspended: { label: 'On hold', color: 'warning' },
+  terminated: { label: 'Ended', color: 'default' },
   declined: { label: 'Declined', color: 'default' },
 };
 
 const CP_STATUS_CHIP = {
-  none: { label: 'Not connected', color: 'default' },
-  pending: { label: 'Application pending', color: 'warning' },
-  active: { label: 'Active partner', color: 'success' },
+  none: { label: 'Not invited yet', color: 'default' },
+  pending: { label: 'Waiting for reply', color: 'warning' },
+  active: { label: 'Works with you', color: 'success' },
   rejected: { label: 'Rejected', color: 'error' },
-  suspended: { label: 'Suspended', color: 'warning' },
-  terminated: { label: 'Terminated', color: 'default' },
+  suspended: { label: 'On hold', color: 'warning' },
+  terminated: { label: 'Ended', color: 'default' },
 };
 
 const PAGE_LIMIT = 12;
-const fmtDate = (d) => (d ? new Date(d).toLocaleDateString() : '—');
+const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
+const CATEGORY_LABEL = {
+  individual_agent: 'Single agent',
+  broker_firm: 'Broker firm',
+  corporate: 'Company',
+  digital_aggregator: 'Property website',
+};
+const categoryLabel = (c) => CATEGORY_LABEL[c] || c;
 const fmtCommission = (c) => {
   if (!c) return null;
-  return c.type === 'percentage' ? `${c.value}% commission` : `₹${c.value} flat commission`;
+  return c.type === 'percentage' ? `${c.value}% commission` : `₹${c.value} fixed commission`;
 };
 
 // Empty commission terms form.
@@ -43,13 +51,13 @@ const StatusChip = ({ status }) => {
 
 const ProjectMultiSelect = ({ projects, value, onChange, disabled }) => (
   <FormControl fullWidth size="small" disabled={disabled || projects.length === 0}>
-    <InputLabel id="proj-select-label">Restrict to projects (optional)</InputLabel>
+    <InputLabel id="proj-select-label">Only these projects (optional)</InputLabel>
     <Select
       labelId="proj-select-label"
       multiple
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      input={<OutlinedInput label="Restrict to projects (optional)" />}
+      input={<OutlinedInput label="Only these projects (optional)" />}
       renderValue={(selected) =>
         selected.length === 0
           ? 'All projects'
@@ -71,12 +79,12 @@ const CommissionFields = ({ terms, onChange, disabled }) => (
       <TextField fullWidth size="small" select label="Commission type" value={terms.type}
         onChange={(e) => onChange({ ...terms, type: e.target.value })} disabled={disabled}>
         <MenuItem value="percentage">Percentage</MenuItem>
-        <MenuItem value="flat">Flat amount</MenuItem>
+        <MenuItem value="flat">Fixed amount</MenuItem>
       </TextField>
     </Grid>
     <Grid item xs={6}>
       <TextField fullWidth size="small" type="number"
-        label={terms.type === 'percentage' ? 'Value (%)' : 'Value (₹)'}
+        label={terms.type === 'percentage' ? 'Percentage (%)' : 'Amount (₹)'}
         value={terms.value} onChange={(e) => onChange({ ...terms, value: e.target.value })}
         disabled={disabled} />
     </Grid>
@@ -141,7 +149,7 @@ const DeveloperPartnershipsPage = () => {
     setErrorP('');
     partnershipAPI.list()
       .then((res) => setPartnerships(res.data?.data || []))
-      .catch(() => setErrorP('Could not load partnerships.'))
+      .catch(() => setErrorP('We could not load brokers. Check your internet and try again.'))
       .finally(() => setLoadingP(false));
   }, []);
 
@@ -169,7 +177,7 @@ const DeveloperPartnershipsPage = () => {
         const d = res.data?.data || {};
         setCpData({ channelPartners: d.channelPartners || [], total: d.total || 0 });
       })
-      .catch(() => setErrorCp('Could not load the channel-partner marketplace.'))
+      .catch(() => setErrorCp('We could not load the broker list. Check your internet and try again.'))
       .finally(() => setLoadingCp(false));
   }, [cpFilters, cpPage]);
 
@@ -184,10 +192,10 @@ const DeveloperPartnershipsPage = () => {
     setActionError('');
     try {
       await partnershipAPI.transition(id, { action });
-      setActionOk('Partnership updated.');
+      setActionOk('Saved.');
       loadPartnerships();
     } catch (err) {
-      setActionError(err.response?.data?.message || 'Could not complete that action.');
+      setActionError('We could not do that. Try again.');
     } finally {
       setBusyId(null);
     }
@@ -204,7 +212,7 @@ const DeveloperPartnershipsPage = () => {
     if (!approveTarget) return;
     const value = Number(approveTerms.value);
     if (!approveTerms.value || Number.isNaN(value) || value <= 0) {
-      setApproveError('Enter a valid commission value.');
+      setApproveError('Enter the commission as a number above 0.');
       return;
     }
     setApproveBusy(true);
@@ -221,10 +229,10 @@ const DeveloperPartnershipsPage = () => {
       if (approveProjects.length > 0) payload.projects = approveProjects;
       await partnershipAPI.transition(approveTarget._id, payload);
       setApproveTarget(null);
-      setActionOk('Application approved.');
+      setActionOk('Request approved.');
       loadPartnerships();
     } catch (err) {
-      setApproveError(err.response?.data?.message || 'Could not approve this application.');
+      setApproveError(serverReason(err, 'We could not approve this request. Try again.'));
     } finally {
       setApproveBusy(false);
     }
@@ -242,7 +250,7 @@ const DeveloperPartnershipsPage = () => {
     if (!inviteTarget) return;
     const value = Number(inviteTerms.value);
     if (!inviteTerms.value || Number.isNaN(value) || value <= 0) {
-      setInviteError('Enter a valid commission value.');
+      setInviteError('Enter the commission as a number above 0.');
       return;
     }
     setInviteBusy(true);
@@ -260,7 +268,7 @@ const DeveloperPartnershipsPage = () => {
       if (inviteProjects.length > 0) payload.projects = inviteProjects;
       await partnershipAPI.create(payload);
       setInviteTarget(null);
-      setActionOk('Invitation sent.');
+      setActionOk('Invite sent.');
       setCpData((d) => ({
         ...d,
         channelPartners: d.channelPartners.map((x) =>
@@ -269,7 +277,7 @@ const DeveloperPartnershipsPage = () => {
       }));
       loadPartnerships();
     } catch (err) {
-      setInviteError(err.response?.data?.message || 'Could not send the invitation.');
+      setInviteError(serverReason(err, 'We could not send the invite. Try again.'));
     } finally {
       setInviteBusy(false);
     }
@@ -294,11 +302,11 @@ const DeveloperPartnershipsPage = () => {
     const firmName = newCpForm.firmName.trim();
     const email = newCpForm.email.trim();
     if (!firmName) { setNewCpError('Enter the firm name.'); return; }
-    if (!email) { setNewCpError('Enter a contact email.'); return; }
-    if (!newCpForm.category) { setNewCpError('Choose a category.'); return; }
+    if (!email) { setNewCpError('Enter an email.'); return; }
+    if (!newCpForm.category) { setNewCpError('Choose the type of broker.'); return; }
     const value = Number(newCpTerms.value);
     if (!newCpTerms.value || Number.isNaN(value) || value <= 0) {
-      setNewCpError('Enter a valid commission value.');
+      setNewCpError('Enter the commission as a number above 0.');
       return;
     }
     setNewCpBusy(true);
@@ -320,7 +328,7 @@ const DeveloperPartnershipsPage = () => {
       setNewCpResult({ firmName: data.firmName || firmName, inviteLink: data.inviteLink || '' });
       loadPartnerships();
     } catch (err) {
-      setNewCpError(err.response?.data?.message || 'Could not create the invite.');
+      setNewCpError(serverReason(err, 'We could not make the invite link. Check the details and try again.'));
     } finally {
       setNewCpBusy(false);
     }
@@ -364,22 +372,22 @@ const DeveloperPartnershipsPage = () => {
               </Avatar>
               <Box sx={{ minWidth: 0, flexGrow: 1 }}>
                 <Typography variant="subtitle1" sx={{ fontWeight: 600 }} noWrap>
-                  {cp.name || 'Channel Partner'}
+                  {cp.name || 'Broker'}
                 </Typography>
                 <Typography variant="body2" color="text.secondary" noWrap>
-                  {[cp.category, cp.city].filter(Boolean).join(' · ') || '—'}
+                  {[categoryLabel(cp.category), cp.city].filter(Boolean).join(' · ') || '—'}
                 </Typography>
               </Box>
               <StatusChip status={p.status} />
             </Box>
             <Divider sx={{ my: 1.5 }} />
             <Typography variant="caption" color="text.secondary" display="block">
-              {p.initiatedBy === 'developer' ? 'You invited' : 'They applied'}
-              {' · Requested '}{fmtDate(p.requestedAt || p.createdAt)}
+              {p.initiatedBy === 'developer' ? 'You invited them' : 'They asked to join'}
+              {' · '}{fmtDate(p.requestedAt || p.createdAt)}
             </Typography>
             {p.decidedAt && (
               <Typography variant="caption" color="text.secondary" display="block">
-                Decided {fmtDate(p.decidedAt)}
+                Answered {fmtDate(p.decidedAt)}
               </Typography>
             )}
             {p.application?.message && (
@@ -405,7 +413,7 @@ const DeveloperPartnershipsPage = () => {
                   <Chip
                     size="small"
                     color="warning"
-                    label={`0 bookings · ${p.recentActivity.leads6m} lead${p.recentActivity.leads6m === 1 ? '' : 's'} in 6m`}
+                    label={`0 bookings · ${p.recentActivity.leads6m} lead${p.recentActivity.leads6m === 1 ? '' : 's'} in 6 months`}
                     sx={{ height: 22 }}
                   />
                 )}
@@ -430,9 +438,9 @@ const DeveloperPartnershipsPage = () => {
 
   return (
     <Box>
-      <Typography variant="h5" sx={{ fontWeight: 700 }}>Partnerships</Typography>
+      <Typography variant="h5" sx={{ fontWeight: 700 }}>Working with brokers</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Review applications, manage active channel partners, and invite new ones.
+        Answer broker requests, see your brokers and invite new ones.
       </Typography>
 
       {actionOk && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setActionOk('')}>{actionOk}</Alert>}
@@ -441,9 +449,9 @@ const DeveloperPartnershipsPage = () => {
       <Tabs value={tab} onChange={(e, v) => setTab(v)} sx={{ mb: 2 }}
         variant="scrollable" scrollButtons="auto">
         <Tab label={`Requests${requests.length ? ` (${requests.length})` : ''}`} />
-        <Tab label="Active Partners" />
-        <Tab label="Invites Sent" />
-        <Tab label="Find Partners" />
+        <Tab label="Our brokers" />
+        <Tab label="Invites sent" />
+        <Tab label="Find brokers" />
       </Tabs>
 
       {/* Tab 0-2: partnership lists */}
@@ -455,7 +463,7 @@ const DeveloperPartnershipsPage = () => {
         ) : (
           <>
             {tab === 0 && (requests.length === 0 ? (
-              <Alert severity="info">No incoming partnership requests.</Alert>
+              <Alert severity="info">No requests from brokers right now.</Alert>
             ) : (
               <Grid container spacing={2}>
                 {requests.map((p) => renderPartnerCard(p, (item, busy) => (
@@ -470,28 +478,28 @@ const DeveloperPartnershipsPage = () => {
             ))}
 
             {tab === 1 && (activePartners.length === 0 ? (
-              <Alert severity="info">No active channel partners yet.</Alert>
+              <Alert severity="info">No brokers yet. Find brokers and invite them.</Alert>
             ) : (
               <Grid container spacing={2}>
                 {activePartners.map((p) => renderPartnerCard(p, (item, busy) => (
                   <>
                     {item.status === 'active' && (
                       <Button size="small" disabled={busy}
-                        onClick={() => transition(item._id, 'suspend')}>Suspend</Button>
+                        onClick={() => transition(item._id, 'suspend')}>Put on hold</Button>
                     )}
                     {item.status === 'suspended' && (
                       <Button size="small" variant="contained" disabled={busy}
-                        onClick={() => transition(item._id, 'resume')}>Resume</Button>
+                        onClick={() => transition(item._id, 'resume')}>Start again</Button>
                     )}
                     <Button size="small" color="error" disabled={busy}
-                      onClick={() => transition(item._id, 'terminate')}>Terminate</Button>
+                      onClick={() => transition(item._id, 'terminate')}>Stop working together</Button>
                   </>
                 )))}
               </Grid>
             ))}
 
             {tab === 2 && (invitesSent.length === 0 ? (
-              <Alert severity="info">You have not sent any invitations yet.</Alert>
+              <Alert severity="info">No invites sent yet.</Alert>
             ) : (
               <Grid container spacing={2}>
                 {invitesSent.map((p) => renderPartnerCard(p, null))}
@@ -506,27 +514,27 @@ const DeveloperPartnershipsPage = () => {
         <>
           <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
             <Button variant="contained" startIcon={<PersonAdd />} onClick={openNewCp}>
-              Invite a new channel partner
+              Invite a new broker
             </Button>
           </Box>
           <Card variant="outlined" sx={{ mb: 3 }}>
             <CardContent>
               <Grid container spacing={2}>
                 <Grid item xs={12} md={6}>
-                  <TextField fullWidth size="small" label="Search channel partners"
+                  <TextField fullWidth size="small" label="Search brokers"
                     value={cpFilters.q} onChange={setCpFilter('q')}
                     InputProps={{ startAdornment: (
                       <InputAdornment position="start"><Search fontSize="small" /></InputAdornment>
                     ) }} />
                 </Grid>
                 <Grid item xs={12} sm={6} md={3}>
-                  <TextField fullWidth size="small" select label="Category"
+                  <TextField fullWidth size="small" select label="Type of broker"
                     value={cpFilters.category} onChange={setCpFilter('category')}>
                     <MenuItem value="">Any</MenuItem>
-                    <MenuItem value="individual_agent">Individual Agent</MenuItem>
-                    <MenuItem value="broker_firm">Broker Firm</MenuItem>
-                    <MenuItem value="corporate">Corporate</MenuItem>
-                    <MenuItem value="digital_aggregator">Digital Aggregator</MenuItem>
+                    <MenuItem value="individual_agent">Single agent</MenuItem>
+                    <MenuItem value="broker_firm">Broker firm</MenuItem>
+                    <MenuItem value="corporate">Company</MenuItem>
+                    <MenuItem value="digital_aggregator">Property website</MenuItem>
                   </TextField>
                 </Grid>
                 <Grid item xs={12} sm={6} md={3}>
@@ -542,7 +550,7 @@ const DeveloperPartnershipsPage = () => {
           ) : errorCp ? (
             <Alert severity="error">{errorCp}</Alert>
           ) : cpData.channelPartners.length === 0 ? (
-            <Alert severity="info">No channel partners match your search.</Alert>
+            <Alert severity="info">No brokers match your search.</Alert>
           ) : (
             <>
               <Grid container spacing={2}>
@@ -561,7 +569,7 @@ const DeveloperPartnershipsPage = () => {
                                 {cp.name}
                               </Typography>
                               <Typography variant="body2" color="text.secondary" noWrap>
-                                {[cp.category, cp.city].filter(Boolean).join(' · ') || '—'}
+                                {[categoryLabel(cp.category), cp.city].filter(Boolean).join(' · ') || '—'}
                               </Typography>
                             </Box>
                           </Box>
@@ -591,7 +599,7 @@ const DeveloperPartnershipsPage = () => {
                             <Box sx={{ mt: 1.5 }}>
                               <Button size="small" variant="contained"
                                 onClick={() => openInvite(cp)}>
-                                {cp.partnershipStatus === 'none' ? 'Invite' : 'Re-invite'}
+                                {cp.partnershipStatus === 'none' ? 'Invite' : 'Invite again'}
                               </Button>
                             </Box>
                           )}
@@ -616,17 +624,17 @@ const DeveloperPartnershipsPage = () => {
       <Dialog open={!!approveTarget} onClose={() => !approveBusy && setApproveTarget(null)}
         maxWidth="sm" fullWidth>
         <DialogTitle>
-          Approve {approveTarget?.channelPartnerOrg?.name || 'application'}
+          Approve {approveTarget?.channelPartnerOrg?.name || 'request'}
         </DialogTitle>
         <DialogContent dividers>
           {approveError && <Alert severity="error" sx={{ mb: 2 }}>{approveError}</Alert>}
-          <Typography variant="subtitle2" sx={{ mb: 1 }}>Commission terms</Typography>
+          <Typography variant="subtitle2" sx={{ mb: 1 }}>Commission</Typography>
           <CommissionFields terms={approveTerms} onChange={setApproveTerms} disabled={approveBusy} />
           <Box sx={{ mt: 2 }}>
             <ProjectMultiSelect projects={projects} value={approveProjects}
               onChange={setApproveProjects} disabled={approveBusy} />
             <Typography variant="caption" color="text.secondary">
-              Leave empty to allow the partner to work across all projects.
+              Leave empty to let the broker sell all projects.
             </Typography>
           </Box>
         </DialogContent>
@@ -644,39 +652,38 @@ const DeveloperPartnershipsPage = () => {
         <DialogTitle>Invite {inviteTarget?.name}</DialogTitle>
         <DialogContent dividers>
           {inviteError && <Alert severity="error" sx={{ mb: 2 }}>{inviteError}</Alert>}
-          <TextField fullWidth multiline minRows={3} label="Message to the channel partner"
+          <TextField fullWidth multiline minRows={3} label="Message to the broker"
             value={inviteMessage} onChange={(e) => setInviteMessage(e.target.value)}
             disabled={inviteBusy} sx={{ mb: 2 }} />
-          <Typography variant="subtitle2" sx={{ mb: 1 }}>Commission terms</Typography>
+          <Typography variant="subtitle2" sx={{ mb: 1 }}>Commission</Typography>
           <CommissionFields terms={inviteTerms} onChange={setInviteTerms} disabled={inviteBusy} />
           <Box sx={{ mt: 2 }}>
             <ProjectMultiSelect projects={projects} value={inviteProjects}
               onChange={setInviteProjects} disabled={inviteBusy} />
             <Typography variant="caption" color="text.secondary">
-              Leave empty to allow the partner to work across all projects.
+              Leave empty to let the broker sell all projects.
             </Typography>
           </Box>
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
           <Button onClick={() => setInviteTarget(null)} disabled={inviteBusy}>Cancel</Button>
           <Button variant="contained" onClick={submitInvite} disabled={inviteBusy}>
-            {inviteBusy ? 'Sending…' : 'Send invitation'}
+            {inviteBusy ? 'Sending…' : 'Send invite'}
           </Button>
         </DialogActions>
       </Dialog>
 
       {/* Invite a new (off-platform) channel partner dialog */}
       <Dialog open={newCpOpen} onClose={closeNewCp} maxWidth="sm" fullWidth>
-        <DialogTitle>Invite a new channel partner</DialogTitle>
+        <DialogTitle>Invite a new broker</DialogTitle>
         <DialogContent dividers>
           {newCpResult ? (
             <>
               <Alert severity="success" sx={{ mb: 2 }}>
-                Invite created for {newCpResult.firmName}.
+                Invite ready for {newCpResult.firmName}.
               </Alert>
               <Typography variant="body2" sx={{ mb: 1 }}>
-                Share this link with the channel partner so they can register and join
-                you on PropVantage:
+                Send this link to the broker. They use it to sign up and join you.
               </Typography>
               <TextField
                 fullWidth
@@ -695,7 +702,7 @@ const DeveloperPartnershipsPage = () => {
                 }}
               />
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.5 }}>
-                This channel partner record is now trackable under “All Partners”.
+                You can now see this broker under “Brokers”.
               </Typography>
             </>
           ) : (
@@ -709,30 +716,30 @@ const DeveloperPartnershipsPage = () => {
                     disabled={newCpBusy} />
                 </Grid>
                 <Grid item xs={12} sm={6}>
-                  <TextField fullWidth size="small" type="email" label="Contact email"
+                  <TextField fullWidth size="small" type="email" label="Email"
                     value={newCpForm.email}
                     onChange={(e) => setNewCpForm((f) => ({ ...f, email: e.target.value }))}
                     disabled={newCpBusy} />
                 </Grid>
                 <Grid item xs={12} sm={6}>
-                  <TextField fullWidth size="small" select label="Category"
+                  <TextField fullWidth size="small" select label="Type of broker"
                     value={newCpForm.category}
                     onChange={(e) => setNewCpForm((f) => ({ ...f, category: e.target.value }))}
                     disabled={newCpBusy}>
-                    <MenuItem value="individual_agent">Individual Agent</MenuItem>
-                    <MenuItem value="broker_firm">Broker Firm</MenuItem>
-                    <MenuItem value="corporate">Corporate</MenuItem>
-                    <MenuItem value="digital_aggregator">Digital Aggregator</MenuItem>
+                    <MenuItem value="individual_agent">Single agent</MenuItem>
+                    <MenuItem value="broker_firm">Broker firm</MenuItem>
+                    <MenuItem value="corporate">Company</MenuItem>
+                    <MenuItem value="digital_aggregator">Property website</MenuItem>
                   </TextField>
                 </Grid>
               </Grid>
-              <Typography variant="subtitle2" sx={{ mt: 2, mb: 1 }}>Commission terms</Typography>
+              <Typography variant="subtitle2" sx={{ mt: 2, mb: 1 }}>Commission</Typography>
               <CommissionFields terms={newCpTerms} onChange={setNewCpTerms} disabled={newCpBusy} />
               <Box sx={{ mt: 2 }}>
                 <ProjectMultiSelect projects={projects} value={newCpProjects}
                   onChange={setNewCpProjects} disabled={newCpBusy} />
                 <Typography variant="caption" color="text.secondary">
-                  Leave empty to allow the partner to work across all projects.
+                  Leave empty to let the broker sell all projects.
                 </Typography>
               </Box>
             </>
@@ -744,7 +751,7 @@ const DeveloperPartnershipsPage = () => {
           </Button>
           {!newCpResult && (
             <Button variant="contained" onClick={submitNewCp} disabled={newCpBusy}>
-              {newCpBusy ? 'Creating…' : 'Create invite'}
+              {newCpBusy ? 'Making link…' : 'Get invite link'}
             </Button>
           )}
         </DialogActions>

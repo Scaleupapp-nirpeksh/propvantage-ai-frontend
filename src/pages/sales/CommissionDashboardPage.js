@@ -85,7 +85,7 @@ const COMMISSION_STATUS_CONFIG = {
     textColor: '#721c24'
   },
   on_hold: { 
-    label: 'On Hold', 
+    label: 'On hold', 
     color: 'default', 
     icon: PendingActions,
     bgColor: '#e2e3e5',
@@ -97,16 +97,16 @@ const COMMISSION_STATUS_CONFIG = {
 const QUICK_ACTIONS = [
   {
     id: 'view-all',
-    title: 'View All Commissions',
-    description: 'Browse and manage all commission records',
+    title: 'All commissions',
+    description: 'See, approve or reject commissions',
     icon: Assignment,
     path: '/sales/commissions/list',
     color: 'primary',
   },
   {
     id: 'commission-structures',
-    title: 'Commission Structures',
-    description: 'Manage commission rules and structures',
+    title: 'Commission rules',
+    description: 'Set how commission is worked out',
     icon: Settings,
     path: '/sales/commissions/structures',
     color: 'secondary',
@@ -114,8 +114,8 @@ const QUICK_ACTIONS = [
   },
   {
     id: 'commission-payments',
-    title: 'Process Payments',
-    description: 'Process commission payments',
+    title: 'Pay commissions',
+    description: 'Pay approved commissions',
     icon: AccountBalanceWallet,
     path: '/sales/commissions/payments',
     color: 'success',
@@ -123,8 +123,8 @@ const QUICK_ACTIONS = [
   },
   {
     id: 'commission-reports',
-    title: 'Commission Reports',
-    description: 'View analytics and generate reports',
+    title: 'Commission reports',
+    description: 'See totals and download reports',
     icon: Assessment,
     path: '/sales/commissions/reports',
     color: 'info',
@@ -309,10 +309,10 @@ const RecentCommissionsTable = ({ commissions, onNavigate, isLoading }) => {
       <Box sx={{ textAlign: 'center', py: 4 }}>
         <Assignment sx={{ fontSize: 48, color: 'text.secondary', mb: 2 }} />
         <Typography variant="h6" color="text.secondary" gutterBottom>
-          No recent commissions
+          No commissions yet
         </Typography>
         <Typography variant="body2" color="text.secondary">
-          Commission records will appear here once sales are made
+          Commissions show here after a booking is made through a broker.
         </Typography>
       </Box>
     );
@@ -323,12 +323,12 @@ const RecentCommissionsTable = ({ commissions, onNavigate, isLoading }) => {
       <Table>
         <TableHead>
           <TableRow>
-            <TableCell>Partner</TableCell>
-            <TableCell>Sale Amount</TableCell>
+            <TableCell>Broker</TableCell>
+            <TableCell>Booking amount</TableCell>
             <TableCell>Commission</TableCell>
             <TableCell>Status</TableCell>
-            <TableCell>Created</TableCell>
-            <TableCell align="right">Actions</TableCell>
+            <TableCell>Date</TableCell>
+            <TableCell align="right"></TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
@@ -368,7 +368,7 @@ const RecentCommissionsTable = ({ commissions, onNavigate, isLoading }) => {
                 </Typography>
               </TableCell>
               <TableCell align="right">
-                <Tooltip title="View Details">
+                <Tooltip title="View commission">
                   <IconButton 
                     size="small" 
                     onClick={() => onNavigate(`/sales/commissions/list/${commission._id}`)}
@@ -475,7 +475,7 @@ const CommissionDashboardPage = () => {
       });
     } catch (err) {
       console.error('Error fetching commission dashboard data:', err);
-      setError(err.response?.data?.message || 'Failed to load commission dashboard');
+      setError('We could not load commissions. Check your internet and try again.');
     } finally {
       setLoading(false);
     }
@@ -517,10 +517,10 @@ const CommissionDashboardPage = () => {
       <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <Box>
           <Typography variant="h4" fontWeight="bold" gutterBottom>
-            Commission Management
+            Commissions
           </Typography>
           <Typography variant="body1" color="text.secondary">
-            Overview of commission performance and recent activity
+            Commission owed and paid to brokers
           </Typography>
         </Box>
         <Box sx={{ display: 'flex', gap: 1 }}>
@@ -538,7 +538,7 @@ const CommissionDashboardPage = () => {
               startIcon={<Settings />}
               onClick={() => handleNavigate('/sales/commissions/structures')}
             >
-              Manage Structures
+              Commission rules
             </Button>
           )}
         </Box>
@@ -554,7 +554,7 @@ const CommissionDashboardPage = () => {
       {/* Analytics API Warning */}
       {!error && !loading && dashboardData.metrics.totalCommissions === dashboardData.recentCommissions.length && (
         <Alert severity="info" sx={{ mb: 3 }}>
-          Analytics data is temporarily unavailable. Showing metrics based on recent commissions.
+          These totals count recent commissions only.
         </Alert>
       )}
 
@@ -562,7 +562,7 @@ const CommissionDashboardPage = () => {
       <Grid container spacing={3} sx={{ mb: 4 }}>
         <Grid item xs={12} sm={6} md={2.4}>
           <MetricCard
-            title="Total Commissions"
+            title="Total commissions"
             value={dashboardData.metrics.totalCommissions.toLocaleString()}
             icon={Assignment}
             color="primary"
@@ -571,7 +571,7 @@ const CommissionDashboardPage = () => {
         </Grid>
         <Grid item xs={12} sm={6} md={2.4}>
           <MetricCard
-            title="Total Amount"
+            title="Total amount"
             value={formatCurrency(dashboardData.metrics.totalCommissionAmount)}
             icon={MonetizationOn}
             color="success"
@@ -580,7 +580,7 @@ const CommissionDashboardPage = () => {
         </Grid>
         <Grid item xs={12} sm={6} md={2.4}>
           <MetricCard
-            title="Pending Approval"
+            title="Waiting for approval"
             value={dashboardData.metrics.pendingCommissions.toLocaleString()}
             icon={Schedule}
             color="warning"
@@ -589,7 +589,7 @@ const CommissionDashboardPage = () => {
         </Grid>
         <Grid item xs={12} sm={6} md={2.4}>
           <MetricCard
-            title="Overdue"
+            title="Late"
             value={dashboardData.metrics.overdueCommissions.toLocaleString()}
             icon={Warning}
             color="error"
@@ -598,7 +598,7 @@ const CommissionDashboardPage = () => {
         </Grid>
         <Grid item xs={12} sm={6} md={2.4}>
           <MetricCard
-            title="This Month"
+            title="This month"
             value={dashboardData.metrics.thisMonthCommissions.toLocaleString()}
             icon={TrendingUp}
             color="info"
@@ -611,7 +611,7 @@ const CommissionDashboardPage = () => {
       <Grid container spacing={3} sx={{ mb: 4 }}>
         <Grid item xs={12}>
           <Typography variant="h5" fontWeight="bold" gutterBottom>
-            Quick Actions
+            Go to
           </Typography>
         </Grid>
         {QUICK_ACTIONS.map((action) => (
@@ -630,8 +630,7 @@ const CommissionDashboardPage = () => {
         <Grid item xs={12}>
           <Card>
             <CardHeader
-              title="Recent Commissions"
-              subheader="Latest commission activity"
+              title="Recent commissions"
               action={
                 <Button
                   variant="outlined"
@@ -639,7 +638,7 @@ const CommissionDashboardPage = () => {
                   startIcon={<Visibility />}
                   onClick={() => handleNavigate('/sales/commissions/list')}
                 >
-                  View All
+                  View all
                 </Button>
               }
             />

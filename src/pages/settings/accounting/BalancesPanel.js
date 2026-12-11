@@ -23,7 +23,7 @@ const BalancesPanel = ({ connection, refreshKey }) => {
   return (
     <Box>
       <Typography variant="body2" color="text.secondary" sx={{ px: 3, py: 2 }}>
-        After every sync, PropVantage asks {connection.providerName} what a few buyers owe and compares it with what it expects:
+        After every update, PropVantage asks {connection.providerName} what a few buyers owe and compares it with what it expects:
         invoices sent, less receipts sent, less payments found there. {data.checked} buyer{data.checked === 1 ? ' has' : 's have'} been checked so far.
         A difference usually means an invoice, credit or payment was entered in {connection.providerName} by hand, or GST was calculated differently.
       </Typography>
@@ -42,7 +42,7 @@ const BalancesPanel = ({ connection, refreshKey }) => {
             {data.loaded && data.rows.length === 0 && (
               <TableRow>
                 <TableCell colSpan={5} sx={{ py: 4, textAlign: 'center', color: 'text.secondary' }}>
-                  {data.checked ? 'Every buyer checked so far agrees.' : 'No balances have been checked yet. They are checked after each sync.'}
+                  {data.checked ? 'Every buyer checked so far agrees.' : 'No balances have been checked yet. They are checked after each update.'}
                 </TableCell>
               </TableRow>
             )}
