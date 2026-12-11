@@ -7,7 +7,7 @@
 //   question→ answered by the existing AI Copilot, rendered inline
 //   clarify → a short follow-up question
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { useNavigate, Navigate } from 'react-router-dom';
+import { useNavigate, useSearchParams, Navigate } from 'react-router-dom';
 import {
   Box, Container, Paper, Typography, TextField, IconButton, Chip, Stack,
   CircularProgress, Button, Divider,
@@ -167,6 +167,19 @@ const HomePage = () => {
       setBusy(false);
     }
   }, [text, busy]);
+
+  // A question handed over in the address (?q=...) is asked once, then removed.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const askedFromUrl = useRef(false);
+  useEffect(() => {
+    const q = searchParams.get('q');
+    if (askedFromUrl.current || !q) return;
+    askedFromUrl.current = true;
+    const next = new URLSearchParams(searchParams);
+    next.delete('q');
+    setSearchParams(next, { replace: true });
+    submit(q);
+  }, [searchParams, setSearchParams, submit]);
 
   // Channel-partner-org users have their own dashboard (mirror WorkspacePage).
   if (isChannelPartnerOrg) return <Navigate to="/partner/dashboard" replace />;

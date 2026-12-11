@@ -101,11 +101,25 @@ import CopilotFAB from '../copilot/CopilotFAB';
 import { useCoachMark } from '../onboarding';
 import ProjectSwitcher from './ProjectSwitcher';
 import { useProjectContext } from '../../context/ProjectContext';
+import { isSimpleMode } from '../../pages/today/simpleMode';
+import { TODAY_PAGES, pickTodayPage } from '../../pages/today/todayConfig';
 import ReflectionPrompt from '../people/ReflectionPrompt';
 
 // --- Constants ---
 const DRAWER_WIDTH = 260;
 const COLLAPSED_WIDTH = 72;
+
+// Icons for the short menu shown with the new look (see pages/today/todayConfig.js).
+const SIMPLE_MENU_ICONS = {
+  leads: PersonPin,
+  projects: Apartment,
+  bookings: Assignment,
+  team: People,
+  money: MonetizationOn,
+  payments: Receipt,
+  approvals: RuleFolder,
+  reports: Assessment,
+};
 
 // --- Navigation Items ---
 // Each item's requiredAccess must be the same check as the guard on its route in
@@ -663,7 +677,7 @@ const DashboardLayout = ({ children }) => {
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, canAccess, isOwner, checkPerm } = useAuth();
+  const { user, canAccess, isOwner, checkPerm, roleRef, roleLevel, permissions } = useAuth();
   const { totalUnreadCount } = useChat();
   const { startFlow, isFlowComplete } = useCoachMark();
   const { activeProjectId } = useProjectContext();
@@ -674,6 +688,7 @@ const DashboardLayout = ({ children }) => {
   });
   const [openMenus, setOpenMenus] = useState({});
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [showFullMenu, setShowFullMenu] = useState(false);
 
   const sections = useMemo(() => {
     const items = getNavigationItems(user?.role, canAccess, isOwner, checkPerm);
@@ -687,6 +702,30 @@ const DashboardLayout = ({ children }) => {
     });
     return items;
   }, [user?.role, canAccess, isOwner, checkPerm, totalUnreadCount]);
+
+  // New look: a short menu for this person's role. An entry is shown only if
+  // its page is also in the full menu, which already applies permissions.
+  const simpleMenu = useMemo(() => {
+    if (!isSimpleMode()) return null;
+    const allowed = new Set();
+    sections.forEach((section) => section.items.forEach((item) => {
+      allowed.add(item.path);
+      (item.children || []).forEach((c) => allowed.add(c.path));
+    }));
+    const page = TODAY_PAGES[pickTodayPage({
+      roleName: roleRef?.name || user?.role,
+      isOwner,
+      roleLevel: roleLevel ?? 100,
+      permissions,
+      checkPerm,
+    })] || TODAY_PAGES.executive;
+    return [
+      { id: 'simple-today', title: 'Today', icon: Today, path: '/today' },
+      ...page.menu
+        .filter((m) => allowed.has(m.path))
+        .map((m) => ({ id: `simple-${m.path}`, title: m.label, icon: SIMPLE_MENU_ICONS[m.icon] || Apartment, path: m.path })),
+    ];
+  }, [sections, roleRef, user?.role, isOwner, roleLevel, permissions, checkPerm]);
 
   // Open parent menu of active route
   useEffect(() => {
@@ -782,9 +821,32 @@ const DashboardLayout = ({ children }) => {
 
       {/* Navigation */}
       <Box data-coach="sidebar-nav" sx={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', py: 0.5 }}>
-        {sections.map((section, si) => (
+        {simpleMenu && (
+          <List disablePadding sx={{ pt: 0.5 }}>
+            {simpleMenu.map(item => (
+              <NavItem
+                key={item.id}
+                item={item}
+                isActive={location.pathname === item.path || location.pathname.startsWith(item.path + '/')}
+                onNavigate={handleNavigate}
+                isOpen={false}
+                onToggle={() => {}}
+                collapsed={collapsed && !isMobile}
+              />
+            ))}
+            <NavItem
+              item={{ id: 'simple-more', title: showFullMenu ? 'Show less' : 'More', icon: showFullMenu ? ExpandLess : ExpandMore, path: '' }}
+              isActive={false}
+              onNavigate={() => setShowFullMenu(v => !v)}
+              isOpen={false}
+              onToggle={() => {}}
+              collapsed={collapsed && !isMobile}
+            />
+          </List>
+        )}
+        {(!simpleMenu || showFullMenu) && sections.map((section, si) => (
           <React.Fragment key={section.section}>
-            {si > 0 && <Divider sx={{ my: 1, mx: collapsed ? 1 : 2 }} />}
+            {(si > 0 || simpleMenu) && <Divider sx={{ my: 1, mx: collapsed ? 1 : 2 }} />}
             {!collapsed && (
               <Typography
                 variant="overline"

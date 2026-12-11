@@ -20,6 +20,8 @@ import { WorkspaceProvider } from './context/WorkspaceContext';
 // Layout Components
 import AuthLayout from './components/layout/AuthLayout';
 import DashboardLayout from './components/layout/DashboardLayout';
+import { WithViewSwitch } from './pages/today/ViewSwitch';
+import { isSimpleMode, getLastView } from './pages/today/simpleMode';
 import ChannelPartnerLayout from './components/layout/ChannelPartnerLayout';
 
 // Auth Pages - UNCHANGED
@@ -49,6 +51,7 @@ const ProjectDirectorDashboard = React.lazy(() => import('./pages/dashboard/Proj
 // Personalized Workspace (default landing) - new
 const WorkspacePage = React.lazy(() => import('./pages/workspace/WorkspacePage'));
 const HomePage = React.lazy(() => import('./pages/home/HomePage'));
+const TodayPage = React.lazy(() => import('./pages/today/TodayPage'));
 
 // Support Tickets Pages
 const TicketsListPage = React.lazy(() => import('./pages/support/TicketsListPage'));
@@ -498,7 +501,9 @@ const AppRoutes = () => {
         <ProtectedRoute>
           <DashboardLayout>
             <Suspense fallback={<LoadingFallback message="Loading your workspace..." />}>
-              <WorkspacePage />
+              <WithViewSwitch current="my">
+                <WorkspacePage />
+              </WithViewSwitch>
             </Suspense>
           </DashboardLayout>
         </ProtectedRoute>
@@ -1875,11 +1880,37 @@ const AppRoutes = () => {
       {/* REDIRECT ROUTES - UNCHANGED */}
       {/* ========================================= */}
 
+      {/* With the new look on, "/" opens the view the person used last
+          (Today for new people). Otherwise it is the Ask home, as before. */}
       <Route path="/" element={
+        <ProtectedRoute>
+          {isSimpleMode() ? (
+            <Navigate to={getLastView().path} replace />
+          ) : (
+            <DashboardLayout>
+              <Suspense fallback={<LoadingFallback message="Loading home..." />}>
+                <HomePage />
+              </Suspense>
+            </DashboardLayout>
+          )}
+        </ProtectedRoute>
+      } />
+      <Route path="/today" element={
+        <ProtectedRoute>
+          <DashboardLayout>
+            <Suspense fallback={<LoadingFallback message="Loading your day..." />}>
+              <TodayPage />
+            </Suspense>
+          </DashboardLayout>
+        </ProtectedRoute>
+      } />
+      <Route path="/ask" element={
         <ProtectedRoute>
           <DashboardLayout>
             <Suspense fallback={<LoadingFallback message="Loading home..." />}>
-              <HomePage />
+              <WithViewSwitch current="ask">
+                <HomePage />
+              </WithViewSwitch>
             </Suspense>
           </DashboardLayout>
         </ProtectedRoute>
