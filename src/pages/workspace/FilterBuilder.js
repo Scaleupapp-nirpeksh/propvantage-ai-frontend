@@ -2,24 +2,35 @@
 import React from 'react';
 import {
   Box, Button, IconButton, FormControl, InputLabel, Select, MenuItem,
-  TextField, Typography, Chip, Stack,
+  TextField, Typography, Stack,
 } from '@mui/material';
 import { Add, DeleteOutline } from '@mui/icons-material';
+import { leadStageLabel } from '../../constants/statusConfig';
 
 // Human labels for the canonical operator keys (workspace spec §3.2).
 export const OP_LABELS = {
   is: 'is',
   in: 'is any of',
   notIn: 'is none of',
-  gt: '>',
-  lt: '<',
-  gte: '>=',
-  lte: '<=',
+  gt: 'is more than',
+  lt: 'is less than',
+  gte: 'is at least',
+  lte: 'is at most',
   between: 'between',
-  lastNDays: 'in the last N days',
+  lastNDays: 'in the last (days)',
   isEmpty: 'is empty',
   isNotEmpty: 'is not empty',
   contains: 'contains',
+};
+
+// Lead stage values that have a plain name. Other choices are shown as plain
+// words (no underscores). The value sent to the server is never changed.
+const LEAD_STAGE_VALUES = ['New', 'Qualified', 'Site Visit Completed', 'Negotiating', 'Booked', 'Lost', 'Revived'];
+const optionLabel = (field, opt) => {
+  if (typeof opt !== 'string') return String(opt);
+  if (field?.key === 'status' && LEAD_STAGE_VALUES.includes(opt)) return leadStageLabel(opt);
+  const text = opt.replace(/_/g, ' ');
+  return text.charAt(0).toUpperCase() + text.slice(1);
 };
 
 // Operators that don't need a value input.
@@ -89,10 +100,10 @@ const FilterBuilder = ({ catalog, plan, onChange }) => {
             value={multi ? (row.value || []) : (row.value ?? '')}
             label="Value"
             onChange={(e) => patchRow(idx, { value: e.target.value })}
-            renderValue={(v) => (Array.isArray(v) ? v.join(', ') : v)}
+            renderValue={(v) => (Array.isArray(v) ? v.map((x) => optionLabel(f, x)).join(', ') : optionLabel(f, v))}
           >
             {f.enumValues.map((opt) => (
-              <MenuItem key={opt} value={opt}>{opt}</MenuItem>
+              <MenuItem key={opt} value={opt}>{optionLabel(f, opt)}</MenuItem>
             ))}
           </Select>
         </FormControl>
@@ -106,7 +117,7 @@ const FilterBuilder = ({ catalog, plan, onChange }) => {
           <TextField
             size="small"
             type="number"
-            label="Min"
+            label="From"
             value={val[0] ?? ''}
             onChange={(e) => patchRow(idx, { value: [e.target.value === '' ? null : Number(e.target.value), val[1]] })}
             sx={{ width: 120 }}
@@ -114,7 +125,7 @@ const FilterBuilder = ({ catalog, plan, onChange }) => {
           <TextField
             size="small"
             type="number"
-            label="Max"
+            label="To"
             value={val[1] ?? ''}
             onChange={(e) => patchRow(idx, { value: [val[0], e.target.value === '' ? null : Number(e.target.value)] })}
             sx={{ width: 120 }}
@@ -205,26 +216,25 @@ const FilterBuilder = ({ catalog, plan, onChange }) => {
   };
 
   if (!catalog) {
-    return <Typography variant="body2" color="text.secondary">Choose a module to load its fields.</Typography>;
+    return <Typography variant="body2" color="text.secondary">Pick what the card is about first.</Typography>;
   }
 
   return (
     <Box>
       <Stack direction="row" alignItems="center" sx={{ mb: 1 }} spacing={1}>
         <Typography variant="caption" color="text.secondary">
-          All conditions must match
+          Shows only what matches every line below
         </Typography>
-        <Chip label="AND" size="small" sx={{ height: 18, fontSize: '0.6rem', fontWeight: 700 }} />
       </Stack>
 
       <Stack spacing={1.5}>
         {(plan.filters || []).map((row, idx) => (
           <Box key={idx} sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
             <FormControl size="small" sx={{ minWidth: 200 }}>
-              <InputLabel>Field</InputLabel>
+              <InputLabel>Detail</InputLabel>
               <Select
                 value={row.field}
-                label="Field"
+                label="Detail"
                 onChange={(e) => onFieldChange(idx, e.target.value)}
               >
                 {fields.map((f) => (
@@ -236,10 +246,10 @@ const FilterBuilder = ({ catalog, plan, onChange }) => {
             </FormControl>
 
             <FormControl size="small" sx={{ minWidth: 150 }}>
-              <InputLabel>Operator</InputLabel>
+              <InputLabel>Condition</InputLabel>
               <Select
                 value={row.op}
-                label="Operator"
+                label="Condition"
                 onChange={(e) => onOpChange(idx, e.target.value)}
               >
                 {(fieldFor(row.field)?.operators || []).map((op) => (
@@ -250,7 +260,7 @@ const FilterBuilder = ({ catalog, plan, onChange }) => {
 
             {renderValueInput(row, idx)}
 
-            <IconButton size="small" onClick={() => removeRow(idx)} sx={{ ml: 'auto' }}>
+            <IconButton size="small" aria-label="Remove this line" onClick={() => removeRow(idx)} sx={{ ml: 'auto' }}>
               <DeleteOutline fontSize="small" />
             </IconButton>
           </Box>

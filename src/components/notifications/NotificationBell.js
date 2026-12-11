@@ -32,8 +32,8 @@ const NotificationBell = () => {
 
   return (
     <>
-      <Tooltip title="Notifications">
-        <IconButton size="small" onClick={handleOpen}>
+      <Tooltip title="Alerts">
+        <IconButton size="small" onClick={handleOpen} aria-label="Alerts">
           <Badge
             badgeContent={count}
             color="error"

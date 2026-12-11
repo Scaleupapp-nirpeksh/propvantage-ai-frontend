@@ -9,26 +9,38 @@ import {
   Add, Refresh, Visibility, MoreVert,
   PlayArrow, Assignment, CheckCircle, Cancel, Assessment,
   MonetizationOn, TrendingUp, Timeline as TimelineIcon,
-  ViewKanban, TableRows,
+  ViewKanban, TableRows, HourglassEmpty,
 } from '@mui/icons-material';
 
 import { useSnackbar } from 'notistack';
 import { useAuth } from '../../context/AuthContext';
 import { salesAPI, projectAPI, userAPI } from '../../services/api';
 import { formatCurrency, formatDate } from '../../utils/formatters';
-import { PageHeader, KPICard, FilterBar } from '../../components/common';
+import { serverReason } from '../../utils/plainError';
+import { PageHeader, KPICard, FilterBar, ConfirmDialog } from '../../components/common';
+import { BOOKING_STATUSES, BOOKING_MOVE_STAGES, bookingStatusLabel } from './bookingStatus';
 
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
 
-const PIPELINE_STAGES = [
-  { key: 'Booked',           label: 'Booked',           color: 'info',    icon: PlayArrow },
-  { key: 'Agreement Signed', label: 'Agreement signed', color: 'primary', icon: Assignment },
-  { key: 'Registered',       label: 'Registered',       color: 'warning', icon: CheckCircle },
-  { key: 'Completed',        label: 'Completed',        color: 'success', icon: CheckCircle },
-  { key: 'Cancelled',        label: 'Cancelled',        color: 'error',   icon: Cancel },
-];
+// One column per booking status, in the shared order (see bookingStatus.js).
+const STAGE_ICONS = {
+  'Pending Approval': HourglassEmpty,
+  Booked: PlayArrow,
+  'Agreement Signed': Assignment,
+  Registered: CheckCircle,
+  Completed: CheckCircle,
+  Cancelled: Cancel,
+};
+const PIPELINE_STAGES = BOOKING_STATUSES.map((s) => ({
+  key: s.value,
+  label: s.label,
+  color: s.color,
+  icon: STAGE_ICONS[s.value] || PlayArrow,
+}));
+// Only these stages can be set by hand.
+const canMoveBetween = (status) => BOOKING_MOVE_STAGES.some((s) => s.value === status);
 
 const TIME_PERIODS = [
   { value: '7',   label: 'Last 7 days' },
@@ -57,7 +69,7 @@ const getUnitName = (sale) => sale?.unit?.unitNumber || sale?.unit?.fullAddress 
 // Sale Card
 // ---------------------------------------------------------------------------
 
-const SaleCard = ({ sale, onClick }) => {
+const SaleCard = ({ sale, onClick, onMove }) => {
   const theme = useTheme();
   const [anchorEl, setAnchorEl] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
@@ -69,18 +81,19 @@ const SaleCard = ({ sale, onClick }) => {
     e.dataTransfer.effectAllowed = 'move';
   };
   const handleDragEnd = () => setIsDragging(false);
+  const movable = canMoveBetween(sale.status || 'Booked');
 
   return (
     <>
       <Paper
-        draggable
+        draggable={movable}
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
         onClick={() => onClick(sale)}
         elevation={0}
         sx={{
           p: 1.5,
-          cursor: 'grab',
+          cursor: movable ? 'grab' : 'pointer',
           opacity: isDragging ? 0.5 : 1,
           border: '1px solid',
           borderColor: 'divider',
@@ -142,6 +155,11 @@ const SaleCard = ({ sale, onClick }) => {
         <MenuItem onClick={() => { onClick(sale); setAnchorEl(null); }}>
           <Visibility sx={{ fontSize: 16, mr: 1, color: 'text.secondary' }} /> View booking
         </MenuItem>
+        {movable && BOOKING_MOVE_STAGES.filter((s) => s.value !== (sale.status || 'Booked')).map((s) => (
+          <MenuItem key={s.value} onClick={() => { onMove(sale._id, s.value); setAnchorEl(null); }}>
+            Move to {s.label}
+          </MenuItem>
+        ))}
       </Menu>
     </>
   );
@@ -252,7 +270,7 @@ const PipelineColumn = ({ stage, sales, totalValue, loading, onSaleClick, onDrop
         ) : (
           <Stack spacing={1}>
             {sales.map((sale) => (
-              <SaleCard key={sale._id} sale={sale} onClick={onSaleClick} />
+              <SaleCard key={sale._id} sale={sale} onClick={onSaleClick} onMove={onDrop} />
             ))}
           </Stack>
         )}
@@ -321,7 +339,7 @@ const VerticalPipelineStage = ({ stage, sales, totalValue, loading, onSaleClick,
       <Grid container spacing={2}>
         {sales.map((sale) => (
           <Grid item xs={12} sm={6} md={4} lg={3} key={sale._id}>
-            <SaleCard sale={sale} onClick={onSaleClick} />
+            <SaleCard sale={sale} onClick={onSaleClick} onMove={onDrop} />
           </Grid>
         ))}
       </Grid>
@@ -453,31 +471,50 @@ const SalesPipelinePage = () => {
   const clearFilters = () => setFilters({ search: '', timePeriod: 'all', project: '', salesperson: '' });
   const handleSaleClick = (sale) => navigate(`/sales/${sale._id}`);
 
-  const handleDrop = useCallback(async (saleId, newStatus) => {
-    // Optimistic UI update
-    setSalesData(prev => {
-      const next = { ...prev };
-      let movedSale = null;
-      Object.keys(next).forEach(status => {
-        const idx = (next[status] || []).findIndex(s => s._id === saleId);
-        if (idx !== -1) {
-          movedSale = next[status][idx];
-          next[status] = next[status].filter(s => s._id !== saleId);
-        }
-      });
-      if (movedSale) {
-        next[newStatus] = [...(next[newStatus] || []), { ...movedSale, status: newStatus }];
-      }
-      return next;
-    });
-    try {
-      await salesAPI.updateSale(saleId, { status: newStatus });
-      enqueueSnackbar(`Booking moved to ${newStatus}`, { variant: 'success' });
-    } catch {
-      enqueueSnackbar('We could not move this booking. Try again.', { variant: 'error' });
-      fetchPipelineData();
+  // Dropping a card (or choosing "Move to ...") only asks; nothing is saved
+  // until the person says yes.
+  const [pendingMove, setPendingMove] = useState(null); // { sale, newStatus }
+  const [moving, setMoving] = useState(false);
+
+  const handleDrop = useCallback((saleId, newStatus) => {
+    const sale = Object.values(salesData).flat().find((s) => s._id === saleId);
+    if (!sale || (sale.status || 'Booked') === newStatus) return;
+    if (newStatus === 'Cancelled') {
+      enqueueSnackbar('To cancel a booking, open it and choose "Cancel booking".', { variant: 'info' });
+      return;
     }
-  }, [enqueueSnackbar, fetchPipelineData]);
+    if (!canMoveBetween(newStatus) || !canMoveBetween(sale.status || 'Booked')) {
+      enqueueSnackbar('This booking cannot be moved to that stage.', { variant: 'info' });
+      return;
+    }
+    setPendingMove({ sale, newStatus });
+  }, [salesData, enqueueSnackbar]);
+
+  const confirmMove = async () => {
+    if (!pendingMove) return;
+    const { sale, newStatus } = pendingMove;
+    const saleId = sale._id;
+    try {
+      setMoving(true);
+      await salesAPI.updateSale(saleId, { status: newStatus });
+      setSalesData(prev => {
+        const next = {};
+        Object.keys(prev).forEach(status => {
+          next[status] = (prev[status] || []).filter(s => s._id !== saleId);
+        });
+        next[newStatus] = [...(next[newStatus] || []), { ...sale, status: newStatus }];
+        return next;
+      });
+      enqueueSnackbar(`Booking moved to ${bookingStatusLabel(newStatus)}`, { variant: 'success' });
+      // The column totals come from the server; get them again.
+      fetchPipelineData(true);
+    } catch (err) {
+      enqueueSnackbar(serverReason(err, 'We could not move this booking. Try again.'), { variant: 'error' });
+    } finally {
+      setMoving(false);
+      setPendingMove(null);
+    }
+  };
 
   // ---------------------------------------------------------------------------
   // Derived data
@@ -663,6 +700,18 @@ const SalesPipelinePage = () => {
           ))}
         </Box>
       )}
+
+      <ConfirmDialog
+        open={!!pendingMove}
+        title="Move booking"
+        message={pendingMove ? `Move this booking to ${bookingStatusLabel(pendingMove.newStatus)}?` : ''}
+        confirmLabel="Move booking"
+        cancelLabel="Leave it"
+        variant="info"
+        onConfirm={confirmMove}
+        onCancel={() => setPendingMove(null)}
+        loading={moving}
+      />
     </Box>
   );
 };

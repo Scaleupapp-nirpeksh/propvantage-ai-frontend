@@ -32,10 +32,10 @@ const ChatEmptyState = () => {
         <ChatIcon sx={{ fontSize: 40, color: 'primary.main' }} />
       </Box>
       <Typography variant="h6" color="text.primary" gutterBottom>
-        Select a conversation
+        Pick a chat
       </Typography>
       <Typography variant="body2" color="text.secondary" textAlign="center" maxWidth={320}>
-        Choose a conversation from the sidebar or start a new one to begin chatting.
+        Pick a chat from the list, or start a new one.
       </Typography>
     </Box>
   );

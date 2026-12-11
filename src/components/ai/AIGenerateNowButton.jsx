@@ -7,8 +7,9 @@ import { Button, CircularProgress } from '@mui/material';
 import { AutoAwesome } from '@mui/icons-material';
 import { useSnackbar } from 'notistack';
 import { cpInsightsAPI } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 
-const AIGenerateNowButton = ({ surface, body, onGenerated, quotaExhausted = false, label = 'Generate now', size = 'small' }) => {
+const AIGenerateNowButton = ({ surface, body, onGenerated, quotaExhausted = false, label = 'Write a new summary', size = 'small' }) => {
   const [busy, setBusy] = useState(false);
   const { enqueueSnackbar } = useSnackbar();
 
@@ -18,14 +19,14 @@ const AIGenerateNowButton = ({ surface, body, onGenerated, quotaExhausted = fals
       const res = await cpInsightsAPI.generate(surface, body);
       const insight = res.data?.data;
       if (onGenerated) onGenerated(insight);
-      enqueueSnackbar('Insight regenerated', { variant: 'success' });
+      enqueueSnackbar('New summary ready.', { variant: 'success' });
     } catch (err) {
       const data = err.response?.data;
       if (data?.error === 'ai_quota_exceeded') {
-        const resets = data.resetsAt ? new Date(data.resetsAt).toLocaleString() : 'midnight';
-        enqueueSnackbar(`AI quota exceeded; resets at ${resets}.`, { variant: 'warning' });
+        const resets = data.resetsAt ? new Date(data.resetsAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'midnight';
+        enqueueSnackbar(`Today's limit is used up. It starts again at ${resets}.`, { variant: 'warning' });
       } else {
-        enqueueSnackbar(err.response?.data?.message || 'Could not generate insight.', { variant: 'error' });
+        enqueueSnackbar(serverReason(err, 'We could not write a new summary. Try again.'), { variant: 'error' });
       }
     } finally {
       setBusy(false);
@@ -41,7 +42,7 @@ const AIGenerateNowButton = ({ surface, body, onGenerated, quotaExhausted = fals
       onClick={handleClick}
       sx={{ textTransform: 'none', fontSize: '0.75rem' }}
     >
-      {quotaExhausted ? 'Quota reached' : label}
+      {quotaExhausted ? 'Limit reached today' : label}
     </Button>
   );
 };

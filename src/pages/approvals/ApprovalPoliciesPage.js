@@ -9,6 +9,8 @@ import {
   CardContent,
   Typography,
   Switch,
+  FormControlLabel,
+  Alert,
   Button,
   TextField,
   Table,
@@ -22,7 +24,6 @@ import {
   DialogActions,
   Chip,
   Divider,
-  IconButton,
   alpha,
 } from '@mui/material';
 import {
@@ -138,13 +139,17 @@ const ApprovalPoliciesPage = () => {
         subtitle="Set what needs approval, who approves, and how fast"
         actions={
           <Box sx={{ display: 'flex', gap: 1 }}>
-            <IconButton onClick={fetchPolicies}><Refresh /></IconButton>
+            <Button startIcon={<Refresh />} onClick={fetchPolicies}>Refresh</Button>
             <Button variant="outlined" startIcon={<ArrowBack />} onClick={() => navigate('/approvals')}>
               Back to approvals
             </Button>
           </Box>
         }
       />
+
+      <Alert severity="info" sx={{ mb: 2 }}>
+        Each rule covers one kind of request. When a rule is on, that request waits for a yes or no from a senior before it takes effect. When it is off, the request goes through without asking.
+      </Alert>
 
       {/* Policy List */}
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -165,14 +170,20 @@ const ApprovalPoliciesPage = () => {
                 </Box>
                 <Chip label={`Answer within ${policy.slaHours} hours`} size="small" variant="outlined" />
                 <Chip label={`${policy.requiredApprovals} approver${policy.requiredApprovals > 1 ? 's' : ''}`} size="small" variant="outlined" />
-                <Switch
-                  checked={policy.isEnabled}
-                  onChange={() => handleToggleEnabled(policy)}
-                  color="success"
+                <FormControlLabel
+                  control={
+                    <Switch
+                      checked={Boolean(policy.isEnabled)}
+                      onChange={() => handleToggleEnabled(policy)}
+                      color="success"
+                    />
+                  }
+                  label={policy.isEnabled ? 'Rule is on' : 'Rule is off'}
+                  sx={{ mr: 0, minWidth: 130 }}
                 />
-                <IconButton size="small" onClick={() => openEdit(policy)}>
-                  <Edit fontSize="small" />
-                </IconButton>
+                <Button size="small" variant="outlined" startIcon={<Edit fontSize="small" />} onClick={() => openEdit(policy)}>
+                  Change rule
+                </Button>
               </CardContent>
             </Card>
           );
@@ -181,10 +192,13 @@ const ApprovalPoliciesPage = () => {
 
       {/* Edit Dialog */}
       <Dialog open={!!editPolicy} onClose={() => setEditPolicy(null)} maxWidth="md" fullWidth>
-        <DialogTitle>Edit: {editPolicy?.displayName}</DialogTitle>
+        <DialogTitle>Change rule: {editPolicy?.displayName}</DialogTitle>
         <DialogContent>
           {editData && (
             <Box sx={{ mt: 1, display: 'flex', flexDirection: 'column', gap: 3 }}>
+              <Typography variant="body2" color="text.secondary">
+                This rule says how long a senior has to answer, how many people must say yes, and what happens if nobody answers in time.
+              </Typography>
               {/* Common fields */}
               <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
                 <TextField
@@ -208,22 +222,30 @@ const ApprovalPoliciesPage = () => {
               {/* Escalation config */}
               <Box>
                 <Typography variant="subtitle2" fontWeight={600} sx={{ mb: 1 }}>If nobody answers in time</Typography>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 1 }}>
-                  <Typography variant="body2">Send to a senior</Typography>
-                  <Switch
-                    checked={editData.escalationConfig?.enabled || false}
-                    onChange={(e) => setEditData(prev => ({
-                      ...prev,
-                      escalationConfig: { ...prev.escalationConfig, enabled: e.target.checked },
-                    }))}
-                    size="small"
-                  />
-                </Box>
+                <FormControlLabel
+                  sx={{ mb: 1 }}
+                  control={
+                    <Switch
+                      checked={editData.escalationConfig?.enabled || false}
+                      onChange={(e) => setEditData(prev => ({
+                        ...prev,
+                        escalationConfig: { ...prev.escalationConfig, enabled: e.target.checked },
+                      }))}
+                      size="small"
+                    />
+                  }
+                  label={editData.escalationConfig?.enabled ? 'Send it to someone more senior' : 'Do nothing (it keeps waiting)'}
+                />
+                {editData.escalationConfig?.enabled && (
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>
+                    The request moves one person higher each time. Enter how many hours to wait before each move.
+                  </Typography>
+                )}
                 {editData.escalationConfig?.enabled && (
                   <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-                    <TextField label="Step 1 after (hours)" type="number" size="small" value={editData.escalationConfig.level1AfterHours || ''} onChange={(e) => setEditData(prev => ({ ...prev, escalationConfig: { ...prev.escalationConfig, level1AfterHours: Number(e.target.value) } }))} sx={{ width: 160 }} />
-                    <TextField label="Step 2 after (hours)" type="number" size="small" value={editData.escalationConfig.level2AfterHours || ''} onChange={(e) => setEditData(prev => ({ ...prev, escalationConfig: { ...prev.escalationConfig, level2AfterHours: Number(e.target.value) } }))} sx={{ width: 160 }} />
-                    <TextField label="Step 3 after (hours)" type="number" size="small" value={editData.escalationConfig.level3AfterHours || ''} onChange={(e) => setEditData(prev => ({ ...prev, escalationConfig: { ...prev.escalationConfig, level3AfterHours: Number(e.target.value) } }))} sx={{ width: 160 }} />
+                    <TextField label="First move after (hours)" type="number" size="small" value={editData.escalationConfig.level1AfterHours || ''} onChange={(e) => setEditData(prev => ({ ...prev, escalationConfig: { ...prev.escalationConfig, level1AfterHours: Number(e.target.value) } }))} sx={{ width: 200 }} />
+                    <TextField label="Second move after (hours)" type="number" size="small" value={editData.escalationConfig.level2AfterHours || ''} onChange={(e) => setEditData(prev => ({ ...prev, escalationConfig: { ...prev.escalationConfig, level2AfterHours: Number(e.target.value) } }))} sx={{ width: 200 }} />
+                    <TextField label="Third move after (hours)" type="number" size="small" value={editData.escalationConfig.level3AfterHours || ''} onChange={(e) => setEditData(prev => ({ ...prev, escalationConfig: { ...prev.escalationConfig, level3AfterHours: Number(e.target.value) } }))} sx={{ width: 200 }} />
                   </Box>
                 )}
               </Box>
@@ -238,8 +260,8 @@ const ApprovalPoliciesPage = () => {
                     <TableHead>
                       <TableRow>
                         <TableCell>Role</TableCell>
-                        <TableCell>Level</TableCell>
-                        <TableCell>Highest discount %</TableCell>
+                        <TableCell>Seniority (a lower number is more senior)</TableCell>
+                        <TableCell>Highest discount % they can give without asking</TableCell>
                       </TableRow>
                     </TableHead>
                     <TableBody>

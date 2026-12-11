@@ -34,7 +34,7 @@ import AIQuotaIndicator from '../../components/ai/AIQuotaIndicator';
 const fmtMoneyIN = (v) => {
   if (typeof v !== 'number' || !Number.isFinite(v)) return '—';
   if (v >= 1e7) return `₹${(v / 1e7).toFixed(2)} Cr`;
-  if (v >= 1e5) return `₹${(v / 1e5).toFixed(2)} L`;
+  if (v >= 1e5) return `₹${(v / 1e5).toFixed(2)} lakh`;
   return `₹${Math.round(v).toLocaleString('en-IN')}`;
 };
 const fmtPct = (frac) => (typeof frac === 'number' ? `${Math.round(frac * 100)}%` : '—');
@@ -45,12 +45,15 @@ const inrRow = (byCurrency) =>
 const SHORT_STATUS = {
   'New':                  'New',
   'Contacted':            'Contacted',
-  'Qualified':            'Qualified',
-  'Site Visit Scheduled': 'Visit Sched',
-  'Site Visit Completed': 'Visit Done',
+  'Qualified':            'Interested',
+  'Site Visit Scheduled': 'Visit planned',
+  'Site Visit Completed': 'Visit done',
   'Negotiating':          'Negotiating',
   'Booked':               'Booked',
 };
+
+// Plain words for where a developer comes from (the value itself stays).
+const CONTEXT_LABEL = { platform: 'On PropVantage', external: 'Other' };
 
 // Truncate long developer names cleanly.
 const truncate = (s, n = 22) => (s && s.length > n ? `${s.slice(0, n - 1)}…` : s || '—');
@@ -65,7 +68,7 @@ const DashCard = ({ title, icon: Icon, kpi, viewMoreLabel, viewMoreTo, children,
         <Typography variant="subtitle1" sx={{ fontWeight: 700, flexGrow: 1, fontSize: '0.95rem' }}>{title}</Typography>
         {viewMoreTo && (
           <Button size="small" onClick={() => navigate(viewMoreTo)} sx={{ textTransform: 'none', fontSize: '0.75rem', minWidth: 'auto', px: 1 }}>
-            {viewMoreLabel || 'View details'}
+            {viewMoreLabel || 'See more'}
           </Button>
         )}
       </Stack>
@@ -147,15 +150,15 @@ const CpPortalDashboardPage = () => {
   const PipelineCard = () => {
     const funnel = (pipeline?.breakdowns?.funnel || []).map((f) => ({ ...f, short: SHORT_STATUS[f.status] || f.status }));
     return (
-      <DashCard title="Pipeline Health" icon={TrendingUp} navigate={navigate}
-        viewMoreTo="/partner/prospects" viewMoreLabel="Prospects"
+      <DashCard title="Your leads by stage" icon={TrendingUp} navigate={navigate}
+        viewMoreTo="/partner/prospects" viewMoreLabel="All leads"
         embeddedSurface="pipeline_health" range="30d" quotaExhausted={quotaExhausted}
         kpi={
           <Stack direction="row" spacing={2.5} flexWrap="wrap" useFlexGap>
-            <KPI label="Total"      value={pipeline?.summary?.totalProspects ?? '—'} />
-            <KPI label="Active"     value={pipeline?.summary?.activeProspects ?? '—'} />
-            <KPI label="Aging >30d" value={pipeline?.summary?.agingOver30d ?? '—'}    color={pipeline?.summary?.agingOver30d ? 'warning.main' : 'text.primary'} />
-            <KPI label="Due today"  value={pipeline?.summary?.followUpsDueToday ?? '—'} color={pipeline?.summary?.followUpsDueToday ? 'error.main' : 'text.primary'} />
+            <KPI label="All leads"  value={pipeline?.summary?.totalProspects ?? '—'} />
+            <KPI label="Open"       value={pipeline?.summary?.activeProspects ?? '—'} />
+            <KPI label="Older than 30 days" value={pipeline?.summary?.agingOver30d ?? '—'}    color={pipeline?.summary?.agingOver30d ? 'warning.main' : 'text.primary'} />
+            <KPI label="Follow-ups today" value={pipeline?.summary?.followUpsDueToday ?? '—'} color={pipeline?.summary?.followUpsDueToday ? 'error.main' : 'text.primary'} />
           </Stack>
         }
       >
@@ -174,7 +177,7 @@ const CpPortalDashboardPage = () => {
                     height={50}
                   />
                   <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
-                  <ReTooltip cursor={{ fill: theme.palette.action.hover }} formatter={(v, _, ctx) => [v, ctx.payload.status]} />
+                  <ReTooltip cursor={{ fill: theme.palette.action.hover }} formatter={(v, _, ctx) => [v, ctx.payload.short]} />
                   <Bar dataKey="count" fill={theme.palette.primary.main} radius={[3, 3, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -189,14 +192,14 @@ const CpPortalDashboardPage = () => {
     const inr = inrRow(commission?.summary?.byCurrency);
     const months = commission?.series?.byMonth || [];
     return (
-      <DashCard title="Commission Overview" icon={Payments} navigate={navigate}
+      <DashCard title="Commission" icon={Payments} navigate={navigate}
         viewMoreTo="/partner/commission" embeddedSurface="commission_overview" range="30d" quotaExhausted={quotaExhausted}
         kpi={
           <Stack direction="row" spacing={2.5} flexWrap="wrap" useFlexGap>
-            <KPI label="Received (INR)" value={fmtMoneyIN(inr?.received)}     color="success.main" />
+            <KPI label="Received" value={fmtMoneyIN(inr?.received)}     color="success.main" />
             <KPI label="Expected"       value={fmtMoneyIN(inr?.expected)} />
-            <KPI label="Outstanding"    value={fmtMoneyIN(inr?.outstanding)}  color={inr?.outstanding ? 'warning.main' : 'text.primary'} />
-            <KPI label="Realisation"    value={fmtPct(inr?.realisationRate)} />
+            <KPI label="Still to come" value={fmtMoneyIN(inr?.outstanding)}  color={inr?.outstanding ? 'warning.main' : 'text.primary'} />
+            <KPI label="Share received" value={fmtPct(inr?.realisationRate)} />
           </Stack>
         }
       >
@@ -207,7 +210,7 @@ const CpPortalDashboardPage = () => {
             <ResponsiveContainer>
               <LineChart data={months} margin={{ top: 5, right: 5, left: -25, bottom: 0 }}>
                 <XAxis dataKey="month" tick={{ fontSize: 10 }} />
-                <YAxis tick={{ fontSize: 10 }} tickFormatter={(v) => v >= 1e5 ? `${(v / 1e5).toFixed(1)}L` : v} />
+                <YAxis tick={{ fontSize: 10 }} tickFormatter={(v) => v >= 1e5 ? `${(v / 1e5).toFixed(1)} lakh` : v} />
                 <ReTooltip formatter={(v) => fmtMoneyIN(v)} />
                 <Line type="monotone" dataKey="received" stroke={theme.palette.success.main} strokeWidth={2} dot={{ r: 3 }} />
               </LineChart>
@@ -216,13 +219,13 @@ const CpPortalDashboardPage = () => {
         ) : months.length === 1 ? (
           // Single data point — show as a stat, not a degenerate 1-dot chart.
           <Box sx={{ height: 120, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', textAlign: 'center', bgcolor: 'action.hover', borderRadius: 1 }}>
-            <Typography variant="caption" color="text.secondary">{months[0].month} received</Typography>
+            <Typography variant="caption" color="text.secondary">Received in {months[0].month}</Typography>
             <Typography variant="h5" sx={{ fontWeight: 700, color: 'success.main', mt: 0.5 }}>{fmtMoneyIN(months[0].received)}</Typography>
-            <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5 }}>More history will appear after the next month.</Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5 }}>You will see a chart after next month.</Typography>
           </Box>
         ) : (
           <Box sx={{ height: 120, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <Typography variant="caption" color="text.secondary">No commission received in this period.</Typography>
+            <Typography variant="caption" color="text.secondary">No commission received in the last 30 days.</Typography>
           </Box>
         )}
       </DashCard>
@@ -233,14 +236,14 @@ const CpPortalDashboardPage = () => {
     if (!canViewTeam) return null;
     const top = (agents?.agents || []).slice(0, 5);
     return (
-      <DashCard title="Agent Performance" icon={People} navigate={navigate}
-        viewMoreTo="/partner/team" viewMoreLabel="Team page"
+      <DashCard title="Your team" icon={People} navigate={navigate}
+        viewMoreTo="/partner/team" viewMoreLabel="Team"
         embeddedSurface="agent_performance" range="30d" quotaExhausted={quotaExhausted}
       >
         {loading
           ? <Skeleton variant="rectangular" height={130} />
           : top.length === 0
-          ? <Typography variant="body2" color="text.secondary">No agent activity yet.</Typography>
+          ? <Typography variant="body2" color="text.secondary">Your team has no leads yet.</Typography>
           : <Stack spacing={0.5}>{top.map((a) => (
               <Stack key={String(a.userId)} direction="row" justifyContent="space-between" alignItems="center">
                 <MuiTooltip title={a.name}><Typography variant="body2" noWrap sx={{ maxWidth: 160 }}>{a.name}</Typography></MuiTooltip>
@@ -259,19 +262,19 @@ const CpPortalDashboardPage = () => {
     const top = (developers?.developers || []).slice(0, 5);
     const overall = developers?.overallConversion ?? 0;
     return (
-      <DashCard title="Developer Performance" icon={Domain} navigate={navigate}
+      <DashCard title="Developers you work with" icon={Domain} navigate={navigate}
         viewMoreTo="/partner/developers/performance" embeddedSurface="developer_performance" range="30d" quotaExhausted={quotaExhausted}
-        kpi={<Typography variant="caption" color="text.secondary">Overall conversion: <strong>{fmtPct(overall)}</strong></Typography>}
+        kpi={<Typography variant="caption" color="text.secondary">Leads that booked: <strong>{fmtPct(overall)}</strong></Typography>}
       >
         {loading
           ? <Skeleton variant="rectangular" height={130} />
           : top.length === 0
-          ? <Typography variant="body2" color="text.secondary">No developer activity yet.</Typography>
+          ? <Typography variant="body2" color="text.secondary">No leads with any developer yet.</Typography>
           : <Stack spacing={0.5}>{top.map((d) => (
               <Stack key={String(d.id || d.name)} direction="row" justifyContent="space-between" alignItems="center">
                 <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0, flexGrow: 1 }}>
                   <MuiTooltip title={d.name}><Typography variant="body2" noWrap sx={{ maxWidth: 160 }}>{truncate(d.name, 22)}</Typography></MuiTooltip>
-                  <Chip size="small" variant="outlined" label={d.context} sx={{ fontSize: '0.6rem', height: 18 }} />
+                  <Chip size="small" variant="outlined" label={CONTEXT_LABEL[d.context] || d.context} sx={{ fontSize: '0.6rem', height: 18 }} />
                 </Stack>
                 <Stack direction="row" spacing={1} alignItems="center">
                   <Typography variant="caption" color={d.deltaVsOverall >= 0 ? 'success.main' : 'error.main'}>
@@ -289,21 +292,21 @@ const CpPortalDashboardPage = () => {
   const ReconciliationCard = () => {
     const s = recon?.summary || {};
     const donut = [
-      { name: 'Matched',  value: s.matched   || 0, fill: theme.palette.success.main },
-      { name: 'CP only',  value: s.cpOnly    || 0, fill: theme.palette.warning.main },
-      { name: 'Dev only', value: s.devOnly   || 0, fill: theme.palette.info.main },
-      { name: 'Mismatch', value: s.mismatched|| 0, fill: theme.palette.error.main },
+      { name: 'Matches',  value: s.matched   || 0, fill: theme.palette.success.main },
+      { name: 'Only in your books',  value: s.cpOnly    || 0, fill: theme.palette.warning.main },
+      { name: 'Only with developer', value: s.devOnly   || 0, fill: theme.palette.info.main },
+      { name: 'Amounts differ', value: s.mismatched|| 0, fill: theme.palette.error.main },
     ];
     const total = donut.reduce((sum, x) => sum + x.value, 0);
     return (
-      <DashCard title="Commission Reconciliation" icon={FactCheck} navigate={navigate}
+      <DashCard title="Commission check with developers" icon={FactCheck} navigate={navigate}
         viewMoreTo="/partner/commission/reconciliation" embeddedSurface="commission_reconciliation" range="30d" quotaExhausted={quotaExhausted}
         kpi={
           <Stack direction="row" spacing={2.5} flexWrap="wrap" useFlexGap>
-            <KPI label="Matched"    value={s.matched   ?? 0} color="success.main" />
-            <KPI label="CP only"    value={s.cpOnly    ?? 0} color="warning.main" />
-            <KPI label="Dev only"   value={s.devOnly   ?? 0} />
-            <KPI label="Mismatch"   value={s.mismatched?? 0} color="error.main" />
+            <KPI label="Matches"    value={s.matched   ?? 0} color="success.main" />
+            <KPI label="Only in your books" value={s.cpOnly    ?? 0} color="warning.main" />
+            <KPI label="Only with developer" value={s.devOnly   ?? 0} />
+            <KPI label="Amounts differ" value={s.mismatched?? 0} color="error.main" />
           </Stack>
         }
       >
@@ -311,7 +314,7 @@ const CpPortalDashboardPage = () => {
           ? <Skeleton variant="rectangular" height={130} />
           : total === 0
           ? <Box sx={{ height: 130, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Typography variant="caption" color="text.secondary">No reconciliation rows yet — push prospects to start.</Typography>
+              <Typography variant="caption" color="text.secondary">Nothing to check yet. Send a lead to a developer to start.</Typography>
             </Box>
           : <Box sx={{ height: 130 }}>
               <ResponsiveContainer>
@@ -336,7 +339,7 @@ const CpPortalDashboardPage = () => {
         <Box sx={{ flexGrow: 1 }}>
           <Typography variant="h5" sx={{ fontWeight: 700 }}>Welcome, {user?.firstName}</Typography>
           <Typography variant="body2" color="text.secondary">
-            {organization?.name} · here's what's happening in the last 30 days.
+            {organization?.name} · last 30 days
           </Typography>
         </Box>
         <AIQuotaIndicator onUsageChange={setUsage} />
@@ -351,14 +354,14 @@ const CpPortalDashboardPage = () => {
           action={
             usage?.resetsAt && (
               <Typography variant="caption" sx={{ pr: 1 }}>
-                Resets {new Date(usage.resetsAt).toLocaleString(undefined, { hour: '2-digit', minute: '2-digit' })}
+                Starts again {new Date(usage.resetsAt).toLocaleString(undefined, { hour: '2-digit', minute: '2-digit' })}
               </Typography>
             )
           }
         >
-          <AlertTitle sx={{ fontSize: '0.875rem' }}>AI commentary paused for today</AlertTitle>
-          You've used your daily AI quota ({usage?.quota?.dailyQuota ?? 200} generations). The deterministic analytics below
-          continue to work — only the AI narratives are paused until midnight IST.
+          <AlertTitle sx={{ fontSize: '0.875rem' }}>Written summaries are paused for today</AlertTitle>
+          You have used all {usage?.quota?.dailyQuota ?? 200} summaries for today. The numbers below still work.
+          Summaries start again after midnight.
         </Alert>
       )}
 
@@ -382,13 +385,13 @@ const CpPortalDashboardPage = () => {
         <CardContent>
           <Stack direction="row" alignItems="center" spacing={1}>
             <Storefront color="primary" />
-            <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Find developers to partner with</Typography>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>Find developers to work with</Typography>
           </Stack>
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            Discover real-estate developers, explore their portfolios, and apply to partner with them.
+            See developers and their projects, and ask to work with them.
           </Typography>
           <Button variant="contained" sx={{ mt: 2 }} onClick={() => navigate('/partner/marketplace')}>
-            Browse marketplace
+            Find developers
           </Button>
         </CardContent>
       </Card>

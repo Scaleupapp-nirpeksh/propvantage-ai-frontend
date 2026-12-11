@@ -35,10 +35,10 @@ const ForwardMessageDialog = ({ open, message, onClose }) => {
     setForwarding(true);
     try {
       await forwardMessage(message._id, targetConvId);
-      enqueueSnackbar('Message forwarded', { variant: 'success' });
+      enqueueSnackbar('Message forwarded.', { variant: 'success' });
       onClose();
     } catch {
-      enqueueSnackbar('Failed to forward message', { variant: 'error' });
+      enqueueSnackbar('We could not forward this message. Try again.', { variant: 'error' });
     }
     setForwarding(false);
   };
@@ -46,7 +46,7 @@ const ForwardMessageDialog = ({ open, message, onClose }) => {
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Typography variant="h6" fontWeight={600}>Forward Message</Typography>
+        <Typography variant="h6" fontWeight={600}>Forward message</Typography>
         <IconButton size="small" onClick={onClose}><Close /></IconButton>
       </DialogTitle>
 
@@ -55,10 +55,10 @@ const ForwardMessageDialog = ({ open, message, onClose }) => {
         {message && (
           <Box sx={{ mx: 3, mb: 2, p: 1.5, borderRadius: 2, bgcolor: alpha(theme.palette.grey[500], 0.06), border: `1px solid ${theme.palette.divider}` }}>
             <Typography variant="caption" color="text.secondary">
-              {message.sender ? `${message.sender.firstName} ${message.sender.lastName}` : 'System'}
+              {message.sender ? `${message.sender.firstName} ${message.sender.lastName}` : 'Update'}
             </Typography>
             <Typography variant="body2" noWrap>
-              {message.content?.text || 'Attachment'}
+              {message.content?.text || 'File'}
             </Typography>
           </Box>
         )}
@@ -67,7 +67,7 @@ const ForwardMessageDialog = ({ open, message, onClose }) => {
           <TextField
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search conversations..."
+            placeholder="Search chats"
             size="small"
             fullWidth
             InputProps={{
@@ -104,7 +104,7 @@ const ForwardMessageDialog = ({ open, message, onClose }) => {
               })}
               {filtered.length === 0 && (
                 <Typography variant="body2" color="text.secondary" textAlign="center" sx={{ py: 4 }}>
-                  No conversations found
+                  No chats found.
                 </Typography>
               )}
             </List>

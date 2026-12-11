@@ -3,7 +3,7 @@ import {
   Box, ListItemButton, Avatar, Typography, Badge, Chip, alpha, useTheme,
 } from '@mui/material';
 import { Group, Business } from '@mui/icons-material';
-import { getConversationDisplayName, getOtherParticipant } from './utils/chatHelpers';
+import { getConversationDisplayName, getOtherParticipant, entityTypeLabel } from './utils/chatHelpers';
 import { formatRelativeTime, truncateText } from '../../utils/formatters';
 
 const ConversationItem = ({ conversation, currentUserId, isActive, isOnline, onClick }) => {
@@ -52,9 +52,9 @@ const ConversationItem = ({ conversation, currentUserId, isActive, isOnline, onC
     if (!lastMsg) return 'No messages yet';
     const sender = lastMsg.senderName ? `${lastMsg.senderName.split(' ')[0]}: ` : '';
     const text = lastMsg.messageType === 'file'
-      ? 'Sent an attachment'
+      ? 'Sent a file'
       : lastMsg.messageType === 'system'
-        ? lastMsg.text || 'System message'
+        ? lastMsg.text || 'Update'
         : lastMsg.text || '';
     return truncateText(`${sender}${text}`, 60);
   };
@@ -107,7 +107,7 @@ const ConversationItem = ({ conversation, currentUserId, isActive, isOnline, onC
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexShrink: 0 }}>
             {conversation.type === 'entity' && (
               <Chip
-                label={conversation.entity?.entityType}
+                label={entityTypeLabel(conversation.entity?.entityType)}
                 size="small"
                 sx={{
                   height: 18,

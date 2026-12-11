@@ -41,7 +41,7 @@ const SearchPanel = ({ open, conversationId, onClose, onNavigateToMessage }) => 
       PaperProps={{ sx: { width: { xs: '100%', sm: 380 }, p: 0 } }}
     >
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 3, py: 2, borderBottom: `1px solid ${theme.palette.divider}` }}>
-        <Typography variant="h6" fontWeight={600}>Search Messages</Typography>
+        <Typography variant="h6" fontWeight={600}>Search messages</Typography>
         <IconButton size="small" onClick={() => { onClose(); setQuery(''); setResults([]); setSearched(false); }}>
           <Close />
         </IconButton>
@@ -52,7 +52,7 @@ const SearchPanel = ({ open, conversationId, onClose, onNavigateToMessage }) => 
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Search... (min 2 characters)"
+          placeholder="Type at least 2 letters"
           size="small"
           fullWidth
           autoFocus
@@ -62,7 +62,7 @@ const SearchPanel = ({ open, conversationId, onClose, onNavigateToMessage }) => 
         />
         {!conversationId && (
           <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
-            Searching across all conversations
+            Searching all your chats
           </Typography>
         )}
       </Box>
@@ -75,7 +75,7 @@ const SearchPanel = ({ open, conversationId, onClose, onNavigateToMessage }) => 
         ) : results.length === 0 && searched ? (
           <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 6, px: 3 }}>
             <Typography variant="body2" color="text.secondary" textAlign="center">
-              No messages found for "{query}"
+              No messages found for "{query}".
             </Typography>
           </Box>
         ) : (
@@ -91,7 +91,7 @@ const SearchPanel = ({ open, conversationId, onClose, onNavigateToMessage }) => 
                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <Typography variant="caption" fontWeight={600}>
-                          {msg.sender ? `${msg.sender.firstName} ${msg.sender.lastName}` : 'System'}
+                          {msg.sender ? `${msg.sender.firstName} ${msg.sender.lastName}` : 'Update'}
                         </Typography>
                         {msg.conversation?.name && (
                           <Chip

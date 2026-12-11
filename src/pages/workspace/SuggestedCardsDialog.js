@@ -19,6 +19,7 @@ import {
 } from '@mui/material';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { getSuggestedCards } from './starterCards';
+import { moduleLabel } from './catalogCache';
 
 /**
  * @param {{ open: boolean, onClose: () => void }} props
@@ -71,7 +72,7 @@ const SuggestedCardsDialog = ({ open, onClose }) => {
         {suggestions.length === 0 ? (
           <Box sx={{ p: 3, textAlign: 'center' }}>
             <Typography variant="body2" color="text.secondary">
-              All suggestions added
+              You have added all our suggestions.
             </Typography>
           </Box>
         ) : (
@@ -102,7 +103,7 @@ const SuggestedCardsDialog = ({ open, onClose }) => {
                     primary={def.title}
                     secondary={
                       <Chip
-                        label={def.module}
+                        label={moduleLabel(def.module)}
                         size="small"
                         sx={{ mt: 0.5, height: 20, fontSize: 11 }}
                       />

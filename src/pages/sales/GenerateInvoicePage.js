@@ -29,7 +29,6 @@ import {
   TableRow,
   Alert,
   CircularProgress,
-  Chip,
   Avatar,
   Stack,
   useTheme,
@@ -51,7 +50,6 @@ import {
   Business,
   AttachMoney,
   CalendarToday,
-  CheckCircle,
   ExpandMore,
   Refresh,
 } from '@mui/icons-material';
@@ -103,34 +101,7 @@ const INVOICE_TYPES = [
   }
 ];
 
-// Invoice templates
-const INVOICE_TEMPLATES = [
-  {
-    templateId: 'default',
-    templateName: 'Standard Invoice',
-    description: 'Usual layout with your company name and logo',
-    preview: '/templates/standard-preview.png'
-  },
-  {
-    templateId: 'detailed',
-    templateName: 'Detailed Invoice',
-    description: 'Shows every charge line by line',
-    preview: '/templates/detailed-preview.png'
-  },
-  {
-    templateId: 'minimal',
-    templateName: 'Minimal Invoice',
-    description: 'Short and simple layout',
-    preview: '/templates/minimal-preview.png'
-  }
-];
-
-// Display names for the templates (templateName itself is sent to the server)
-const TEMPLATE_LABELS = {
-  default: 'Standard',
-  detailed: 'Detailed',
-  minimal: 'Simple',
-};
+// The server makes every bill in one layout, so there is no layout to choose.
 
 // Generation steps
 const GENERATION_STEPS = [
@@ -191,10 +162,6 @@ const GenerateInvoicePage = () => {
     invoiceDate: new Date(),
     dueDate: calculateDueDate(new Date(), 30),
     paymentTerms: 30,
-    template: {
-      templateId: 'default',
-      templateName: 'Standard Invoice'
-    },
     customerNotes: '',
     paymentInstructions: 'Please make payment within the due date.',
     includeDiscounts: true,
@@ -280,14 +247,6 @@ const GenerateInvoicePage = () => {
     }));
   };
 
-  // Handle template selection
-  const handleTemplateChange = (template) => {
-    setInvoiceConfig(prev => ({
-      ...prev,
-      template: template
-    }));
-  };
-
   // Handle invoice generation
   const handleGenerateInvoice = async () => {
     try {
@@ -298,7 +257,6 @@ const GenerateInvoicePage = () => {
         dueDate: invoiceConfig.dueDate.toISOString(),
         customerNotes: invoiceConfig.customerNotes,
         paymentInstructions: invoiceConfig.paymentInstructions,
-        template: invoiceConfig.template
       };
 
       const response = await invoiceAPI.createInvoiceFromSale(saleId, invoiceData);
@@ -454,7 +412,7 @@ const GenerateInvoicePage = () => {
       </Card>
 
       {/* Cost Sheet Breakdown */}
-      {sale?.costSheetSnapshot && (
+      {Array.isArray(sale?.costSheetSnapshot?.components) && sale.costSheetSnapshot.components.length > 0 && (
         <Accordion 
           expanded={expandedSection === 'cost-breakdown'} 
           onChange={() => setExpandedSection(expandedSection === 'cost-breakdown' ? '' : 'cost-breakdown')}
@@ -468,27 +426,19 @@ const GenerateInvoicePage = () => {
                 <TableHead>
                   <TableRow>
                     <TableCell>Charge</TableCell>
-                    <TableCell>Group</TableCell>
                     <TableCell align="right">Amount</TableCell>
                     <TableCell align="right">GST</TableCell>
                     <TableCell align="right">Total</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {sale.costSheetSnapshot.components?.map((component, index) => {
+                  {sale.costSheetSnapshot.components.map((component, index) => {
                     const gstAmount = (component.amount * (component.gstRate || 0)) / 100;
                     const total = component.amount + gstAmount;
                     
                     return (
                       <TableRow key={index}>
-                        <TableCell>{component.name}</TableCell>
-                        <TableCell>
-                          <Chip 
-                            label={component.category} 
-                            size="small" 
-                            variant="outlined" 
-                          />
-                        </TableCell>
+                        <TableCell>{component.name || component.description}</TableCell>
                         <TableCell align="right">
                           {formatCurrency(component.amount)}
                         </TableCell>
@@ -551,7 +501,7 @@ const GenerateInvoicePage = () => {
         {/* Payment Terms */}
         <Grid item xs={12} md={6}>
           <FormControl fullWidth>
-            <InputLabel>Payment Terms (Days)</InputLabel>
+            <InputLabel>Pay within</InputLabel>
             <Select
               value={invoiceConfig.paymentTerms}
               onChange={(e) => handleConfigChange('paymentTerms', e.target.value)}
@@ -584,52 +534,6 @@ const GenerateInvoicePage = () => {
             onChange={(date) => handleConfigChange('dueDate', date)}
             renderInput={(params) => <TextField {...params} fullWidth />}
           />
-        </Grid>
-
-        {/* Template Selection */}
-        <Grid item xs={12}>
-          <Typography variant="subtitle1" gutterBottom>
-            Layout
-          </Typography>
-          <Grid container spacing={2}>
-            {INVOICE_TEMPLATES.map((template) => (
-              <Grid item xs={12} sm={6} md={4} key={template.templateId}>
-                <Card
-                  sx={{
-                    cursor: 'pointer',
-                    border: invoiceConfig.template.templateId === template.templateId
-                      ? `2px solid ${theme.palette.primary.main}`
-                      : '1px solid',
-                    borderColor: invoiceConfig.template.templateId === template.templateId
-                      ? 'primary.main'
-                      : 'divider',
-                    '&:hover': {
-                      borderColor: 'primary.main',
-                    },
-                  }}
-                  onClick={() => handleTemplateChange(template)}
-                >
-                  <CardContent>
-                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
-                      <Receipt sx={{ mr: 1, color: 'primary.main' }} />
-                      <Typography variant="subtitle2" fontWeight="bold">
-                        {TEMPLATE_LABELS[template.templateId] || template.templateName}
-                      </Typography>
-                      {invoiceConfig.template.templateId === template.templateId && (
-                        <CheckCircle 
-                          sx={{ ml: 'auto', color: 'primary.main' }} 
-                          fontSize="small" 
-                        />
-                      )}
-                    </Box>
-                    <Typography variant="body2" color="text.secondary">
-                      {template.description}
-                    </Typography>
-                  </CardContent>
-                </Card>
-              </Grid>
-            ))}
-          </Grid>
         </Grid>
 
         {/* Customer Notes */}
@@ -706,12 +610,6 @@ const GenerateInvoicePage = () => {
               <Typography variant="body2" color="text.secondary">Type of bill</Typography>
               <Typography variant="body1" fontWeight="bold">
                 {INVOICE_TYPES.find(t => t.value === invoiceConfig.type)?.label}
-              </Typography>
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <Typography variant="body2" color="text.secondary">Layout</Typography>
-              <Typography variant="body1" fontWeight="bold">
-                {TEMPLATE_LABELS[invoiceConfig.template.templateId] || invoiceConfig.template.templateName}
               </Typography>
             </Grid>
             <Grid item xs={12} sm={6}>

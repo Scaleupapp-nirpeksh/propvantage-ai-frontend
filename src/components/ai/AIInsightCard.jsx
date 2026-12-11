@@ -18,13 +18,13 @@ import AIScheduledPlaceholder from './AIScheduledPlaceholder';
 
 // Surface → display name for the header.
 const SURFACE_TITLE = {
-  pipeline_health:           'Pipeline insights',
-  commission_overview:       'Commission insights',
-  agent_performance:         'Agent insights',
-  developer_performance:     'Developer insights',
-  commission_reconciliation: 'Reconciliation insights',
-  weekly_digest:             'Weekly digest',
-  monthly_digest:            'Monthly digest',
+  pipeline_health:           'About your leads',
+  commission_overview:       'About your commission',
+  agent_performance:         'About your team',
+  developer_performance:     'About your developers',
+  commission_reconciliation: 'About commission owed and paid',
+  weekly_digest:             'Weekly summary',
+  monthly_digest:            'Monthly summary',
 };
 
 const SCHEDULED_SURFACES = new Set(['weekly_digest', 'monthly_digest']);
@@ -37,11 +37,11 @@ const formatRelative = (iso) => {
   const diffMs = now - then;
   const mins = Math.round(diffMs / 60000);
   if (mins < 1)  return 'just now';
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 60) return `${mins} min ago`;
   const hrs = Math.round(mins / 60);
-  if (hrs < 24)  return `${hrs}h ago`;
+  if (hrs < 24)  return `${hrs} hr ago`;
   const days = Math.round(hrs / 24);
-  return `${days}d ago`;
+  return days === 1 ? '1 day ago' : `${days} days ago`;
 };
 
 const AIInsightCard = ({ surface, range, compact = true, embedded = false, quotaExhausted = false, suppressQuotaError = false }) => {
@@ -59,7 +59,7 @@ const AIInsightCard = ({ surface, range, compact = true, embedded = false, quota
 
       if (!data) {
         setState('error');
-        setError('Empty insight response from server.');
+        setError('Nothing came back.');
         return;
       }
       if (data.validationResult?.failureReason === 'insufficient_data') {
@@ -91,15 +91,15 @@ const AIInsightCard = ({ surface, range, compact = true, embedded = false, quota
     <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
       <AutoAwesome sx={{ fontSize: 18, color: 'primary.main' }} />
       <Typography variant="subtitle2" sx={{ fontWeight: 700, flexGrow: 1 }}>
-        {SURFACE_TITLE[surface] || 'AI insights'}
+        {SURFACE_TITLE[surface] || 'Summary'}
       </Typography>
       {insight?.confidence && <AIConfidenceBadge level={insight.confidence} />}
       {insight?.generatedAt && (
-        <Tooltip title={new Date(insight.generatedAt).toLocaleString()}>
+        <Tooltip title={new Date(insight.generatedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}>
           <Typography variant="caption" color="text.secondary">{formatRelative(insight.generatedAt)}</Typography>
         </Tooltip>
       )}
-      <Tooltip title="Refresh from cache">
+      <Tooltip title="Refresh">
         <IconButton size="small" onClick={load}><Refresh sx={{ fontSize: 16 }} /></IconButton>
       </Tooltip>
     </Stack>
@@ -121,7 +121,7 @@ const AIInsightCard = ({ surface, range, compact = true, embedded = false, quota
       case 'loading':
         return (
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 1 }}>
-            <CircularProgress size={16} /><Typography variant="caption" color="text.secondary">Loading insight…</Typography>
+            <CircularProgress size={16} /><Typography variant="caption" color="text.secondary">Loading…</Typography>
           </Box>
         );
 
@@ -139,7 +139,7 @@ const AIInsightCard = ({ surface, range, compact = true, embedded = false, quota
           <Box sx={{ py: 2, textAlign: 'center' }}>
             <InfoOutlined sx={{ color: 'text.secondary', mb: 0.5 }} />
             <Typography variant="body2" color="text.secondary">
-              Not enough data to summarise yet. Add more prospects or activity — check back soon.
+              Not enough to go on yet. Add more leads and follow-ups, then look again.
             </Typography>
           </Box>
         );
@@ -153,7 +153,7 @@ const AIInsightCard = ({ surface, range, compact = true, embedded = false, quota
         if (suppressQuotaError) {
           return (
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', py: 0.5 }}>
-              AI commentary paused — daily quota reached.
+              Today's limit for summaries is used up.
             </Typography>
           );
         }
@@ -161,9 +161,9 @@ const AIInsightCard = ({ surface, range, compact = true, embedded = false, quota
           <Box sx={{ py: 2, textAlign: 'center' }}>
             <ErrorOutline color="warning" sx={{ mb: 0.5 }} />
             <Typography variant="body2" color="text.secondary">
-              Daily AI quota reached.{error?.resetsAt ? ` Resets at ${new Date(error.resetsAt).toLocaleString()}.` : ''}
+              Today's limit for summaries is used up.{error?.resetsAt ? ` It starts again at ${new Date(error.resetsAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}.` : ''}
             </Typography>
-            <Button size="small" sx={{ mt: 1, textTransform: 'none' }} onClick={load}>Retry</Button>
+            <Button size="small" sx={{ mt: 1, textTransform: 'none' }} onClick={load}>Try again</Button>
           </Box>
         );
 
@@ -173,9 +173,9 @@ const AIInsightCard = ({ surface, range, compact = true, embedded = false, quota
           <Box sx={{ py: 2, textAlign: 'center' }}>
             <ErrorOutline color="error" sx={{ mb: 0.5 }} />
             <Typography variant="body2" color="text.secondary">
-              Could not load AI commentary — {String(error || 'unknown error')}
+              We could not get this summary. Check your internet and try again.
             </Typography>
-            <Button size="small" sx={{ mt: 1, textTransform: 'none' }} onClick={load}>Retry</Button>
+            <Button size="small" sx={{ mt: 1, textTransform: 'none' }} onClick={load}>Try again</Button>
           </Box>
         );
     }

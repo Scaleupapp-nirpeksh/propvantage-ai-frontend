@@ -23,7 +23,7 @@ describe('Scorecard', () => {
   it('shows flag chip when flags present', () => {
     const flags = { staleLeads: [1, 2], overdueFollowUps: [3] };
     render(<Wrapper><Scorecard user={mockUser} metrics={mockMetrics} flags={flags} /></Wrapper>);
-    expect(screen.getByText(/flags/i)).toBeInTheDocument();
+    expect(screen.getByText(/warnings/i)).toBeInTheDocument();
   });
 
   it('shows correct % of target when attainment is an object { actual, target, pct }', () => {

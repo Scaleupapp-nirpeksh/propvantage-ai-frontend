@@ -104,7 +104,7 @@ const NotificationItem = ({ notification, onMarkRead, onDelete, compact = false 
 
         {!compact && actorName && (
           <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
-            by {actorName}
+            From {actorName}
           </Typography>
         )}
       </Box>
@@ -113,6 +113,7 @@ const NotificationItem = ({ notification, onMarkRead, onDelete, compact = false 
       {onDelete && (
         <IconButton
           size="small"
+          aria-label="Remove this alert"
           onClick={handleDelete}
           sx={{
             position: 'absolute',

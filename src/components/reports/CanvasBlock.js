@@ -31,7 +31,7 @@ const CanvasBlock = ({ block, images, themePreset, accentColor, isFirst, isLast,
       <Popover open={Boolean(anchor)} anchorEl={anchor} onClose={() => setAnchor(null)}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}>
         <Box sx={{ p: 1.5, display: 'flex', gap: 1, alignItems: 'center' }}>
-          <TextField size="small" label="Block title" value={title} onChange={(e) => setTitle(e.target.value)}
+          <TextField size="small" label="Section name" value={title} onChange={(e) => setTitle(e.target.value)}
             onKeyDown={(e) => { if (e.key === 'Enter') saveTitle(); }} autoFocus />
           <Button size="small" variant="contained" onClick={saveTitle}>Save</Button>
         </Box>

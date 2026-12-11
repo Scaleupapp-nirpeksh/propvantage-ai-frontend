@@ -101,7 +101,7 @@ const WorkspacePage = () => {
         exclusive
         onChange={handleViewModeChange}
         size="small"
-        aria-label="View mode"
+        aria-label="Which view to show"
         sx={{
           '& .MuiToggleButton-root': {
             textTransform: 'none',
@@ -111,7 +111,7 @@ const WorkspacePage = () => {
           },
         }}
       >
-        <ToggleButton value="my">My View</ToggleButton>
+        <ToggleButton value="my">My view</ToggleButton>
         <ToggleButton value="standard">Standard</ToggleButton>
       </ToggleButtonGroup>
     </Box>
@@ -137,8 +137,8 @@ const WorkspacePage = () => {
       {toggleBar}
 
       <PageHeader
-        title="My View"
-        subtitle="Your saved, filtered views across every module"
+        title="My view"
+        subtitle="The lists and numbers you picked, in one place"
         icon={ViewQuilt}
         actions={
           <>
@@ -196,8 +196,8 @@ const WorkspacePage = () => {
             Build your view
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 3, maxWidth: 520, mx: 'auto' }}>
-            Pin saved, filtered views from any module. Start from a suggestion for
-            your role, or build your own with the filter builder or plain English.
+            Pick the lists and numbers you want to see every day. Start with our
+            suggestions, or make your own.
           </Typography>
 
           {starters.length > 0 && (
@@ -231,7 +231,7 @@ const WorkspacePage = () => {
               onClick={() => setBuilderOpen(true)}
               sx={{ textTransform: 'none' }}
             >
-              Build my own
+              Make my own
             </Button>
           </Stack>
         </Paper>

@@ -6,20 +6,29 @@ import {
 } from '@mui/material';
 import { Search } from '@mui/icons-material';
 import { marketplaceAPI, partnershipAPI, portfolioAPI } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 
-const PROJECT_TYPE_OPTIONS = ['Residential', 'Commercial', 'Mixed Use', 'Plotted', 'Villa'];
-const PROJECT_STATUS_OPTIONS = ['Pre-Launch', 'Launched', 'Under Construction', 'Ready to Move', 'Completed'];
+// These are the project type and stage values the server stores.
+const PROJECT_TYPE_OPTIONS = ['apartment', 'villa', 'plot', 'commercial'];
+const PROJECT_STATUS_OPTIONS = ['pre-launch', 'launched', 'under-construction', 'completed'];
 const PAGE_LIMIT = 12;
+// Plain words for project type and stage (the values sent to the server stay).
+const PROJECT_WORDS = {
+  apartment: 'Flats', villa: 'Villas', plot: 'Plots', commercial: 'Shops and offices',
+  planning: 'Planning', 'pre-launch': 'Before launch', launched: 'Launched',
+  'under-construction': 'Being built', completed: 'Completed', 'on-hold': 'On hold',
+};
+const projectWord = (v) => PROJECT_WORDS[v] || v;
 
 const fmt = (n) => (n == null ? '—' : `₹${(Number(n) / 10000000).toFixed(2)} Cr`);
 
 const STATUS_CHIP = {
-  none: { label: 'Not connected', color: 'default' },
-  pending: { label: 'Application pending', color: 'warning' },
-  active: { label: 'Active partner', color: 'success' },
-  rejected: { label: 'Rejected', color: 'error' },
-  suspended: { label: 'Suspended', color: 'warning' },
-  terminated: { label: 'Terminated', color: 'default' },
+  none: { label: 'Not working together', color: 'default' },
+  pending: { label: 'Waiting for reply', color: 'warning' },
+  active: { label: 'Working together', color: 'success' },
+  rejected: { label: 'Not accepted', color: 'error' },
+  suspended: { label: 'Paused', color: 'warning' },
+  terminated: { label: 'Ended', color: 'default' },
 };
 
 const StatusBadge = ({ status }) => {
@@ -61,7 +70,7 @@ const CpMarketplacePage = () => {
         const d = res.data?.data || {};
         setData({ developers: d.developers || [], total: d.total || 0 });
       })
-      .catch(() => setError('Could not load the developer marketplace.'))
+      .catch(() => setError('We could not show the developers. Check your internet and try again.'))
       .finally(() => setLoading(false));
   }, [filters, page]);
 
@@ -80,7 +89,7 @@ const CpMarketplacePage = () => {
     setApplyOk('');
     portfolioAPI.getPortfolio(dev.organizationId)
       .then((res) => setPortfolio(res.data?.data || null))
-      .catch(() => setPortfolioError('Could not load this developer’s portfolio.'))
+      .catch(() => setPortfolioError('We could not show this developer’s projects. Try again.'))
       .finally(() => setPortfolioLoading(false));
   };
 
@@ -105,7 +114,7 @@ const CpMarketplacePage = () => {
         message: applyMessage,
       });
       setApplyOpen(false);
-      setApplyOk('Application sent. The developer will review your request.');
+      setApplyOk('Request sent. The developer will reply.');
       // Update card + selected status locally.
       setData((d) => ({
         ...d,
@@ -114,7 +123,7 @@ const CpMarketplacePage = () => {
       }));
       setSelected((s) => (s ? { ...s, partnershipStatus: 'pending' } : s));
     } catch (err) {
-      setApplyError(err.response?.data?.message || 'Could not send your application.');
+      setApplyError(serverReason(err, 'We could not send your request. Try again.'));
     } finally {
       setApplying(false);
     }
@@ -124,9 +133,9 @@ const CpMarketplacePage = () => {
 
   return (
     <Box>
-      <Typography variant="h5" sx={{ fontWeight: 700 }}>Developer Marketplace</Typography>
+      <Typography variant="h5" sx={{ fontWeight: 700 }}>Find developers</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-        Discover real-estate developers and apply to partner with them.
+        See developers and their projects, and ask to work with them.
       </Typography>
 
       {/* Filters */}
@@ -134,7 +143,7 @@ const CpMarketplacePage = () => {
         <CardContent>
           <Grid container spacing={2}>
             <Grid item xs={12} md={4}>
-              <TextField fullWidth size="small" label="Search developers" value={filters.q}
+              <TextField fullWidth size="small" label="Developer name" value={filters.q}
                 onChange={setFilter('q')}
                 InputProps={{ startAdornment: (
                   <InputAdornment position="start"><Search fontSize="small" /></InputAdornment>
@@ -148,22 +157,22 @@ const CpMarketplacePage = () => {
               <TextField fullWidth size="small" select label="Project type" value={filters.projectType}
                 onChange={setFilter('projectType')}>
                 <MenuItem value="">Any</MenuItem>
-                {PROJECT_TYPE_OPTIONS.map((t) => <MenuItem key={t} value={t}>{t}</MenuItem>)}
+                {PROJECT_TYPE_OPTIONS.map((t) => <MenuItem key={t} value={t}>{projectWord(t)}</MenuItem>)}
               </TextField>
             </Grid>
             <Grid item xs={12} sm={6} md={2}>
-              <TextField fullWidth size="small" select label="Project status" value={filters.projectStatus}
+              <TextField fullWidth size="small" select label="Project stage" value={filters.projectStatus}
                 onChange={setFilter('projectStatus')}>
                 <MenuItem value="">Any</MenuItem>
-                {PROJECT_STATUS_OPTIONS.map((s) => <MenuItem key={s} value={s}>{s}</MenuItem>)}
+                {PROJECT_STATUS_OPTIONS.map((s) => <MenuItem key={s} value={s}>{projectWord(s)}</MenuItem>)}
               </TextField>
             </Grid>
             <Grid item xs={6} sm={3} md={1}>
-              <TextField fullWidth size="small" type="number" label="Min ₹" value={filters.priceMin}
+              <TextField fullWidth size="small" type="number" label="Lowest price ₹" value={filters.priceMin}
                 onChange={setFilter('priceMin')} />
             </Grid>
             <Grid item xs={6} sm={3} md={1}>
-              <TextField fullWidth size="small" type="number" label="Max ₹" value={filters.priceMax}
+              <TextField fullWidth size="small" type="number" label="Highest price ₹" value={filters.priceMax}
                 onChange={setFilter('priceMax')} />
             </Grid>
           </Grid>
@@ -176,7 +185,7 @@ const CpMarketplacePage = () => {
       {loading ? (
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress /></Box>
       ) : data.developers.length === 0 ? (
-        <Alert severity="info">No developers match your search. Try adjusting the filters.</Alert>
+        <Alert severity="info">No developers found. Try a different city or type.</Alert>
       ) : (
         <>
           <Grid container spacing={2}>
@@ -207,12 +216,12 @@ const CpMarketplacePage = () => {
                         </Typography>
                       )}
                       <Typography variant="caption" color="text.secondary">
-                        {dev.publishedProjectCount ?? 0} published project
+                        {dev.publishedProjectCount ?? 0} project
                         {dev.publishedProjectCount === 1 ? '' : 's'}
                       </Typography>
                       <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', mt: 1 }}>
                         {(dev.projectTypes || []).slice(0, 4).map((t) => (
-                          <Chip key={t} size="small" variant="outlined" label={t} />
+                          <Chip key={t} size="small" variant="outlined" label={projectWord(t)} />
                         ))}
                       </Box>
                       <Box sx={{ mt: 1.5 }}>
@@ -261,9 +270,9 @@ const CpMarketplacePage = () => {
                     </Box>
                   </Box>
                   <Divider sx={{ mb: 2 }} />
-                  <Typography variant="subtitle2" sx={{ mb: 1 }}>Published projects</Typography>
+                  <Typography variant="subtitle2" sx={{ mb: 1 }}>Projects</Typography>
                   {(portfolio.projects || []).length === 0 ? (
-                    <Alert severity="info">This developer has not published any projects yet.</Alert>
+                    <Alert severity="info">This developer has not shown any projects yet.</Alert>
                   ) : (
                     <Grid container spacing={2}>
                       {portfolio.projects.map((p) => (
@@ -277,8 +286,8 @@ const CpMarketplacePage = () => {
                             <CardContent>
                               <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>{p.name}</Typography>
                               <Box sx={{ display: 'flex', gap: 0.5, my: 1, flexWrap: 'wrap' }}>
-                                {p.type && <Chip size="small" label={p.type} />}
-                                {p.status && <Chip size="small" label={p.status} />}
+                                {p.type && <Chip size="small" label={projectWord(p.type)} />}
+                                {p.status && <Chip size="small" label={projectWord(p.status)} />}
                               </Box>
                               <Typography variant="body2" color="text.secondary">
                                 {[p.location?.area, p.location?.city].filter(Boolean).join(', ')}
@@ -299,7 +308,7 @@ const CpMarketplacePage = () => {
                   )}
                 </Box>
               ) : (
-                <Alert severity="info">No portfolio details available.</Alert>
+                <Alert severity="info">Nothing to show for this developer yet.</Alert>
               )}
             </DialogContent>
             <DialogActions sx={{ px: 3, py: 2 }}>
@@ -308,7 +317,7 @@ const CpMarketplacePage = () => {
               </Box>
               <Button onClick={closeDetail}>Close</Button>
               {selected.partnershipStatus === 'none' && (
-                <Button variant="contained" onClick={openApply}>Apply to partner</Button>
+                <Button variant="contained" onClick={openApply}>Ask to work together</Button>
               )}
             </DialogActions>
           </>
@@ -317,18 +326,18 @@ const CpMarketplacePage = () => {
 
       {/* Apply dialog */}
       <Dialog open={applyOpen} onClose={() => !applying && setApplyOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Apply to partner with {selected?.name}</DialogTitle>
+        <DialogTitle>Ask to work with {selected?.name}</DialogTitle>
         <DialogContent dividers>
           {applyError && <Alert severity="error" sx={{ mb: 2 }}>{applyError}</Alert>}
           <TextField fullWidth multiline minRows={4} label="Message to the developer"
-            placeholder="Introduce your firm and why you'd like to partner."
+            placeholder="Say who you are and which areas you cover."
             value={applyMessage} onChange={(e) => setApplyMessage(e.target.value)}
             disabled={applying} />
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
           <Button onClick={() => setApplyOpen(false)} disabled={applying}>Cancel</Button>
           <Button variant="contained" onClick={submitApply} disabled={applying}>
-            {applying ? 'Sending…' : 'Send application'}
+            {applying ? 'Sending…' : 'Send request'}
           </Button>
         </DialogActions>
       </Dialog>

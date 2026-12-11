@@ -157,7 +157,7 @@ const MessageList = ({
       {(!messages || messages.length === 0) && !loading && (
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
           <Typography variant="body2" color="text.secondary">
-            No messages yet. Start the conversation!
+            No messages yet. Say hello.
           </Typography>
         </Box>
       )}

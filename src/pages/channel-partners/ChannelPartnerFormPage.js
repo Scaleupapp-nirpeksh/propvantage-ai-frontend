@@ -5,9 +5,10 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   Box, Typography, TextField, MenuItem, Button, Grid, Card, CardContent,
-  Stack, Divider, Table, TableBody, TableCell, TableHead, TableRow, Alert,
+  Stack, Collapse, Table, TableBody, TableCell, TableHead, TableRow, Alert,
   CircularProgress, Dialog, DialogTitle, DialogContent, DialogActions, Autocomplete,
 } from '@mui/material';
+import { ExpandMore, ExpandLess } from '@mui/icons-material';
 import { channelPartnerAPI, projectAPI } from '../../services/api';
 import { serverReason } from '../../utils/plainError';
 
@@ -36,6 +37,7 @@ const ChannelPartnerFormPage = () => {
   const [agentDialog, setAgentDialog] = useState(false);
   const [agentForm, setAgentForm] = useState({ name: '', email: '', phone: '', reraAgentNumber: '' });
   const [projects, setProjects] = useState([]);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   useEffect(() => {
     projectAPI.getProjects()
@@ -130,44 +132,18 @@ const ChannelPartnerFormPage = () => {
 
       <Card sx={{ mb: 3 }}>
         <CardContent>
-          <Typography variant="h6" sx={{ fontWeight: 600, mb: 2 }}>Firm details</Typography>
           <Grid container spacing={2}>
-            <Grid item xs={12} sm={6}>
+            <Grid item xs={12}>
               <TextField fullWidth label="Firm name" required value={form.firmName}
                 onChange={(e) => setField('firmName', e.target.value)} />
             </Grid>
             <Grid item xs={12} sm={6}>
-              <TextField fullWidth select label="Status" value={form.status}
-                onChange={(e) => setField('status', e.target.value)}>
-                <MenuItem value="active">Active</MenuItem>
-                <MenuItem value="suspended">On hold</MenuItem>
-                <MenuItem value="blacklisted">Blocked</MenuItem>
-              </TextField>
+              <TextField fullWidth label="Contact person" value={form.primaryContact.name}
+                onChange={(e) => setField('primaryContact.name', e.target.value)} />
             </Grid>
             <Grid item xs={12} sm={6}>
-              <TextField fullWidth select label="Type of broker" value={form.category}
-                onChange={(e) => setField('category', e.target.value)}>
-                <MenuItem value="broker_firm">Broker firm</MenuItem>
-                <MenuItem value="individual_agent">Single agent</MenuItem>
-                <MenuItem value="corporate">Company</MenuItem>
-                <MenuItem value="digital_aggregator">Property website</MenuItem>
-              </TextField>
-            </Grid>
-            <Grid item xs={12} sm={4}>
-              <TextField fullWidth label="RERA registration no." value={form.reraRegistrationNumber}
-                onChange={(e) => setField('reraRegistrationNumber', e.target.value)} />
-            </Grid>
-            <Grid item xs={12} sm={4}>
-              <TextField fullWidth label="PAN" value={form.pan}
-                onChange={(e) => setField('pan', e.target.value)} />
-            </Grid>
-            <Grid item xs={12} sm={4}>
-              <TextField fullWidth label="GSTIN" value={form.gstin}
-                onChange={(e) => setField('gstin', e.target.value)} />
-            </Grid>
-            <Grid item xs={12}>
-              <TextField fullWidth label="Address" value={form.address}
-                onChange={(e) => setField('address', e.target.value)} />
+              <TextField fullWidth label="Phone" value={form.primaryContact.phone}
+                onChange={(e) => setField('primaryContact.phone', e.target.value)} />
             </Grid>
             <Grid item xs={12}>
               <Autocomplete
@@ -185,53 +161,93 @@ const ChannelPartnerFormPage = () => {
             </Grid>
           </Grid>
 
-          <Divider sx={{ my: 2 }} />
-          <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>Main contact</Typography>
-          <Grid container spacing={2}>
-            <Grid item xs={12} sm={4}>
-              <TextField fullWidth label="Name" value={form.primaryContact.name}
-                onChange={(e) => setField('primaryContact.name', e.target.value)} />
+          <Button
+            size="small"
+            sx={{ mt: 2 }}
+            onClick={() => setMoreOpen((o) => !o)}
+            endIcon={moreOpen ? <ExpandLess /> : <ExpandMore />}
+          >
+            More details
+          </Button>
+          <Collapse in={moreOpen} unmountOnExit>
+            <Grid container spacing={2} sx={{ mt: 0 }}>
+              <Grid item xs={12} sm={6}>
+                <TextField fullWidth select label="Status" value={form.status}
+                  onChange={(e) => setField('status', e.target.value)}
+                  helperText="Only an active broker can be chosen on a new lead or booking. On hold and Blocked both stop that.">
+                  <MenuItem value="active">Active</MenuItem>
+                  <MenuItem value="suspended">On hold</MenuItem>
+                  <MenuItem value="blacklisted">Blocked</MenuItem>
+                </TextField>
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <TextField fullWidth select label="Type of broker" value={form.category}
+                  onChange={(e) => setField('category', e.target.value)}
+                  helperText="Only used to group brokers in reports.">
+                  <MenuItem value="broker_firm">Broker firm</MenuItem>
+                  <MenuItem value="individual_agent">Single agent</MenuItem>
+                  <MenuItem value="corporate">Company</MenuItem>
+                  <MenuItem value="digital_aggregator">Property website</MenuItem>
+                </TextField>
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <TextField fullWidth label="Email" value={form.primaryContact.email}
+                  onChange={(e) => setField('primaryContact.email', e.target.value)} />
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <TextField fullWidth label="RERA registration no." value={form.reraRegistrationNumber}
+                  onChange={(e) => setField('reraRegistrationNumber', e.target.value)} />
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <TextField fullWidth label="PAN" value={form.pan}
+                  onChange={(e) => setField('pan', e.target.value)} />
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <TextField fullWidth label="GSTIN" value={form.gstin}
+                  onChange={(e) => setField('gstin', e.target.value)} />
+              </Grid>
+              <Grid item xs={12}>
+                <TextField fullWidth label="Address" value={form.address}
+                  onChange={(e) => setField('address', e.target.value)} />
+              </Grid>
+              <Grid item xs={12}>
+                <Typography variant="subtitle2">Bank details (to pay commission)</Typography>
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <TextField fullWidth label="Account holder name" value={form.bankDetails.accountName}
+                  onChange={(e) => setField('bankDetails.accountName', e.target.value)} />
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <TextField fullWidth label="Account number" value={form.bankDetails.accountNumber}
+                  onChange={(e) => setField('bankDetails.accountNumber', e.target.value)} />
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <TextField fullWidth label="IFSC code" value={form.bankDetails.ifsc}
+                  onChange={(e) => setField('bankDetails.ifsc', e.target.value)} />
+              </Grid>
+              <Grid item xs={12} sm={6}>
+                <TextField fullWidth label="Bank name" value={form.bankDetails.bankName}
+                  onChange={(e) => setField('bankDetails.bankName', e.target.value)} />
+              </Grid>
+              <Grid item xs={12}>
+                <TextField fullWidth multiline rows={2} label="Agreement notes" value={form.agreementNotes}
+                  onChange={(e) => setField('agreementNotes', e.target.value)} />
+              </Grid>
             </Grid>
-            <Grid item xs={12} sm={4}>
-              <TextField fullWidth label="Email" value={form.primaryContact.email}
-                onChange={(e) => setField('primaryContact.email', e.target.value)} />
-            </Grid>
-            <Grid item xs={12} sm={4}>
-              <TextField fullWidth label="Phone" value={form.primaryContact.phone}
-                onChange={(e) => setField('primaryContact.phone', e.target.value)} />
-            </Grid>
-          </Grid>
-
-          <Divider sx={{ my: 2 }} />
-          <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>Bank details (to pay commission)</Typography>
-          <Grid container spacing={2}>
-            <Grid item xs={12} sm={6}>
-              <TextField fullWidth label="Account holder name" value={form.bankDetails.accountName}
-                onChange={(e) => setField('bankDetails.accountName', e.target.value)} />
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <TextField fullWidth label="Account number" value={form.bankDetails.accountNumber}
-                onChange={(e) => setField('bankDetails.accountNumber', e.target.value)} />
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <TextField fullWidth label="IFSC code" value={form.bankDetails.ifsc}
-                onChange={(e) => setField('bankDetails.ifsc', e.target.value)} />
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <TextField fullWidth label="Bank name" value={form.bankDetails.bankName}
-                onChange={(e) => setField('bankDetails.bankName', e.target.value)} />
-            </Grid>
-            <Grid item xs={12}>
-              <TextField fullWidth multiline rows={2} label="Agreement notes" value={form.agreementNotes}
-                onChange={(e) => setField('agreementNotes', e.target.value)} />
-            </Grid>
-          </Grid>
+          </Collapse>
 
           <Stack direction="row" spacing={2} sx={{ mt: 3 }}>
             <Button variant="contained" onClick={save} disabled={saving}>
               {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Add broker'}
             </Button>
-            <Button onClick={() => navigate('/channel-partners')} disabled={saving}>Cancel</Button>
+            <Button onClick={() => navigate('/channel-partners')} disabled={saving}>
+              {isEdit ? 'Back to brokers' : 'Cancel'}
+            </Button>
+            {isEdit && (
+              <Button onClick={() => navigate(`/channel-partners/commission-records?broker=${id}`)} disabled={saving}>
+                See commission
+              </Button>
+            )}
           </Stack>
         </CardContent>
       </Card>

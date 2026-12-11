@@ -32,7 +32,7 @@ const Pan = ({ value }) => {
   return (
     <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5 }}>
       <span style={{ fontFamily: 'monospace' }}>{show ? value : maskPan(value)}</span>
-      <Tooltip title={show ? 'Hide' : 'Show'}><IconButton size="small" onClick={() => setShow((s) => !s)}>{show ? <VisibilityOff sx={{ fontSize: 16 }} /> : <Visibility sx={{ fontSize: 16 }} />}</IconButton></Tooltip>
+      <Tooltip title={show ? 'Hide' : 'Show'}><IconButton size="small" aria-label={show ? 'Hide PAN' : 'Show PAN'} onClick={() => setShow((s) => !s)}>{show ? <VisibilityOff sx={{ fontSize: 16 }} /> : <Visibility sx={{ fontSize: 16 }} />}</IconButton></Tooltip>
     </Box>
   );
 };
@@ -43,23 +43,23 @@ export const BuyerProfileCard = ({ lead }) => {
   return (
     <Card>
       <CardContent>
-        <Title icon={Badge}>Buyer profile</Title>
+        <Title icon={Badge}>More about this person</Title>
         <Grid container spacing={2}>
-          <Field label="Profile / company" value={lead.profile?.company} />
+          <Field label="Company or work" value={lead.profile?.company} />
           <Field label="Category" value={lead.profile?.category} />
           <Field label="Date of birth" value={fmtDate(lead.profile?.dateOfBirth)} />
           <Field label="Anniversary" value={fmtDate(lead.profile?.anniversaryDate)} />
-          <Field label="Alternate phone" value={lead.alternatePhone} />
+          <Field label="Other phone" value={lead.alternatePhone} />
           <Field label="PAN" value={lead.kyc?.pan ? <Pan value={lead.kyc.pan} /> : null} />
           <Field label="Aadhaar" value={lead.kyc?.aadhaarLast4 ? `•••• •••• ${lead.kyc.aadhaarLast4}` : null} />
-          <Field label="KYC" value={lead.kyc?.status ? <Chip size="small" label={lead.kyc.status} color={/complete/i.test(lead.kyc.status) ? 'success' : 'default'} variant="outlined" /> : null} />
+          <Field label="ID papers" value={lead.kyc?.status ? <Chip size="small" label={lead.kyc.status} color={/complete/i.test(lead.kyc.status) ? 'success' : 'default'} variant="outlined" /> : null} />
           <Field label="Address" value={lead.address} md={12} />
-          <Field label="Reason lost" value={lead.lostReason} md={12} />
+          <Field label="Why the lead was lost" value={lead.lostReason} md={12} />
         </Grid>
         {co.length > 0 && (
           <>
             <Divider sx={{ my: 2 }} />
-            <Typography variant="subtitle2" sx={{ mb: 1 }}>Co-applicants</Typography>
+            <Typography variant="subtitle2" sx={{ mb: 1 }}>Joint buyers</Typography>
             <Stack spacing={1.5}>
               {co.map((c, i) => (
                 <Grid container spacing={2} key={`${c.name}${i}`}>
@@ -90,41 +90,41 @@ export const UnitSourceDetailCard = ({ unit }) => {
   return (
     <Card>
       <CardContent>
-        <Title icon={SquareFoot}>Register detail</Title>
-        {unit.pricing?.estimated && <Alert severity="warning" sx={{ mb: 2 }}>No rate was supplied for this apartment — its price is an estimate at the tower&apos;s median achieved rate. Replace it once the rate card is available.</Alert>}
+        <Title icon={SquareFoot}>More about this flat</Title>
+        {unit.pricing?.estimated && <Alert severity="warning" sx={{ mb: 2 }}>No rate was given for this flat, so its price is a guess based on other flats sold in this tower. Change it when you have the real rate.</Alert>}
         <Grid container spacing={2}>
-          <Field label="Habitable floor" value={unit.habitableFloor} />
-          <Field label="Typology" value={unit.isRefuge ? 'Refuge floor' : unit.typology} />
+          <Field label="Floor people live on" value={unit.habitableFloor} />
+          <Field label="Flat type" value={unit.isRefuge ? 'Refuge floor' : unit.typology} />
           <Field label="Floor height" value={unit.heightMeters ? `${unit.heightMeters} m` : null} />
           <Field label="Total area" value={sqm(a.totalSqm)} />
           <Field label="RERA carpet" value={sqm(a.reraCarpetSqm)} />
           <Field label="Deck" value={sqm(a.deckSqm)} />
-          <Field label="Utility" value={sqm(a.utilitySqm)} />
+          <Field label="Utility area" value={sqm(a.utilitySqm)} />
           <Field label="Servant room" value={sqm(a.servantSqm)} />
           <Field label="Drying area" value={sqm(a.dryingSqm)} />
           <Field label="Parking" value={has(unit.parkingSplit) ? [unit.parkingSplit.single ? `${unit.parkingSplit.single} single` : null, unit.parkingSplit.tandem ? `${unit.parkingSplit.tandem} tandem` : null].filter(Boolean).join(' · ') : null} />
-          <Field label="Agreement rate" value={unit.pricing?.agreementPsf ? `${fmtINR(unit.pricing.agreementPsf)} psf${unit.pricing.estimated ? ' (est.)' : ''}` : null} />
-          <Field label="All-in rate" value={unit.pricing?.allInPsf ? `${fmtINR(unit.pricing.allInPsf)} psf` : null} />
-          <Field label="Remarks" value={unit.remarks} md={12} />
+          <Field label="Agreement rate" value={unit.pricing?.agreementPsf ? `${fmtINR(unit.pricing.agreementPsf)} per sq ft${unit.pricing.estimated ? ' (guess)' : ''}` : null} />
+          <Field label="Rate with all charges" value={unit.pricing?.allInPsf ? `${fmtINR(unit.pricing.allInPsf)} per sq ft` : null} />
+          <Field label="Notes" value={unit.remarks} md={12} />
         </Grid>
         {hold.type && (
           <>
             <Divider sx={{ my: 2 }} />
-            <Typography variant="subtitle2" sx={{ mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}><PauseCircleOutline fontSize="small" color="warning" />On hold · {hold.type === 'EOI' ? 'Expression of interest' : hold.type}</Typography>
+            <Typography variant="subtitle2" sx={{ mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}><PauseCircleOutline fontSize="small" color="warning" />On hold · {hold.type === 'EOI' ? 'Someone has shown interest' : hold.type}</Typography>
             <Grid container spacing={2}>
-              <Field label="Client" value={hold.clientName || (hold.lead?.firstName ? `${hold.lead.firstName} ${hold.lead.lastName || ''}` : null)} />
+              <Field label="Held for" value={hold.clientName || (hold.lead?.firstName ? `${hold.lead.firstName} ${hold.lead.lastName || ''}` : null)} />
               <Field label="Since" value={fmtDate(hold.since)} />
               <Field label="Token received" value={fmtINR(hold.tokenAmount)} />
-              <Field label="Agreed value" value={fmtCr(hold.agreedValue)} />
-              <Field label="Closing manager" value={hold.closingManagerName} />
-              <Field label="Remarks" value={hold.remarks} md={12} />
+              <Field label="Price agreed" value={fmtCr(hold.agreedValue)} />
+              <Field label="Handled by" value={hold.closingManagerName} />
+              <Field label="Notes" value={hold.remarks} md={12} />
             </Grid>
           </>
         )}
         {wait.length > 0 && (
           <>
             <Divider sx={{ my: 2 }} />
-            <Typography variant="subtitle2" sx={{ mb: 1 }}>Waitlist</Typography>
+            <Typography variant="subtitle2" sx={{ mb: 1 }}>Others waiting for this flat</Typography>
             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75 }}>{wait.map((w, i) => <Chip key={i} size="small" variant="outlined" label={[w.name, w.note].filter(Boolean).join(' — ')} />)}</Box>
           </>
         )}
@@ -135,8 +135,8 @@ export const UnitSourceDetailCard = ({ unit }) => {
 
 /* ── Booking: desk checklist, deal detail, sales-vs-audit status ────────────── */
 const STEPS = [
-  ['costSheet', 'Cost sheet'], ['bookingForm', 'Booking form'], ['kyc', 'KYC'], ['token', 'Token'], ['gstOnToken', 'GST on token'], ['bookingAmount', 'Booking amount'],
-  ['gstOnBookingAmount', 'GST on booking amount'], ['reversePayment', 'Reverse payment'], ['registration', 'Registration'], ['erpUpload', 'ERP upload'],
+  ['costSheet', 'Cost sheet'], ['bookingForm', 'Booking form'], ['kyc', 'ID papers'], ['token', 'Token money'], ['gstOnToken', 'GST on token'], ['bookingAmount', 'Booking amount'],
+  ['gstOnBookingAmount', 'GST on booking amount'], ['reversePayment', 'Money returned'], ['registration', 'Registration'], ['erpUpload', 'Entered in accounts software'],
 ];
 const stepColor = (v) => (/^y/i.test(v) ? 'success' : /^n\/?a/i.test(v) ? 'default' : /^n/i.test(v) ? 'warning' : 'default');
 
@@ -150,28 +150,28 @@ export const BookingTrackerCard = ({ sale }) => {
   return (
     <Card>
       <CardContent>
-        <Title icon={FactCheck}>Booking desk tracker{tracked ? ` · ${done} of ${tracked} done` : ''}</Title>
-        {tracked > 0 && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mb: 2 }}>{STEPS.filter(([k]) => t[k]).map(([k, label]) => <Chip key={k} size="small" color={stepColor(t[k])} variant={/^y/i.test(t[k]) ? 'filled' : 'outlined'} label={`${label}: ${/^y/i.test(t[k]) ? 'Yes' : /^n\/?a/i.test(t[k]) ? 'N/A' : /^n/i.test(t[k]) ? 'Pending' : t[k]}`} />)}</Box>}
+        <Title icon={FactCheck}>Booking steps{tracked ? ` · ${done} of ${tracked} done` : ''}</Title>
+        {tracked > 0 && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mb: 2 }}>{STEPS.filter(([k]) => t[k]).map(([k, label]) => <Chip key={k} size="small" color={stepColor(t[k])} variant={/^y/i.test(t[k]) ? 'filled' : 'outlined'} label={`${label}: ${/^y/i.test(t[k]) ? 'Yes' : /^n\/?a/i.test(t[k]) ? 'Not needed' : /^n/i.test(t[k]) ? 'Not done' : t[k]}`} />)}</Box>}
         <Grid container spacing={2}>
-          <Field label="System status" value={t.systemLive} />
+          <Field label="In the system" value={t.systemLive} />
           <Field label="Waiting on" value={t.dependency} />
-          <Field label="Source" value={[sale.sourceType, sale.sourceName].filter(Boolean).join(' · ')} />
-          <Field label="Closing manager" value={sale.closingManagerName} />
-          <Field label="Sourcing manager" value={sale.sourcingManagerName} />
+          <Field label="Came from" value={[sale.sourceType, sale.sourceName].filter(Boolean).join(' · ')} />
+          <Field label="Booking handled by" value={sale.closingManagerName} />
+          <Field label="Lead brought by" value={sale.sourcingManagerName} />
           <Field label="Token amount" value={fmtINR(sale.tokenAmount)} />
-          <Field label="All-in value" value={fmtCr(sale.allInValue)} />
+          <Field label="Value with all charges" value={fmtCr(sale.allInValue)} />
           <Field label="Stamp duty" value={fmtINR(sale.stampDuty)} />
-          <Field label="Agreement rate" value={sale.agreementValuePsf ? `${fmtINR(sale.agreementValuePsf)} psf` : null} />
-          <Field label="Sales remarks" value={t.salesRemarks} md={6} />
-          <Field label="CRM remarks" value={t.crmRemarks} md={6} />
+          <Field label="Agreement rate" value={sale.agreementValuePsf ? `${fmtINR(sale.agreementValuePsf)} per sq ft` : null} />
+          <Field label="Sales team notes" value={t.salesRemarks} md={6} />
+          <Field label="Buyer care team notes" value={t.crmRemarks} md={6} />
         </Grid>
         {(ext.sales || ext.audit) && (
           <>
             <Divider sx={{ my: 2 }} />
-            <Typography variant="subtitle2" sx={{ mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}><CompareArrows fontSize="small" color={mismatch ? 'warning' : 'action'} />Status reconciliation</Typography>
+            <Typography variant="subtitle2" sx={{ mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}><CompareArrows fontSize="small" color={mismatch ? 'warning' : 'action'} />Do the two files agree?</Typography>
             <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
-              <Chip size="small" label={`Sales: ${ext.sales || '—'}`} /><Chip size="small" label={`Audit file: ${ext.audit || '—'}`} color={mismatch ? 'warning' : 'default'} />
-              {mismatch && <Typography variant="caption" color="warning.main">The two records disagree</Typography>}
+              <Chip size="small" label={`Sales file: ${ext.sales || '—'}`} /><Chip size="small" label={`Audit file: ${ext.audit || '—'}`} color={mismatch ? 'warning' : 'default'} />
+              {mismatch && <Typography variant="caption" color="warning.main">The two files do not agree</Typography>}
             </Stack>
             {ext.auditRemarks && <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>{ext.auditRemarks}</Typography>}
           </>

@@ -79,7 +79,7 @@ describe('MemberDetailDrawer', () => {
     );
     await screen.findAllByText('Rina Kapoor');
     // salesValue 2500000 → ₹25.00 L
-    expect(screen.getAllByText(/₹25\.00 L/).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/₹25\.00 lakh/).length).toBeGreaterThanOrEqual(1);
   });
 
   it('renders the member role', async () => {
@@ -103,7 +103,7 @@ describe('MemberDetailDrawer', () => {
         <MemberDetailDrawer open userId="u99" range="this_month" onClose={jest.fn()} />
       </Wrapper>
     );
-    expect(await screen.findByText(/do not have permission/i)).toBeInTheDocument();
+    expect(await screen.findByText(/not allowed to see this person/i)).toBeInTheDocument();
   });
 
   it('does not render drawer content when closed', () => {

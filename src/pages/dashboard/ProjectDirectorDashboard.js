@@ -23,13 +23,6 @@ import {
   CircularProgress,
   Tooltip,
   Fade,
-  Badge,
-  List,
-  ListItem,
-  ListItemIcon,
-  ListItemText,
-  ListItemSecondaryAction,
-  Divider,
   Table,
   TableBody,
   TableCell,
@@ -43,13 +36,10 @@ import {
   Business,
   Timeline,
   Assessment,
-  Warning,
-  CheckCircle,
   Refresh,
   Visibility,
   Domain,
   Apartment,
-  NotificationsActive,
   ArrowUpward,
   ArrowDownward,
   LocationOn,
@@ -59,6 +49,7 @@ import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, Tooltip a
 import { useAuth } from '../../context/AuthContext';
 import { useProjectContext } from '../../context/ProjectContext';
 import { projectAPI } from '../../services/api';
+import { getStatusConfig } from '../../constants/statusConfig';
 
 // =============================================================================
 // CONSTANTS & HELPERS
@@ -116,7 +107,7 @@ const ProjectKPICard = ({ title, value, subtitle, change, icon: Icon, color = 'p
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Box sx={{ flex: 1 }}>
               <CircularProgress size={24} />
-              <Typography variant="h6" sx={{ mt: 1 }}>Loading...</Typography>
+              <Typography variant="h6" sx={{ mt: 1 }}>Getting numbers...</Typography>
             </Box>
             <Avatar sx={{ bgcolor: `${color}.main` }}>
               <Icon />
@@ -175,7 +166,7 @@ const ProjectKPICard = ({ title, value, subtitle, change, icon: Icon, color = 'p
                   sx={{ height: 6, borderRadius: 3 }}
                 />
                 <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
-                  {formatPercentage(progress)} Complete
+                  {formatPercentage(progress)} built
                 </Typography>
               </Box>
             )}
@@ -194,7 +185,7 @@ const ProjectStatusChart = ({ projects, isLoading }) => {
   if (isLoading) {
     return (
       <Card>
-        <CardHeader title="Project Status Distribution" />
+        <CardHeader title="Projects by stage" />
         <CardContent>
           <Box sx={{ height: 300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <CircularProgress />
@@ -212,7 +203,7 @@ const ProjectStatusChart = ({ projects, isLoading }) => {
   }, {});
 
   const chartData = Object.entries(statusCounts).map(([status, count]) => ({
-    name: status.charAt(0).toUpperCase() + status.slice(1).replace('-', ' '),
+    name: getStatusConfig('project', status).label,
     value: count,
     percentage: ((count / projects.length) * 100).toFixed(1)
   }));
@@ -220,7 +211,7 @@ const ProjectStatusChart = ({ projects, isLoading }) => {
   return (
     <Card>
       <CardHeader 
-        title="Project Status Distribution"
+        title="Projects by stage"
         titleTypographyProps={{ variant: 'h6', fontWeight: 600 }}
       />
       <CardContent>
@@ -257,13 +248,13 @@ const ProjectListTable = ({ projects, isLoading, navigate }) => {
   if (isLoading) {
     return (
       <Card>
-        <CardHeader title="Active Projects" />
+        <CardHeader title="Projects" />
         <CardContent>
           <Box>
             {[1, 2, 3, 4, 5].map((i) => (
               <Box key={i} sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
                 <CircularProgress size={20} sx={{ mr: 2 }} />
-                <Typography variant="body2">Loading project {i}...</Typography>
+                <Typography variant="body2">Getting projects...</Typography>
               </Box>
             ))}
           </Box>
@@ -277,7 +268,7 @@ const ProjectListTable = ({ projects, isLoading, navigate }) => {
   return (
     <Card>
       <CardHeader 
-        title="Active Projects"
+        title="Projects"
         titleTypographyProps={{ variant: 'h6', fontWeight: 600 }}
         action={
           <Button
@@ -286,7 +277,7 @@ const ProjectListTable = ({ projects, isLoading, navigate }) => {
             startIcon={<Visibility />}
             onClick={() => navigate('/projects')}
           >
-            View All
+            See all
           </Button>
         }
       />
@@ -296,11 +287,11 @@ const ProjectListTable = ({ projects, isLoading, navigate }) => {
             <TableHead>
               <TableRow>
                 <TableCell>Project</TableCell>
-                <TableCell>Status</TableCell>
-                <TableCell>Progress</TableCell>
-                <TableCell>Units</TableCell>
-                <TableCell>Revenue</TableCell>
-                <TableCell>Actions</TableCell>
+                <TableCell>Stage</TableCell>
+                <TableCell>Building work</TableCell>
+                <TableCell>Flats booked</TableCell>
+                <TableCell>Booking value</TableCell>
+                <TableCell>Open</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -325,7 +316,7 @@ const ProjectListTable = ({ projects, isLoading, navigate }) => {
                     </TableCell>
                     <TableCell>
                       <Chip 
-                        label={project.status} 
+                        label={getStatusConfig('project', project.status).label} 
                         size="small" 
                         color={getStatusColor(project.status)}
                       />
@@ -347,7 +338,7 @@ const ProjectListTable = ({ projects, isLoading, navigate }) => {
                         {soldUnits}/{totalUnits}
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
-                        {totalUnits > 0 ? formatPercentage((soldUnits / totalUnits) * 100) : '0%'} sold
+                        {totalUnits > 0 ? formatPercentage((soldUnits / totalUnits) * 100) : '0%'} booked
                       </Typography>
                     </TableCell>
                     <TableCell>
@@ -390,7 +381,7 @@ const ProjectListTable = ({ projects, isLoading, navigate }) => {
 const QuickActionsCard = ({ navigate }) => (
   <Card>
     <CardHeader 
-      title="Quick Actions" 
+      title="Shortcuts" 
       titleTypographyProps={{ variant: 'h6', fontWeight: 600 }}
     />
     <CardContent>
@@ -402,7 +393,7 @@ const QuickActionsCard = ({ navigate }) => (
             startIcon={<Business />}
             onClick={() => navigate('/projects/create')}
           >
-            New Project
+            Add project
           </Button>
         </Grid>
         <Grid item xs={6}>
@@ -412,7 +403,7 @@ const QuickActionsCard = ({ navigate }) => (
             startIcon={<Domain />}
             onClick={() => navigate('/projects')}
           >
-            All Projects
+            All projects
           </Button>
         </Grid>
         <Grid item xs={6}>
@@ -422,7 +413,7 @@ const QuickActionsCard = ({ navigate }) => (
             startIcon={<Assessment />}
             onClick={() => navigate('/analytics/budget')}
           >
-            Budget Analysis
+            Budget report
           </Button>
         </Grid>
         <Grid item xs={6}>
@@ -432,7 +423,7 @@ const QuickActionsCard = ({ navigate }) => (
             startIcon={<Timeline />}
             onClick={() => navigate('/analytics')}
           >
-            Project Analytics
+            Project reports
           </Button>
         </Grid>
       </Grid>
@@ -440,76 +431,9 @@ const QuickActionsCard = ({ navigate }) => (
   </Card>
 );
 
-// Construction Alerts Component
-const ConstructionAlertsCard = ({ alerts, isLoading }) => (
-  <Card>
-    <CardHeader 
-      title={
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Typography variant="h6" sx={{ fontWeight: 600 }}>
-            Construction Alerts
-          </Typography>
-          {alerts.length > 0 && (
-            <Badge badgeContent={alerts.length} color="error">
-              <NotificationsActive color="error" />
-            </Badge>
-          )}
-        </Box>
-      }
-    />
-    <CardContent>
-      {isLoading ? (
-        <Box>
-          {[1, 2, 3].map((i) => (
-            <Box key={i} sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-              <CircularProgress size={20} sx={{ mr: 1 }} />
-              <Typography variant="body2">Loading alert {i}...</Typography>
-            </Box>
-          ))}
-        </Box>
-      ) : alerts.length === 0 ? (
-        <Box sx={{ textAlign: 'center', py: 3 }}>
-          <CheckCircle sx={{ fontSize: 48, color: 'success.main', mb: 1 }} />
-          <Typography variant="body2" color="text.secondary">
-            No construction alerts at this time
-          </Typography>
-        </Box>
-      ) : (
-        <List>
-          {alerts.slice(0, 5).map((alert, index) => (
-            <React.Fragment key={index}>
-              <ListItem sx={{ px: 0 }}>
-                <ListItemIcon>
-                  <Warning color={alert.severity || 'warning'} />
-                </ListItemIcon>
-                <ListItemText
-                  primary={alert.title}
-                  secondary={alert.description}
-                  primaryTypographyProps={{ variant: 'body2', fontWeight: 600 }}
-                  secondaryTypographyProps={{ variant: 'caption' }}
-                />
-                {alert.project && (
-                  <ListItemSecondaryAction>
-                    <Chip 
-                      label={alert.project} 
-                      size="small" 
-                      color={alert.severity || 'warning'}
-                    />
-                  </ListItemSecondaryAction>
-                )}
-              </ListItem>
-              {index < alerts.length - 1 && <Divider />}
-            </React.Fragment>
-          ))}
-        </List>
-      )}
-    </CardContent>
-  </Card>
-);
-
 // Main Project Director Dashboard Component
 const ProjectDirectorDashboard = () => {
-  const { user, getOrganizationDisplayName } = useAuth();
+  const { getOrganizationDisplayName } = useAuth();
   const { activeProjectId } = useProjectContext();
   const navigate = useNavigate();
 
@@ -548,7 +472,7 @@ const ProjectDirectorDashboard = () => {
       setAllProjects(projectsResponse.data?.data || projectsResponse.data || []);
     } catch (error) {
       console.error('Error fetching project data:', error);
-      setError('Failed to load project data');
+      setError('We could not get your projects. Check your internet and try again.');
     } finally {
       setLoading(prev => ({ ...prev, projects: false, kpis: false }));
     }
@@ -624,7 +548,7 @@ const ProjectDirectorDashboard = () => {
 
     } catch (error) {
       console.error('Error fetching dashboard data:', error);
-      setError('Failed to load dashboard data');
+      setError('We could not get your projects. Check your internet and try again.');
     } finally {
       if (showRefreshing) setRefreshing(false);
     }
@@ -682,14 +606,14 @@ const ProjectDirectorDashboard = () => {
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
             <Box>
               <Typography variant="h4" sx={{ fontWeight: 700, mb: 1 }}>
-                Project Director Dashboard
+                Projects overview
               </Typography>
               <Typography variant="body1" color="text.secondary">
-                Welcome back, {user?.firstName}! Here's your project portfolio overview for {getOrganizationDisplayName()}.
+                All projects at {getOrganizationDisplayName()}.
               </Typography>
             </Box>
             <Box sx={{ display: 'flex', gap: 1 }}>
-              <Tooltip title="Refresh Dashboard">
+              <Tooltip title="Get latest">
                 <IconButton 
                   onClick={handleRefresh}
                   disabled={refreshing}
@@ -708,7 +632,7 @@ const ProjectDirectorDashboard = () => {
                 startIcon={<Assessment />}
                 onClick={() => navigate('/analytics')}
               >
-                View Analytics
+                See reports
               </Button>
             </Box>
           </Box>
@@ -723,7 +647,7 @@ const ProjectDirectorDashboard = () => {
             sx={{ mb: 3 }}
             action={
               <Button color="inherit" size="small" onClick={handleRefresh}>
-                Retry
+                Try again
               </Button>
             }
           >
@@ -736,9 +660,9 @@ const ProjectDirectorDashboard = () => {
       <Grid container spacing={3} sx={{ mb: 4 }}>
         <Grid item xs={12} sm={6} md={4}>
           <ProjectKPICard
-            title="Total Projects"
+            title="Projects"
             value={dashboardData.kpis.totalProjects}
-            subtitle={`${dashboardData.kpis.activeProjects} active projects`}
+            subtitle={`${dashboardData.kpis.activeProjects} active`}
             icon={Business}
             color="primary"
             isLoading={loading.kpis}
@@ -747,9 +671,9 @@ const ProjectDirectorDashboard = () => {
         </Grid>
         <Grid item xs={12} sm={6} md={4}>
           <ProjectKPICard
-            title="Construction Progress"
+            title="Building work done"
             value={formatPercentage(dashboardData.kpis.averageProgress)}
-            subtitle="Average across all projects"
+            subtitle="Average of all projects"
             progress={dashboardData.kpis.averageProgress}
             icon={Construction}
             color="warning"
@@ -758,9 +682,9 @@ const ProjectDirectorDashboard = () => {
         </Grid>
         <Grid item xs={12} sm={6} md={4}>
           <ProjectKPICard
-            title="Total Units"
+            title="Total flats"
             value={formatNumber(dashboardData.kpis.totalUnits)}
-            subtitle="Across all projects"
+            subtitle="All projects"
             icon={Apartment}
             color="info"
             isLoading={loading.kpis}
@@ -771,43 +695,33 @@ const ProjectDirectorDashboard = () => {
 
       {/* Secondary KPIs */}
       <Grid container spacing={3} sx={{ mb: 4 }}>
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid item xs={12} sm={6} md={4}>
           <Paper sx={{ p: 2, textAlign: 'center' }}>
             <Typography variant="h6" color="primary">
               {dashboardData.kpis.activeProjects}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              Active Projects
+              Active projects
             </Typography>
           </Paper>
         </Grid>
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid item xs={12} sm={6} md={4}>
           <Paper sx={{ p: 2, textAlign: 'center' }}>
             <Typography variant="h6" color="success.main">
               {derivedMetrics.onTimeProjects}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              On Track Projects
+              Projects over 80% built
             </Typography>
           </Paper>
         </Grid>
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid item xs={12} sm={6} md={4}>
           <Paper sx={{ p: 2, textAlign: 'center' }}>
             <Typography variant="h6" color="error.main">
               {derivedMetrics.delayedProjects}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              Delayed Projects
-            </Typography>
-          </Paper>
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <Paper sx={{ p: 2, textAlign: 'center' }}>
-            <Typography variant="h6" color="warning.main">
-              {derivedMetrics.upcomingMilestones}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              Upcoming Milestones
+              Active projects under 50% built
             </Typography>
           </Paper>
         </Grid>
@@ -835,12 +749,6 @@ const ProjectDirectorDashboard = () => {
             
             {/* Quick Actions */}
             <QuickActionsCard navigate={navigate} />
-            
-            {/* Construction Alerts */}
-            <ConstructionAlertsCard 
-              alerts={dashboardData.alerts}
-              isLoading={loading.alerts}
-            />
           </Stack>
         </Grid>
       </Grid>

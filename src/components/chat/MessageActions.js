@@ -124,7 +124,7 @@ const MessageActions = ({
           }}
         >
           <ListItemIcon><ContentCopy fontSize="small" /></ListItemIcon>
-          <ListItemText>Copy Text</ListItemText>
+          <ListItemText>Copy text</ListItemText>
         </MenuItem>
 
         {canEdit && (
@@ -137,7 +137,7 @@ const MessageActions = ({
         {showCreateTask && (
           <MenuItem onClick={() => { onCreateTask(); setAnchorEl(null); }}>
             <ListItemIcon><TaskAlt fontSize="small" /></ListItemIcon>
-            <ListItemText>Create Task</ListItemText>
+            <ListItemText>Make this a task</ListItemText>
           </MenuItem>
         )}
 

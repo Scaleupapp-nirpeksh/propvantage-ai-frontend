@@ -15,10 +15,11 @@ import AIInsightCard from '../../components/ai/AIInsightCard';
 const fmtMoneyIN = (v) => {
   if (typeof v !== 'number' || !Number.isFinite(v)) return '—';
   if (v >= 1e7) return `₹${(v / 1e7).toFixed(2)} Cr`;
-  if (v >= 1e5) return `₹${(v / 1e5).toFixed(2)} L`;
+  if (v >= 1e5) return `₹${(v / 1e5).toFixed(2)} lakh`;
   return `₹${Math.round(v).toLocaleString('en-IN')}`;
 };
 const fmtPct = (frac) => (typeof frac === 'number' ? `${Math.round(frac * 100)}%` : '—');
+const CONTEXT_LABEL = { platform: 'On PropVantage', external: 'Other' };
 
 const DeveloperPerformanceDetailPage = () => {
   const [data, setData] = useState(null);
@@ -46,8 +47,8 @@ const DeveloperPerformanceDetailPage = () => {
       <Stack direction="row" alignItems="center" sx={{ mb: 2 }}>
         <Domain sx={{ mr: 1, color: 'primary.main' }} />
         <Box sx={{ flexGrow: 1 }}>
-          <Typography variant="h5" sx={{ fontWeight: 700 }}>Developer Performance</Typography>
-          <Typography variant="body2" color="text.secondary">Overall conversion: <strong>{fmtPct(overall)}</strong></Typography>
+          <Typography variant="h5" sx={{ fontWeight: 700 }}>Developers you work with</Typography>
+          <Typography variant="body2" color="text.secondary">Leads that booked, all developers: <strong>{fmtPct(overall)}</strong></Typography>
         </Box>
       </Stack>
 
@@ -58,7 +59,7 @@ const DeveloperPerformanceDetailPage = () => {
             {loading
               ? <><Skeleton height={36} /><Skeleton height={36} /><Skeleton height={36} /></>
               : (data?.developers || []).length === 0
-              ? <Typography variant="body2" color="text.secondary">No developer activity yet.</Typography>
+              ? <Typography variant="body2" color="text.secondary">No leads with any developer yet.</Typography>
               : <List dense disablePadding>
                   {data.developers.map((d) => (
                     <ListItemButton
@@ -67,8 +68,8 @@ const DeveloperPerformanceDetailPage = () => {
                       onClick={() => setSelected(d)}
                     >
                       <ListItemText
-                        primary={<Stack direction="row" spacing={1} alignItems="center"><Typography variant="body2">{d.name}</Typography><Chip size="small" variant="outlined" label={d.context} sx={{ fontSize: '0.6rem', height: 18 }} /></Stack>}
-                        secondary={`${d.prospects} prospects · ${fmtPct(d.conversionRate)} conv`}
+                        primary={<Stack direction="row" spacing={1} alignItems="center"><Typography variant="body2">{d.name}</Typography><Chip size="small" variant="outlined" label={CONTEXT_LABEL[d.context] || d.context} sx={{ fontSize: '0.6rem', height: 18 }} /></Stack>}
+                        secondary={`${d.prospects} leads · ${fmtPct(d.conversionRate)} booked`}
                       />
                       <Typography variant="caption" color={d.deltaVsOverall >= 0 ? 'success.main' : 'error.main'}>
                         {d.deltaVsOverall >= 0 ? '▲' : '▼'} {fmtPct(Math.abs(d.deltaVsOverall || 0))}
@@ -85,18 +86,18 @@ const DeveloperPerformanceDetailPage = () => {
               <Card variant="outlined"><CardContent>
                 <Stack direction="row" alignItems="center" spacing={1}>
                   <Typography variant="h6" sx={{ fontWeight: 700, flexGrow: 1 }}>{selected.name}</Typography>
-                  <Chip variant="outlined" size="small" label={selected.context} />
+                  <Chip variant="outlined" size="small" label={CONTEXT_LABEL[selected.context] || selected.context} />
                 </Stack>
                 <Divider sx={{ my: 2 }} />
                 <Grid container spacing={2}>
-                  <Grid item xs={6}><Typography variant="caption" color="text.secondary">Prospects</Typography><Typography variant="h6">{selected.prospects}</Typography></Grid>
-                  <Grid item xs={6}><Typography variant="caption" color="text.secondary">Conversion</Typography><Typography variant="h6">{fmtPct(selected.conversionRate)}</Typography></Grid>
-                  <Grid item xs={6}><Typography variant="caption" color="text.secondary">Δ vs overall</Typography><Typography variant="h6" color={selected.deltaVsOverall >= 0 ? 'success.main' : 'error.main'}>{selected.deltaVsOverall >= 0 ? '+' : ''}{fmtPct(selected.deltaVsOverall)}</Typography></Grid>
-                  <Grid item xs={6}><Typography variant="caption" color="text.secondary">Commission realised</Typography><Typography variant="h6">{fmtMoneyIN(selected.commissionRealised)}</Typography></Grid>
+                  <Grid item xs={6}><Typography variant="caption" color="text.secondary">Leads</Typography><Typography variant="h6">{selected.prospects}</Typography></Grid>
+                  <Grid item xs={6}><Typography variant="caption" color="text.secondary">Leads that booked</Typography><Typography variant="h6">{fmtPct(selected.conversionRate)}</Typography></Grid>
+                  <Grid item xs={6}><Typography variant="caption" color="text.secondary">Compared with your average</Typography><Typography variant="h6" color={selected.deltaVsOverall >= 0 ? 'success.main' : 'error.main'}>{selected.deltaVsOverall >= 0 ? '+' : ''}{fmtPct(selected.deltaVsOverall)}</Typography></Grid>
+                  <Grid item xs={6}><Typography variant="caption" color="text.secondary">Commission received</Typography><Typography variant="h6">{fmtMoneyIN(selected.commissionRealised)}</Typography></Grid>
                   {selected.context === 'platform' && (
                     <>
-                      <Grid item xs={6}><Typography variant="caption" color="text.secondary">Avg time to booking</Typography><Typography variant="h6">{selected.avgTimeToBookingDays} d</Typography></Grid>
-                      <Grid item xs={6}><Typography variant="caption" color="text.secondary">Lead acceptance</Typography><Typography variant="h6">{fmtPct(selected.leadAcceptanceRate)}</Typography></Grid>
+                      <Grid item xs={6}><Typography variant="caption" color="text.secondary">Usual time to booking</Typography><Typography variant="h6">{selected.avgTimeToBookingDays} days</Typography></Grid>
+                      <Grid item xs={6}><Typography variant="caption" color="text.secondary">Leads the developer accepted</Typography><Typography variant="h6">{fmtPct(selected.leadAcceptanceRate)}</Typography></Grid>
                     </>
                   )}
                 </Grid>
@@ -105,7 +106,7 @@ const DeveloperPerformanceDetailPage = () => {
                 <AIInsightCard surface="developer_performance" range="all" compact={false} />
               </Box>
             </>
-            : <Card variant="outlined"><CardContent><Typography variant="body2" color="text.secondary">Select a developer to see details.</Typography></CardContent></Card>
+            : <Card variant="outlined"><CardContent><Typography variant="body2" color="text.secondary">Pick a developer to see the numbers.</Typography></CardContent></Card>
           }
         </Grid>
       </Grid>

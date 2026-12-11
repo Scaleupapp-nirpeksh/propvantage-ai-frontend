@@ -5,13 +5,14 @@ import {
 } from '@mui/material';
 import { useSnackbar } from 'notistack';
 import { peopleAPI } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 
 const FIELDS = [
-  { key: 'salesCount',  label: 'Sales Count (monthly)' },
-  { key: 'salesValue',  label: 'Sales Value (₹)' },
-  { key: 'leadsWorked', label: 'Leads Worked' },
-  { key: 'conversions', label: 'Conversions' },
-  { key: 'taskSlaRate', label: 'Task SLA Rate (%)' },
+  { key: 'salesCount',  label: 'Bookings each month' },
+  { key: 'salesValue',  label: 'Booking value (₹)' },
+  { key: 'leadsWorked', label: 'Leads worked on' },
+  { key: 'conversions', label: 'Leads booked' },
+  { key: 'taskSlaRate', label: 'Tasks done on time (%)' },
 ];
 
 const TargetEditorDialog = ({ open, onClose, userId, onSaved }) => {
@@ -37,7 +38,7 @@ const TargetEditorDialog = ({ open, onClose, userId, onSaved }) => {
       onSaved?.();
       onClose();
     } catch (e) {
-      enqueueSnackbar(e.response?.data?.message || 'Failed to save targets.', { variant: 'error' });
+      enqueueSnackbar(serverReason(e, 'We could not save the targets. Check your internet and try again.'), { variant: 'error' });
     } finally {
       setSaving(false);
     }
@@ -45,7 +46,7 @@ const TargetEditorDialog = ({ open, onClose, userId, onSaved }) => {
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>Edit Targets</DialogTitle>
+      <DialogTitle>Set targets</DialogTitle>
       <DialogContent>
         {loading ? (
           <CircularProgress size={24} sx={{ display: 'block', mx: 'auto', my: 2 }} />
@@ -69,7 +70,7 @@ const TargetEditorDialog = ({ open, onClose, userId, onSaved }) => {
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
         <Button onClick={handleSave} variant="contained" disabled={saving || loading}>
-          {saving ? 'Saving…' : 'Save'}
+          {saving ? 'Saving…' : 'Save targets'}
         </Button>
       </DialogActions>
     </Dialog>

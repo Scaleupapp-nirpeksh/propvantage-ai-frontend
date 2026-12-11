@@ -2,7 +2,7 @@
  * Get display name for a conversation based on its type.
  */
 export function getConversationDisplayName(conversation, currentUserId) {
-  if (!conversation) return 'Unknown';
+  if (!conversation) return 'Chat';
 
   if (conversation.type === 'direct') {
     const other = conversation.participants?.find(
@@ -11,14 +11,14 @@ export function getConversationDisplayName(conversation, currentUserId) {
     if (other?.user) {
       return `${other.user.firstName} ${other.user.lastName}`;
     }
-    return 'Unknown User';
+    return 'Someone';
   }
 
   if (conversation.type === 'entity' && conversation.entity?.displayLabel) {
     return conversation.entity.displayLabel;
   }
 
-  return conversation.name || 'Unnamed Group';
+  return conversation.name || 'Group with no name';
 }
 
 /**
@@ -112,9 +112,9 @@ export function getTypingText(typingMap) {
   if (!typingMap) return null;
   const names = Object.values(typingMap);
   if (names.length === 0) return null;
-  if (names.length === 1) return `${names[0]} is typing...`;
-  if (names.length === 2) return `${names[0]} and ${names[1]} are typing...`;
-  return `${names[0]}, ${names[1]}, and ${names.length - 2} others are typing...`;
+  if (names.length === 1) return `${names[0]} is typing…`;
+  if (names.length === 2) return `${names[0]} and ${names[1]} are typing…`;
+  return `${names[0]}, ${names[1]}, and ${names.length - 2} others are typing…`;
 }
 
 /**
@@ -143,14 +143,14 @@ export function getSystemMessageText(message) {
     case 'conversation_created':
       return `${systemData?.createdByName || 'Someone'} created this group`;
     case 'participant_added':
-      return `${systemData?.addedByName || 'Someone'} added ${systemData?.userIds?.length || 1} participant(s)`;
+      return `${systemData?.addedByName || 'Someone'} added ${(systemData?.userIds?.length || 1) === 1 ? '1 person' : `${systemData.userIds.length} people`}`;
     case 'participant_removed':
       if (systemData?.removedSelf) return `${systemData?.removedByName || 'Someone'} left`;
-      return `${systemData?.removedByName || 'Someone'} removed a participant`;
+      return `${systemData?.removedByName || 'Someone'} removed someone`;
     case 'name_changed':
       return `${systemData?.changedByName || 'Someone'} changed the group name to "${systemData?.newName || ''}"`;
     default:
-      return message.content?.text || 'System message';
+      return message.content?.text || 'Update';
   }
 }
 
@@ -160,7 +160,7 @@ export function getSystemMessageText(message) {
 export function buildLastMessagePreview(message) {
   let text = message.content?.text?.substring(0, 100);
   if (!text) {
-    if (message.attachments?.length) text = 'Sent an attachment';
+    if (message.attachments?.length) text = 'Sent a file';
     else if (message.entityReference) text = `Shared: ${message.entityReference.displayLabel}`;
     else text = '';
   }
@@ -188,5 +188,17 @@ export const ENTITY_TYPE_ICONS = {
   PaymentTransaction: 'Payment',
   Task: 'TaskAlt',
 };
+
+// Plain names for what a chat is linked to (the keys are the server's values).
+export const ENTITY_TYPE_LABELS = {
+  Lead: 'Lead',
+  Sale: 'Booking',
+  Project: 'Project',
+  Invoice: 'Invoice',
+  ConstructionMilestone: 'Building work',
+  PaymentTransaction: 'Payment',
+  Task: 'Task',
+};
+export const entityTypeLabel = (type) => ENTITY_TYPE_LABELS[type] || 'Linked';
 
 export const QUICK_REACTIONS = ['👍', '❤️', '😂', '😮', '😢', '🙏'];

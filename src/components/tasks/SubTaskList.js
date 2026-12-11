@@ -28,13 +28,13 @@ const SubTaskList = ({ subTasks = [], parentTaskId, onAddSubTask, onStatusChange
     <Box>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
         <Typography variant="subtitle2" fontWeight={600}>
-          Sub-Tasks ({subTasks.length})
+          Smaller tasks ({subTasks.length})
         </Typography>
       </Box>
 
       {subTasks.length === 0 && !showForm && (
         <Typography variant="body2" color="text.disabled" sx={{ py: 1 }}>
-          No sub-tasks
+          No smaller tasks yet.
         </Typography>
       )}
 
@@ -87,7 +87,7 @@ const SubTaskList = ({ subTasks = [], parentTaskId, onAddSubTask, onStatusChange
         <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
           <TextField
             autoFocus
-            placeholder="Sub-task title..."
+            placeholder="What needs doing?"
             value={newTitle}
             onChange={(e) => setNewTitle(e.target.value)}
             onKeyDown={(e) => {
@@ -101,7 +101,7 @@ const SubTaskList = ({ subTasks = [], parentTaskId, onAddSubTask, onStatusChange
           <Button size="small" variant="contained" onClick={handleAdd} disabled={!newTitle.trim() || submitting}>
             Add
           </Button>
-          <IconButton size="small" onClick={() => { setShowForm(false); setNewTitle(''); }}>
+          <IconButton size="small" aria-label="Cancel" onClick={() => { setShowForm(false); setNewTitle(''); }}>
             <Close sx={{ fontSize: 18 }} />
           </IconButton>
         </Box>
@@ -115,7 +115,7 @@ const SubTaskList = ({ subTasks = [], parentTaskId, onAddSubTask, onStatusChange
           onClick={() => setShowForm(true)}
           sx={{ mt: 1, textTransform: 'none', color: 'text.secondary' }}
         >
-          Add Sub-Task
+          Add a smaller task
         </Button>
       )}
     </Box>

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Box, Typography, Popover, MenuItem, TextField, Button, useTheme } from '@mui/material';
 import { StatusChip } from '../common';
-import { STATUS_TRANSITIONS } from '../../constants/taskConfig';
+import { STATUS_TRANSITIONS, taskStatusLabel } from '../../constants/taskConfig';
 import { TASK_STATUS } from '../../constants/statusConfig';
 
 const StatusTransitionMenu = ({ currentStatus, onStatusChange, size = 'small', disabled = false }) => {
@@ -51,6 +51,7 @@ const StatusTransitionMenu = ({ currentStatus, onStatusChange, size = 'small', d
         <StatusChip
           status={currentStatus}
           type="task"
+          label={taskStatusLabel(currentStatus)}
           size={size}
           sx={!disabled ? {
             '&:hover': { opacity: 0.85, boxShadow: theme.shadows[1] },
@@ -71,7 +72,7 @@ const StatusTransitionMenu = ({ currentStatus, onStatusChange, size = 'small', d
         {!showResolution ? (
           <Box sx={{ py: 0.5 }}>
             <Typography variant="caption" color="text.secondary" sx={{ px: 2, py: 0.5, display: 'block' }}>
-              Move to
+              Change status to
             </Typography>
             {validTransitions.map((status) => {
               const config = TASK_STATUS[status] || {};
@@ -80,7 +81,7 @@ const StatusTransitionMenu = ({ currentStatus, onStatusChange, size = 'small', d
               return (
                 <MenuItem key={status} onClick={() => handleSelect(status)} sx={{ gap: 1.5, py: 1 }}>
                   <Box sx={{ width: 8, height: 8, borderRadius: '50%', bgcolor: dotColor, flexShrink: 0 }} />
-                  <Typography variant="body2">{config.label || status}</Typography>
+                  <Typography variant="body2">{taskStatusLabel(status)}</Typography>
                 </MenuItem>
               );
             })}
@@ -88,10 +89,10 @@ const StatusTransitionMenu = ({ currentStatus, onStatusChange, size = 'small', d
         ) : (
           <Box sx={{ p: 2, width: 280 }}>
             <Typography variant="subtitle2" fontWeight={600} sx={{ mb: 1.5 }}>
-              Complete Task
+              Mark as done
             </Typography>
             <TextField
-              placeholder="Resolution notes (optional)"
+              placeholder="What was done? (optional)"
               value={resolution}
               onChange={(e) => setResolution(e.target.value)}
               multiline
@@ -101,9 +102,9 @@ const StatusTransitionMenu = ({ currentStatus, onStatusChange, size = 'small', d
               sx={{ mb: 1.5 }}
             />
             <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end' }}>
-              <Button size="small" onClick={handleClose}>Cancel</Button>
+              <Button size="small" onClick={handleClose}>Not yet</Button>
               <Button size="small" variant="contained" onClick={handleConfirmComplete}>
-                Complete
+                Mark as done
               </Button>
             </Box>
           </Box>

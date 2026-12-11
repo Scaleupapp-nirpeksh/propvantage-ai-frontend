@@ -32,10 +32,10 @@ const CreateTaskDialog = ({ open, message, onClose }) => {
       if (dueDate) data.dueDate = new Date(dueDate).toISOString();
 
       const task = await createTaskFromMessage(message._id, data);
-      enqueueSnackbar(`Task created: ${task?.title || title}`, { variant: 'success' });
+      enqueueSnackbar(`Task added: ${task?.title || title}`, { variant: 'success' });
       onClose();
     } catch {
-      enqueueSnackbar('Failed to create task', { variant: 'error' });
+      enqueueSnackbar('We could not add this task. Check your internet and try again.', { variant: 'error' });
     }
     setCreating(false);
   };
@@ -43,7 +43,7 @@ const CreateTaskDialog = ({ open, message, onClose }) => {
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Typography variant="h6" fontWeight={600}>Create Task from Message</Typography>
+        <Typography variant="h6" fontWeight={600}>Make this message a task</Typography>
         <IconButton size="small" onClick={onClose}><Close /></IconButton>
       </DialogTitle>
 
@@ -51,16 +51,16 @@ const CreateTaskDialog = ({ open, message, onClose }) => {
         {message && (
           <Box sx={{ mb: 2, p: 1.5, borderRadius: 2, bgcolor: 'grey.50', border: '1px solid', borderColor: 'divider' }}>
             <Typography variant="caption" color="text.secondary" display="block" gutterBottom>
-              Message content (will be used as description):
+              This message will be the task details:
             </Typography>
             <Typography variant="body2">
-              {message.content?.text || 'No text content'}
+              {message.content?.text || 'No words in this message'}
             </Typography>
           </Box>
         )}
 
         <TextField
-          label="Task Title"
+          label="Task name"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           fullWidth
@@ -85,7 +85,7 @@ const CreateTaskDialog = ({ open, message, onClose }) => {
         </Box>
 
         <TextField
-          label="Due Date"
+          label="Do by"
           type="date"
           value={dueDate}
           onChange={(e) => setDueDate(e.target.value)}
@@ -103,7 +103,7 @@ const CreateTaskDialog = ({ open, message, onClose }) => {
           disabled={creating}
           startIcon={creating ? <CircularProgress size={16} /> : null}
         >
-          Create Task
+          Add task
         </Button>
       </DialogActions>
     </Dialog>

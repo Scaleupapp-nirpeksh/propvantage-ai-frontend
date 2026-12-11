@@ -55,9 +55,9 @@ const MemberDetailDrawer = ({ userId, range = 'this_month', open, onClose, allow
       setReflections(reflRes.data?.data || []);
     } catch (e) {
       if (e.response?.status === 403) {
-        setError('You do not have permission to view this member.');
+        setError('You are not allowed to see this person.');
       } else {
-        setError(e.response?.data?.message || 'Failed to load member data.');
+        setError('We could not open this person. Check your internet and try again.');
       }
     } finally {
       setLoading(false);
@@ -108,7 +108,7 @@ const MemberDetailDrawer = ({ userId, range = 'this_month', open, onClose, allow
       >
         <Box>
           <Typography variant="h6" sx={{ fontWeight: 700, lineHeight: 1.2 }}>
-            {loading ? 'Loading…' : (userName || 'Member Details')}
+            {loading ? 'Loading…' : (userName || 'Team member')}
           </Typography>
           {user?.role && (
             <Typography variant="caption" color="text.secondary">{user.role}</Typography>
@@ -121,10 +121,10 @@ const MemberDetailDrawer = ({ userId, range = 'this_month', open, onClose, allow
               variant="outlined"
               onClick={() => setTargetDialogOpen(true)}
             >
-              Set Targets
+              Set targets
             </Button>
           )}
-          <IconButton onClick={onClose} size="small">
+          <IconButton onClick={onClose} size="small" aria-label="Close">
             <Close />
           </IconButton>
         </Box>
@@ -147,7 +147,7 @@ const MemberDetailDrawer = ({ userId, range = 'this_month', open, onClose, allow
             {/* Scorecard (metrics + attainment) */}
             <Box sx={{ mb: 3 }}>
               <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1.5 }}>
-                Performance Scorecard
+                Numbers
               </Typography>
               <Scorecard
                 user={user}
@@ -161,7 +161,7 @@ const MemberDetailDrawer = ({ userId, range = 'this_month', open, onClose, allow
             {/* Red Flags */}
             <Box sx={{ mb: 3 }}>
               <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1.5 }}>
-                Red Flags
+                Warnings
                 {memberData.flagCount > 0 && (
                   <Chip
                     label={memberData.flagCount}
@@ -179,7 +179,7 @@ const MemberDetailDrawer = ({ userId, range = 'this_month', open, onClose, allow
             {/* Reflection History */}
             <Box>
               <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1.5 }}>
-                Reflection History
+                Weekly notes
               </Typography>
               <ReflectionHistory reflections={reflections} />
             </Box>
@@ -187,7 +187,7 @@ const MemberDetailDrawer = ({ userId, range = 'this_month', open, onClose, allow
         )}
 
         {!loading && !error && !memberData && userId && (
-          <Alert severity="info" sx={{ mt: 2 }}>No data available for this member.</Alert>
+          <Alert severity="info" sx={{ mt: 2 }}>Nothing to show for this person yet.</Alert>
         )}
       </Box>
 

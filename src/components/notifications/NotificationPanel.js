@@ -54,7 +54,7 @@ const NotificationPanel = ({ anchorEl, open, onClose, onCountChange }) => {
       setNotifications((prev) => prev.filter((n) => n._id !== id));
       if (onCountChange) onCountChange();
     } catch {
-      enqueueSnackbar('Failed to delete notification', { variant: 'error' });
+      enqueueSnackbar('We could not remove this alert. Try again.', { variant: 'error' });
     }
   };
 
@@ -63,9 +63,9 @@ const NotificationPanel = ({ anchorEl, open, onClose, onCountChange }) => {
       await notificationsAPI.markAllAsRead();
       setNotifications([]);
       if (onCountChange) onCountChange();
-      enqueueSnackbar('All notifications marked as read', { variant: 'success' });
+      enqueueSnackbar('All alerts marked as read', { variant: 'success' });
     } catch {
-      enqueueSnackbar('Failed to mark all as read', { variant: 'error' });
+      enqueueSnackbar('We could not mark them as read. Try again.', { variant: 'error' });
     }
   };
 
@@ -104,7 +104,7 @@ const NotificationPanel = ({ anchorEl, open, onClose, onCountChange }) => {
           borderBottom: `1px solid ${theme.palette.divider}`,
         }}
       >
-        <Typography variant="subtitle1" fontWeight={600}>Notifications</Typography>
+        <Typography variant="subtitle1" fontWeight={600}>Alerts</Typography>
         {notifications.length > 0 && (
           <Button
             size="small"
@@ -112,7 +112,7 @@ const NotificationPanel = ({ anchorEl, open, onClose, onCountChange }) => {
             onClick={handleMarkAllRead}
             sx={{ textTransform: 'none', fontSize: '0.75rem' }}
           >
-            Mark all read
+            Mark all as read
           </Button>
         )}
       </Box>
@@ -126,8 +126,7 @@ const NotificationPanel = ({ anchorEl, open, onClose, onCountChange }) => {
         ) : notifications.length === 0 ? (
           <Box sx={{ textAlign: 'center', py: 4, px: 2 }}>
             <NotificationsNone sx={{ fontSize: 40, color: theme.palette.grey[400], mb: 1 }} />
-            <Typography variant="body2" color="text.secondary">No new notifications</Typography>
-            <Typography variant="caption" color="text.secondary">You're all caught up!</Typography>
+            <Typography variant="body2" color="text.secondary">No new alerts</Typography>
           </Box>
         ) : (
           notifications.map((n) => (
@@ -155,7 +154,7 @@ const NotificationPanel = ({ anchorEl, open, onClose, onCountChange }) => {
           onClick={handleViewAll}
           sx={{ textTransform: 'none', fontSize: '0.8rem', color: 'primary.main' }}
         >
-          View all notifications
+          See all alerts
         </Button>
       </Box>
     </Popover>

@@ -51,7 +51,7 @@ const SortableCard = ({ item, card, displaySize, onResizeStart }) => {
       />
       {/* Drag-to-resize grip (right edge). Reorder is bound to the header icon
           only, so this never triggers a sort. */}
-      <Tooltip title="Drag to resize" placement="left">
+      <Tooltip title="Drag to make wider or narrower" placement="left">
         <Box
           onPointerDown={(e) => onResizeStart(item.cardId, e)}
           sx={{

@@ -3,8 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import {
   Box, Grid, Card, CardContent, Typography, Button, IconButton,
   Avatar, Chip, List, ListItem, ListItemText,
-  ListItemAvatar, ListItemSecondaryAction, Divider, Alert,
-  Badge, Tooltip, Paper, Stack,
+  ListItemAvatar, Divider, Alert,
+  Badge, Tooltip, Paper,
   useTheme, useMediaQuery,
 } from '@mui/material';
 import {
@@ -20,7 +20,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { leadAPI } from '../../services/api';
 import { PageHeader, KPICard, ChartCard, EmptyState } from '../../components/common';
-import { CHART_COLORS } from '../../constants/statusConfig';
+import { CHART_COLORS, leadStageLabel } from '../../constants/statusConfig';
 
 const getScoreColor = (score) => {
   if (score >= 90) return 'error';
@@ -37,21 +37,18 @@ const getScoreLabel = (score) => {
 // My Hot Leads Component
 const MyHotLeads = ({ leads, isLoading }) => {
   const navigate = useNavigate();
-  const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-
   if (isLoading) {
-    return <Card sx={{ height: '100%' }}><CardContent><Typography variant="body2" color="text.secondary">Loading leads...</Typography></CardContent></Card>;
+    return <Card sx={{ height: '100%' }}><CardContent><Typography variant="body2" color="text.secondary">Getting your leads...</Typography></CardContent></Card>;
   }
 
   return (
     <Card sx={{ height: '100%' }}>
       <CardContent>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-          <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '0.938rem' }}>My Priority Leads</Typography>
+          <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '0.938rem' }}>Leads to call first</Typography>
           <Badge badgeContent={leads.length} color="primary">
             <Button size="small" onClick={() => navigate('/leads')} endIcon={<Visibility sx={{ fontSize: 16 }} />}>
-              View All
+              See all
             </Button>
           </Badge>
         </Box>
@@ -80,21 +77,13 @@ const MyHotLeads = ({ leads, isLoading }) => {
                     }
                     secondary={
                       <Typography variant="caption" color="text.secondary" noWrap>
-                        {lead.project?.name} · Score: {lead.score}
+                        {lead.project?.name} · Score {lead.score}
                         {lead.followUpSchedule?.isOverdue && (
-                          <Chip label={`Overdue ${lead.followUpSchedule.overdueBy}d`} size="small" color="error" sx={{ ml: 0.5, height: 16, fontSize: '0.6rem' }} />
+                          <Chip label={`${lead.followUpSchedule.overdueBy} days late`} size="small" color="error" sx={{ ml: 0.5, height: 16, fontSize: '0.6rem' }} />
                         )}
                       </Typography>
                     }
                   />
-                  {!isMobile && (
-                    <ListItemSecondaryAction>
-                      <Stack direction="row" spacing={0.25}>
-                        <IconButton size="small" color="primary"><Phone sx={{ fontSize: 16 }} /></IconButton>
-                        <IconButton size="small" color="primary"><Email sx={{ fontSize: 16 }} /></IconButton>
-                      </Stack>
-                    </ListItemSecondaryAction>
-                  )}
                 </ListItem>
                 {idx < Math.min(leads.length, 6) - 1 && <Divider />}
               </React.Fragment>
@@ -103,9 +92,9 @@ const MyHotLeads = ({ leads, isLoading }) => {
         ) : (
           <EmptyState
             icon={Person}
-            title="No leads assigned"
-            description="Start by creating or getting assigned new leads"
-            action={{ label: 'Create Lead', onClick: () => navigate('/leads/create') }}
+            title="No leads yet"
+            description="Add your first lead."
+            action={{ label: 'Add lead', onClick: () => navigate('/leads/create') }}
             size="small"
           />
         )}
@@ -119,7 +108,7 @@ const TodaysActivities = ({ leads, isLoading }) => {
   const navigate = useNavigate();
 
   if (isLoading) {
-    return <Card sx={{ height: '100%' }}><CardContent><Typography variant="body2" color="text.secondary">Loading activities...</Typography></CardContent></Card>;
+    return <Card sx={{ height: '100%' }}><CardContent><Typography variant="body2" color="text.secondary">Getting your follow-ups...</Typography></CardContent></Card>;
   }
 
   const activities = leads
@@ -130,7 +119,7 @@ const TodaysActivities = ({ leads, isLoading }) => {
       title: `${lead.followUpSchedule.followUpType}: ${lead.firstName} ${lead.lastName}`,
       type: lead.followUpSchedule.followUpType || 'call',
       time: lead.followUpSchedule.isOverdue
-        ? `Overdue ${lead.followUpSchedule.overdueBy} days`
+        ? `${lead.followUpSchedule.overdueBy} days late`
         : new Date(lead.followUpSchedule.nextFollowUpDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       isOverdue: lead.followUpSchedule.isOverdue,
       notes: lead.followUpSchedule.notes,
@@ -151,7 +140,7 @@ const TodaysActivities = ({ leads, isLoading }) => {
     <Card sx={{ height: '100%' }}>
       <CardContent>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-          <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '0.938rem' }}>Follow-up Activities</Typography>
+          <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '0.938rem' }}>Follow-ups</Typography>
           <Badge badgeContent={overdueCount} color="error">
             <Schedule sx={{ fontSize: 20 }} />
           </Badge>
@@ -198,9 +187,9 @@ const TodaysActivities = ({ leads, isLoading }) => {
         ) : (
           <EmptyState
             icon={CheckCircle}
-            title="All caught up!"
-            description="No follow-ups scheduled"
-            action={{ label: 'View Leads', onClick: () => navigate('/leads') }}
+            title="No follow-ups due"
+            description="Nothing to follow up right now."
+            action={{ label: 'See leads', onClick: () => navigate('/leads') }}
             size="small"
           />
         )}
@@ -216,16 +205,16 @@ const SalesQuickActions = () => {
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
   const actions = [
-    { title: 'Create Lead', icon: PersonAdd, color: 'primary', onClick: () => navigate('/leads/create') },
-    { title: 'All Leads', icon: Person, color: 'success', onClick: () => navigate('/leads') },
+    { title: 'Add lead', icon: PersonAdd, color: 'primary', onClick: () => navigate('/leads/create') },
+    { title: 'All leads', icon: Person, color: 'success', onClick: () => navigate('/leads') },
     { title: 'Projects', icon: Business, color: 'info', onClick: () => navigate('/projects') },
-    { title: 'Book Sale', icon: MonetizationOn, color: 'warning', onClick: () => navigate('/sales/create') },
+    { title: 'New booking', icon: MonetizationOn, color: 'warning', onClick: () => navigate('/sales/create') },
   ];
 
   return (
     <Card sx={{ height: '100%' }}>
       <CardContent>
-        <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '0.938rem', mb: 2 }}>Quick Actions</Typography>
+        <Typography variant="h6" sx={{ fontWeight: 600, fontSize: '0.938rem', mb: 2 }}>Shortcuts</Typography>
         <Grid container spacing={1.5}>
           {actions.map((action, idx) => (
             <Grid item xs={6} key={idx}>
@@ -260,11 +249,11 @@ const PersonalPipelineChart = ({ leads, isLoading }) => {
       acc[status] = (acc[status] || 0) + 1;
       return acc;
     }, {});
-    Object.entries(counts).forEach(([name, value]) => pipelineData.push({ name, value }));
+    Object.entries(counts).forEach(([name, value]) => pipelineData.push({ name: leadStageLabel(name), value }));
   }
 
   return (
-    <ChartCard title="My Lead Pipeline" loading={isLoading} height={{ xs: 220, sm: 260, md: 300 }}>
+    <ChartCard title="My leads by stage" loading={isLoading} height={{ xs: 220, sm: 260, md: 300 }}>
       {pipelineData.length > 0 ? (
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
@@ -279,7 +268,7 @@ const PersonalPipelineChart = ({ leads, isLoading }) => {
           </PieChart>
         </ResponsiveContainer>
       ) : (
-        <EmptyState icon={GpsFixed} title="No pipeline data" size="small" />
+        <EmptyState icon={GpsFixed} title="No leads yet" size="small" />
       )}
     </ChartCard>
   );
@@ -334,7 +323,7 @@ const SalesExecutiveDashboard = () => {
       });
       setLoading({ metrics: false, leads: false });
     } catch {
-      setError('Failed to load dashboard data.');
+      setError('We could not get your leads. Check your internet and try again.');
       setLoading({ metrics: false, leads: false });
     } finally {
       if (showRefreshing) setRefreshing(false);
@@ -351,23 +340,23 @@ const SalesExecutiveDashboard = () => {
     <Box>
       {/* Header */}
       <PageHeader
-        title="My Sales Dashboard"
-        subtitle={`Good ${new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}, ${user?.firstName}!`}
+        title="My sales"
+        subtitle={`Good ${new Date().getHours() < 12 ? 'morning' : new Date().getHours() < 17 ? 'afternoon' : 'evening'}, ${user?.firstName || ''}`}
         icon={Person}
         actions={
           <>
-            <Tooltip title="Refresh">
+            <Tooltip title="Get latest">
               <IconButton onClick={() => fetchPersonalData(true)} disabled={refreshing}>
                 <Refresh sx={{ animation: refreshing ? 'spin 1s linear infinite' : 'none', '@keyframes spin': { '100%': { transform: 'rotate(360deg)' } } }} />
               </IconButton>
             </Tooltip>
-            <Button variant="outlined" size="small" onClick={() => navigate('/leads')}>My Leads</Button>
+            <Button variant="outlined" size="small" onClick={() => navigate('/leads')}>My leads</Button>
           </>
         }
       />
 
       {error && (
-        <Alert severity="error" sx={{ mb: 3 }} action={<Button color="inherit" size="small" onClick={() => fetchPersonalData(true)}>Retry</Button>}>
+        <Alert severity="error" sx={{ mb: 3 }} action={<Button color="inherit" size="small" onClick={() => fetchPersonalData(true)}>Try again</Button>}>
           {error}
         </Alert>
       )}
@@ -376,9 +365,8 @@ const SalesExecutiveDashboard = () => {
       <Grid container spacing={2} sx={{ mb: 3 }}>
         <Grid item xs={6} sm={6} md={3}>
           <KPICard
-            title="This Month's Leads"
+            title="Leads this month"
             value={personalMetrics.leadsAssigned}
-            subtitle={`Target: ${personalMetrics.monthlyTarget}`}
             icon={Person} color="primary"
             loading={loading.metrics}
             onClick={() => navigate('/leads')}
@@ -386,9 +374,8 @@ const SalesExecutiveDashboard = () => {
         </Grid>
         <Grid item xs={6} sm={6} md={3}>
           <KPICard
-            title="Conversions"
+            title="Booked"
             value={personalMetrics.leadsConverted}
-            subtitle={`Target: ${Math.floor(personalMetrics.monthlyTarget * 0.3)}`}
             icon={GpsFixed} color="success"
             loading={loading.metrics}
             onClick={() => navigate('/leads?status=booked')}
@@ -396,9 +383,9 @@ const SalesExecutiveDashboard = () => {
         </Grid>
         <Grid item xs={6} sm={6} md={3}>
           <KPICard
-            title="Total Leads"
+            title="All my leads"
             value={myLeads.length}
-            subtitle="All assigned"
+            subtitle="Given to me"
             icon={Assignment} color="info"
             loading={loading.leads}
             onClick={() => navigate('/leads')}
@@ -406,9 +393,9 @@ const SalesExecutiveDashboard = () => {
         </Grid>
         <Grid item xs={6} sm={6} md={3}>
           <KPICard
-            title="Overdue Follow-ups"
+            title="Late follow-ups"
             value={personalMetrics.overdueFollowUps}
-            subtitle="Needs attention"
+            subtitle="Call these first"
             icon={Warning} color="warning"
             loading={loading.metrics}
             onClick={() => navigate('/leads?filter=overdue')}

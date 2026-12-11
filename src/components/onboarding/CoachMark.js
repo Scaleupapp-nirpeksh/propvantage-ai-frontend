@@ -179,12 +179,12 @@ const CoachMark = ({
           {/* Header */}
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1.5 }}>
             <Chip
-              label={`Step ${step} of ${totalSteps}`}
+              label={`${step} of ${totalSteps}`}
               size="small"
               color="primary"
               sx={{ height: 22, fontSize: '0.688rem', fontWeight: 600 }}
             />
-            <IconButton size="small" onClick={onSkip} sx={{ mt: -0.5, mr: -0.5 }}>
+            <IconButton size="small" onClick={onSkip} aria-label="Close" sx={{ mt: -0.5, mr: -0.5 }}>
               <Close sx={{ fontSize: 16 }} />
             </IconButton>
           </Box>
@@ -216,7 +216,7 @@ const CoachMark = ({
           {/* Actions */}
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <Button size="small" onClick={onSkip} sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>
-              Skip tour
+              Skip
             </Button>
             <Box sx={{ display: 'flex', gap: 1 }}>
               {!isFirst && (
@@ -231,7 +231,7 @@ const CoachMark = ({
                 onClick={isLast ? onComplete : onNext}
                 sx={{ borderRadius: 2 }}
               >
-                {isLast ? 'Got it!' : 'Next'}
+                {isLast ? 'Done' : 'Next'}
               </Button>
             </Box>
           </Box>

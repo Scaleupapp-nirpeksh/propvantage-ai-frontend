@@ -34,7 +34,7 @@ const useReportAgent = (initialDefinition) => {
       setMessages((m) => [...m, { role: 'assistant', content: data.reply || '' }]);
     } catch (err) {
       setError(err.response?.data?.message || 'Something went wrong.');
-      setMessages((m) => [...m, { role: 'assistant', content: 'Sorry — I hit an error. Please try again.' }]);
+      setMessages((m) => [...m, { role: 'assistant', content: 'Sorry, something went wrong. Please try again.' }]);
     } finally {
       setIsLoading(false);
     }

@@ -11,7 +11,7 @@ const PRESETS = [
 /** @param {{ theme, onChange }} props  onChange(partialTheme) */
 const ThemePicker = ({ theme = {}, onChange }) => (
   <Box sx={{ p: 2 }}>
-    <Typography variant="overline" color="text.secondary">Theme</Typography>
+    <Typography variant="overline" color="text.secondary">Look</Typography>
     <Box sx={{ mt: 1 }}>
       <ToggleButtonGroup
         exclusive size="small" value={theme.preset || 'clean'}

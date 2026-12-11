@@ -51,7 +51,7 @@ const ChecklistSection = ({ checklist = [], taskId, onToggle, disabled = false, 
               key={item._id}
               title={
                 item.isCompleted && item.completedAt
-                  ? `Completed ${formatRelativeTime(item.completedAt)}`
+                  ? `Done ${formatRelativeTime(item.completedAt)}`
                   : ''
               }
               placement="right"

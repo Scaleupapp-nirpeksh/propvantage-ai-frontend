@@ -72,7 +72,7 @@ const ChannelPartnerAttributionFields = ({ value, onChange, hideToggle = false }
               }
             />
           }
-          label="Sourced via a channel partner"
+          label="Came through a broker"
         />
       )}
 
@@ -88,7 +88,7 @@ const ChannelPartnerAttributionFields = ({ value, onChange, hideToggle = false }
                 isOptionEqualToValue={(o, val) => val != null && o._id === val._id}
                 onChange={(e, val) => setRow(i, 'channelPartner', val?._id || '')}
                 renderInput={(params) => (
-                  <TextField {...params} size="small" label="Channel partner" />
+                  <TextField {...params} size="small" label="Broker" />
                 )}
               />
               <TextField
@@ -100,23 +100,23 @@ const ChannelPartnerAttributionFields = ({ value, onChange, hideToggle = false }
                 inputProps={{ min: 0, max: 100, step: 0.01 }}
                 onChange={(e) => setRow(i, 'sharePct', e.target.value)}
               />
-              <IconButton onClick={() => removeRow(i)} aria-label={`Remove channel partner ${i + 1}`}>
+              <IconButton onClick={() => removeRow(i)} aria-label={`Remove broker ${i + 1}`}>
                 <Delete />
               </IconButton>
             </Stack>
           ))}
           <Box>
             <Button size="small" startIcon={<Add />} onClick={addRow}>
-              Add channel partner
+              Add another broker
             </Button>
           </Box>
           {(v.partners || []).length > 0 && Math.abs(sum - 100) > 0.01 && (
             <Alert severity="warning">
-              Commission split is {Number(sum.toFixed(2))}% — it must total 100%.
+              The shares add up to {Number(sum.toFixed(2))}%. They must add up to 100%.
             </Alert>
           )}
           <Typography variant="caption" color="text.secondary">
-            When the booking closes, commission is generated per partner by their share.
+            When the flat is booked, each broker gets commission by their share.
           </Typography>
         </Stack>
       )}

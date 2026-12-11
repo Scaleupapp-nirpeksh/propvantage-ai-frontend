@@ -9,7 +9,7 @@ import { useSnackbar } from 'notistack';
 import { tasksAPI } from '../../services/api';
 import { PageHeader } from '../../components/common';
 import { DetailPageSkeleton } from '../../components/common/LoadingSkeleton';
-import { TASK_CATEGORIES, TASK_PRIORITIES } from '../../constants/taskConfig';
+import { TASK_CATEGORIES, TASK_PRIORITIES, taskCategoryLabel, taskPriorityLabel } from '../../constants/taskConfig';
 
 const CreateEditTemplatePage = () => {
   const theme = useTheme();
@@ -167,7 +167,7 @@ const CreateEditTemplatePage = () => {
             <FormControl fullWidth size="small" error={Boolean(errors.category)}>
               <InputLabel>Category</InputLabel>
               <Select value={category} label="Category" onChange={(e) => setCategory(e.target.value)} disabled={submitting}>
-                {TASK_CATEGORIES.map((c) => <MenuItem key={c} value={c}>{c}</MenuItem>)}
+                {TASK_CATEGORIES.map((c) => <MenuItem key={c} value={c}>{taskCategoryLabel(c)}</MenuItem>)}
               </Select>
             </FormControl>
           </Grid>
@@ -197,7 +197,7 @@ const CreateEditTemplatePage = () => {
             <FormControl fullWidth size="small">
               <InputLabel>Priority</InputLabel>
               <Select value={defaultPriority} label="Priority" onChange={(e) => setDefaultPriority(e.target.value)} disabled={submitting}>
-                {TASK_PRIORITIES.map((p) => <MenuItem key={p} value={p}>{p}</MenuItem>)}
+                {TASK_PRIORITIES.map((p) => <MenuItem key={p} value={p}>{taskPriorityLabel(p)}</MenuItem>)}
               </Select>
             </FormControl>
           </Grid>
@@ -250,7 +250,7 @@ const CreateEditTemplatePage = () => {
             <TextField placeholder="Name of smaller task" value={def.title} onChange={(e) => updateSubTaskDef(idx, 'title', e.target.value)} size="small" sx={{ flex: 1 }} disabled={submitting} />
             <FormControl size="small" sx={{ width: 120 }}>
               <Select value={def.priority} onChange={(e) => updateSubTaskDef(idx, 'priority', e.target.value)} disabled={submitting}>
-                {TASK_PRIORITIES.map((p) => <MenuItem key={p} value={p}>{p}</MenuItem>)}
+                {TASK_PRIORITIES.map((p) => <MenuItem key={p} value={p}>{taskPriorityLabel(p)}</MenuItem>)}
               </Select>
             </FormControl>
             <TextField label="Due in (days)" type="number" value={def.dueDaysOffset || 0} onChange={(e) => updateSubTaskDef(idx, 'dueDaysOffset', Number(e.target.value))} size="small" sx={{ width: 80 }} InputProps={{ inputProps: { min: 0 } }} disabled={submitting} />

@@ -85,7 +85,7 @@ const FinancialKPICard = ({ title, value, subtitle, change, icon: Icon, color = 
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Box sx={{ flex: 1 }}>
               <CircularProgress size={24} />
-              <Typography variant="h6" sx={{ mt: 1 }}>Loading...</Typography>
+              <Typography variant="h6" sx={{ mt: 1 }}>Getting numbers...</Typography>
             </Box>
             <Avatar sx={{ bgcolor: `${color}.main` }}>
               <Icon />
@@ -149,7 +149,7 @@ const FinancialKPICard = ({ title, value, subtitle, change, icon: Icon, color = 
 const QuickActionsCard = ({ navigate }) => (
   <Card>
     <CardHeader 
-      title="Quick Actions" 
+      title="Shortcuts" 
       titleTypographyProps={{ variant: 'h6', fontWeight: 600 }}
     />
     <CardContent>
@@ -161,7 +161,7 @@ const QuickActionsCard = ({ navigate }) => (
             startIcon={<Receipt />}
             onClick={() => navigate('/sales/invoices')}
           >
-            View Invoices
+            Invoices
           </Button>
         </Grid>
         <Grid item xs={6}>
@@ -171,7 +171,7 @@ const QuickActionsCard = ({ navigate }) => (
             startIcon={<Payment />}
             onClick={() => navigate('/payments/due-today')}
           >
-            Due Payments
+            Payments due today
           </Button>
         </Grid>
         <Grid item xs={6}>
@@ -181,7 +181,7 @@ const QuickActionsCard = ({ navigate }) => (
             startIcon={<Assessment />}
             onClick={() => navigate('/analytics/budget')}
           >
-            Budget Analysis
+            Budget report
           </Button>
         </Grid>
         <Grid item xs={6}>
@@ -191,7 +191,7 @@ const QuickActionsCard = ({ navigate }) => (
             startIcon={<ShowChart />}
             onClick={() => navigate('/analytics/revenue')}
           >
-            Revenue Trends
+            Booking value report
           </Button>
         </Grid>
       </Grid>
@@ -206,7 +206,7 @@ const FinancialAlertsCard = ({ alerts, isLoading }) => (
       title={
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <Typography variant="h6" sx={{ fontWeight: 600 }}>
-            Financial Alerts
+            Money warnings
           </Typography>
           {alerts.length > 0 && (
             <Badge badgeContent={alerts.length} color="error">
@@ -222,7 +222,7 @@ const FinancialAlertsCard = ({ alerts, isLoading }) => (
           {[1, 2, 3].map((i) => (
             <Box key={i} sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
               <CircularProgress size={20} sx={{ mr: 1 }} />
-              <Typography variant="body2">Loading alert {i}...</Typography>
+              <Typography variant="body2">Checking...</Typography>
             </Box>
           ))}
         </Box>
@@ -230,7 +230,7 @@ const FinancialAlertsCard = ({ alerts, isLoading }) => (
         <Box sx={{ textAlign: 'center', py: 3 }}>
           <CheckCircle sx={{ fontSize: 48, color: 'success.main', mb: 1 }} />
           <Typography variant="body2" color="text.secondary">
-            No financial alerts at this time
+            Nothing to worry about right now
           </Typography>
         </Box>
       ) : (
@@ -271,7 +271,7 @@ const RevenueTrendChart = ({ data, isLoading }) => {
   if (isLoading) {
     return (
       <Card>
-        <CardHeader title="Revenue Trends" />
+        <CardHeader title="Booking value, last 6 months" />
         <CardContent>
           <Box sx={{ height: 300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <CircularProgress />
@@ -284,15 +284,15 @@ const RevenueTrendChart = ({ data, isLoading }) => {
   if (!data || data.length === 0) {
     return (
       <Card>
-        <CardHeader title="Revenue Trends (Last 6 Months)" />
+        <CardHeader title="Booking value, last 6 months" />
         <CardContent>
           <Box sx={{ height: 300, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}>
             <Timeline sx={{ fontSize: 48, color: 'text.secondary', mb: 2 }} />
             <Typography variant="h6" color="text.secondary" gutterBottom>
-              No Revenue Data Available
+              No bookings yet
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Revenue trends will appear here once data is available
+              This chart fills in once bookings are made.
             </Typography>
           </Box>
         </CardContent>
@@ -303,7 +303,7 @@ const RevenueTrendChart = ({ data, isLoading }) => {
   return (
     <Card>
       <CardHeader 
-        title="Revenue Trends (Last 6 Months)"
+        title="Booking value, last 6 months"
         titleTypographyProps={{ variant: 'h6', fontWeight: 600 }}
       />
       <CardContent>
@@ -311,8 +311,8 @@ const RevenueTrendChart = ({ data, isLoading }) => {
           <LineChart data={data}>
             <CartesianGrid strokeDasharray="3 3" />
             <XAxis dataKey="period" />
-            <YAxis tickFormatter={(value) => `₹${(value / 100000).toFixed(0)}L`} />
-            <RechartsTooltip formatter={(value) => [formatCurrency(value), 'Revenue']} />
+            <YAxis tickFormatter={(value) => `₹${(value / 100000).toFixed(0)} lakh`} />
+            <RechartsTooltip formatter={(value) => [formatCurrency(value), 'Booking value']} />
             <Line type="monotone" dataKey="revenue" stroke="#8884d8" strokeWidth={3} />
           </LineChart>
         </ResponsiveContainer>
@@ -323,7 +323,7 @@ const RevenueTrendChart = ({ data, isLoading }) => {
 
 // Main Finance Head Dashboard Component
 const FinanceHeadDashboard = () => {
-  const { user, getOrganizationDisplayName } = useAuth();
+  const { getOrganizationDisplayName } = useAuth();
   const navigate = useNavigate();
 
   // State management
@@ -392,7 +392,7 @@ const FinanceHeadDashboard = () => {
 
     } catch (error) {
       console.error('❌ Error fetching financial KPIs:', error);
-      setError('Failed to load financial KPIs');
+      setError('We could not get the money numbers. Check your internet and try again.');
     } finally {
       setLoading(prev => ({ ...prev, kpis: false }));
     }
@@ -493,8 +493,8 @@ const FinanceHeadDashboard = () => {
       const totalRevenue = summary.totalRevenue || 0;
       if (totalRevenue > 500000000) { // 50 Crores+
         realAlerts.push({
-          title: 'Revenue Milestone Achieved',
-          description: `Monthly revenue crossed ₹${(totalRevenue / 10000000).toFixed(0)} Crores`,
+          title: 'Big month',
+          description: `Booking value this month crossed ₹${(totalRevenue / 10000000).toFixed(0)} Cr`,
           severity: 'success',
           amount: totalRevenue
         });
@@ -504,8 +504,8 @@ const FinanceHeadDashboard = () => {
       const totalSales = summary.totalSales || 0;
       if (totalSales < 5 && totalSales > 0) {
         realAlerts.push({
-          title: 'Low Sales Volume',
-          description: `Only ${totalSales} ${totalSales === 1 ? 'sale' : 'sales'} booked so far this month`,
+          title: 'Few bookings',
+          description: `Only ${totalSales} ${totalSales === 1 ? 'booking' : 'bookings'} so far this month`,
           severity: 'warning',
           amount: totalRevenue
         });
@@ -514,8 +514,8 @@ const FinanceHeadDashboard = () => {
       // High performing sales period
       if (totalSales >= 20) {
         realAlerts.push({
-          title: 'Excellent Sales Performance',
-          description: `${totalSales} sales completed this month`,
+          title: 'Many bookings',
+          description: `${totalSales} bookings this month`,
           severity: 'success',
           amount: totalRevenue
         });
@@ -530,14 +530,14 @@ const FinanceHeadDashboard = () => {
         
         if (conversionRate < 10) {
           realAlerts.push({
-            title: 'Low Lead Conversion',
-            description: `Conversion rate is ${conversionRate.toFixed(1)}% - needs attention`,
+            title: 'Few leads booked',
+            description: `Only ${conversionRate.toFixed(1)}% of leads booked`,
             severity: 'warning'
           });
         } else if (conversionRate > 15) {
           realAlerts.push({
-            title: 'High Lead Conversion',
-            description: `Excellent conversion rate of ${conversionRate.toFixed(1)}%`,
+            title: 'Many leads booked',
+            description: `${conversionRate.toFixed(1)}% of leads booked`,
             severity: 'success'
           });
         }
@@ -547,8 +547,8 @@ const FinanceHeadDashboard = () => {
       const avgDealSize = summary.averageSalePrice || 0;
       if (avgDealSize > 35000000) { // 3.5 Crores+
         realAlerts.push({
-          title: 'High Value Deals',
-          description: `Average deal size is ₹${(avgDealSize / 10000000).toFixed(1)} Crores`,
+          title: 'High value bookings',
+          description: `Average booking is ₹${(avgDealSize / 10000000).toFixed(1)} Cr`,
           severity: 'info',
           amount: avgDealSize
         });
@@ -557,8 +557,8 @@ const FinanceHeadDashboard = () => {
       // If no alerts generated, create a neutral status
       if (realAlerts.length === 0) {
         realAlerts.push({
-          title: 'Financial Status - Normal',
-          description: 'All financial metrics are within normal ranges',
+          title: 'All normal',
+          description: 'No money problems found this month',
           severity: 'info'
         });
       }
@@ -599,7 +599,7 @@ const FinanceHeadDashboard = () => {
 
     } catch (error) {
       console.error('❌ Error fetching Finance Head dashboard data:', error);
-      setError('Failed to load dashboard data');
+      setError('We could not get the money numbers. Check your internet and try again.');
     } finally {
       if (showRefreshing) setRefreshing(false);
     }
@@ -629,14 +629,14 @@ const FinanceHeadDashboard = () => {
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
             <Box>
               <Typography variant="h4" sx={{ fontWeight: 700, mb: 1 }}>
-                Finance Dashboard
+                Money overview
               </Typography>
               <Typography variant="body1" color="text.secondary">
-                Welcome back, {user?.firstName}! Here's your financial overview for {getOrganizationDisplayName()}.
+                Bookings and payments at {getOrganizationDisplayName()}.
               </Typography>
             </Box>
             <Box sx={{ display: 'flex', gap: 1 }}>
-              <Tooltip title="Refresh Dashboard">
+              <Tooltip title="Get latest">
                 <IconButton 
                   onClick={handleRefresh}
                   disabled={refreshing}
@@ -655,7 +655,7 @@ const FinanceHeadDashboard = () => {
                 startIcon={<Analytics />}
                 onClick={() => navigate('/analytics/financial')}
               >
-                Detailed Analytics
+                See reports
               </Button>
             </Box>
           </Box>
@@ -670,7 +670,7 @@ const FinanceHeadDashboard = () => {
             sx={{ mb: 3 }}
             action={
               <Button color="inherit" size="small" onClick={handleRefresh}>
-                Retry
+                Try again
               </Button>
             }
           >
@@ -683,9 +683,9 @@ const FinanceHeadDashboard = () => {
       <Grid container spacing={3} sx={{ mb: 4 }}>
         <Grid item xs={12} sm={6} md={4}>
           <FinancialKPICard
-            title="Total Revenue (This Month)"
+            title="Booking value this month"
             value={formatCurrency(kpis.totalRevenue)}
-            subtitle={`${kpis.totalSales} ${kpis.totalSales === 1 ? 'sale' : 'sales'} booked this month`}
+            subtitle={`${kpis.totalSales} ${kpis.totalSales === 1 ? 'booking' : 'bookings'} this month`}
             icon={AttachMoney}
             color="success"
             isLoading={loading.kpis}
@@ -694,9 +694,9 @@ const FinanceHeadDashboard = () => {
         </Grid>
         <Grid item xs={12} sm={6} md={4}>
           <FinancialKPICard
-            title="Outstanding Payments"
+            title="Still to collect"
             value={money(kpis.pendingPayments)}
-            subtitle={kpis.collectionsAvailable ? `Overdue: ${money(kpis.overdueAmount)}` : 'Payment reports not available for your role'}
+            subtitle={kpis.collectionsAvailable ? `Late: ${money(kpis.overdueAmount)}` : 'You do not have access to payment reports'}
             icon={AccountBalance}
             color="warning"
             isLoading={loading.kpis}
@@ -705,14 +705,14 @@ const FinanceHeadDashboard = () => {
         </Grid>
         <Grid item xs={12} sm={6} md={4}>
           <FinancialKPICard
-            title="Collection Rate"
+            title="Collected so far"
             value={percent(kpis.collectionRate)}
             subtitle={
               typeof kpis.collectionRate === 'number'
-                ? 'Collected out of everything due to date'
+                ? 'Of all money due till today'
                 : kpis.collectionsAvailable
-                  ? 'No instalments have fallen due yet'
-                  : 'Payment reports not available for your role'
+                  ? 'No instalments are due yet'
+                  : 'You do not have access to payment reports'
             }
             icon={Speed}
             color="info"
@@ -750,8 +750,8 @@ const FinanceHeadDashboard = () => {
         <Grid item xs={12}>
           <Card>
             <CardHeader
-              title="Collections Position"
-              subheader="All projects, from instalment schedules and recorded payments"
+              title="Money collected"
+              subheader="All projects, from instalment plans and payments entered"
               titleTypographyProps={{ variant: 'h6', fontWeight: 600 }}
               action={
                 <Button
@@ -760,7 +760,7 @@ const FinanceHeadDashboard = () => {
                   startIcon={<CompareArrows />}
                   onClick={() => navigate('/payments/collections')}
                 >
-                  View Details
+                  See details
                 </Button>
               }
             />
@@ -772,7 +772,7 @@ const FinanceHeadDashboard = () => {
                       {money(kpis.dueToDate)}
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
-                      Fallen Due to Date
+                      Due till today
                     </Typography>
                   </Paper>
                 </Grid>
@@ -782,7 +782,7 @@ const FinanceHeadDashboard = () => {
                       {money(kpis.totalCollected)}
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
-                      Total Collected
+                      Collected
                     </Typography>
                   </Paper>
                 </Grid>
@@ -792,7 +792,7 @@ const FinanceHeadDashboard = () => {
                       {money(kpis.pendingPayments)}
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
-                      Total Outstanding
+                      Still to collect
                     </Typography>
                   </Paper>
                 </Grid>
@@ -802,7 +802,7 @@ const FinanceHeadDashboard = () => {
                       {money(kpis.overdueAmount)}
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
-                      Overdue Amount
+                      Late
                     </Typography>
                   </Paper>
                 </Grid>

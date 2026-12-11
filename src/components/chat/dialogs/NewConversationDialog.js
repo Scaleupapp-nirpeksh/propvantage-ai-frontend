@@ -87,7 +87,7 @@ const NewConversationDialog = ({ open, onClose, onCreated }) => {
       const conv = await createConversation({
         type: 'group',
         participantIds: selectedUsers.map((u) => u._id),
-        name: groupName || 'New Group',
+        name: groupName || 'New group',
       });
       onCreated(conv);
     } catch {
@@ -99,7 +99,7 @@ const NewConversationDialog = ({ open, onClose, onCreated }) => {
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Typography variant="h6" fontWeight={600}>New Conversation</Typography>
+        <Typography variant="h6" fontWeight={600}>New chat</Typography>
         <IconButton size="small" onClick={onClose}><Close /></IconButton>
       </DialogTitle>
 
@@ -110,8 +110,8 @@ const NewConversationDialog = ({ open, onClose, onCreated }) => {
             onChange={(_, v) => { setTab(v); setSelectedUsers([]); }}
             sx={{ px: 3, borderBottom: `1px solid ${theme.palette.divider}` }}
           >
-            <Tab icon={<Person sx={{ fontSize: 18 }} />} iconPosition="start" label="Direct Message" sx={{ textTransform: 'none' }} />
-            <Tab icon={<Group sx={{ fontSize: 18 }} />} iconPosition="start" label="Group Chat" sx={{ textTransform: 'none' }} />
+            <Tab icon={<Person sx={{ fontSize: 18 }} />} iconPosition="start" label="One person" sx={{ textTransform: 'none' }} />
+            <Tab icon={<Group sx={{ fontSize: 18 }} />} iconPosition="start" label="Group" sx={{ textTransform: 'none' }} />
           </Tabs>
         )}
 
@@ -130,7 +130,7 @@ const NewConversationDialog = ({ open, onClose, onCreated }) => {
           <TextField
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search users..."
+            placeholder="Search people"
             size="small"
             fullWidth
             InputProps={{
@@ -163,7 +163,7 @@ const NewConversationDialog = ({ open, onClose, onCreated }) => {
             </Box>
           ) : users.length === 0 ? (
             <Typography variant="body2" color="text.secondary" textAlign="center" sx={{ py: 4 }}>
-              No users found
+              Nobody found.
             </Typography>
           ) : (
             <List disablePadding>
@@ -210,7 +210,7 @@ const NewConversationDialog = ({ open, onClose, onCreated }) => {
             disabled={selectedUsers.length === 0 || creating}
             startIcon={creating ? <CircularProgress size={16} /> : null}
           >
-            Create Group
+            Start group
           </Button>
         </DialogActions>
       )}

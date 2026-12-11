@@ -4,6 +4,13 @@ import {
 } from '@mui/material';
 import { useAuth } from '../../context/AuthContext';
 import { portfolioAPI } from '../../services/api';
+import { getStatusConfig } from '../../constants/statusConfig';
+
+// Plain words for values the server sends (no hyphens or underscores).
+const tidy = (value) => {
+  const text = String(value || '').replace(/[_-]+/g, ' ').trim();
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : '';
+};
 
 const fmt = (n) => (n == null ? '—' : `₹${(Number(n) / 10000000).toFixed(2)} Cr`);
 
@@ -16,7 +23,7 @@ const PortfolioPreviewPage = () => {
     if (!organization?._id) return;
     portfolioAPI.getPortfolio(organization._id)
       .then((res) => setData(res.data?.data || null))
-      .catch(() => setError('Could not load your portfolio.'));
+      .catch(() => setError('We could not open this page. Check your internet and try again.'));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [organization?._id]);
 
@@ -28,7 +35,7 @@ const PortfolioPreviewPage = () => {
   return (
     <Box>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        This is how channel partners see your portfolio.
+        This is how brokers see your company and projects.
       </Typography>
 
       <Card variant="outlined" sx={{ mb: 3 }}>
@@ -48,7 +55,7 @@ const PortfolioPreviewPage = () => {
       </Card>
 
       {projects.length === 0 ? (
-        <Alert severity="info">Publish a project to build your portfolio.</Alert>
+        <Alert severity="info">No projects shown to brokers yet. Publish a project to show it here.</Alert>
       ) : (
         <Grid container spacing={2}>
           {projects.map((p) => (
@@ -62,8 +69,8 @@ const PortfolioPreviewPage = () => {
                 <CardContent>
                   <Typography variant="h6">{p.name}</Typography>
                   <Box sx={{ display: 'flex', gap: 1, my: 1, flexWrap: 'wrap' }}>
-                    <Chip size="small" label={p.type} />
-                    <Chip size="small" label={p.status} />
+                    {p.type && <Chip size="small" label={tidy(p.type)} />}
+                    {p.status && <Chip size="small" label={getStatusConfig('project', p.status).label} />}
                     {p.reraNumber && <Chip size="small" variant="outlined" label={`RERA: ${p.reraNumber}`} />}
                   </Box>
                   <Typography variant="body2" color="text.secondary">
@@ -86,10 +93,10 @@ const PortfolioPreviewPage = () => {
                     <Box sx={{ mt: 1 }}>
                       <Divider sx={{ mb: 1 }} />
                       {p.configurationSummary.length === 0 ? (
-                        <Typography variant="caption" color="text.secondary">No current availability</Typography>
+                        <Typography variant="caption" color="text.secondary">No flats free right now</Typography>
                       ) : p.configurationSummary.map((c) => (
                         <Typography variant="body2" key={c.type}>
-                          {c.type}: {c.availableCount} available · {c.sizeRange?.min ?? '—'}–{c.sizeRange?.max ?? '—'} sqft · {fmt(c.priceRange?.min)}–{fmt(c.priceRange?.max)}
+                          {c.type}: {c.availableCount} free · {c.sizeRange?.min ?? '—'}–{c.sizeRange?.max ?? '—'} sq ft · {fmt(c.priceRange?.min)}–{fmt(c.priceRange?.max)}
                         </Typography>
                       ))}
                     </Box>

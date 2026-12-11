@@ -6,6 +6,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { Box, Typography, Stack, CircularProgress } from '@mui/material';
 import { publicTicketAPI } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 
 /* ------------------------------------------------------------------ *
  * Design tokens — mirrors the client email we ship, so the brand
@@ -39,12 +40,12 @@ const STATUS_META = {
   new: { label: 'Received', tone: 'gold' },
   assigned: { label: 'Received', tone: 'gold' },
   in_progress: { label: 'In progress', tone: 'gold' },
-  waiting_on_client: { label: 'Awaiting your reply', tone: 'gold' },
-  resolved: { label: 'Resolved', tone: 'green' },
+  waiting_on_client: { label: 'Waiting for your reply', tone: 'gold' },
+  resolved: { label: 'Solved', tone: 'green' },
   closed: { label: 'Closed', tone: 'slate' },
 };
 
-const statusMeta = (s) => STATUS_META[s] || { label: s || 'In progress', tone: 'gold' };
+const statusMeta = (s) => STATUS_META[s] || { label: 'In progress', tone: 'gold' };
 
 const TONE = {
   gold: { fg: C.gold, bg: C.goldSoft, border: C.gold, dot: C.gold },
@@ -146,9 +147,9 @@ const PageShell = ({ children }) => (
           lineHeight: 1.7,
         }}
       >
-        This page updates automatically.
+        This page shows the latest by itself.
         <Box component="span" sx={{ display: 'block', mt: 0.25 }}>
-          {BRAND} · Client Support
+          {BRAND} · Support
         </Box>
       </Typography>
     </Box>
@@ -254,7 +255,7 @@ const StatusMarker = ({ item }) => {
             fontWeight: 500,
           }}
         >
-          Status
+          Now
           <Box component="span" sx={{ color: C.muted, mx: 0.75 }}>→</Box>
           <Box component="span" sx={{ color: tone.fg, fontWeight: 600 }}>
             {m.label}
@@ -380,8 +381,8 @@ const PublicTicketPage = () => {
       // Only surface an error on the first load; transient poll failures are ignored.
       if (initial) {
         setError(err.response?.status === 404
-          ? 'This ticket link is invalid or has expired.'
-          : (err.response?.data?.message || 'Could not load this ticket.'));
+          ? 'This link is wrong or no longer open. Check the link in your email.'
+          : serverReason(err, 'We could not open your request. Check your internet and try again.'));
         setStatus('error');
       }
     }
@@ -408,7 +409,7 @@ const PublicTicketPage = () => {
       setLastSync(Date.now());
     } catch (err) {
       if (!mounted.current) return;
-      setReplyErr(err.response?.data?.message || 'Could not send your message. Please try again.');
+      setReplyErr(serverReason(err, 'We could not send your message. Check your internet and try again.'));
     } finally {
       if (mounted.current) setSending(false);
     }
@@ -422,7 +423,7 @@ const PublicTicketPage = () => {
     return (
       <PageShell>
         <Box sx={{ textAlign: 'center', py: { xs: 2, md: 3 } }}>
-          <Eyebrow sx={{ color: C.muted }}>Ticket</Eyebrow>
+          <Eyebrow sx={{ color: C.muted }}>Your request</Eyebrow>
           <Typography
             sx={{
               fontFamily: SERIF,
@@ -432,10 +433,10 @@ const PublicTicketPage = () => {
               mb: 1,
             }}
           >
-            We couldn’t find that ticket
+            We could not find your request
           </Typography>
           <Typography sx={{ fontSize: 14, color: C.muted, lineHeight: 1.7, maxWidth: 420, mx: 'auto' }}>
-            {error || 'This link may be incorrect or no longer active. Please check the link in your email, or reply to that message and our team will be glad to help.'}
+            {error || 'This link may be wrong or no longer open. Check the link in your email, or reply to that email and we will help.'}
           </Typography>
         </Box>
       </PageShell>
@@ -460,7 +461,7 @@ const PublicTicketPage = () => {
           }}
         >
           <Box sx={{ minWidth: 0 }}>
-            <Eyebrow>Ticket · {ticket?.displayId || '—'}</Eyebrow>
+            <Eyebrow>Request no. {ticket?.displayId || '—'}</Eyebrow>
             <Typography
               component="h1"
               sx={{
@@ -472,7 +473,7 @@ const PublicTicketPage = () => {
                 mt: 1,
               }}
             >
-              {ticket?.subject || 'Support request'}
+              {ticket?.subject || 'Your request'}
             </Typography>
           </Box>
           <Box sx={{ flexShrink: 0, mt: { xs: 0.5, sm: 1.5 } }}>
@@ -490,7 +491,7 @@ const PublicTicketPage = () => {
             <Typography
               sx={{ fontSize: 10.5, fontWeight: 600, letterSpacing: '0.16em', textTransform: 'uppercase', color: C.muted }}
             >
-              Opened
+              Sent on
             </Typography>
             <Typography sx={{ fontSize: 13.5, color: C.ink, mt: 0.4 }}>
               {formatDate(ticket?.createdAt)}
@@ -500,7 +501,7 @@ const PublicTicketPage = () => {
             <Typography
               sx={{ fontSize: 10.5, fontWeight: 600, letterSpacing: '0.16em', textTransform: 'uppercase', color: C.muted }}
             >
-              Last updated
+              Last change
             </Typography>
             <Typography sx={{ fontSize: 13.5, color: C.ink, mt: 0.4 }}>
               {formatDate(ticket?.updatedAt)}
@@ -520,7 +521,7 @@ const PublicTicketPage = () => {
           mb: 2.5,
         }}
       >
-        <Eyebrow sx={{ color: C.ink, letterSpacing: '0.2em' }}>Activity</Eyebrow>
+        <Eyebrow sx={{ color: C.ink, letterSpacing: '0.2em' }}>What has happened</Eyebrow>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.8 }}>
           <Box
             sx={{
@@ -537,15 +538,15 @@ const PublicTicketPage = () => {
             }}
           />
           <Typography sx={{ fontSize: 11.5, color: C.muted }}>
-            {lastSync ? 'Live' : 'Updated'}
+            {lastSync ? 'Up to date' : 'Checking'}
           </Typography>
         </Box>
       </Box>
 
       {timeline.length === 0 ? (
         <Typography sx={{ fontSize: 14, color: C.muted, lineHeight: 1.7 }}>
-          There is no activity on this ticket yet. We’ll post updates here as our
-          team works on your request.
+          Nothing has happened yet. We will write here as our team works on
+          your request.
         </Typography>
       ) : (
         <Box sx={{ position: 'relative' }}>
@@ -574,7 +575,7 @@ const PublicTicketPage = () => {
 
       {/* Reply composer — clients can respond here directly, no login */}
       <Hairline my={{ xs: 3, md: 3.5 }} />
-      <Eyebrow sx={{ color: C.ink, letterSpacing: '0.2em', mb: 1.5 }}>Add a reply</Eyebrow>
+      <Eyebrow sx={{ color: C.ink, letterSpacing: '0.2em', mb: 1.5 }}>Write to us</Eyebrow>
 
       {justSent && (
         <Box
@@ -584,7 +585,7 @@ const PublicTicketPage = () => {
           }}
         >
           <Typography sx={{ fontSize: 13.5, color: C.green, fontWeight: 600 }}>
-            Thank you — your message has been added to the ticket and our team has been notified.
+            Thank you. Our team has your message.
           </Typography>
         </Box>
       )}
@@ -593,7 +594,7 @@ const PublicTicketPage = () => {
         component="textarea"
         value={replyText}
         onChange={(e) => { setReplyText(e.target.value); if (justSent) setJustSent(false); }}
-        placeholder="Write a message to the support team…"
+        placeholder="Write your message here"
         rows={4}
         disabled={sending}
         sx={{
@@ -620,7 +621,7 @@ const PublicTicketPage = () => {
 
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mt: 1.5, gap: 1.5 }}>
         <Typography sx={{ fontSize: 11.5, color: C.muted }}>
-          You can also simply reply to our emails.
+          You can also reply to our emails.
         </Typography>
         <Box
           component="button"
@@ -648,7 +649,7 @@ const PublicTicketPage = () => {
           }}
         >
           {sending && <CircularProgress size={13} sx={{ color: C.white }} />}
-          {sending ? 'Sending…' : 'Send reply'}
+          {sending ? 'Sending…' : 'Send message'}
         </Box>
       </Box>
     </PageShell>

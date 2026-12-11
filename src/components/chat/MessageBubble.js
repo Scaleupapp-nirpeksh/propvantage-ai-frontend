@@ -8,7 +8,7 @@ import {
 } from '@mui/icons-material';
 import ReactionBar from './ReactionBar';
 import MessageActions from './MessageActions';
-import { getSystemMessageText, shouldShowSenderInfo } from './utils/chatHelpers';
+import { getSystemMessageText, shouldShowSenderInfo, entityTypeLabel } from './utils/chatHelpers';
 import { formatTime, formatFileSize } from '../../utils/formatters';
 
 // ─── System Message ────────────────────────────────────────────────────────
@@ -118,7 +118,7 @@ const EntityReferenceCard = ({ entityRef }) => {
     >
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
         <Chip
-          label={entityRef.entityType}
+          label={entityTypeLabel(entityRef.entityType)}
           size="small"
           sx={{ height: 20, fontSize: '0.65rem', bgcolor: alpha(theme.palette.info.main, 0.1), color: 'info.main' }}
         />
@@ -346,7 +346,7 @@ const MessageBubble = ({
 
           {message._failed && (
             <Typography variant="caption" color="error" sx={{ display: 'block', mt: 0.25, fontSize: '0.625rem' }}>
-              Failed to send
+              Not sent. Check your internet.
             </Typography>
           )}
         </Box>

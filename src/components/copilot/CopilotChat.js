@@ -31,8 +31,8 @@ import CardRenderer from './cards/CardRenderer';
 const STARTER_QUESTIONS = [
   'How is business this month?',
   'Show me high priority leads',
-  'Revenue collected this month?',
-  'What should I focus on today?',
+  'How much money came in this month?',
+  'What should I do first today?',
 ];
 
 // Typing indicator dots animation
@@ -118,10 +118,10 @@ const EmptyState = ({ onQuestionClick }) => {
         <AutoAwesome sx={{ fontSize: 28, color: 'primary.main' }} />
       </Box>
       <Typography variant="h6" sx={{ fontWeight: 600, mb: 0.5, fontSize: '1rem' }}>
-        PropVantage AI
+        What do you want to know?
       </Typography>
       <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3, maxWidth: 280 }}>
-        Ask anything about your projects, sales, leads, payments, or team performance.
+        Ask about your projects, bookings, leads, payments or team.
       </Typography>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, width: '100%', maxWidth: 300 }}>
         {STARTER_QUESTIONS.map((q) => (
@@ -437,10 +437,10 @@ const CopilotChat = ({ open, onClose }) => {
             </Box>
             <Box>
               <Typography variant="subtitle2" sx={{ fontWeight: 600, lineHeight: 1.2 }}>
-                AI Copilot
+                Ask a question
               </Typography>
               <Typography variant="caption" sx={{ color: 'text.secondary', fontSize: '0.625rem' }}>
-                Ask anything about your business
+                About your projects, leads, bookings and payments
               </Typography>
             </Box>
           </Box>
@@ -448,12 +448,12 @@ const CopilotChat = ({ open, onClose }) => {
             <IconButton
               size="small"
               onClick={handleNewChat}
-              title="New conversation"
+              title="Start again"
               sx={{ color: 'text.secondary' }}
             >
               <Add sx={{ fontSize: 18 }} />
             </IconButton>
-            <IconButton size="small" onClick={onClose} sx={{ color: 'text.secondary' }}>
+            <IconButton size="small" aria-label="Close" onClick={onClose} sx={{ color: 'text.secondary' }}>
               <Close sx={{ fontSize: 18 }} />
             </IconButton>
           </Box>
@@ -512,14 +512,14 @@ const CopilotChat = ({ open, onClose }) => {
               variant="caption"
               sx={{ color: 'warning.main', fontSize: '0.688rem', mb: 0.5, display: 'block' }}
             >
-              Rate limited — please wait a moment before sending.
+              Too many questions at once. Wait a moment, then ask again.
             </Typography>
           )}
           <TextField
             fullWidth
             multiline
             maxRows={3}
-            placeholder={isRateLimited ? 'Please wait...' : 'Ask a question...'}
+            placeholder={isRateLimited ? 'Please wait…' : 'Type your question'}
             value={input}
             onChange={(e) => setInput(e.target.value.slice(0, 2000))}
             onKeyDown={handleKeyDown}
@@ -560,7 +560,7 @@ const CopilotChat = ({ open, onClose }) => {
               textAlign: 'center',
             }}
           >
-            AI answers are generated from your live data
+            Answers come from your own data.
           </Typography>
         </Box>
       </Box>

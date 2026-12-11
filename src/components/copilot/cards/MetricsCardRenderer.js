@@ -28,7 +28,7 @@ const formatValue = (value, unit) => {
     const num = coerceNumber(value);
     if (!Number.isFinite(num)) return String(value);
     if (num >= 10000000) return `₹${(num / 10000000).toFixed(2)} Cr`;
-    if (num >= 100000) return `₹${(num / 100000).toFixed(2)} L`;
+    if (num >= 100000) return `₹${(num / 100000).toFixed(2)} lakh`;
     if (num >= 1000) return `₹${(num / 1000).toFixed(1)} K`;
     return `₹${num.toLocaleString('en-IN')}`;
   }
@@ -36,7 +36,7 @@ const formatValue = (value, unit) => {
     const num = coerceNumber(value);
     return Number.isFinite(num) ? `${num}%` : String(value);
   }
-  if (unit === 'units') return `${value} units`;
+  if (unit === 'units') return `${value} flats`;
   return String(value);
 };
 

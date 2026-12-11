@@ -28,6 +28,18 @@ export const getModuleCatalog = (module) => {
   return promise;
 };
 
+// Plain names for what a card is about (the keys are sent to the server as they are).
+const MODULE_LABELS = {
+  leads: 'Leads',
+  sales: 'Bookings',
+  payments: 'Payments',
+  tasks: 'Tasks',
+  channelPartners: 'Brokers',
+  projects: 'Projects',
+  supportTickets: 'Support tickets',
+};
+export const moduleLabel = (module) => MODULE_LABELS[module] || 'Other';
+
 // Insight-source registry (D3). Cached once per session like module catalogs.
 let insightSourcesPromise = null;
 export const getInsightSources = () => {

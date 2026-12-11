@@ -13,6 +13,7 @@ import {
 import { Receipt, Add, Edit, Send, Cancel, Description } from '@mui/icons-material';
 import { useSnackbar } from 'notistack';
 import { cpCommissionInvoicesAPI } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 
 const fmtMoney = (v, ccy = 'INR') => {
   if (typeof v !== 'number' || !Number.isFinite(v)) return '—';
@@ -27,6 +28,12 @@ const STATUS_COLOR = {
   rejected:  'error',
   paid:      'success',
   cancelled: 'default',
+};
+
+// Plain words for each invoice status (the values themselves stay).
+const STATUS_LABEL = {
+  draft: 'Not sent yet', submitted: 'Sent to developer', approved: 'Approved',
+  rejected: 'Sent back', paid: 'Paid', cancelled: 'Cancelled',
 };
 
 const CommissionInvoicePanel = ({ prospect, onChanged }) => {
@@ -100,25 +107,25 @@ const CommissionInvoicePanel = ({ prospect, onChanged }) => {
       if (alsoSubmit && id) {
         await cpCommissionInvoicesAPI.submit(id);
       }
-      enqueueSnackbar(alsoSubmit ? 'Invoice submitted to developer' : 'Invoice saved as draft', { variant: 'success' });
+      enqueueSnackbar(alsoSubmit ? 'Invoice sent to the developer.' : 'Invoice saved. It is not sent yet.', { variant: 'success' });
       setOpenForm(false);
       load();
       if (onChanged) onChanged();
     } catch (err) {
-      enqueueSnackbar(err.response?.data?.message || 'Could not save invoice', { variant: 'error' });
+      enqueueSnackbar(serverReason(err, 'We could not save this invoice. Check the details and try again.'), { variant: 'error' });
     } finally {
       setBusy(false);
     }
   };
 
   const cancel = async (inv) => {
-    if (!window.confirm(`Cancel invoice ${inv.invoiceNumber || '(draft)'}?`)) return;
+    if (!window.confirm(inv.invoiceNumber ? `Cancel invoice ${inv.invoiceNumber}?` : 'Cancel this invoice?')) return;
     try {
       await cpCommissionInvoicesAPI.cancel(inv._id);
-      enqueueSnackbar('Invoice cancelled', { variant: 'success' });
+      enqueueSnackbar('Invoice cancelled.', { variant: 'success' });
       load();
     } catch (err) {
-      enqueueSnackbar(err.response?.data?.message || 'Could not cancel', { variant: 'error' });
+      enqueueSnackbar(serverReason(err, 'We could not cancel this invoice. Try again.'), { variant: 'error' });
     }
   };
 
@@ -140,19 +147,19 @@ const CommissionInvoicePanel = ({ prospect, onChanged }) => {
         <Stack direction="row" alignItems="center" sx={{ mb: 1 }}>
           <Receipt sx={{ mr: 1, color: 'primary.main' }} fontSize="small" />
           <Typography variant="overline" color="text.secondary" sx={{ flexGrow: 1 }}>
-            Commission Invoice
+            Commission invoice
           </Typography>
           {canCreate && !openInvoice && (
             <Button size="small" variant="contained" startIcon={<Add />} onClick={openCreate}>
-              Generate Invoice
+              Make invoice
             </Button>
           )}
         </Stack>
 
         {!canCreate && (
           <Alert severity="info" variant="outlined" sx={{ mt: 1 }}>
-            Commission invoices are only available for platform-context prospects after
-            they've been pushed to the developer and a Sale has been booked.
+            You can make a commission invoice after you send this lead to a developer on
+            PropVantage and the developer books a flat.
           </Alert>
         )}
 
@@ -161,16 +168,16 @@ const CommissionInvoicePanel = ({ prospect, onChanged }) => {
         ) : (invoices || []).length === 0 ? (
           canCreate && (
             <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-              No invoice yet. Click <strong>Generate Invoice</strong> to start one.
+              No invoice yet. Press <strong>Make invoice</strong> to start.
             </Typography>
           )
         ) : (
           <Table size="small" sx={{ mt: 1 }}>
             <TableHead>
               <TableRow>
-                <TableCell>Invoice</TableCell>
-                <TableCell align="right">Base</TableCell>
-                <TableCell align="right">Net</TableCell>
+                <TableCell>Invoice no.</TableCell>
+                <TableCell align="right">Commission</TableCell>
+                <TableCell align="right">You get</TableCell>
                 <TableCell>Status</TableCell>
                 <TableCell align="right"></TableCell>
               </TableRow>
@@ -179,8 +186,8 @@ const CommissionInvoicePanel = ({ prospect, onChanged }) => {
               {invoices.map((inv) => (
                 <TableRow key={inv._id} hover>
                   <TableCell>
-                    <Tooltip title={inv.invoiceNumber || 'Draft (no number yet)'}>
-                      <Typography variant="body2">{inv.invoiceNumber || 'Draft'}</Typography>
+                    <Tooltip title={inv.invoiceNumber ? '' : 'The number comes when you send the invoice.'}>
+                      <Typography variant="body2">{inv.invoiceNumber || 'No number yet'}</Typography>
                     </Tooltip>
                     {inv.decisionNote && inv.status === 'rejected' && (
                       <Typography variant="caption" color="error" sx={{ display: 'block' }}>
@@ -189,32 +196,32 @@ const CommissionInvoicePanel = ({ prospect, onChanged }) => {
                     )}
                     {inv.paymentReference && inv.status === 'paid' && (
                       <Typography variant="caption" color="success.main" sx={{ display: 'block' }}>
-                        Ref: {inv.paymentReference}
+                        Payment reference: {inv.paymentReference}
                       </Typography>
                     )}
                   </TableCell>
                   <TableCell align="right">{fmtMoney(inv.baseAmount, inv.currency)}</TableCell>
                   <TableCell align="right"><strong>{fmtMoney(inv.netPayable, inv.currency)}</strong></TableCell>
-                  <TableCell><Chip size="small" label={inv.status} color={STATUS_COLOR[inv.status] || 'default'} /></TableCell>
+                  <TableCell><Chip size="small" label={STATUS_LABEL[inv.status] || 'Not set'} color={STATUS_COLOR[inv.status] || 'default'} /></TableCell>
                   <TableCell align="right">
                     {(inv.status === 'draft' || inv.status === 'rejected') && (
-                      <Tooltip title="Edit"><IconButton size="small" onClick={() => openEdit(inv)}><Edit fontSize="small" /></IconButton></Tooltip>
+                      <Tooltip title="Edit"><IconButton size="small" aria-label="Edit invoice" onClick={() => openEdit(inv)}><Edit fontSize="small" /></IconButton></Tooltip>
                     )}
                     {inv.status === 'draft' && (
-                      <Tooltip title="Submit to developer">
-                        <IconButton size="small" color="primary" onClick={async () => {
+                      <Tooltip title="Send to developer">
+                        <IconButton size="small" color="primary" aria-label="Send to developer" onClick={async () => {
                           try {
                             await cpCommissionInvoicesAPI.submit(inv._id);
-                            enqueueSnackbar('Invoice submitted', { variant: 'success' });
+                            enqueueSnackbar('Invoice sent to the developer.', { variant: 'success' });
                             load();
                           } catch (err) {
-                            enqueueSnackbar(err.response?.data?.message || 'Could not submit', { variant: 'error' });
+                            enqueueSnackbar(serverReason(err, 'We could not send this invoice. Try again.'), { variant: 'error' });
                           }
                         }}><Send fontSize="small" /></IconButton>
                       </Tooltip>
                     )}
                     {(inv.status === 'draft' || inv.status === 'submitted') && (
-                      <Tooltip title="Cancel"><IconButton size="small" color="error" onClick={() => cancel(inv)}><Cancel fontSize="small" /></IconButton></Tooltip>
+                      <Tooltip title="Cancel invoice"><IconButton size="small" color="error" aria-label="Cancel invoice" onClick={() => cancel(inv)}><Cancel fontSize="small" /></IconButton></Tooltip>
                     )}
                   </TableCell>
                 </TableRow>
@@ -229,12 +236,12 @@ const CommissionInvoicePanel = ({ prospect, onChanged }) => {
         <DialogTitle>
           <Stack direction="row" alignItems="center" spacing={1}>
             <Description fontSize="small" />
-            {editing ? `Edit Invoice ${editing.invoiceNumber || '(draft)'}` : 'Generate Commission Invoice'}
+            {editing ? `Edit invoice ${editing.invoiceNumber || ''}`.trim() : 'Make commission invoice'}
           </Stack>
         </DialogTitle>
         <DialogContent dividers sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 2 }}>
           <Stack direction="row" spacing={2}>
-            <TextField label="Base amount" type="number" required fullWidth size="small"
+            <TextField label="Commission amount" type="number" required fullWidth size="small"
               value={form.baseAmount}
               onChange={(e) => setForm((f) => ({ ...f, baseAmount: Number(e.target.value) }))} />
             <TextField label="Currency" fullWidth size="small" value={form.currency}
@@ -248,16 +255,16 @@ const CommissionInvoicePanel = ({ prospect, onChanged }) => {
           </Stack>
 
           <Box sx={{ bgcolor: 'action.hover', p: 1.5, borderRadius: 1 }}>
-            <Stack direction="row" justifyContent="space-between"><Typography variant="caption">Base</Typography><Typography variant="caption">{fmtMoney(base, form.currency)}</Typography></Stack>
+            <Stack direction="row" justifyContent="space-between"><Typography variant="caption">Commission</Typography><Typography variant="caption">{fmtMoney(base, form.currency)}</Typography></Stack>
             <Stack direction="row" justifyContent="space-between"><Typography variant="caption">+ GST ({form.gstPct}%)</Typography><Typography variant="caption">{fmtMoney(gst, form.currency)}</Typography></Stack>
             <Stack direction="row" justifyContent="space-between"><Typography variant="caption">− TDS ({form.tdsPct}%)</Typography><Typography variant="caption">{fmtMoney(tds, form.currency)}</Typography></Stack>
             <Divider sx={{ my: 0.5 }} />
-            <Stack direction="row" justifyContent="space-between"><Typography variant="body2" fontWeight={700}>Net payable</Typography><Typography variant="body2" fontWeight={700}>{fmtMoney(net, form.currency)}</Typography></Stack>
+            <Stack direction="row" justifyContent="space-between"><Typography variant="body2" fontWeight={700}>You get</Typography><Typography variant="body2" fontWeight={700}>{fmtMoney(net, form.currency)}</Typography></Stack>
           </Box>
 
-          <Typography variant="overline" color="text.secondary" sx={{ mt: 1 }}>Billing details (one-time snapshot)</Typography>
+          <Typography variant="overline" color="text.secondary" sx={{ mt: 1 }}>Your firm and bank details for this invoice</Typography>
           <Stack direction="row" spacing={2}>
-            <TextField label="Legal name" fullWidth size="small" value={form.cpParty.legalName}
+            <TextField label="Firm name as registered" fullWidth size="small" value={form.cpParty.legalName}
               onChange={(e) => setForm((f) => ({ ...f, cpParty: { ...f.cpParty, legalName: e.target.value } }))} />
           </Stack>
           <Stack direction="row" spacing={2}>
@@ -267,13 +274,13 @@ const CommissionInvoicePanel = ({ prospect, onChanged }) => {
               onChange={(e) => setForm((f) => ({ ...f, cpParty: { ...f.cpParty, pan: e.target.value.toUpperCase() } }))} />
           </Stack>
           <Stack direction="row" spacing={2}>
-            <TextField label="Bank account name" fullWidth size="small" value={form.cpParty.bankAccountName}
+            <TextField label="Name on bank account" fullWidth size="small" value={form.cpParty.bankAccountName}
               onChange={(e) => setForm((f) => ({ ...f, cpParty: { ...f.cpParty, bankAccountName: e.target.value } }))} />
           </Stack>
           <Stack direction="row" spacing={2}>
             <TextField label="Account number" fullWidth size="small" value={form.cpParty.bankAccountNumber}
               onChange={(e) => setForm((f) => ({ ...f, cpParty: { ...f.cpParty, bankAccountNumber: e.target.value } }))} />
-            <TextField label="IFSC" fullWidth size="small" value={form.cpParty.bankIfsc}
+            <TextField label="IFSC code" fullWidth size="small" value={form.cpParty.bankIfsc}
               onChange={(e) => setForm((f) => ({ ...f, cpParty: { ...f.cpParty, bankIfsc: e.target.value.toUpperCase() } }))} />
             <TextField label="Bank name" fullWidth size="small" value={form.cpParty.bankName}
               onChange={(e) => setForm((f) => ({ ...f, cpParty: { ...f.cpParty, bankName: e.target.value } }))} />
@@ -284,10 +291,10 @@ const CommissionInvoicePanel = ({ prospect, onChanged }) => {
         <DialogActions sx={{ px: 3, py: 2 }}>
           <Button onClick={() => setOpenForm(false)} disabled={busy}>Cancel</Button>
           <Button onClick={() => save(false)} disabled={busy || !(base > 0)}>
-            {busy ? 'Saving…' : 'Save draft'}
+            {busy ? 'Saving…' : 'Save, send later'}
           </Button>
           <Button variant="contained" onClick={() => save(true)} disabled={busy || !(base > 0)}>
-            {busy ? 'Submitting…' : 'Save & Submit'}
+            {busy ? 'Sending…' : 'Send to developer'}
           </Button>
         </DialogActions>
       </Dialog>

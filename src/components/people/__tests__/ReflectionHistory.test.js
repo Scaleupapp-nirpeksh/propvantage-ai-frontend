@@ -34,32 +34,32 @@ const SAMPLE_REFLECTIONS = [
 describe('ReflectionHistory', () => {
   it('renders empty-state when no reflections are passed', () => {
     render(<Wrapper><ReflectionHistory reflections={[]} /></Wrapper>);
-    expect(screen.getByText('No past reflections.')).toBeInTheDocument();
+    expect(screen.getByText('No weekly notes yet.')).toBeInTheDocument();
   });
 
   it('renders a non-empty list of reflections with week labels and status chips', () => {
     render(<Wrapper><ReflectionHistory reflections={SAMPLE_REFLECTIONS} /></Wrapper>);
 
     // Empty-state should NOT appear
-    expect(screen.queryByText('No past reflections.')).not.toBeInTheDocument();
+    expect(screen.queryByText('No weekly notes yet.')).not.toBeInTheDocument();
 
     // Both week labels are present
-    expect(screen.getByText('Week 2026-W24')).toBeInTheDocument();
-    expect(screen.getByText('Week 2026-W23')).toBeInTheDocument();
+    expect(screen.getByText('8 Jun to 14 Jun 2026')).toBeInTheDocument();
+    expect(screen.getByText('1 Jun to 7 Jun 2026')).toBeInTheDocument();
 
     // Status chips
-    const statusChips = screen.getAllByText('submitted');
+    const statusChips = screen.getAllByText('Sent');
     expect(statusChips).toHaveLength(2);
   });
 
   it('renders manager ack chip when managerAck.by is set', () => {
     render(<Wrapper><ReflectionHistory reflections={SAMPLE_REFLECTIONS} /></Wrapper>);
-    expect(screen.getByText('Acked')).toBeInTheDocument();
+    expect(screen.getByText('Read by manager')).toBeInTheDocument();
   });
 
   it('uses isoWeek as key fallback when _id is absent', () => {
     const withoutId = [{ isoWeek: '2026-W22', status: 'draft', answers: {}, managerAck: {} }];
     render(<Wrapper><ReflectionHistory reflections={withoutId} /></Wrapper>);
-    expect(screen.getByText('Week 2026-W22')).toBeInTheDocument();
+    expect(screen.getByText('25 May to 31 May 2026')).toBeInTheDocument();
   });
 });

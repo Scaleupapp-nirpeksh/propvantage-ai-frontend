@@ -9,15 +9,15 @@ const Scorecard = ({ user, metrics = {}, attainment = {}, trend = {}, vsTeamMedi
   const flagCount = Object.values(flags || {}).reduce((s, v) => s + (Array.isArray(v) ? v.length : (v?.count || 0)), 0);
 
   const tiles = [
-    { label: 'Sales Value', key: 'salesValue', unit: 'currency' },
-    { label: 'Sales Count', key: 'salesCount', unit: 'number' },
-    { label: 'Leads Worked', key: 'leadsWorked', unit: 'number' },
-    { label: 'Conversion Rate', key: 'conversionRate', unit: 'percent' },
-    { label: 'Tasks SLA', key: 'taskSlaRate', unit: 'percent' },
-    { label: 'Interactions', key: 'interactionsLogged', unit: 'number' },
+    { label: 'Booking value', key: 'salesValue', unit: 'currency' },
+    { label: 'Bookings', key: 'salesCount', unit: 'number' },
+    { label: 'Leads worked on', key: 'leadsWorked', unit: 'number' },
+    { label: 'Leads that booked', key: 'conversionRate', unit: 'percent' },
+    { label: 'Tasks done on time', key: 'taskSlaRate', unit: 'percent' },
+    { label: 'Calls and notes', key: 'interactionsLogged', unit: 'number' },
   ];
 
-  const userName = user ? `${user.firstName || ''} ${user.lastName || ''}`.trim() : 'Unknown';
+  const userName = user ? `${user.firstName || ''} ${user.lastName || ''}`.trim() : 'No name';
 
   return (
     <Box
@@ -46,7 +46,7 @@ const Scorecard = ({ user, metrics = {}, attainment = {}, trend = {}, vsTeamMedi
           <Chip
             size="small"
             icon={<Warning sx={{ fontSize: '0.875rem !important' }} />}
-            label={`${flagCount} flags`}
+            label={`${flagCount} ${flagCount === 1 ? 'warning' : 'warnings'}`}
             color="error"
             variant="outlined"
             sx={{ height: 22, fontSize: '0.625rem' }}

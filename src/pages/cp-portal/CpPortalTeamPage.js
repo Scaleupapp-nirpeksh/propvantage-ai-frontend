@@ -7,9 +7,12 @@ import {
 import { PersonAdd, Block, ContentCopy } from '@mui/icons-material';
 import { cpPortalAPI, cpAnalyticsAPI } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { serverReason } from '../../utils/plainError';
 import AIInsightCard from '../../components/ai/AIInsightCard';
 
 const INVITE_ROLES = ['CP Manager', 'CP Agent'];
+// Plain role names to show (the role values themselves stay).
+const ROLE_LABEL = { 'CP Owner': 'Owner', 'CP Manager': 'Manager', 'CP Agent': 'Team member' };
 
 const CpPortalTeamPage = () => {
   const { user } = useAuth();
@@ -23,7 +26,7 @@ const CpPortalTeamPage = () => {
   const load = useCallback(() => {
     cpPortalAPI.getTeam()
       .then((res) => setTeam(res.data?.data || []))
-      .catch(() => setError('Could not load your team.'));
+      .catch(() => setError('We could not show your team. Check your internet and try again.'));
   }, []);
   useEffect(() => { load(); }, [load]);
 
@@ -35,7 +38,7 @@ const CpPortalTeamPage = () => {
       setInviteLink(link);
       load();
     } catch (err) {
-      setError(err.response?.data?.message || 'Could not send the invite.');
+      setError(serverReason(err, 'We could not make the invite. Check the details and try again.'));
     } finally {
       setBusy(false);
     }
@@ -43,7 +46,7 @@ const CpPortalTeamPage = () => {
 
   const deactivate = async (userId) => {
     try { await cpPortalAPI.deactivateMember(userId); load(); }
-    catch (err) { setError(err.response?.data?.message || 'Could not deactivate the member.'); }
+    catch (err) { setError(serverReason(err, 'We could not remove this person. Try again.')); }
   };
 
   // SP5 — Performance tab. Gated by cp_analytics:view_team (only Owner /
@@ -70,25 +73,25 @@ const CpPortalTeamPage = () => {
   const fmtMoneyIN = (v) => {
     if (typeof v !== 'number' || !Number.isFinite(v)) return '—';
     if (v >= 1e7) return `₹${(v / 1e7).toFixed(2)} Cr`;
-    if (v >= 1e5) return `₹${(v / 1e5).toFixed(2)} L`;
+    if (v >= 1e5) return `₹${(v / 1e5).toFixed(2)} lakh`;
     return `₹${Math.round(v).toLocaleString('en-IN')}`;
   };
 
   return (
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-        <Typography variant="h5" sx={{ fontWeight: 700 }}>My Team</Typography>
+        <Typography variant="h5" sx={{ fontWeight: 700 }}>My team</Typography>
         <Button variant="contained" startIcon={<PersonAdd />}
           onClick={() => { setInvite({ firstName: '', lastName: '', email: '', role: 'CP Agent' }); setInviteLink(''); setInviteOpen(true); }}>
-          Invite member
+          Invite someone
         </Button>
       </Box>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
       {canViewTeamPerf && (
         <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2 }}>
-          <Tab label="Members" />
-          <Tab label="Performance" />
+          <Tab label="People" />
+          <Tab label="Results" />
         </Tabs>
       )}
 
@@ -97,9 +100,9 @@ const CpPortalTeamPage = () => {
           {agentsLoading ? <Skeleton variant="rectangular" height={240} /> : (
             <Table size="small">
               <TableHead><TableRow>
-                <TableCell>Agent</TableCell><TableCell align="right">Active</TableCell>
-                <TableCell align="right">Booked</TableCell><TableCell align="right">Conversion</TableCell>
-                <TableCell align="right">30d activity</TableCell><TableCell align="right">Commission</TableCell>
+                <TableCell>Name</TableCell><TableCell align="right">Open leads</TableCell>
+                <TableCell align="right">Booked</TableCell><TableCell align="right">Leads that booked</TableCell>
+                <TableCell align="right">Calls and visits, 30 days</TableCell><TableCell align="right">Commission</TableCell>
                 <TableCell align="right">Score</TableCell>
               </TableRow></TableHead>
               <TableBody>
@@ -115,7 +118,7 @@ const CpPortalTeamPage = () => {
                   </TableRow>
                 ))}
                 {(agents?.agents || []).length === 0 && (
-                  <TableRow><TableCell colSpan={7}><Typography variant="body2" color="text.secondary" align="center" sx={{ py: 2 }}>No agent activity yet.</Typography></TableCell></TableRow>
+                  <TableRow><TableCell colSpan={7}><Typography variant="body2" color="text.secondary" align="center" sx={{ py: 2 }}>Your team has no leads yet.</Typography></TableCell></TableRow>
                 )}
               </TableBody>
             </Table>
@@ -128,23 +131,23 @@ const CpPortalTeamPage = () => {
       <Table size="small">
         <TableHead><TableRow>
           <TableCell>Name</TableCell><TableCell>Email</TableCell><TableCell>Role</TableCell>
-          <TableCell>Status</TableCell><TableCell align="right">Actions</TableCell>
+          <TableCell>Access</TableCell><TableCell align="right"></TableCell>
         </TableRow></TableHead>
         <TableBody>
           {team.map((m) => (
             <TableRow key={m._id}>
               <TableCell>{m.firstName} {m.lastName}</TableCell>
               <TableCell>{m.email}</TableCell>
-              <TableCell>{m.roleRef?.name || '—'}</TableCell>
+              <TableCell>{ROLE_LABEL[m.roleRef?.name] || m.roleRef?.name || '—'}</TableCell>
               <TableCell>
                 <Chip size="small"
-                  label={m.invitationStatus === 'pending' ? 'Invited' : (m.isActive ? 'Active' : 'Inactive')}
+                  label={m.invitationStatus === 'pending' ? 'Invited' : (m.isActive ? 'Active' : 'Access removed')}
                   color={m.invitationStatus === 'pending' ? 'warning' : (m.isActive ? 'success' : 'default')} />
               </TableCell>
               <TableCell align="right">
                 {!m.roleRef?.isOwnerRole && m.isActive && String(m._id) !== String(user?._id) && (
-                  <Tooltip title="Deactivate">
-                    <IconButton size="small" onClick={() => deactivate(m._id)}><Block fontSize="small" /></IconButton>
+                  <Tooltip title="Remove access">
+                    <IconButton size="small" aria-label="Remove access" onClick={() => deactivate(m._id)}><Block fontSize="small" /></IconButton>
                   </Tooltip>
                 )}
               </TableCell>
@@ -155,14 +158,14 @@ const CpPortalTeamPage = () => {
       )}
 
       <Dialog open={inviteOpen} onClose={() => setInviteOpen(false)} fullWidth maxWidth="sm">
-        <DialogTitle>Invite a team member</DialogTitle>
+        <DialogTitle>Invite someone to your team</DialogTitle>
         <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
           {inviteLink ? (
             <Alert severity="success">
-              Invite created. Share this link with the new member:
+              Invite ready. Send this link to the person:
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
                 <TextField fullWidth size="small" value={inviteLink} InputProps={{ readOnly: true }} />
-                <IconButton onClick={() => navigator.clipboard?.writeText(inviteLink)}>
+                <IconButton aria-label="Copy link" onClick={() => navigator.clipboard?.writeText(inviteLink)}>
                   <ContentCopy fontSize="small" />
                 </IconButton>
               </Box>
@@ -177,7 +180,7 @@ const CpPortalTeamPage = () => {
                 onChange={(e) => setInvite((i) => ({ ...i, email: e.target.value }))} />
               <TextField select label="Role" value={invite.role}
                 onChange={(e) => setInvite((i) => ({ ...i, role: e.target.value }))}>
-                {INVITE_ROLES.map((r) => <MenuItem key={r} value={r}>{r}</MenuItem>)}
+                {INVITE_ROLES.map((r) => <MenuItem key={r} value={r}>{ROLE_LABEL[r] || r}</MenuItem>)}
               </TextField>
             </>
           )}
@@ -186,7 +189,7 @@ const CpPortalTeamPage = () => {
           <Button onClick={() => setInviteOpen(false)}>Close</Button>
           {!inviteLink && (
             <Button variant="contained" onClick={submitInvite} disabled={busy}>
-              {busy ? 'Creating…' : 'Create invite link'}
+              {busy ? 'Making link…' : 'Make invite link'}
             </Button>
           )}
         </DialogActions>

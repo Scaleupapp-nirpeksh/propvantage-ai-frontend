@@ -5,29 +5,30 @@ import {
   Divider,
 } from '@mui/material';
 import { partnershipAPI } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 
 const STATUS_META = {
-  pending: { label: 'Pending', color: 'warning' },
-  active: { label: 'Active', color: 'success' },
-  rejected: { label: 'Rejected', color: 'error' },
-  suspended: { label: 'Suspended', color: 'warning' },
-  terminated: { label: 'Terminated', color: 'default' },
-  declined: { label: 'Declined', color: 'default' },
+  pending: { label: 'Waiting for reply', color: 'warning' },
+  active: { label: 'Working together', color: 'success' },
+  rejected: { label: 'Not accepted', color: 'error' },
+  suspended: { label: 'Paused', color: 'warning' },
+  terminated: { label: 'Ended', color: 'default' },
+  declined: { label: 'You said no', color: 'default' },
 };
 
 const TABS = [
   { key: 'all', label: 'All' },
-  { key: 'pending', label: 'Pending' },
-  { key: 'active', label: 'Active' },
-  { key: 'rejected', label: 'Rejected' },
-  { key: 'suspended', label: 'Suspended' },
-  { key: 'terminated', label: 'Terminated' },
+  { key: 'pending', label: 'Waiting for reply' },
+  { key: 'active', label: 'Working together' },
+  { key: 'rejected', label: 'Not accepted' },
+  { key: 'suspended', label: 'Paused' },
+  { key: 'terminated', label: 'Ended' },
 ];
 
-const fmtDate = (d) => (d ? new Date(d).toLocaleDateString() : '—');
+const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 const fmtCommission = (c) => {
   if (!c) return null;
-  return c.type === 'percentage' ? `${c.value}% commission` : `₹${c.value} flat commission`;
+  return c.type === 'percentage' ? `${c.value}% commission` : `₹${Number(c.value).toLocaleString('en-IN')} fixed commission`;
 };
 
 const CpPartnershipsPage = () => {
@@ -50,7 +51,7 @@ const CpPartnershipsPage = () => {
     setError('');
     partnershipAPI.list()
       .then((res) => setItems(res.data?.data || []))
-      .catch(() => setError('Could not load your partnerships.'))
+      .catch(() => setError('We could not show your developers. Check your internet and try again.'))
       .finally(() => setLoading(false));
   }, []);
 
@@ -62,10 +63,10 @@ const CpPartnershipsPage = () => {
     setActionOk('');
     try {
       await partnershipAPI.transition(id, { action });
-      setActionOk('Partnership updated.');
+      setActionOk('Done.');
       load();
     } catch (err) {
-      setActionError(err.response?.data?.message || 'Could not complete that action.');
+      setActionError(serverReason(err, 'We could not do that. Try again.'));
     } finally {
       setBusyId(null);
     }
@@ -81,10 +82,10 @@ const CpPartnershipsPage = () => {
         message: reapplyMessage,
       });
       setReapply(null);
-      setActionOk('Re-application sent.');
+      setActionOk('Request sent. The developer will reply.');
       load();
     } catch (err) {
-      setReapplyError(err.response?.data?.message || 'Could not send your re-application.');
+      setReapplyError(serverReason(err, 'We could not send your request. Try again.'));
     } finally {
       setReapplying(false);
     }
@@ -97,9 +98,9 @@ const CpPartnershipsPage = () => {
 
   return (
     <Box>
-      <Typography variant="h5" sx={{ fontWeight: 700 }}>My Partnerships</Typography>
+      <Typography variant="h5" sx={{ fontWeight: 700 }}>Developers I work with</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Track your applications and partnerships with developers.
+        Developers you work with, and requests waiting for a reply.
       </Typography>
 
       {actionOk && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setActionOk('')}>{actionOk}</Alert>}
@@ -107,7 +108,7 @@ const CpPartnershipsPage = () => {
 
       <Tabs value={tab} onChange={(e, v) => setTab(v)} sx={{ mb: 2 }}
         variant="scrollable" scrollButtons="auto">
-        {TABS.map((t) => <Tab key={t.key} label={t.label} />)}
+        {TABS.map((t) => <Tab key={t.key} label={t.label} sx={{ textTransform: 'none' }} />)}
       </Tabs>
 
       {loading ? (
@@ -117,14 +118,14 @@ const CpPartnershipsPage = () => {
       ) : filtered.length === 0 ? (
         <Alert severity="info">
           {activeKey === 'all'
-            ? 'You have no partnerships yet. Visit the Marketplace to find developers.'
-            : `No ${activeKey} partnerships.`}
+            ? 'You do not work with any developer yet. Go to Find developers to ask one.'
+            : 'Nothing here.'}
         </Alert>
       ) : (
         <Grid container spacing={2}>
           {filtered.map((p) => {
             const dev = p.developerOrg || {};
-            const meta = STATUS_META[p.status] || { label: p.status, color: 'default' };
+            const meta = STATUS_META[p.status] || { label: 'Not set', color: 'default' };
             const canAcceptDecline = p.status === 'pending' && p.initiatedBy === 'developer';
             const canTerminate = p.status === 'active' || p.status === 'suspended';
             const canReapply = p.status === 'rejected' || p.status === 'terminated';
@@ -150,12 +151,12 @@ const CpPartnershipsPage = () => {
                     </Box>
                     <Divider sx={{ my: 1.5 }} />
                     <Typography variant="caption" color="text.secondary" display="block">
-                      {p.initiatedBy === 'developer' ? 'Invited by developer' : 'You applied'}
-                      {' · Requested '}{fmtDate(p.requestedAt || p.createdAt)}
+                      {p.initiatedBy === 'developer' ? 'The developer invited you' : 'You asked'}
+                      {' on '}{fmtDate(p.requestedAt || p.createdAt)}
                     </Typography>
                     {p.decidedAt && (
                       <Typography variant="caption" color="text.secondary" display="block">
-                        Decided {fmtDate(p.decidedAt)}
+                        Answered on {fmtDate(p.decidedAt)}
                       </Typography>
                     )}
                     {commission && (
@@ -171,17 +172,17 @@ const CpPartnershipsPage = () => {
                             <Button size="small" variant="contained" disabled={busy}
                               onClick={() => transition(p._id, 'accept')}>Accept</Button>
                             <Button size="small" color="error" disabled={busy}
-                              onClick={() => transition(p._id, 'decline')}>Decline</Button>
+                              onClick={() => transition(p._id, 'decline')}>Say no</Button>
                           </>
                         )}
                         {canTerminate && (
                           <Button size="small" color="error" disabled={busy}
-                            onClick={() => transition(p._id, 'terminate')}>Terminate</Button>
+                            onClick={() => transition(p._id, 'terminate')}>Stop working together</Button>
                         )}
                         {canReapply && (
                           <Button size="small" variant="contained" disabled={busy}
                             onClick={() => { setReapply(p); setReapplyMessage(''); setReapplyError(''); }}>
-                            Re-apply
+                            Ask again
                           </Button>
                         )}
                       </Box>
@@ -196,7 +197,7 @@ const CpPartnershipsPage = () => {
 
       {/* Re-apply dialog */}
       <Dialog open={!!reapply} onClose={() => !reapplying && setReapply(null)} maxWidth="sm" fullWidth>
-        <DialogTitle>Re-apply to {reapply?.developerOrg?.name}</DialogTitle>
+        <DialogTitle>Ask {reapply?.developerOrg?.name} again</DialogTitle>
         <DialogContent dividers>
           {reapplyError && <Alert severity="error" sx={{ mb: 2 }}>{reapplyError}</Alert>}
           <TextField fullWidth multiline minRows={4} label="Message to the developer"
@@ -206,7 +207,7 @@ const CpPartnershipsPage = () => {
         <DialogActions sx={{ px: 3, py: 2 }}>
           <Button onClick={() => setReapply(null)} disabled={reapplying}>Cancel</Button>
           <Button variant="contained" onClick={submitReapply} disabled={reapplying}>
-            {reapplying ? 'Sending…' : 'Send application'}
+            {reapplying ? 'Sending…' : 'Send request'}
           </Button>
         </DialogActions>
       </Dialog>

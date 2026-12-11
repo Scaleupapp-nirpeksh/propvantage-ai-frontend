@@ -62,6 +62,7 @@ import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, Tooltip a
 
 import { useAuth } from '../../context/AuthContext';
 import { analyticsAPI, leadAPI, userAPI } from '../../services/api';
+import { leadStageLabel } from '../../constants/statusConfig';
 
 // =============================================================================
 // CONSTANTS & HELPERS
@@ -113,7 +114,7 @@ const SalesKPICard = ({ title, value, subtitle, change, icon: Icon, color = 'pri
           <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <Box sx={{ flex: 1 }}>
               <CircularProgress size={24} />
-              <Typography variant="h6" sx={{ mt: 1 }}>Loading...</Typography>
+              <Typography variant="h6" sx={{ mt: 1 }}>Getting numbers...</Typography>
             </Box>
             <Avatar sx={{ bgcolor: `${color}.main` }}>
               <Icon />
@@ -177,7 +178,7 @@ const SalesKPICard = ({ title, value, subtitle, change, icon: Icon, color = 'pri
                   sx={{ height: 6, borderRadius: 3 }}
                 />
                 <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
-                  {formatPercentage(progress)} Achievement
+                  {formatPercentage(progress)} of target
                 </Typography>
               </Box>
             )}
@@ -199,13 +200,13 @@ const TeamPerformanceTable = ({ teamData, isLoading, navigate }) => {
   if (isLoading) {
     return (
       <Card>
-        <CardHeader title="Team Performance" />
+        <CardHeader title="How the team is doing" />
         <CardContent>
           <Box>
             {[1, 2, 3, 4, 5].map((i) => (
               <Box key={i} sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
                 <CircularProgress size={20} sx={{ mr: 2 }} />
-                <Typography variant="body2">Loading team member {i}...</Typography>
+                <Typography variant="body2">Getting team numbers...</Typography>
               </Box>
             ))}
           </Box>
@@ -217,22 +218,22 @@ const TeamPerformanceTable = ({ teamData, isLoading, navigate }) => {
   if (!teamData || teamData.length === 0) {
     return (
       <Card>
-        <CardHeader title="Team Performance" />
+        <CardHeader title="How the team is doing" />
         <CardContent>
           <Box sx={{ textAlign: 'center', py: 4 }}>
             <People sx={{ fontSize: 48, color: 'text.secondary', mb: 2 }} />
             <Typography variant="h6" color="text.secondary" gutterBottom>
-              No Team Data Available
+              No bookings this month yet
             </Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              No sales data found for team members this month
+              When someone in your team makes a booking, it shows here.
             </Typography>
             <Button
               variant="outlined"
               startIcon={<Refresh />}
               onClick={() => window.location.reload()}
             >
-              Refresh Data
+              Check again
             </Button>
           </Box>
         </CardContent>
@@ -246,7 +247,7 @@ const TeamPerformanceTable = ({ teamData, isLoading, navigate }) => {
   return (
     <Card>
       <CardHeader 
-        title="Team Performance Leaderboard"
+        title="Team ranking this month"
         titleTypographyProps={{ variant: 'h6', fontWeight: 600 }}
         action={
           <Button
@@ -255,7 +256,7 @@ const TeamPerformanceTable = ({ teamData, isLoading, navigate }) => {
             startIcon={<Leaderboard />}
             onClick={() => navigate('/analytics/sales')}
           >
-            View Analytics
+            See reports
           </Button>
         }
       />
@@ -265,11 +266,11 @@ const TeamPerformanceTable = ({ teamData, isLoading, navigate }) => {
             <TableHead>
               <TableRow>
                 <TableCell>Rank</TableCell>
-                <TableCell>Sales Executive</TableCell>
-                <TableCell align="right">Sales</TableCell>
-                <TableCell align="right">Revenue</TableCell>
-                <TableCell align="right">Conversion</TableCell>
-                <TableCell align="center">Performance</TableCell>
+                <TableCell>Salesperson</TableCell>
+                <TableCell align="right">Bookings</TableCell>
+                <TableCell align="right">Booking value</TableCell>
+                <TableCell align="right">Leads booked</TableCell>
+                <TableCell align="center">Of target</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -302,10 +303,10 @@ const TeamPerformanceTable = ({ teamData, isLoading, navigate }) => {
                         </Avatar>
                         <Box>
                           <Typography variant="body2" fontWeight={600}>
-                            {member.salesPersonName || 'Unknown'}
+                            {member.salesPersonName || 'Name not set'}
                           </Typography>
                           <Typography variant="caption" color="text.secondary">
-                            {member.role || 'Sales Executive'}
+                            {member.role || 'Salesperson'}
                           </Typography>
                         </Box>
                       </Box>
@@ -315,7 +316,7 @@ const TeamPerformanceTable = ({ teamData, isLoading, navigate }) => {
                         {member.totalSales || 0}
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
-                        Avg: {formatCurrency((member.totalRevenue || 0) / (member.totalSales || 1))}
+                        Average: {formatCurrency((member.totalRevenue || 0) / (member.totalSales || 1))}
                       </Typography>
                     </TableCell>
                     <TableCell align="right">
@@ -376,7 +377,7 @@ const SalesPipelineChart = ({ pipelineData, isLoading }) => {
   if (isLoading) {
     return (
       <Card>
-        <CardHeader title="Sales Pipeline Status" />
+        <CardHeader title="Leads by stage" />
         <CardContent>
           <Box sx={{ height: 300, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <CircularProgress />
@@ -389,7 +390,7 @@ const SalesPipelineChart = ({ pipelineData, isLoading }) => {
   return (
     <Card>
       <CardHeader 
-        title="Sales Pipeline Status"
+        title="Leads by stage"
         titleTypographyProps={{ variant: 'h6', fontWeight: 600 }}
       />
       <CardContent>
@@ -422,7 +423,7 @@ const SalesPipelineChart = ({ pipelineData, isLoading }) => {
 const QuickActionsCard = ({ navigate }) => (
   <Card>
     <CardHeader 
-      title="Quick Actions" 
+      title="Shortcuts" 
       titleTypographyProps={{ variant: 'h6', fontWeight: 600 }}
     />
     <CardContent>
@@ -434,7 +435,7 @@ const QuickActionsCard = ({ navigate }) => (
             startIcon={<PersonAdd />}
             onClick={() => navigate('/leads/create')}
           >
-            New Lead
+            Add lead
           </Button>
         </Grid>
         <Grid item xs={6}>
@@ -444,7 +445,7 @@ const QuickActionsCard = ({ navigate }) => (
             startIcon={<Timeline />}
             onClick={() => navigate('/leads/pipeline')}
           >
-            Pipeline
+            Lead stages
           </Button>
         </Grid>
         <Grid item xs={6}>
@@ -454,7 +455,7 @@ const QuickActionsCard = ({ navigate }) => (
             startIcon={<Assessment />}
             onClick={() => navigate('/sales/reports')}
           >
-            Sales Reports
+            Booking reports
           </Button>
         </Grid>
         <Grid item xs={6}>
@@ -464,7 +465,7 @@ const QuickActionsCard = ({ navigate }) => (
             startIcon={<People />}
             onClick={() => navigate('/settings/users')}
           >
-            Manage Team
+            My team
           </Button>
         </Grid>
       </Grid>
@@ -479,7 +480,7 @@ const TeamAlertsCard = ({ alerts, isLoading }) => (
       title={
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <Typography variant="h6" sx={{ fontWeight: 600 }}>
-            Team Alerts
+            Team warnings
           </Typography>
           {alerts.length > 0 && (
             <Badge badgeContent={alerts.length} color="error">
@@ -495,7 +496,7 @@ const TeamAlertsCard = ({ alerts, isLoading }) => (
           {[1, 2, 3].map((i) => (
             <Box key={i} sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
               <CircularProgress size={20} sx={{ mr: 1 }} />
-              <Typography variant="body2">Loading alert {i}...</Typography>
+              <Typography variant="body2">Checking...</Typography>
             </Box>
           ))}
         </Box>
@@ -503,7 +504,7 @@ const TeamAlertsCard = ({ alerts, isLoading }) => (
         <Box sx={{ textAlign: 'center', py: 3 }}>
           <CheckCircle sx={{ fontSize: 48, color: 'success.main', mb: 1 }} />
           <Typography variant="body2" color="text.secondary">
-            No team alerts at this time
+            Nothing to worry about right now
           </Typography>
         </Box>
       ) : (
@@ -541,7 +542,7 @@ const TeamAlertsCard = ({ alerts, isLoading }) => (
 
 // Main Sales Manager Dashboard Component
 const SalesManagerDashboard = () => {
-  const { user, getOrganizationDisplayName } = useAuth();
+  const { getOrganizationDisplayName } = useAuth();
   const navigate = useNavigate();
 
   // State management
@@ -775,7 +776,7 @@ const SalesManagerDashboard = () => {
         stack: error.stack,
         response: error.response?.data
       });
-      setError('Failed to load team performance data');
+      setError('We could not get your team numbers. Check your internet and try again.');
     } finally {
       setLoading(prev => ({ ...prev, team: false, kpis: false }));
     }
@@ -806,7 +807,7 @@ const SalesManagerDashboard = () => {
       
       // Transform to pipeline chart format
       const pipelineData = Object.entries(statusData).map(([status, count]) => ({
-        name: status,
+        name: leadStageLabel(status),
         value: Number(count) || 0,
         percentage: 0 // Will calculate after we have total
       }));
@@ -966,8 +967,8 @@ const SalesManagerDashboard = () => {
         // Low conversion rate alert
         if (conversionRate > 0 && conversionRate < 20 && leadData.totalLeads >= 5) {
           realAlerts.push({
-            title: `${name} - Low Conversion Rate`,
-            description: `Conversion rate is ${conversionRate.toFixed(1)}% this month`,
+            title: `${name}: few leads booked`,
+            description: `Only ${conversionRate.toFixed(1)}% of leads booked this month`,
             severity: 'warning',
             member: name.split(' ')[0] + ' ' + (name.split(' ')[1] || '').charAt(0) + '.'
           });
@@ -976,8 +977,8 @@ const SalesManagerDashboard = () => {
         // High performance alert
         if (data.sales >= 5) {
           realAlerts.push({
-            title: `${name} - Excellent Performance`,
-            description: `Achieved ${data.sales} sales this month`,
+            title: `${name}: doing very well`,
+            description: `${data.sales} bookings this month`,
             severity: 'success',
             member: name.split(' ')[0] + ' ' + (name.split(' ')[1] || '').charAt(0) + '.'
           });
@@ -986,8 +987,8 @@ const SalesManagerDashboard = () => {
         // Overdue follow-ups alert
         if (leadData.overdueLeads > 0) {
           realAlerts.push({
-            title: `${name} - Overdue Follow-ups`,
-            description: `${leadData.overdueLeads} leads need immediate attention`,
+            title: `${name}: late follow-ups`,
+            description: `${leadData.overdueLeads} leads not contacted for over 7 days`,
             severity: 'error',
             member: name.split(' ')[0] + ' ' + (name.split(' ')[1] || '').charAt(0) + '.'
           });
@@ -999,8 +1000,8 @@ const SalesManagerDashboard = () => {
         
         if (daysSinceLastSale > 14 && leadData.totalLeads > 0) {
           realAlerts.push({
-            title: `${name} - No Recent Sales`,
-            description: `No sales in the last ${daysSinceLastSale} days`,
+            title: `${name}: no recent bookings`,
+            description: `No bookings in the last ${daysSinceLastSale} days`,
             severity: 'warning',
             member: name.split(' ')[0] + ' ' + (name.split(' ')[1] || '').charAt(0) + '.'
           });
@@ -1010,8 +1011,8 @@ const SalesManagerDashboard = () => {
       // If no real alerts, create a positive message
       if (realAlerts.length === 0) {
         realAlerts.push({
-          title: 'Team Performance - All Good',
-          description: 'No performance issues detected this month',
+          title: 'All good',
+          description: 'No problems found this month',
           severity: 'success',
           member: 'Team'
         });
@@ -1059,7 +1060,7 @@ const SalesManagerDashboard = () => {
 
     } catch (error) {
       console.error('❌ Error fetching Sales Manager dashboard data:', error);
-      setError('Failed to load dashboard data');
+      setError('We could not get your team numbers. Check your internet and try again.');
     } finally {
       if (showRefreshing) setRefreshing(false);
     }
@@ -1081,7 +1082,7 @@ const SalesManagerDashboard = () => {
     
     return {
       targetAchievement: kpis.teamTarget > 0 ? (kpis.totalTeamRevenue / kpis.teamTarget) * 100 : 0,
-      topPerformer: teamPerformance.length > 0 ? teamPerformance[0]?.salesPersonName : 'N/A',
+      topPerformer: teamPerformance.length > 0 ? teamPerformance[0]?.salesPersonName : '-',
       teamSize: teamPerformance.length,
       averageDealSize: kpis.totalTeamSales > 0 ? kpis.totalTeamRevenue / kpis.totalTeamSales : 0,
     };
@@ -1095,14 +1096,14 @@ const SalesManagerDashboard = () => {
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
             <Box>
               <Typography variant="h4" sx={{ fontWeight: 700, mb: 1 }}>
-                Sales Manager Dashboard
+                My team's sales
               </Typography>
               <Typography variant="body1" color="text.secondary">
-                Welcome back, {user?.firstName}! Here's your team performance overview for {getOrganizationDisplayName()}.
+                How your team is doing this month at {getOrganizationDisplayName()}.
               </Typography>
             </Box>
             <Box sx={{ display: 'flex', gap: 1 }}>
-              <Tooltip title="Refresh Dashboard">
+              <Tooltip title="Get latest">
                 <IconButton 
                   onClick={handleRefresh}
                   disabled={refreshing}
@@ -1121,7 +1122,7 @@ const SalesManagerDashboard = () => {
                 startIcon={<Assessment />}
                 onClick={() => navigate('/analytics/sales')}
               >
-                View Analytics
+                See reports
               </Button>
             </Box>
           </Box>
@@ -1136,7 +1137,7 @@ const SalesManagerDashboard = () => {
             sx={{ mb: 3 }}
             action={
               <Button color="inherit" size="small" onClick={handleRefresh}>
-                Retry
+                Try again
               </Button>
             }
           >
@@ -1149,9 +1150,8 @@ const SalesManagerDashboard = () => {
       <Grid container spacing={3} sx={{ mb: 4 }}>
         <Grid item xs={12} sm={6} md={4}>
           <SalesKPICard
-            title="Team Revenue (This Month)"
+            title="Booking value this month"
             value={formatCurrency(dashboardData.kpis.totalTeamRevenue)}
-            subtitle={`Target: ${formatCurrency(dashboardData.kpis.teamTarget)}`}
             target={formatCurrency(dashboardData.kpis.teamTarget)}
             progress={derivedMetrics.targetAchievement}
             change={derivedMetrics.targetAchievement - 100}
@@ -1163,9 +1163,9 @@ const SalesManagerDashboard = () => {
         </Grid>
         <Grid item xs={12} sm={6} md={4}>
           <SalesKPICard
-            title="Team Sales"
+            title="Bookings this month"
             value={dashboardData.kpis.totalTeamSales}
-            subtitle={`Avg deal: ${formatCurrency(derivedMetrics.averageDealSize)}`}
+            subtitle={`Average booking: ${formatCurrency(derivedMetrics.averageDealSize)}`}
             icon={TrendingUp}
             color="primary"
             isLoading={loading.kpis}
@@ -1174,9 +1174,9 @@ const SalesManagerDashboard = () => {
         </Grid>
         <Grid item xs={12} sm={6} md={4}>
           <SalesKPICard
-            title="Team Conversion Rate"
+            title="Leads that booked"
             value={formatPercentage(dashboardData.kpis.averageConversion)}
-            subtitle={`${dashboardData.kpis.activeLeads} active leads`}
+            subtitle={`Out of ${dashboardData.kpis.activeLeads} leads`}
             icon={Timeline}
             color="info"
             isLoading={loading.kpis}
@@ -1193,7 +1193,7 @@ const SalesManagerDashboard = () => {
               {derivedMetrics.teamSize}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              Team Members
+              People with bookings
             </Typography>
           </Paper>
         </Grid>
@@ -1203,7 +1203,7 @@ const SalesManagerDashboard = () => {
               {dashboardData.kpis.hotLeads}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              Priority Leads
+              Leads negotiating
             </Typography>
           </Paper>
         </Grid>
@@ -1213,7 +1213,7 @@ const SalesManagerDashboard = () => {
               {formatPercentage(derivedMetrics.targetAchievement)}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              Target Achievement
+              Of target reached
             </Typography>
           </Paper>
         </Grid>
@@ -1223,7 +1223,7 @@ const SalesManagerDashboard = () => {
               {derivedMetrics.topPerformer}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              Top Performer
+              Most bookings by value
             </Typography>
           </Paper>
         </Grid>

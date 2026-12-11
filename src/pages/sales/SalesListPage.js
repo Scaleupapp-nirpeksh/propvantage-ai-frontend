@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import {
   Box, Grid, Avatar, Chip, IconButton, Tooltip, Menu, MenuItem,
   ListItemIcon, ListItemText, Divider, Alert, Typography, Snackbar,
@@ -22,26 +22,7 @@ import { PageHeader, KPICard, FilterBar, DataTable } from '../../components/comm
 import { downloadCsv } from '../../utils/exportCsv';
 import { useProjectContext } from '../../context/ProjectContext';
 import { serverReason } from '../../utils/plainError';
-
-// Status configs
-const SALE_STATUSES = [
-  { value: 'Pending Approval', label: 'Waiting for approval', color: 'warning' },
-  { value: 'booked', label: 'Booked', color: 'success' },
-  { value: 'agreement_signed', label: 'Agreement signed', color: 'info' },
-  { value: 'registration_pending', label: 'Registration pending', color: 'warning' },
-  { value: 'registration_complete', label: 'Registration done', color: 'success' },
-  { value: 'cancelled', label: 'Cancelled', color: 'error' },
-  { value: 'on_hold', label: 'On hold', color: 'default' },
-  { value: 'pending', label: 'Pending', color: 'default' },
-];
-
-const PAYMENT_STATUSES = [
-  { value: 'on_track', label: 'On track', color: 'success' },
-  { value: 'delayed', label: 'Delayed', color: 'warning' },
-  { value: 'overdue', label: 'Late', color: 'error' },
-  { value: 'advance', label: 'Advance', color: 'info' },
-  { value: 'pending', label: 'Pending', color: 'default' },
-];
+import { BOOKING_STATUSES, bookingStatusLabel, bookingStatusColor } from './bookingStatus';
 
 // Helpers
 const getCustomerName = (sale) => {
@@ -74,13 +55,9 @@ const getSalespersonName = (sale) => {
   return 'Not assigned';
 };
 
-const getStatusConfig = (status, arr) => arr.find(s => s.value === status) || { label: status, color: 'default' };
-
 // Mobile card renderer
 const SaleMobileCard = ({ sale, onAction }) => {
   const [anchorEl, setAnchorEl] = useState(null);
-  const statusCfg = getStatusConfig(sale.status || 'pending', SALE_STATUSES);
-  const paymentCfg = getStatusConfig(sale.paymentStatus || 'pending', PAYMENT_STATUSES);
 
   return (
     <Box>
@@ -109,8 +86,7 @@ const SaleMobileCard = ({ sale, onAction }) => {
       </Box>
 
       <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
-        <Chip label={statusCfg.label} color={statusCfg.color} size="small" variant="outlined" sx={{ height: 22, fontSize: '0.688rem' }} />
-        <Chip label={paymentCfg.label} color={paymentCfg.color} size="small" sx={{ height: 22, fontSize: '0.688rem' }} />
+        <Chip label={bookingStatusLabel(sale.status)} color={bookingStatusColor(sale.status)} size="small" variant="outlined" sx={{ height: 22, fontSize: '0.688rem' }} />
       </Box>
     </Box>
   );
@@ -168,7 +144,9 @@ const SalesListPage = () => {
   const [refreshing, setRefreshing] = useState(false);
   const [menuState, setMenuState] = useState({ anchorEl: null, sale: null });
   const [cancelDialog, setCancelDialog] = useState({ open: false, sale: null });
-  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
+  // A message handed over by the screen we came from ("Booking sent for approval").
+  const arrivalMessage = useLocation().state?.message;
+  const [snackbar, setSnackbar] = useState({ open: !!arrivalMessage, message: arrivalMessage || '', severity: 'success' });
 
   const [pagination, setPagination] = useState({
     page: 1, limit: 25, total: 0, totalPages: 0,
@@ -177,7 +155,6 @@ const SalesListPage = () => {
   const [filters, setFilters] = useState({
     search: searchParams.get('search') || '',
     status: searchParams.get('status') || '',
-    paymentStatus: searchParams.get('paymentStatus') || '',
     project: searchParams.get('project') || activeProjectId || '',
     salesperson: searchParams.get('salesperson') || '',
     channelPartner: searchParams.get('channelPartner') || '',
@@ -212,7 +189,6 @@ const SalesListPage = () => {
         page: pagination.page, limit: pagination.limit,
         search: filters.search || undefined,
         status: filters.status || undefined,
-        paymentStatus: filters.paymentStatus || undefined,
         project: filters.project || undefined,
         salesperson: filters.salesperson || undefined,
         channelPartner: filters.channelPartner || undefined,
@@ -287,7 +263,7 @@ const SalesListPage = () => {
   };
 
   const clearFilters = () => {
-    setFilters({ search: '', status: '', paymentStatus: '', project: '', salesperson: '', channelPartner: '', sortBy: 'bookingDate', sortOrder: 'desc' });
+    setFilters({ search: '', status: '', project: '', salesperson: '', channelPartner: '', sortBy: 'bookingDate', sortOrder: 'desc' });
     setSearchInput('');
     setPagination(prev => ({ ...prev, page: 1 }));
   };
@@ -301,7 +277,6 @@ const SalesListPage = () => {
       const baseParams = {
         search: filters.search || undefined,
         status: filters.status || undefined,
-        paymentStatus: filters.paymentStatus || undefined,
         project: filters.project || undefined,
         salesperson: filters.salesperson || undefined,
         channelPartner: filters.channelPartner || undefined,
@@ -326,7 +301,6 @@ const SalesListPage = () => {
         return;
       }
 
-      const label = (value, list) => getStatusConfig(value || 'pending', list).label;
       const isoDate = (value) => {
         const d = value ? new Date(value) : null;
         return d && !Number.isNaN(d.getTime()) ? d.toISOString().slice(0, 10) : '';
@@ -341,8 +315,7 @@ const SalesListPage = () => {
         { header: 'Flat', value: getUnitName },
         { header: 'Price (INR)', value: s => s.salePrice ?? 0 },
         { header: 'Discount (INR)', value: s => s.discountAmount ?? 0 },
-        { header: 'Status', value: s => label(s.status, SALE_STATUSES) },
-        { header: 'Payment status', value: s => label(s.paymentStatus, PAYMENT_STATUSES) },
+        { header: 'Status', value: s => bookingStatusLabel(s.status) },
         { header: 'Salesperson', value: getSalespersonName },
         {
           header: 'Broker',
@@ -391,8 +364,7 @@ const SalesListPage = () => {
   // Filter config
   const filterConfig = [
     { key: 'search', type: 'search', label: 'Bookings', placeholder: 'Search buyer, booking no. or flat' },
-    { key: 'status', type: 'select', label: 'Status', options: SALE_STATUSES.map(s => ({ value: s.value, label: s.label })) },
-    { key: 'paymentStatus', type: 'select', label: 'Payment', options: PAYMENT_STATUSES.map(s => ({ value: s.value, label: s.label })) },
+    { key: 'status', type: 'select', label: 'Status', options: BOOKING_STATUSES.map(s => ({ value: s.value, label: s.label })) },
     { key: 'project', type: 'select', label: 'Project', options: projects.map(p => ({ value: p._id, label: p.name })) },
     { key: 'salesperson', type: 'select', label: 'Salesperson', options: users.filter(u => u.role?.includes('Sales')).map(u => ({ value: u._id, label: `${u.firstName} ${u.lastName}` })) },
     { key: 'channelPartner', type: 'select', label: 'Broker', options: channelPartners.map(cp => ({ value: cp._id, label: cp.firmName })) },
@@ -438,15 +410,7 @@ const SalesListPage = () => {
     {
       id: 'status', label: 'Status', sortable: true, width: 130,
       render: (_, sale) => {
-        const cfg = getStatusConfig(sale.status || 'pending', SALE_STATUSES);
-        return <Chip label={cfg.label} color={cfg.color} size="small" variant="outlined" sx={{ height: 24, fontSize: '0.75rem' }} />;
-      },
-    },
-    {
-      id: 'paymentStatus', label: 'Payment', sortable: false, width: 110, hideOnMobile: true,
-      render: (_, sale) => {
-        const cfg = getStatusConfig(sale.paymentStatus || 'pending', PAYMENT_STATUSES);
-        return <Chip label={cfg.label} color={cfg.color} size="small" sx={{ height: 24, fontSize: '0.75rem' }} />;
+        return <Chip label={bookingStatusLabel(sale.status)} color={bookingStatusColor(sale.status)} size="small" variant="outlined" sx={{ height: 24, fontSize: '0.75rem' }} />;
       },
     },
     {
@@ -531,16 +495,14 @@ const SalesListPage = () => {
             <KPICard title="Total bookings" value={stats?.totalSales || 0} icon={AttachMoney} color="primary" loading={loading} />
           </Grid>
           <Grid item xs={6} sm={6} md={3}>
-            <KPICard title="Total value" value={formatCurrency(stats?.totalRevenue || 0)} icon={TrendingUp} color="success" loading={loading}
-              onClick={() => navigate('/analytics/revenue')} />
+            <KPICard title="Total value" value={formatCurrency(stats?.totalRevenue || 0)} icon={TrendingUp} color="success" loading={loading} />
           </Grid>
           <Grid item xs={6} sm={6} md={3}>
             <KPICard title="This month" value={stats?.monthlyStats?.count || 0}
               subtitle={formatCurrency(stats?.monthlyStats?.revenue || 0)} icon={CalendarToday} color="info" loading={loading} />
           </Grid>
           <Grid item xs={6} sm={6} md={3}>
-            <KPICard title="Average booking value" value={formatCurrency(stats?.averageSaleValue || 0)} icon={Assessment} color="warning" loading={loading}
-              onClick={() => navigate('/analytics/sales')} />
+            <KPICard title="Average booking value" value={formatCurrency(stats?.averageSaleValue || 0)} icon={Assessment} color="warning" loading={loading} />
           </Grid>
         </Grid>
 

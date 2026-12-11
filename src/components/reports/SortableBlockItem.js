@@ -32,7 +32,7 @@ const SortableBlockItem = ({ id, selected, onSelect, onRemove, children }) => {
         opacity: 0, transition: 'opacity 0.15s', zIndex: 2,
         bgcolor: 'background.paper', borderRadius: 1, boxShadow: 1,
       }}>
-        <Tooltip title="Drag to reorder">
+        <Tooltip title="Drag to move">
           <IconButton size="small" {...attributes} {...listeners} sx={{ cursor: 'grab', touchAction: 'none' }}>
             <DragIndicator fontSize="small" />
           </IconButton>

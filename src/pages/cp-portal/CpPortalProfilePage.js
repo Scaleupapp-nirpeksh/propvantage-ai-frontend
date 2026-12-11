@@ -3,6 +3,7 @@ import {
   Box, Typography, TextField, MenuItem, Button, Grid, Alert, CircularProgress,
 } from '@mui/material';
 import { cpPortalAPI } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 import { CP_CATEGORY_OPTIONS } from '../../constants/channelPartnerCategories';
 
 const CpPortalProfilePage = () => {
@@ -14,7 +15,7 @@ const CpPortalProfilePage = () => {
   useEffect(() => {
     cpPortalAPI.getOrgProfile()
       .then((res) => setOrg(res.data?.data || null))
-      .catch(() => setError('Could not load your organization profile.'));
+      .catch(() => setError('We could not show your firm details. Check your internet and try again.'));
   }, []);
 
   const setField = (k) => (e) => setOrg((o) => ({ ...o, [k]: e.target.value }));
@@ -45,9 +46,9 @@ const CpPortalProfilePage = () => {
         },
       });
       setOrg(res.data?.data || org);
-      setOk('Profile saved.');
+      setOk('Firm details saved.');
     } catch (err) {
-      setError(err.response?.data?.message || 'Could not save the profile.');
+      setError(serverReason(err, 'We could not save your firm details. Check your internet and try again.'));
     } finally {
       setSaving(false);
     }
@@ -67,7 +68,7 @@ const CpPortalProfilePage = () => {
 
   return (
     <Box sx={{ maxWidth: 640 }}>
-      <Typography variant="h5" sx={{ fontWeight: 700, mb: 2 }}>Organization Profile</Typography>
+      <Typography variant="h5" sx={{ fontWeight: 700, mb: 2 }}>Firm details</Typography>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {ok && <Alert severity="success" sx={{ mb: 2 }}>{ok}</Alert>}
       <Grid container spacing={2}>
@@ -76,15 +77,15 @@ const CpPortalProfilePage = () => {
             disabled={saving} />
         </Grid>
         <Grid item xs={12} sm={6}>
-          <TextField fullWidth select label="Category" value={org.category || ''} onChange={setField('category')}
+          <TextField fullWidth select label="Type of firm" value={org.category || ''} onChange={setField('category')}
             disabled={saving}>
             {CP_CATEGORY_OPTIONS.map((c) => <MenuItem key={c.value} value={c.value}>{c.label}</MenuItem>)}
           </TextField>
         </Grid>
         <Grid item xs={12} sm={6}>
-          <TextField fullWidth label="RERA registration number"
+          <TextField fullWidth label="RERA number"
             value={org.reraRegistrationNumber || ''} InputProps={{ readOnly: true }}
-            helperText="Set at registration — contact support to change." />
+            helperText="To change this, contact support." />
         </Grid>
         <Grid item xs={12} sm={6}>
           <TextField fullWidth label="Country" value={org.country || ''} onChange={setField('country')}
@@ -109,14 +110,14 @@ const CpPortalProfilePage = () => {
       </Grid>
 
       <Typography variant="h6" sx={{ fontWeight: 700, mt: 4, mb: 1 }}>
-        Marketplace profile
+        What developers see
       </Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        This is how developers see your firm in their marketplace.
+        Developers see this when they look for brokers.
       </Typography>
       <Grid container spacing={2}>
         <Grid item xs={12}>
-          <TextField fullWidth label="Logo URL" value={cpp.logoUrl || ''}
+          <TextField fullWidth label="Link to your logo" value={cpp.logoUrl || ''}
             onChange={setMarketing('logoUrl')} disabled={saving}
             placeholder="https://…" />
         </Grid>
@@ -125,20 +126,20 @@ const CpPortalProfilePage = () => {
             value={cpp.about || ''} onChange={setMarketing('about')} disabled={saving} />
         </Grid>
         <Grid item xs={12}>
-          <TextField fullWidth label="Areas served" value={areasServedValue}
+          <TextField fullWidth label="Areas you cover" value={areasServedValue}
             onChange={setMarketing('areasServed')} disabled={saving}
-            helperText="Comma-separated, e.g. Bandra, Andheri, Powai" />
+            helperText="Put a comma between areas, e.g. Bandra, Andheri, Powai" />
         </Grid>
         <Grid item xs={12}>
-          <TextField fullWidth multiline minRows={3} label="Track record"
+          <TextField fullWidth multiline minRows={3} label="Past work"
             value={cpp.trackRecord || ''} onChange={setMarketing('trackRecord')}
             disabled={saving}
-            helperText="Highlight your sales experience and notable achievements." />
+            helperText="Projects you have sold and how many bookings." />
         </Grid>
       </Grid>
 
       <Button variant="contained" sx={{ mt: 3 }} onClick={save} disabled={saving}>
-        {saving ? 'Saving…' : 'Save profile'}
+        {saving ? 'Saving…' : 'Save firm details'}
       </Button>
     </Box>
   );

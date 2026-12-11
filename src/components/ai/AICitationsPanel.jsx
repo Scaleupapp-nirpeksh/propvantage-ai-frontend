@@ -22,7 +22,7 @@ const AICitationsPanel = ({ citations = [], defaultOpen = false }) => {
       <Box sx={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }} onClick={() => setOpen((o) => !o)}>
         <LinkIcon sx={{ fontSize: 16, mr: 0.5 }} color="action" />
         <Typography variant="caption" color="text.secondary" sx={{ flexGrow: 1 }}>
-          {items.length} {items.length === 1 ? 'source' : 'sources'} cited
+          Where this comes from ({items.length})
         </Typography>
         <IconButton size="small">{open ? <ExpandLess fontSize="small" /> : <ExpandMore fontSize="small" />}</IconButton>
       </Box>
@@ -31,7 +31,7 @@ const AICitationsPanel = ({ citations = [], defaultOpen = false }) => {
           {items.map((c, i) => (
             <ListItemButton key={`${c.url}-${i}`} component={RouterLink} to={c.url} sx={{ py: 0.25 }}>
               <ListItemText
-                primary={c.label || c.url}
+                primary={c.label && c.label !== c.url ? c.label : `See details ${i + 1}`}
                 primaryTypographyProps={{ variant: 'caption', sx: { color: 'primary.main' } }}
               />
             </ListItemButton>

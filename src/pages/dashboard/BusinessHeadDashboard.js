@@ -61,12 +61,13 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useProjectContext } from '../../context/ProjectContext';
 import { projectAPI, predictiveAPI } from '../../services/api';
+import { getStatusConfig } from '../../constants/statusConfig';
 
 // ─── Utility ─────────────────────────────────────────────────────────────────
 const formatCurrency = (amount) => {
   if (!amount && amount !== 0) return '₹0';
-  if (amount >= 10000000) return `₹${(amount / 10000000).toFixed(1)}Cr`;
-  if (amount >= 100000) return `₹${(amount / 100000).toFixed(1)}L`;
+  if (amount >= 10000000) return `₹${(amount / 10000000).toFixed(1)} Cr`;
+  if (amount >= 100000) return `₹${(amount / 100000).toFixed(1)} lakh`;
   if (amount >= 1000) return `₹${(amount / 1000).toFixed(1)}K`;
   return `₹${amount.toLocaleString()}`;
 };
@@ -166,7 +167,7 @@ const ProjectStatusChart = ({ projects, isLoading }) => {
       <Card sx={{ height: '100%' }}>
         <CardContent>
           <Typography variant="subtitle1" fontWeight={600} gutterBottom>
-            Project Status
+            Projects by stage
           </Typography>
           <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 200 }}>
             <CircularProgress />
@@ -183,7 +184,7 @@ const ProjectStatusChart = ({ projects, isLoading }) => {
   }, {});
 
   const chartData = Object.entries(statusCounts).map(([status, count]) => ({
-    name: status.charAt(0).toUpperCase() + status.slice(1),
+    name: getStatusConfig('project', status).label,
     value: count,
     percentage: ((count / projects.length) * 100).toFixed(0),
   }));
@@ -194,7 +195,7 @@ const ProjectStatusChart = ({ projects, isLoading }) => {
     <Card sx={{ height: '100%' }}>
       <CardContent sx={{ p: { xs: 2, sm: 3 }, '&:last-child': { pb: { xs: 2, sm: 3 } } }}>
         <Typography variant="subtitle1" fontWeight={600} gutterBottom>
-          Project Status
+          Projects by stage
         </Typography>
 
         <Box sx={{ width: '100%', minHeight: isMobile ? 200 : 240 }}>
@@ -251,7 +252,7 @@ const ProjectPerformanceTable = ({ projects, isLoading, navigate }) => {
       <Card>
         <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
           <Typography variant="subtitle1" fontWeight={600} gutterBottom>
-            Project Portfolio
+            All projects
           </Typography>
           <Box>
             {[...Array(4)].map((_, index) => (
@@ -289,10 +290,10 @@ const ProjectPerformanceTable = ({ projects, isLoading, navigate }) => {
         <CardContent sx={{ p: { xs: 2, sm: 3 }, '&:last-child': { pb: { xs: 2, sm: 3 } } }}>
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
             <Typography variant="subtitle1" fontWeight={600}>
-              Project Portfolio
+              All projects
             </Typography>
             <Button size="small" variant="outlined" startIcon={<Add />} onClick={() => navigate('/projects/create')}>
-              New
+              Add
             </Button>
           </Box>
 
@@ -312,15 +313,15 @@ const ProjectPerformanceTable = ({ projects, isLoading, navigate }) => {
                       </Typography>
                       <Typography variant="caption" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                         <LocationOn sx={{ fontSize: 12 }} />
-                        {project.location?.city || 'N/A'}
+                        {project.location?.city || '-'}
                       </Typography>
                     </Box>
-                    <Chip label={project.status} color={getStatusColor(project.status)} size="small" />
+                    <Chip label={getStatusConfig('project', project.status).label} color={getStatusColor(project.status)} size="small" />
                   </Box>
                   <Box sx={{ display: 'flex', gap: 3 }}>
                     <Box>
                       <Typography variant="caption" color="text.secondary">
-                        Revenue
+                        Target value
                       </Typography>
                       <Typography variant="body2" fontWeight={600} color="success.main">
                         {formatCurrency(project.targetRevenue)}
@@ -328,7 +329,7 @@ const ProjectPerformanceTable = ({ projects, isLoading, navigate }) => {
                     </Box>
                     <Box>
                       <Typography variant="caption" color="text.secondary">
-                        Units
+                        Flats
                       </Typography>
                       <Typography variant="body2" fontWeight={600}>
                         {formatNumber(project.totalUnits)}
@@ -355,10 +356,10 @@ const ProjectPerformanceTable = ({ projects, isLoading, navigate }) => {
       <CardContent sx={{ p: { xs: 2, sm: 3 }, '&:last-child': { pb: { xs: 2, sm: 3 } } }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
           <Typography variant="subtitle1" fontWeight={600}>
-            Project Portfolio
+            All projects
           </Typography>
           <Button size="small" variant="outlined" startIcon={<Add />} onClick={() => navigate('/projects/create')}>
-            New Project
+            Add project
           </Button>
         </Box>
 
@@ -369,10 +370,10 @@ const ProjectPerformanceTable = ({ projects, isLoading, navigate }) => {
                 <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>Project</TableCell>
                 <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>Type</TableCell>
                 <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>Location</TableCell>
-                <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }} align="right">Units</TableCell>
-                <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }} align="right">Target Revenue</TableCell>
-                <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>Status</TableCell>
-                <TableCell sx={{ fontWeight: 600 }} align="center">View</TableCell>
+                <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }} align="right">Flats</TableCell>
+                <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }} align="right">Target value</TableCell>
+                <TableCell sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>Stage</TableCell>
+                <TableCell sx={{ fontWeight: 600 }} align="center">Open</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -389,7 +390,7 @@ const ProjectPerformanceTable = ({ projects, isLoading, navigate }) => {
                   <TableCell>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, whiteSpace: 'nowrap' }}>
                       <LocationOn sx={{ fontSize: 14, color: 'text.secondary' }} />
-                      <Typography variant="body2">{project.location?.city || 'N/A'}</Typography>
+                      <Typography variant="body2">{project.location?.city || '-'}</Typography>
                     </Box>
                   </TableCell>
                   <TableCell align="right">
@@ -403,7 +404,7 @@ const ProjectPerformanceTable = ({ projects, isLoading, navigate }) => {
                     </Typography>
                   </TableCell>
                   <TableCell>
-                    <Chip label={project.status} color={getStatusColor(project.status)} size="small" />
+                    <Chip label={getStatusConfig('project', project.status).label} color={getStatusColor(project.status)} size="small" />
                   </TableCell>
                   <TableCell align="center">
                     <IconButton size="small" onClick={() => navigate(`/projects/${project._id}`)}>
@@ -430,7 +431,7 @@ const RevenueAnalyticsCard = ({ projects, isLoading }) => {
       <Card sx={{ height: '100%' }}>
         <CardContent>
           <Typography variant="subtitle1" fontWeight={600} gutterBottom>
-            Revenue by Type
+            Target value by project type
           </Typography>
           <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 200 }}>
             <CircularProgress />
@@ -441,7 +442,7 @@ const RevenueAnalyticsCard = ({ projects, isLoading }) => {
   }
 
   const revenueByType = projects.reduce((acc, project) => {
-    const type = project.type || 'Unknown';
+    const type = project.type || 'Type not set';
     if (!acc[type]) acc[type] = { type, revenue: 0, projects: 0 };
     acc[type].revenue += project.targetRevenue || 0;
     acc[type].projects += 1;
@@ -454,7 +455,7 @@ const RevenueAnalyticsCard = ({ projects, isLoading }) => {
     <Card sx={{ height: '100%' }}>
       <CardContent sx={{ p: { xs: 2, sm: 3 }, '&:last-child': { pb: { xs: 2, sm: 3 } } }}>
         <Typography variant="subtitle1" fontWeight={600} gutterBottom>
-          Revenue by Project Type
+          Target value by project type
         </Typography>
 
         <Box sx={{ width: '100%', minHeight: isMobile ? 200 : 250 }}>
@@ -469,7 +470,7 @@ const RevenueAnalyticsCard = ({ projects, isLoading }) => {
                 tick={{ fontSize: isMobile ? 10 : 12 }}
               />
               <YAxis tickFormatter={(v) => formatCurrency(v)} tick={{ fontSize: isMobile ? 10 : 12 }} width={60} />
-              <RechartsTooltip formatter={(value) => [formatCurrency(value), 'Revenue']} />
+              <RechartsTooltip formatter={(value) => [formatCurrency(value), 'Target value']} />
               <Bar dataKey="revenue" fill={theme.palette.primary.main} radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
@@ -499,6 +500,8 @@ const RevenueAnalyticsCard = ({ projects, isLoading }) => {
   );
 };
 
+const SCENARIO_LABELS = { optimistic: 'Best case', realistic: 'Likely', pessimistic: 'Worst case' };
+
 // ─── Forecast Summary Widget ─────────────────────────────────────────────────
 const ForecastSummaryWidget = ({ navigate, isLoading: parentLoading }) => {
   const [forecast, setForecast] = useState(null);
@@ -525,9 +528,9 @@ const ForecastSummaryWidget = ({ navigate, isLoading: parentLoading }) => {
       <CardContent sx={{ p: { xs: 2, sm: 3 }, '&:last-child': { pb: { xs: 2, sm: 3 } } }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
           <Typography variant="subtitle1" fontWeight={600}>
-            Sales Forecast
+            Expected bookings
           </Typography>
-          <Chip label="AI" size="small" color="secondary" variant="outlined" />
+          <Chip label="Estimate" size="small" color="secondary" variant="outlined" />
         </Box>
 
         {isWidgetLoading ? (
@@ -538,21 +541,21 @@ const ForecastSummaryWidget = ({ navigate, isLoading: parentLoading }) => {
           </Box>
         ) : !forecast ? (
           <Alert severity="info" variant="outlined" sx={{ mb: 1 }}>
-            No forecast data yet.
+            No estimate yet. It shows once there are enough bookings.
           </Alert>
         ) : (
           <Box>
             {forecast.forecast && (
               <Box sx={{ mb: 2 }}>
                 <Typography variant="caption" color="text.secondary">
-                  Forecasted Sales (3 months)
+                  Next 3 months
                 </Typography>
                 <Typography variant="h5" sx={{ fontWeight: 700, color: 'primary.main', lineHeight: 1.3 }}>
-                  {forecast.forecast.totalForecastedSales || 0} units
+                  {forecast.forecast.totalForecastedSales || 0} flats
                 </Typography>
                 {forecast.forecast.averageMonthlySales && (
                   <Typography variant="caption" color="text.secondary">
-                    Avg {forecast.forecast.averageMonthlySales.toFixed(1)} units/month
+                    About {forecast.forecast.averageMonthlySales.toFixed(1)} flats a month
                   </Typography>
                 )}
               </Box>
@@ -572,7 +575,7 @@ const ForecastSummaryWidget = ({ navigate, isLoading: parentLoading }) => {
                     <Grid item xs={4} key={scenario}>
                       <Box sx={{ textAlign: 'center', p: 1, borderRadius: 1, bgcolor: 'grey.50' }}>
                         <Typography variant="caption" color="text.secondary" sx={{ textTransform: 'capitalize', fontSize: '0.65rem' }}>
-                          {scenario}
+                          {SCENARIO_LABELS[scenario]}
                         </Typography>
                         <Typography variant="body2" fontWeight={600} color={colors[scenario]}>
                           {data.totalSales || 0}
@@ -590,7 +593,7 @@ const ForecastSummaryWidget = ({ navigate, isLoading: parentLoading }) => {
             {forecast.forecast?.monthlyBreakdown && forecast.forecast.monthlyBreakdown.length > 0 && (
               <Box>
                 <Typography variant="caption" color="text.secondary" gutterBottom>
-                  Monthly Breakdown
+                  Month by month
                 </Typography>
                 {forecast.forecast.monthlyBreakdown.slice(0, 3).map((month, idx) => (
                   <Box key={idx} sx={{ display: 'flex', justifyContent: 'space-between', py: 0.5 }}>
@@ -599,10 +602,10 @@ const ForecastSummaryWidget = ({ navigate, isLoading: parentLoading }) => {
                     </Typography>
                     <Box sx={{ textAlign: 'right', flexShrink: 0, ml: 1 }}>
                       <Typography variant="body2" fontWeight={600}>
-                        {month.aiAdjustedSales || month.forecastedSales || 0} units
+                        {month.aiAdjustedSales || month.forecastedSales || 0} flats
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
-                        {((month.confidence || 0) * 100).toFixed(0)}% conf.
+                        {((month.confidence || 0) * 100).toFixed(0)}% sure
                       </Typography>
                     </Box>
                   </Box>
@@ -613,7 +616,7 @@ const ForecastSummaryWidget = ({ navigate, isLoading: parentLoading }) => {
         )}
 
         <Button variant="text" size="small" fullWidth sx={{ mt: 1.5 }} onClick={() => navigate('/analytics/predictions')}>
-          View Full Predictions
+          See full estimate
         </Button>
       </CardContent>
     </Card>
@@ -622,7 +625,7 @@ const ForecastSummaryWidget = ({ navigate, isLoading: parentLoading }) => {
 
 // ─── Main Dashboard ──────────────────────────────────────────────────────────
 const BusinessHeadDashboard = () => {
-  const { user, getOrganizationDisplayName } = useAuth();
+  const { getOrganizationDisplayName } = useAuth();
   const { activeProjectId, activeProject } = useProjectContext();
   const navigate = useNavigate();
   const theme = useTheme();
@@ -647,7 +650,7 @@ const BusinessHeadDashboard = () => {
       setLoading({ kpis: false, projects: false });
     } catch (err) {
       console.error('Error fetching dashboard data:', err);
-      setError('Failed to load dashboard data. Please try refreshing.');
+      setError('We could not get your projects. Check your internet and try again.');
       setLoading({ kpis: false, projects: false });
     } finally {
       if (showRefreshing) setRefreshing(false);
@@ -690,15 +693,14 @@ const BusinessHeadDashboard = () => {
           >
             <Box>
               <Typography variant={isMobile ? 'h5' : 'h4'} sx={{ fontWeight: 700 }}>
-                Executive Dashboard
+                Business overview
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Welcome back, {user?.firstName}!{' '}
-                {activeProject ? `Showing data for ${activeProject.name}.` : `Overview for ${getOrganizationDisplayName()}.`}
+                {activeProject ? `Showing ${activeProject.name}.` : `All projects at ${getOrganizationDisplayName()}.`}
               </Typography>
             </Box>
             <Box sx={{ display: 'flex', gap: 1, flexShrink: 0 }}>
-              <Tooltip title="Refresh">
+              <Tooltip title="Get latest">
                 <IconButton onClick={handleRefresh} disabled={refreshing} size={isMobile ? 'small' : 'medium'}>
                   <Refresh
                     sx={{
@@ -717,7 +719,7 @@ const BusinessHeadDashboard = () => {
                 startIcon={<Analytics />}
                 onClick={() => navigate('/analytics')}
               >
-                {isMobile ? 'Analytics' : 'View Analytics'}
+                {isMobile ? 'Reports' : 'See reports'}
               </Button>
             </Box>
           </Box>
@@ -732,7 +734,7 @@ const BusinessHeadDashboard = () => {
             sx={{ mb: 2 }}
             action={
               <Button color="inherit" size="small" onClick={handleRefresh}>
-                Retry
+                Try again
               </Button>
             }
           >
@@ -745,9 +747,9 @@ const BusinessHeadDashboard = () => {
       <Grid container spacing={{ xs: 1.5, sm: 2, md: 3 }} sx={{ mb: { xs: 2, sm: 3 } }}>
         <Grid item xs={6} sm={6} md={3}>
           <ExecutiveMetricCard
-            title="Total Revenue Target"
+            title="Total target value"
             value={formatCurrency(dashboardData.kpis.totalRevenue)}
-            subtitle={activeProject ? activeProject.name : 'Across all projects'}
+            subtitle={activeProject ? activeProject.name : 'All projects'}
             icon={AttachMoney}
             color="success"
             isLoading={loading.kpis}
@@ -756,9 +758,9 @@ const BusinessHeadDashboard = () => {
         </Grid>
         <Grid item xs={6} sm={6} md={3}>
           <ExecutiveMetricCard
-            title="Active Projects"
+            title="Projects"
             value={dashboardData.kpis.totalProjects}
-            subtitle={activeProject ? activeProject.name : 'In pipeline'}
+            subtitle={activeProject ? activeProject.name : 'All projects'}
             icon={Business}
             color="primary"
             isLoading={loading.kpis}
@@ -767,9 +769,9 @@ const BusinessHeadDashboard = () => {
         </Grid>
         <Grid item xs={6} sm={6} md={3}>
           <ExecutiveMetricCard
-            title="Total Units"
+            title="Total flats"
             value={formatNumber(dashboardData.kpis.totalUnits)}
-            subtitle={activeProject ? activeProject.name : 'Across all projects'}
+            subtitle={activeProject ? activeProject.name : 'All projects'}
             icon={Construction}
             color="info"
             isLoading={loading.kpis}
@@ -778,9 +780,9 @@ const BusinessHeadDashboard = () => {
         </Grid>
         <Grid item xs={6} sm={6} md={3}>
           <ExecutiveMetricCard
-            title="Avg Project Value"
+            title="Average per project"
             value={formatCurrency(dashboardData.kpis.avgProjectValue)}
-            subtitle={activeProject ? activeProject.name : 'Revenue per project'}
+            subtitle={activeProject ? activeProject.name : 'Target value per project'}
             icon={Timeline}
             color="warning"
             isLoading={loading.kpis}

@@ -4,9 +4,9 @@ import { Box, Paper, TextField, IconButton, Typography, CircularProgress, Stack,
 import { AutoAwesome, Send } from '@mui/icons-material';
 
 const STARTERS = [
-  'Quarterly review for the whole portfolio — sales, collections, lead funnel.',
-  'Monthly collections report for one project.',
-  'Compare my projects on sales and collection rate.',
+  'Three-month review of all projects: bookings, money collected and leads.',
+  'Monthly report of money collected for one project.',
+  'Compare my projects on bookings and money collected.',
 ];
 
 const ReportChatDock = ({ messages = [], isLoading = false, onSend }) => {
@@ -46,10 +46,10 @@ const ReportChatDock = ({ messages = [], isLoading = false, onSend }) => {
         </Stack>
       )}
       <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-end' }}>
-        <TextField fullWidth multiline maxRows={4} size="small" placeholder="Ask the assistant to build or change the report…"
+        <TextField fullWidth multiline maxRows={4} size="small" placeholder="Say what the report should show, or what to change…"
           value={input} onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submit(); } }} disabled={isLoading} />
-        <IconButton color="primary" onClick={() => submit()} disabled={isLoading || !input.trim()}><Send /></IconButton>
+        <IconButton color="primary" aria-label="Send" onClick={() => submit()} disabled={isLoading || !input.trim()}><Send /></IconButton>
       </Box>
     </Paper>
   );

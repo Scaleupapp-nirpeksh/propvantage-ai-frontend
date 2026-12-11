@@ -6,15 +6,16 @@ import { Save, Send } from '@mui/icons-material';
 import { useSnackbar } from 'notistack';
 import { peopleAPI } from '../../services/api';
 import VoiceRecorder from './VoiceRecorder';
+import { serverReason } from '../../utils/plainError';
 
 const MIN_CHARS = 500;
 
 const PROMPTS = [
-  { key: 'wins',            label: 'Wins this week',              placeholder: 'Describe your wins, achievements, and positive outcomes this week...' },
-  { key: 'areasToImprove',  label: 'Areas to improve',            placeholder: 'What could you have done better? Where did you struggle?' },
-  { key: 'dislikes',        label: 'Frustrations / dislikes',     placeholder: 'What frustrated you or slowed you down this week?' },
-  { key: 'achievements',    label: 'Achievements & milestones',   placeholder: 'Specific milestones hit, deals closed, projects completed...' },
-  { key: 'plansNextWeek',   label: 'Plans for next week',         placeholder: 'What are your key focus areas and goals for the coming week?' },
+  { key: 'wins',            label: 'What went well this week',    placeholder: 'What went well? What are you happy about?' },
+  { key: 'areasToImprove',  label: 'What could be better',        placeholder: 'What could you have done better? Where was it hard?' },
+  { key: 'dislikes',        label: 'What slowed you down',        placeholder: 'What got in your way or annoyed you this week?' },
+  { key: 'achievements',    label: 'What you finished',           placeholder: 'Bookings made, site visits done, work completed.' },
+  { key: 'plansNextWeek',   label: 'Plan for next week',          placeholder: 'What will you work on next week?' },
 ];
 
 const ReflectionEditor = ({ isoWeek, onSubmitted }) => {
@@ -57,9 +58,9 @@ const ReflectionEditor = ({ isoWeek, onSubmitted }) => {
     setSaving(true);
     try {
       await peopleAPI.saveReflection(isoWeek, answers);
-      enqueueSnackbar('Draft saved.', { variant: 'success' });
+      enqueueSnackbar('Saved. You can finish it later.', { variant: 'success' });
     } catch (e) {
-      enqueueSnackbar(e.response?.data?.message || 'Save failed.', { variant: 'error' });
+      enqueueSnackbar(serverReason(e, 'We could not save your weekly note. Check your internet and try again.'), { variant: 'error' });
     } finally {
       setSaving(false);
     }
@@ -72,23 +73,23 @@ const ReflectionEditor = ({ isoWeek, onSubmitted }) => {
       await peopleAPI.saveReflection(isoWeek, answers);
       await peopleAPI.submitReflection(isoWeek);
       setSubmitted(true);
-      enqueueSnackbar('Reflection submitted!', { variant: 'success' });
+      enqueueSnackbar('Weekly note sent.', { variant: 'success' });
       onSubmitted?.();
     } catch (e) {
-      enqueueSnackbar(e.response?.data?.message || 'Submit failed.', { variant: 'error' });
+      enqueueSnackbar(serverReason(e, 'We could not send your weekly note. Check your internet and try again.'), { variant: 'error' });
     } finally {
       setSubmitting(false);
     }
   };
 
   if (loading) return <CircularProgress size={24} sx={{ display: 'block', mx: 'auto', my: 3 }} />;
-  if (submitted) return <Alert severity="success">Reflection submitted for week {isoWeek}.</Alert>;
+  if (submitted) return <Alert severity="success">Your weekly note for this week is sent.</Alert>;
 
   return (
     <Box>
       {!allFiveMet && (
         <Alert severity="info" sx={{ mb: 2 }}>
-          Each answer must be at least {MIN_CHARS} characters. Use the mic button to dictate.
+          Write at least {MIN_CHARS} letters for each answer. You can tap the mic and speak instead of typing.
         </Alert>
       )}
       {PROMPTS.map(({ key, label, placeholder }) => {
@@ -121,7 +122,7 @@ const ReflectionEditor = ({ isoWeek, onSubmitted }) => {
               variant="outlined"
               size="small"
               error={len > 0 && !met}
-              helperText={len > 0 && !met ? `${MIN_CHARS - len} more characters needed` : ''}
+              helperText={len > 0 && !met ? `${MIN_CHARS - len} more letters needed` : ''}
             />
           </Box>
         );
@@ -129,14 +130,14 @@ const ReflectionEditor = ({ isoWeek, onSubmitted }) => {
       {/* Optional field */}
       <Box sx={{ mb: 2.5 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Other (optional)</Typography>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>Anything else (optional)</Typography>
           <VoiceRecorder onTranscript={handleVoiceTranscript} disabled={submitted} />
         </Box>
         <TextField
           multiline
           minRows={3}
           fullWidth
-          placeholder="Anything else you want to add..."
+          placeholder="Anything else you want to say"
           value={answers.other}
           onChange={e => handleChange('other', e.target.value)}
           onFocus={() => setFocusedKey('other')}
@@ -148,7 +149,7 @@ const ReflectionEditor = ({ isoWeek, onSubmitted }) => {
       <Divider sx={{ my: 2 }} />
       <Box sx={{ display: 'flex', gap: 1.5, justifyContent: 'flex-end' }}>
         <Button startIcon={<Save />} onClick={handleSave} disabled={saving || submitted} variant="outlined">
-          {saving ? 'Saving…' : 'Save Draft'}
+          {saving ? 'Saving…' : 'Save for later'}
         </Button>
         <Button
           startIcon={submitting ? <CircularProgress size={16} /> : <Send />}
@@ -156,7 +157,7 @@ const ReflectionEditor = ({ isoWeek, onSubmitted }) => {
           disabled={!allFiveMet || submitting || submitted}
           variant="contained"
         >
-          {submitting ? 'Submitting…' : 'Submit'}
+          {submitting ? 'Sending…' : 'Send weekly note'}
         </Button>
       </Box>
     </Box>

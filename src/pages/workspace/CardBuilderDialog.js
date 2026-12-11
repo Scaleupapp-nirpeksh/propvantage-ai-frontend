@@ -17,12 +17,12 @@ import InsightCardView from './InsightCardView';
 
 const MODULES = [
   { value: 'leads', label: 'Leads' },
-  { value: 'sales', label: 'Sales / Bookings' },
+  { value: 'sales', label: 'Bookings' },
   { value: 'payments', label: 'Payments' },
   { value: 'tasks', label: 'Tasks' },
-  { value: 'channelPartners', label: 'Channel Partners' },
+  { value: 'channelPartners', label: 'Brokers' },
   { value: 'projects', label: 'Projects' },
-  { value: 'supportTickets', label: 'Support Tickets' },
+  { value: 'supportTickets', label: 'Support tickets' },
 ];
 
 const emptyPlan = (module) => ({
@@ -215,11 +215,11 @@ const CardBuilderDialog = ({ open, onClose, card }) => {
 
   const handleSave = async () => {
     if (!title.trim()) {
-      enqueueSnackbar('Please enter a card title', { variant: 'warning' });
+      enqueueSnackbar('Give this card a name.', { variant: 'warning' });
       return;
     }
     if (renderMode === 'insight' && (!insightSource || !insightPeriod)) {
-      enqueueSnackbar('Please pick an insight and a period', { variant: 'warning' });
+      enqueueSnackbar('Pick a summary and a time period.', { variant: 'warning' });
       return;
     }
     setSaving(true);
@@ -277,21 +277,21 @@ const CardBuilderDialog = ({ open, onClose, card }) => {
           {/* Step 1 — title + module */}
           <Grid item xs={12} sm={renderMode === 'insight' ? 12 : 7}>
             <TextField
-              label="Card title"
+              label="Card name"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               fullWidth
               size="small"
-              placeholder="e.g. Stale CP leads"
+              placeholder="For example: Leads not called this week"
             />
           </Grid>
           {renderMode !== 'insight' && (
             <Grid item xs={12} sm={5}>
               <FormControl fullWidth size="small">
-                <InputLabel>Module</InputLabel>
+                <InputLabel>About</InputLabel>
                 <Select
                   value={module}
-                  label="Module"
+                  label="About"
                   onChange={(e) => handleModuleChange(e.target.value)}
                   disabled={isEdit}
                 >
@@ -307,8 +307,8 @@ const CardBuilderDialog = ({ open, onClose, card }) => {
           {renderMode !== 'insight' && (
             <Grid item xs={12}>
               <Tabs value={tab} onChange={(e, v) => setTab(v)} sx={{ mb: 1, minHeight: 40 }}>
-                <Tab label="Builder" sx={{ minHeight: 40, textTransform: 'none' }} />
-                <Tab label="Describe the Cards" sx={{ minHeight: 40, textTransform: 'none' }} />
+                <Tab label="Pick conditions" sx={{ minHeight: 40, textTransform: 'none' }} />
+                <Tab label="Say it in words" sx={{ minHeight: 40, textTransform: 'none' }} />
               </Tabs>
 
               {catalogLoading ? (
@@ -339,22 +339,22 @@ const CardBuilderDialog = ({ open, onClose, card }) => {
               sx={{ display: 'block', mt: 0.5 }}
             >
               <ToggleButton value="list"><ListAlt sx={{ fontSize: 16, mr: 0.5 }} /> List</ToggleButton>
-              <ToggleButton value="metric"><ShowChart sx={{ fontSize: 16, mr: 0.5 }} /> Metric</ToggleButton>
-              <ToggleButton value="insight"><Insights sx={{ fontSize: 16, mr: 0.5 }} /> Insight</ToggleButton>
+              <ToggleButton value="metric"><ShowChart sx={{ fontSize: 16, mr: 0.5 }} /> Number</ToggleButton>
+              <ToggleButton value="insight"><Insights sx={{ fontSize: 16, mr: 0.5 }} /> Summary</ToggleButton>
             </ToggleButtonGroup>
           </Grid>
           {renderMode === 'metric' && (
             <Grid item xs={12} sm={6}>
               <FormControl fullWidth size="small">
-                <InputLabel>Aggregate (count by default)</InputLabel>
+                <InputLabel>What to add up</InputLabel>
                 <Select
                   value={metricField || ''}
-                  label="Aggregate (count by default)"
+                  label="What to add up"
                   onChange={(e) => setMetricField(e.target.value || null)}
                 >
-                  <MenuItem value="">Count of records</MenuItem>
+                  <MenuItem value="">Just count them</MenuItem>
                   {numericFields.map((f) => (
-                    <MenuItem key={f.key} value={f.key}>Sum of {f.label}</MenuItem>
+                    <MenuItem key={f.key} value={f.key}>Total of {f.label}</MenuItem>
                   ))}
                 </Select>
               </FormControl>
@@ -366,10 +366,10 @@ const CardBuilderDialog = ({ open, onClose, card }) => {
             <>
               <Grid item xs={12} sm={5}>
                 <FormControl fullWidth size="small">
-                  <InputLabel>Insight</InputLabel>
+                  <InputLabel>Summary</InputLabel>
                   <Select
                     value={insightSource}
-                    label="Insight"
+                    label="Summary"
                     onChange={(e) => setInsightSource(e.target.value)}
                   >
                     {insightSources.map((s) => (
@@ -380,10 +380,10 @@ const CardBuilderDialog = ({ open, onClose, card }) => {
               </Grid>
               <Grid item xs={12} sm={3}>
                 <FormControl fullWidth size="small" disabled={!activeInsightSource}>
-                  <InputLabel>{insightParamKey === 'timeframe' ? 'Timeframe' : 'Period'}</InputLabel>
+                  <InputLabel>{'Time period'}</InputLabel>
                   <Select
                     value={insightParamValues.includes(insightPeriod) ? insightPeriod : ''}
-                    label={insightParamKey === 'timeframe' ? 'Timeframe' : 'Period'}
+                    label={'Time period'}
                     onChange={(e) => setInsightPeriod(e.target.value)}
                   >
                     {insightParamValues.map((v) => (
@@ -415,7 +415,7 @@ const CardBuilderDialog = ({ open, onClose, card }) => {
             <>
               <Grid item xs={12}>
                 <Typography variant="caption" color="text.secondary">
-                  Columns to show {columns.length ? `(${columns.length} selected)` : ''}
+                  Columns to show {columns.length ? `(${columns.length} picked)` : ''}
                 </Typography>
                 <FormGroup row sx={{ mt: 0.5, gap: 0.5 }}>
                   {displayableFields.map((f) => (
@@ -442,7 +442,7 @@ const CardBuilderDialog = ({ open, onClose, card }) => {
                     label="Sort by"
                     onChange={(e) => setSortField(e.target.value)}
                   >
-                    <MenuItem value="">Default order</MenuItem>
+                    <MenuItem value="">Usual order</MenuItem>
                     {displayableFields.map((f) => (
                       <MenuItem key={f.key} value={f.key}>{f.label}</MenuItem>
                     ))}
@@ -458,8 +458,8 @@ const CardBuilderDialog = ({ open, onClose, card }) => {
                   onChange={(e, v) => v && setSortDir(v)}
                   sx={{ mt: 0.5 }}
                 >
-                  <ToggleButton value="desc"><ArrowDownward sx={{ fontSize: 16, mr: 0.5 }} /> Desc</ToggleButton>
-                  <ToggleButton value="asc"><ArrowUpward sx={{ fontSize: 16, mr: 0.5 }} /> Asc</ToggleButton>
+                  <ToggleButton value="desc"><ArrowDownward sx={{ fontSize: 16, mr: 0.5 }} /> Highest first</ToggleButton>
+                  <ToggleButton value="asc"><ArrowUpward sx={{ fontSize: 16, mr: 0.5 }} /> Lowest first</ToggleButton>
                 </ToggleButtonGroup>
               </Grid>
             </>
@@ -474,11 +474,11 @@ const CardBuilderDialog = ({ open, onClose, card }) => {
                   ? (insightPreviewing && <CircularProgress size={16} />)
                   : (previewing
                       ? <CircularProgress size={16} />
-                      : <Typography variant="body2" color="text.secondary">{previewCount} matching</Typography>)}
+                      : <Typography variant="body2" color="text.secondary">{previewCount} found</Typography>)}
               </Box>
               {renderMode === 'insight' ? (
                 (!insightSource || !insightPeriod) ? (
-                  <Typography variant="body2" color="text.secondary">Pick an insight and a period to preview.</Typography>
+                  <Typography variant="body2" color="text.secondary">Pick a summary and a time period to see it here.</Typography>
                 ) : (
                   <InsightCardView payload={insightPreview} loading={insightPreviewing} />
                 )
@@ -488,12 +488,12 @@ const CardBuilderDialog = ({ open, onClose, card }) => {
                 <Box sx={{ maxHeight: 180, overflow: 'auto' }}>
                   {(preview?.rows || []).slice(0, 5).map((r, i) => (
                     <Typography key={r._id || i} variant="body2" noWrap sx={{ py: 0.25 }}>
-                      • {r.firstName || r.title || r.name || r._id}
+                      • {r.firstName || r.title || r.name || 'No name'}
                       {r.lastName ? ` ${r.lastName}` : ''}
                     </Typography>
                   ))}
                   {(!preview || (preview.rows || []).length === 0) && !previewing && (
-                    <Typography variant="body2" color="text.secondary">No matching records.</Typography>
+                    <Typography variant="body2" color="text.secondary">Nothing matches yet.</Typography>
                   )}
                 </Box>
               )}
@@ -504,7 +504,7 @@ const CardBuilderDialog = ({ open, onClose, card }) => {
       <DialogActions>
         <Button onClick={onClose} disabled={saving} sx={{ textTransform: 'none' }}>Cancel</Button>
         <Button onClick={handleSave} variant="contained" disabled={saving} sx={{ textTransform: 'none' }}>
-          {saving ? 'Saving…' : (isEdit ? 'Save changes' : 'Create card')}
+          {saving ? 'Saving…' : (isEdit ? 'Save changes' : 'Add card')}
         </Button>
       </DialogActions>
     </Dialog>

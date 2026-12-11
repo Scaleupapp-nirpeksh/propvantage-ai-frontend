@@ -5,10 +5,11 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
-  Box, Paper, TextField, Button, Typography, Chip, Popover, CircularProgress,
+  Box, Paper, TextField, Button, Typography, Popover, CircularProgress,
 } from '@mui/material';
 import { AutoAwesome, Save, ArrowBack, Palette, Schedule } from '@mui/icons-material';
 import { useSnackbar } from 'notistack';
+import { serverReason } from '../../utils/plainError';
 import { reportAPI } from '../../services/api';
 import CanvasBlock from '../../components/reports/CanvasBlock';
 import ReportChatDock from '../../components/reports/ReportChatDock';
@@ -70,7 +71,7 @@ const ReportAgentPage = () => {
         setTemplateId(id);
         if (def.blocks?.length) repreview(def);
       } catch (err) {
-        enqueueSnackbar(err.response?.data?.message || 'Failed to load report', { variant: 'error' });
+        enqueueSnackbar(serverReason(err, 'We could not open this report. Check your internet and try again.'), { variant: 'error' });
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -99,7 +100,7 @@ const ReportAgentPage = () => {
   };
 
   const handleSave = async () => {
-    if (!definition.blocks?.length) { enqueueSnackbar('Ask the agent to build something first.', { variant: 'info' }); return null; }
+    if (!definition.blocks?.length) { enqueueSnackbar('Say what the report should show first.', { variant: 'info' }); return null; }
     setSaving(true);
     try {
       if (templateId) {
@@ -114,7 +115,7 @@ const ReportAgentPage = () => {
         return newId || null;
       }
     } catch (err) {
-      enqueueSnackbar(err.response?.data?.message || 'Save failed', { variant: 'error' });
+      enqueueSnackbar(serverReason(err, 'We could not save this report. Check your internet and try again.'), { variant: 'error' });
       return null;
     } finally { setSaving(false); }
   };
@@ -171,11 +172,10 @@ const ReportAgentPage = () => {
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 1.5 }}>
         <Button startIcon={<ArrowBack />} onClick={() => navigate('/reports')}>Back</Button>
         <TextField
-          size="small" placeholder="Untitled report" value={definition.name || ''}
+          size="small" placeholder="Report name" value={definition.name || ''}
           onChange={(e) => setDefinition((d) => ({ ...d, name: e.target.value }))}
           sx={{ minWidth: 280 }}
         />
-        <Chip size="small" icon={<AutoAwesome sx={{ fontSize: 16 }} />} label="AI builder" color="primary" variant="outlined" />
         <Box sx={{ flex: 1 }} />
         <Button
           startIcon={<Palette />}
@@ -183,7 +183,7 @@ const ReportAgentPage = () => {
           variant="outlined"
           size="small"
         >
-          Theme
+          Look
         </Button>
         <Popover
           open={Boolean(themeAnchor)}
@@ -194,7 +194,7 @@ const ReportAgentPage = () => {
         >
           <ReportDesignControls theme={definition.theme} onChange={handleThemeChange} />
         </Popover>
-        <Button startIcon={<Schedule />} onClick={openSchedule} disabled={saving}>Schedule &amp; send</Button>
+        <Button startIcon={<Schedule />} onClick={openSchedule} disabled={saving}>Schedule and send</Button>
         <Button variant="contained" startIcon={<Save />} onClick={handleSave} disabled={saving}>
           {saving ? 'Saving…' : 'Save'}
         </Button>
@@ -205,8 +205,8 @@ const ReportAgentPage = () => {
         {blocks.length === 0 ? (
           <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', color: 'text.secondary', gap: 1 }}>
             <AutoAwesome sx={{ fontSize: 40, color: 'primary.main' }} />
-            <Typography variant="h6" sx={{ fontWeight: 700, color: 'text.primary' }}>Describe the report you want</Typography>
-            <Typography variant="body2">Tell the assistant below what to build. It pulls your real numbers — it never makes figures up.</Typography>
+            <Typography variant="h6" sx={{ fontWeight: 700, color: 'text.primary' }}>Say what report you want</Typography>
+            <Typography variant="body2">Type below what the report should show. It uses your real numbers only.</Typography>
           </Box>
         ) : (
           <Box sx={{ maxWidth: 820, mx: 'auto', display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -253,7 +253,7 @@ const ReportAgentPage = () => {
               await reportAPI.updateTemplate(templateId, buildPayload());
               enqueueSnackbar('Schedule saved.', { variant: 'success' });
             } catch (err) {
-              enqueueSnackbar(err.response?.data?.message || 'Could not save schedule', { variant: 'error' });
+              enqueueSnackbar(serverReason(err, 'We could not save the schedule. Try again.'), { variant: 'error' });
             }
           }
         }}

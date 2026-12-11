@@ -229,10 +229,13 @@ const TicketDetailPage = () => {
               {ticket.client?.email && ticket.client?.name ? ` <${ticket.client.email}>` : ''}
             </Typography>
             <Typography variant="body2">
-              <strong>Given to:</strong>{' '}
+              <strong>Looked after by:</strong>{' '}
               {ticket.assignee
                 ? [ticket.assignee.firstName, ticket.assignee.lastName].filter(Boolean).join(' ') || ticket.assignee.email
                 : 'Nobody yet'}
+              <Typography component="span" variant="caption" color="text.secondary">
+                {' '}(chosen by the app when the request came in)
+              </Typography>
             </Typography>
             {ticket.linkedTask && (
               <Typography variant="body2">

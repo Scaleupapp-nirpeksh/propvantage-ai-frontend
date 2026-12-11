@@ -13,12 +13,13 @@ import {
 import { AutoAwesome, Close, Send, Link as LinkIcon } from '@mui/icons-material';
 import { Link as RouterLink } from 'react-router-dom';
 import { cpCopilotAPI } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 
 const STARTER_PROMPTS = [
-  'How is my pipeline this month?',
-  'Which developer should I push more leads to?',
-  'What is my realisation rate this quarter?',
-  'Show me prospects pending follow-up today.',
+  'How are my leads doing this month?',
+  'Which developer should I send more leads to?',
+  'How much of my commission have I received this quarter?',
+  'Show me leads to follow up today.',
 ];
 
 const CpCopilotDrawer = () => {
@@ -58,13 +59,12 @@ const CpCopilotDrawer = () => {
       const r = data.response || {};
       setMessages((m) => [...m, {
         role: 'assistant',
-        text: r.text || '(no response)',
+        text: r.text || 'No answer came back. Try again.',
         citations: r.citations || [],
         toolCallsExecuted: r.toolCallsExecuted || [],
       }]);
     } catch (err) {
-      const data = err.response?.data;
-      const errMsg = data?.message || err.message || 'Sorry, something went wrong.';
+      const errMsg = serverReason(err, 'Sorry, something went wrong. Check your internet and try again.');
       setMessages((m) => [...m, { role: 'assistant', text: errMsg, isError: true }]);
     } finally {
       setBusy(false);
@@ -80,7 +80,7 @@ const CpCopilotDrawer = () => {
 
   return (
     <>
-      <Tooltip title="AI Copilot (⌘J)" placement="left">
+      <Tooltip title="Ask a question" placement="left">
         <Fab
           color="primary"
           onClick={() => setOpen((o) => !o)}
@@ -98,16 +98,16 @@ const CpCopilotDrawer = () => {
       >
         <Stack direction="row" alignItems="center" sx={{ p: 1.5, borderBottom: '1px solid', borderColor: 'divider' }}>
           <AutoAwesome sx={{ mr: 1, color: 'primary.main' }} />
-          <Typography variant="subtitle1" sx={{ fontWeight: 700, flexGrow: 1 }}>AI Copilot</Typography>
-          <IconButton onClick={() => setOpen(false)} size="small"><Close /></IconButton>
+          <Typography variant="subtitle1" sx={{ fontWeight: 700, flexGrow: 1 }}>Ask a question</Typography>
+          <IconButton onClick={() => setOpen(false)} size="small" aria-label="Close"><Close /></IconButton>
         </Stack>
 
         <Box ref={scrollRef} sx={{ flexGrow: 1, overflowY: 'auto', p: 2 }}>
           {messages.length === 0 && (
             <Box>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                Ask about your pipeline, commissions, developers, agents, or reconciliation.
-                Citations link directly to the relevant records.
+                Ask about your leads, commission, developers or team.
+                Each answer links to where the numbers come from.
               </Typography>
               <Stack spacing={1}>
                 {STARTER_PROMPTS.map((p) => (
@@ -120,7 +120,7 @@ const CpCopilotDrawer = () => {
           {messages.map((m, i) => (
             <Box key={i} sx={{ mb: 2 }}>
               <Typography variant="caption" color="text.secondary">
-                {m.role === 'user' ? 'You' : 'Copilot'}
+                {m.role === 'user' ? 'You' : 'Answer'}
               </Typography>
               <Box
                 sx={{
@@ -136,12 +136,12 @@ const CpCopilotDrawer = () => {
                   <Box sx={{ mt: 1.5, pt: 1, borderTop: '1px dashed', borderColor: 'divider' }}>
                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
                       <LinkIcon sx={{ fontSize: 12, mr: 0.5, verticalAlign: 'middle' }} />
-                      {m.citations.length} {m.citations.length === 1 ? 'source' : 'sources'}
+                      Where this comes from ({m.citations.length})
                     </Typography>
                     <List dense disablePadding>
                       {m.citations.slice(0, 6).map((url, ci) => (
                         <ListItemButton key={`${url}-${ci}`} component={RouterLink} to={url} sx={{ py: 0.25, pl: 1 }}>
-                          <ListItemText primary={url} primaryTypographyProps={{ variant: 'caption', sx: { color: 'primary.main' } }} />
+                          <ListItemText primary={`See details ${ci + 1}`} primaryTypographyProps={{ variant: 'caption', sx: { color: 'primary.main' } }} />
                         </ListItemButton>
                       ))}
                     </List>
@@ -165,7 +165,7 @@ const CpCopilotDrawer = () => {
             size="small"
             multiline
             maxRows={4}
-            placeholder="Ask the Copilot…  (⌘J to toggle, Enter to send)"
+            placeholder="Type your question"
             value={input}
             disabled={busy}
             onChange={(e) => setInput(e.target.value)}

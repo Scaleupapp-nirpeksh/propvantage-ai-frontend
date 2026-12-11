@@ -17,11 +17,11 @@ const AIScheduledPlaceholder = ({ surface = 'weekly_digest', nextRunAt, copy }) 
       })
     : 'soon';
 
-  const heading = surface === 'monthly_digest' ? 'Your monthly digest is on the way' : 'Your next digest is on the way';
+  const heading = surface === 'monthly_digest' ? 'Your monthly summary is on the way' : 'Your next summary is on the way';
   const body =
     copy ||
-    `We compile this digest automatically every ${surface === 'monthly_digest' ? 'month' : 'Sunday at 22:00 IST'}. ` +
-      `Your next one will be available ${formatted}.`;
+    `We write this summary every ${surface === 'monthly_digest' ? 'month' : 'Sunday at 10 pm'}. ` +
+      `Your next one will be ready ${formatted}.`;
 
   return (
     <Paper variant="outlined" sx={{ p: 3, textAlign: 'center', borderStyle: 'dashed' }}>

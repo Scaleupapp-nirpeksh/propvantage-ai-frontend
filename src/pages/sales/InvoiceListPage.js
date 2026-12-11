@@ -67,7 +67,7 @@ import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 
-import { invoiceAPI, projectAPI, userAPI } from '../../services/api';
+import { api, invoiceAPI, projectAPI, userAPI } from '../../services/api';
 import { downloadFromApi, blobErrorMessage } from '../../utils/downloadFile';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { serverReason } from '../../utils/plainError';
@@ -456,9 +456,13 @@ const InvoiceListPage = () => {
     fetchAllData(true);
   };
 
-  // Export data
+  // Download the bills in the list as a spreadsheet file (CSV).
+  // GET /api/invoices/export sends the file itself, so it is fetched as a
+  // file and saved; we only say it worked once the file is really saved.
+  const [exporting, setExporting] = useState(false);
   const exportData = async () => {
     try {
+      setExporting(true);
       const queryParams = {
         status: filters.status !== 'all' ? filters.status : '',
         type: filters.type !== 'all' ? filters.type : '',
@@ -467,27 +471,33 @@ const InvoiceListPage = () => {
         dateTo: filters.dateTo ? filters.dateTo.toISOString().split('T')[0] : '',
         format: 'csv'
       };
-
-      // Create download link
-      const params = new URLSearchParams();
+      const params = {};
       Object.entries(queryParams).forEach(([key, value]) => {
-        if (value) params.set(key, value);
+        if (value) params[key] = value;
       });
 
-      const downloadUrl = `${process.env.REACT_APP_API_URL || 'http://localhost:3000/api'}/invoices/export?${params.toString()}`;
-      window.open(downloadUrl, '_blank');
-      
-      setSnackbar({ 
-        open: true, 
-        message: 'Download started', 
-        severity: 'success' 
-      });
+      const response = await api.get('/invoices/export', { params, responseType: 'blob' });
+
+      // With nothing to send, the server answers with one sentence instead of rows.
+      const firstWords = response.data instanceof Blob ? await response.data.slice(0, 40).text() : '';
+      if (firstWords.startsWith('No invoices found')) {
+        setSnackbar({ open: true, message: 'No bills to download for these filters.', severity: 'info' });
+        return;
+      }
+
+      await downloadFromApi(Promise.resolve(response), 'bills.csv', 'text/csv');
+      setSnackbar({ open: true, message: 'Bills downloaded', severity: 'success' });
     } catch (error) {
-      setSnackbar({ 
-        open: true, 
-        message: 'We could not download the file. Try again.', 
-        severity: 'error' 
+      console.error('Error downloading bills:', error);
+      setSnackbar({
+        open: true,
+        message: error?.response?.status === 403
+          ? 'Your login is not allowed to download bills. Ask your admin.'
+          : 'We could not download the bills. Check your internet and try again.',
+        severity: 'error'
       });
+    } finally {
+      setExporting(false);
     }
   };
 
@@ -589,9 +599,9 @@ const InvoiceListPage = () => {
               variant="outlined"
               startIcon={<FileDownload />}
               onClick={exportData}
-              disabled={invoices.length === 0}
+              disabled={invoices.length === 0 || exporting}
             >
-              Download
+              {exporting ? 'Downloading...' : 'Download'}
             </Button>
             
             <Button

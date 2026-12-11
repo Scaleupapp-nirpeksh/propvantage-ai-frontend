@@ -6,6 +6,7 @@ import { Save, PlayArrow, ArrowBack, Schedule } from '@mui/icons-material';
 import { PageHeader } from '../../components/common';
 import { reportAPI } from '../../services/api';
 import { reportShareUrl } from '../../utils/reportShare';
+import { serverReason } from '../../utils/plainError';
 import {
   builderReducer, initialBuilderState, actions, buildTemplatePayload, templateToBuilderState, makeId,
 } from './builderState';
@@ -44,7 +45,7 @@ const ReportTemplateBuilder = () => {
         setCatalog(catRes.data?.data || []);
         if (tplRes) dispatch(actions.load(templateToBuilderState(tplRes.data?.data)));
       } catch (err) {
-        if (!cancelled) setToast({ severity: 'error', msg: err.response?.data?.message || 'Failed to load builder' });
+        if (!cancelled) setToast({ severity: 'error', msg: serverReason(err, 'We could not open this report. Check your internet and try again.') });
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -72,30 +73,30 @@ const ReportTemplateBuilder = () => {
     try {
       if (isEdit) {
         await reportAPI.updateTemplate(id, payload);
-        setToast({ severity: 'success', msg: 'Template saved' });
+        setToast({ severity: 'success', msg: 'Report saved.' });
       } else {
         const res = await reportAPI.createTemplate(payload);
-        setToast({ severity: 'success', msg: 'Template created' });
+        setToast({ severity: 'success', msg: 'Report saved.' });
         navigate(`/reports/templates/${res.data?.data?._id}/edit`, { replace: true });
       }
     } catch (err) {
-      setToast({ severity: 'error', msg: err.response?.data?.message || 'Save failed' });
+      setToast({ severity: 'error', msg: serverReason(err, 'We could not save this report. Check your internet and try again.') });
     } finally {
       setSaving(false);
     }
   };
 
   const handleGenerate = async () => {
-    if (!isEdit) { setToast({ severity: 'info', msg: 'Save the template once before generating a preview.' }); return; }
+    if (!isEdit) { setToast({ severity: 'info', msg: 'Save the report once, then you can see it with numbers.' }); return; }
     setGenerating(true);
     try {
       await reportAPI.updateTemplate(id, buildTemplatePayload(state)); // ensure latest is persisted
       const res = await reportAPI.generate(id);
       setPreviewBlocks(res.data?.data?.blocks || []);
       setShareSlug(res.data?.data?.publicSlug || null);
-      setToast({ severity: 'success', msg: 'Preview generated with live data' });
+      setToast({ severity: 'success', msg: 'Here is the report with today\'s numbers.' });
     } catch (err) {
-      setToast({ severity: 'error', msg: err.response?.data?.message || 'Generate failed' });
+      setToast({ severity: 'error', msg: serverReason(err, 'We could not make the report. Try again.') });
     } finally {
       setGenerating(false);
     }
@@ -114,15 +115,15 @@ const ReportTemplateBuilder = () => {
   return (
     <Box>
       <PageHeader
-        title={isEdit ? 'Edit Report Template' : 'New Report Template'}
+        title={isEdit ? 'Change report' : 'New report'}
         loading={loading}
         actions={
           <Stack direction="row" spacing={1}>
             <Button startIcon={<ArrowBack />} onClick={() => navigate('/reports')}>Back</Button>
             <Button variant="outlined" startIcon={<PlayArrow />} onClick={handleGenerate} disabled={generating || loading}>
-              {generating ? 'Generating…' : 'Generate preview'}
+              {generating ? 'Making…' : 'See it with numbers'}
             </Button>
-            <Button startIcon={<Schedule />} onClick={() => setScheduleOpen(true)}>Schedule & delivery</Button>
+            <Button startIcon={<Schedule />} onClick={() => setScheduleOpen(true)}>Schedule and send</Button>
             <Button variant="contained" startIcon={<Save />} onClick={handleSave} disabled={saving || loading}>
               {saving ? 'Saving…' : 'Save'}
             </Button>
@@ -145,7 +146,7 @@ const ReportTemplateBuilder = () => {
             </Button>
           }
         >
-          Shareable link: <a href={reportShareUrl(shareSlug)} target="_blank" rel="noreferrer">{reportShareUrl(shareSlug)}</a>
+          Link to share: <a href={reportShareUrl(shareSlug)} target="_blank" rel="noreferrer">{reportShareUrl(shareSlug)}</a>
         </Alert>
       )}
 

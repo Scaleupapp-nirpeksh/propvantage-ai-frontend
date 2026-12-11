@@ -4,7 +4,7 @@ import {
   Dialog, DialogTitle, DialogContent, DialogActions, Button, TextField, MenuItem,
 } from '@mui/material';
 
-const SEVERITIES = [{ v: 'info', l: 'Info' }, { v: 'warn', l: 'Warning' }, { v: 'critical', l: 'Critical' }];
+const SEVERITIES = [{ v: 'info', l: 'Note' }, { v: 'warn', l: 'Warning' }, { v: 'critical', l: 'Serious' }];
 
 /**
  * Flag a block for correction and assign an owner.
@@ -20,24 +20,24 @@ const FlagDialog = ({ open, block, users = [], onClose, onSave }) => {
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
-      <DialogTitle>Flag "{block?.title || block?.type}"</DialogTitle>
+      <DialogTitle>Mark "{block?.title || 'this section'}" as wrong</DialogTitle>
       <DialogContent>
-        <TextField fullWidth multiline minRows={2} size="small" label="What's wrong?" value={note}
+        <TextField fullWidth multiline minRows={2} size="small" label="What is wrong?" value={note}
           onChange={(e) => setNote(e.target.value)} sx={{ mt: 1, mb: 2 }} />
-        <TextField select fullWidth size="small" label="Severity" value={severity}
+        <TextField select fullWidth size="small" label="How serious" value={severity}
           onChange={(e) => setSeverity(e.target.value)} sx={{ mb: 2 }}>
           {SEVERITIES.map((s) => <MenuItem key={s.v} value={s.v}>{s.l}</MenuItem>)}
         </TextField>
-        <TextField select fullWidth size="small" label="Assign to (notified to fix the source)" value={assignedTo}
+        <TextField select fullWidth size="small" label="Who should fix it" value={assignedTo}
           onChange={(e) => setAssignedTo(e.target.value)}>
-          <MenuItem value="">Unassigned</MenuItem>
+          <MenuItem value="">Nobody yet</MenuItem>
           {users.map((u) => <MenuItem key={u._id} value={u._id}>{u.firstName} {u.lastName}</MenuItem>)}
         </TextField>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
         <Button variant="contained" color="warning" onClick={() => onSave({ blockId: block.id, note, severity, assignedTo: assignedTo || undefined })}
-          disabled={!note.trim()}>Raise flag</Button>
+          disabled={!note.trim()}>Mark as wrong</Button>
       </DialogActions>
     </Dialog>
   );

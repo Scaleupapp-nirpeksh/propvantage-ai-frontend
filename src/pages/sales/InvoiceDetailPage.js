@@ -26,7 +26,6 @@ import {
   CircularProgress,
   useTheme,
   useMediaQuery,
-  Paper,
   Table,
   TableBody,
   TableCell,
@@ -159,7 +158,6 @@ const PAYMENT_METHODS = [
 const TAB_CONFIG = [
   { id: 'overview', label: 'Overview', icon: Info },
   { id: 'line-items', label: 'Charges', icon: Assignment },
-  { id: 'payments', label: 'Payments', icon: Payment },
   { id: 'timeline', label: 'History', icon: History },
 ];
 
@@ -214,7 +212,12 @@ const InvoiceDetailPage = () => {
   const [refreshing, setRefreshing] = useState(false);
 
   // UI state
-  const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'overview');
+  // The server keeps only the totals and the last payment of a bill, not a
+  // list of payments, so there is no "Payments" tab; old links to it open Overview.
+  const requestedTab = searchParams.get('tab');
+  const [activeTab, setActiveTab] = useState(
+    TAB_CONFIG.some((tab) => tab.id === requestedTab) ? requestedTab : 'overview'
+  );
   const [actionMenu, setActionMenu] = useState({ open: false, anchorEl: null });
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'info' });
 
@@ -661,6 +664,19 @@ const InvoiceDetailPage = () => {
                 </Typography>
               </Box>
               
+              {invoice.paymentDetails.lastPaymentDate && (
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 2 }}>
+                  <Typography variant="body2" color="text.secondary">Last payment</Typography>
+                  <Typography variant="body2" sx={{ textAlign: 'right' }}>
+                    {[
+                      formatDate(invoice.paymentDetails.lastPaymentDate),
+                      PAYMENT_METHODS.find((m) => m.value === invoice.paymentDetails.paymentMethod)?.label,
+                      invoice.paymentDetails.paymentReference,
+                    ].filter(Boolean).join(' - ')}
+                  </Typography>
+                </Box>
+              )}
+
               {/* Payment Progress */}
               <Box>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1 }}>
@@ -770,69 +786,6 @@ const InvoiceDetailPage = () => {
             </TableBody>
           </Table>
         </TableContainer>
-      </CardContent>
-    </Card>
-  );
-
-  const renderPaymentsTab = () => (
-    <Card>
-      <CardHeader 
-        title="Payments" 
-        action={
-          invoice.status !== 'paid' && invoice.status !== 'cancelled' && (
-            <Button
-              variant="contained"
-              startIcon={<Payment />}
-              onClick={handleRecordPaymentOpen}
-              disabled={invoice.paymentDetails.pendingAmount <= 0}
-            >
-              Enter payment
-            </Button>
-          )
-        }
-      />
-      <CardContent>
-        {/* Payment Summary */}
-        <Grid container spacing={2} sx={{ mb: 3 }}>
-          <Grid item xs={12} sm={4}>
-            <Paper sx={{ p: 2, textAlign: 'center' }}>
-              <Typography variant="h6" color="primary.main">
-                {formatCurrency(invoice.financialSummary.totalAmount)}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                Bill amount
-              </Typography>
-            </Paper>
-          </Grid>
-          <Grid item xs={12} sm={4}>
-            <Paper sx={{ p: 2, textAlign: 'center' }}>
-              <Typography variant="h6" color="success.main">
-                {formatCurrency(invoice.paymentDetails.totalPaid)}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                Paid
-              </Typography>
-            </Paper>
-          </Grid>
-          <Grid item xs={12} sm={4}>
-            <Paper sx={{ p: 2, textAlign: 'center' }}>
-              <Typography variant="h6" color="warning.main">
-                {formatCurrency(invoice.paymentDetails.pendingAmount)}
-              </Typography>
-              <Typography variant="body2" color="text.secondary">
-                Still to pay
-              </Typography>
-            </Paper>
-          </Grid>
-        </Grid>
-
-        {/* Payment History Table */}
-        <Typography variant="h6" gutterBottom>
-          Payments received
-        </Typography>
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          No payments entered yet.
-        </Typography>
       </CardContent>
     </Card>
   );
@@ -1070,7 +1023,6 @@ const InvoiceDetailPage = () => {
           <Box sx={{ p: 3 }}>
             {activeTab === 'overview' && renderOverviewTab()}
             {activeTab === 'line-items' && renderLineItemsTab()}
-            {activeTab === 'payments' && renderPaymentsTab()}
             {activeTab === 'timeline' && renderTimelineTab()}
           </Box>
         </Card>

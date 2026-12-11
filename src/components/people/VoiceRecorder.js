@@ -3,6 +3,7 @@ import { Box, IconButton, Typography, CircularProgress, Tooltip } from '@mui/mat
 import { Mic, Stop } from '@mui/icons-material';
 import { useSnackbar } from 'notistack';
 import { peopleAPI } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 
 const VoiceRecorder = ({ onTranscript, disabled }) => {
   const { enqueueSnackbar } = useSnackbar();
@@ -25,9 +26,9 @@ const VoiceRecorder = ({ onTranscript, disabled }) => {
           const res = await peopleAPI.transcribe(blob);
           const text = res.data?.text || res.data?.data?.text || '';
           if (text) onTranscript(text);
-          else enqueueSnackbar('No transcript returned.', { variant: 'warning' });
+          else enqueueSnackbar('We could not hear anything. Try again.', { variant: 'warning' });
         } catch (err) {
-          enqueueSnackbar(err.response?.data?.message || 'Transcription failed.', { variant: 'error' });
+          enqueueSnackbar(serverReason(err, 'We could not turn your voice into words. Try again or type it.'), { variant: 'error' });
         } finally {
           setTranscribing(false);
         }
@@ -36,7 +37,7 @@ const VoiceRecorder = ({ onTranscript, disabled }) => {
       mediaRecorderRef.current = mr;
       setRecording(true);
     } catch (err) {
-      enqueueSnackbar('Microphone access denied.', { variant: 'error' });
+      enqueueSnackbar('Allow the microphone in your browser, then try again.', { variant: 'error' });
     }
   };
 
@@ -49,13 +50,13 @@ const VoiceRecorder = ({ onTranscript, disabled }) => {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
         <CircularProgress size={18} />
-        <Typography variant="caption" color="text.secondary">Transcribing…</Typography>
+        <Typography variant="caption" color="text.secondary">Writing what you said…</Typography>
       </Box>
     );
   }
 
   return (
-    <Tooltip title={recording ? 'Stop recording' : 'Record voice'}>
+    <Tooltip title={recording ? 'Stop' : 'Speak instead of typing'}>
       <span>
         <IconButton
           size="small"

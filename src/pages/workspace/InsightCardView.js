@@ -12,7 +12,7 @@ const formatCurrency = (n) => {
   const v = Number(n) || 0;
   const abs = Math.abs(v);
   if (abs >= 1e7) return `₹${(v / 1e7).toFixed(2)} Cr`;
-  if (abs >= 1e5) return `₹${(v / 1e5).toFixed(2)} L`;
+  if (abs >= 1e5) return `₹${(v / 1e5).toFixed(2)} lakh`;
   return `₹${v.toLocaleString('en-IN')}`;
 };
 const formatValue = (value, format) => {
@@ -76,7 +76,7 @@ const InsightCardView = ({ payload, loading, error, compact = false }) => {
     return (
       <Box sx={{ py: 3, textAlign: 'center' }}>
         <Typography variant="body2" color="text.secondary">
-          {error ? 'This insight failed to load.' : 'No insight data.'}
+          {error ? 'We could not open this. Try again.' : 'Nothing to show yet.'}
         </Typography>
       </Box>
     );
@@ -156,7 +156,7 @@ const InsightCardView = ({ payload, loading, error, compact = false }) => {
 
       {payload.asOf && (
         <Typography variant="caption" color="text.disabled" sx={{ display: 'block', mt: 1 }}>
-          As of {new Date(payload.asOf).toLocaleString()}
+          As of {new Date(payload.asOf).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
         </Typography>
       )}
     </Box>

@@ -30,6 +30,7 @@ import { rolesAPI } from '../../services/api';
 import { PageHeader, ConfirmDialog } from '../../components/common';
 import { DetailPageSkeleton } from '../../components/common/LoadingSkeleton';
 import { serverReason } from '../../utils/plainError';
+import { permissionAreaLabel, permissionLabel, ROLE_LEVEL_HELP } from '../../utils/permissions';
 
 const getLevelColor = (level, theme) => {
   if (level === 0) return theme.palette.error.main;
@@ -180,8 +181,11 @@ const RoleDetailPage = () => {
             >
               {role.level}
             </Box>
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
               Level
+            </Typography>
+            <Typography variant="caption" color="text.disabled" sx={{ display: 'block', mt: 0.5, lineHeight: 1.3 }}>
+              {ROLE_LEVEL_HELP}
             </Typography>
           </Paper>
         </Grid>
@@ -203,7 +207,7 @@ const RoleDetailPage = () => {
               <Typography variant="h6">{(role.permissions || []).length}</Typography>
             </Box>
             <Typography variant="caption" color="text.secondary">
-              Permissions
+              Things this role can do
             </Typography>
           </Paper>
         </Grid>
@@ -245,22 +249,19 @@ const RoleDetailPage = () => {
                   variant="caption"
                   fontWeight={600}
                   sx={{
-                    textTransform: 'uppercase',
                     color: 'text.secondary',
-                    letterSpacing: '0.05em',
                     mb: 0.75,
                     display: 'block',
                   }}
                 >
-                  {mod} ({perms.length})
+                  {permissionAreaLabel(mod)} ({perms.length})
                 </Typography>
                 <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
                   {perms.map((perm) => {
-                    const action = perm.split(':')[1];
                     return (
                       <Chip
                         key={perm}
-                        label={action}
+                        label={permissionLabel(perm)}
                         size="small"
                         sx={{
                           bgcolor: alpha(theme.palette.primary.main, 0.08),

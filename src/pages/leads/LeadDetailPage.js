@@ -1,11 +1,8 @@
 // File: src/pages/leads/LeadDetailPage.js
-// Description: Lead detail page — Phase 5 redesign (requirement #23).
-//   Clean top bar (name / email / phone / source / priority / status +
-//   research links — no score, no temperature), AI profile summary directly
-//   below, three tabs (Overview · Property Requirements · Follow-up with
-//   Interactions nested), CP shown ONLY in its percentage card, and a working
-//   three-dots menu: Edit Lead · Change Status (valid next transitions only) ·
-//   Assign / Reassign.
+// Description: Lead page. Everyday things come first: the stage, the phone
+//   number with a Call button, the next follow-up and the call and meeting
+//   notes. Details, what they want, and the research and AI calls sit in the
+//   tabs after that.
 // Location: src/pages/leads/LeadDetailPage.js
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -76,8 +73,6 @@ import {
   ShoppingCart,
   SwapHoriz,
   PersonAdd,
-  LinkedIn,
-  Language,
 } from '@mui/icons-material';
 import { DateTimePicker } from '@mui/x-date-pickers/DateTimePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
@@ -86,7 +81,8 @@ import { useSnackbar } from 'notistack';
 import { useAuth } from '../../context/AuthContext';
 import { useChat } from '../../context/ChatContext';
 import { leadAPI, aiAPI, leadRegistrationsAPI, userAPI } from '../../services/api';
-import { allowedNextStatuses, statusLabel } from '../../utils/leadStatusMachine';
+import { statusLabel } from '../../utils/leadStatusMachine';
+import ChangeStageDialog from './ChangeStageDialog';
 import LeadEnrichmentCard from '../../components/leads/LeadEnrichmentCard';
 import VoiceCallsPanel from '../../components/leads/VoiceCallsPanel';
 import { BuyerProfileCard } from '../../components/imported/SourceRecordCards';
@@ -100,6 +96,7 @@ import { serverReason } from '../../utils/plainError';
 
 // Plain names shown for saved values (the saved values stay as they are).
 const SOURCE_LABELS = { 'Channel Partner': 'Broker', 'Cold Calling': 'Cold call' };
+const PRIORITY_LABELS = { High: 'High', Medium: 'Medium', Low: 'Low', 'Very Low': 'Very low' };
 const DIRECTION_LABELS = { Outbound: 'Outgoing', Inbound: 'Incoming' };
 const FOLLOW_UP_LABELS = { call: 'Call', email: 'Email', meeting: 'Meeting', text: 'Message' };
 
@@ -162,99 +159,6 @@ const userLabel = (u) => {
   if (!u || typeof u !== 'object') return '';
   const name = `${u.firstName || ''} ${u.lastName || ''}`.trim();
   return name || u.email || '';
-};
-
-// =============================================================================
-// CHANGE STATUS DIALOG
-// =============================================================================
-
-const ChangeStatusDialog = ({ open, lead, onClose, onRefresh }) => {
-  const { enqueueSnackbar } = useSnackbar();
-  const nextStatuses = allowedNextStatuses(lead?.status);
-  const [status, setStatus] = useState('');
-  const [note, setNote] = useState('');
-  const [saving, setSaving] = useState(false);
-
-  // Reset the form each time the dialog opens.
-  useEffect(() => {
-    if (open) {
-      setStatus('');
-      setNote('');
-      setSaving(false);
-    }
-  }, [open]);
-
-  const handleSave = async () => {
-    if (!status) return;
-    try {
-      setSaving(true);
-      await leadAPI.changeStatus(lead._id, status, note.trim() || undefined);
-      enqueueSnackbar(`Lead moved to "${statusLabel(status)}".`, { variant: 'success' });
-      onClose();
-      onRefresh();
-    } catch (error) {
-      enqueueSnackbar(
-        serverReason(error, 'We could not change the stage. Try again.'),
-        { variant: 'error' }
-      );
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>Change stage</DialogTitle>
-      <DialogContent>
-        {nextStatuses.length === 0 ? (
-          <Alert severity="info" sx={{ mt: 1 }}>
-            This lead cannot move on from "{statusLabel(lead?.status)}".
-          </Alert>
-        ) : (
-          <Stack spacing={2} sx={{ mt: 1 }}>
-            <Typography variant="body2" color="text.secondary">
-              Stage now: <strong>{statusLabel(lead?.status)}</strong>
-            </Typography>
-            <FormControl fullWidth>
-              <InputLabel id="change-status-label">New stage</InputLabel>
-              <Select
-                labelId="change-status-label"
-                value={status}
-                label="New stage"
-                onChange={(e) => setStatus(e.target.value)}
-              >
-                {nextStatuses.map((s) => (
-                  <MenuItem key={s} value={s}>{statusLabel(s)}</MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-            <TextField
-              fullWidth
-              label="Note (optional)"
-              placeholder="Why is the stage changing?"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              multiline
-              rows={3}
-            />
-          </Stack>
-        )}
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
-        {nextStatuses.length > 0 && (
-          <Button
-            onClick={handleSave}
-            variant="contained"
-            disabled={!status || saving}
-            startIcon={saving ? <CircularProgress size={16} /> : null}
-          >
-            Save stage
-          </Button>
-        )}
-      </DialogActions>
-    </Dialog>
-  );
 };
 
 // =============================================================================
@@ -392,32 +296,27 @@ const LeadHeader = ({ lead, onRefresh, isLoading }) => {
   const handleMenuClick = (event) => setAnchorEl(event.currentTarget);
   const handleMenuClose = () => setAnchorEl(null);
 
-  const linkedinUrl = lead?.enrichment?.sources?.linkedinUrl;
-  const companyWebsite = lead?.enrichment?.sources?.companyWebsite;
+  const canManage = canAccess.leadManagement();
 
   return (
-    <Paper sx={{ p: 3, mb: 3 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 2 }}>
+    <Paper sx={{ p: { xs: 2, sm: 3 }, mb: 3 }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flex: 1, minWidth: 0 }}>
-          <Avatar sx={{ width: 64, height: 64, bgcolor: 'primary.main', fontSize: '1.5rem' }}>
+          <Avatar sx={{ width: 56, height: 56, bgcolor: 'primary.main', fontSize: '1.25rem', display: { xs: 'none', sm: 'flex' } }}>
             {lead?.firstName?.charAt(0)}{lead?.lastName?.charAt(0)}
           </Avatar>
           <Box sx={{ minWidth: 0 }}>
-            <Typography variant="h4" sx={{ fontWeight: 700, mb: 0.5 }}>
+            <Typography variant="h5" sx={{ fontWeight: 700, mb: 0.5, wordBreak: 'break-word' }}>
               {lead?.firstName} {lead?.lastName}
             </Typography>
 
-            {/* Status / priority / source + research links */}
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', mb: 1 }}>
+            {/* Stage first, then priority and how they came */}
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
               <Chip
                 label={statusLabel(lead?.status) || 'Not set'}
                 color={getStatusColor(lead?.status)}
                 size="small"
               />
-              {/* 2026-05-25 — site-visit aging chip. Visible only when the
-                  lead is stuck at Site Visit Scheduled (visit booked but not
-                  logged) or Site Visit Completed (visit done but lead not
-                  advanced). Same logic as the Leads list column. */}
               {['Site Visit Completed'].includes(lead?.status) && (lead?.statusChangedAt || lead?.updatedAt) && (() => {
                 const days = Math.max(0, Math.floor((Date.now() - new Date(lead.statusChangedAt || lead.updatedAt).getTime()) / 86400000));
                 const color = days >= 10 ? 'error' : days >= 5 ? 'warning' : days >= 2 ? 'info' : 'success';
@@ -429,72 +328,25 @@ const LeadHeader = ({ lead, onRefresh, isLoading }) => {
                   </Tooltip>
                 );
               })()}
-              <Chip
-                label={lead?.priority || 'Medium'}
-                color={getPriorityColor(lead?.priority)}
-                size="small"
-                variant="outlined"
-              />
+              {lead?.priority && (
+                <Chip
+                  label={`${PRIORITY_LABELS[lead.priority] || lead.priority} priority`}
+                  color={getPriorityColor(lead.priority)}
+                  size="small"
+                  variant="outlined"
+                />
+              )}
               <Chip
                 label={SOURCE_LABELS[lead?.source] || lead?.source || 'Source not set'}
-                color="info"
                 size="small"
                 variant="outlined"
               />
-              {linkedinUrl && (
-                <Tooltip title="LinkedIn profile">
-                  <Chip
-                    icon={<LinkedIn />}
-                    label="LinkedIn"
-                    size="small"
-                    color="primary"
-                    variant="outlined"
-                    clickable
-                    component="a"
-                    href={linkedinUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  />
-                </Tooltip>
-              )}
-              {companyWebsite && (
-                <Tooltip title="Company website">
-                  <Chip
-                    icon={<Language />}
-                    label="Website"
-                    size="small"
-                    color="primary"
-                    variant="outlined"
-                    clickable
-                    component="a"
-                    href={companyWebsite}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  />
-                </Tooltip>
-              )}
-            </Box>
-
-            {/* Email + phone */}
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
-              {lead?.phone && (
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                  <Phone fontSize="small" color="action" />
-                  <Typography variant="body2">{lead.phone}</Typography>
-                </Box>
-              )}
-              {lead?.email && (
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                  <Email fontSize="small" color="action" />
-                  <Typography variant="body2">{lead.email}</Typography>
-                </Box>
-              )}
             </Box>
           </Box>
         </Box>
 
-        {/* Actions */}
-        <Box sx={{ display: 'flex', gap: 1, flexShrink: 0 }}>
+        {/* Small actions */}
+        <Box sx={{ display: 'flex', flexShrink: 0 }}>
           <Tooltip title="Chat about this lead">
             <IconButton onClick={async () => {
               try {
@@ -506,169 +358,122 @@ const LeadHeader = ({ lead, onRefresh, isLoading }) => {
             </IconButton>
           </Tooltip>
           <Tooltip title="Refresh">
-            <IconButton onClick={onRefresh} disabled={isLoading}>
-              <Refresh />
-            </IconButton>
+            <span>
+              <IconButton onClick={() => onRefresh()} disabled={isLoading}>
+                <Refresh />
+              </IconButton>
+            </span>
           </Tooltip>
-
-          {/* 2026-05-24 lifecycle-repair (F1): "Convert to Booking" CTA.
-              Gated on salesPipeline() — creating a booking is a sales action,
-              so the button only shows to users who can actually create a sale
-              (matching the /sales/create route guard + CreateSalePage's
-              canCreateSales). Visible when the lead is in active pipeline (not
-              pending / Booked / Lost). Routes to /sales/create with the leadId
-              query param; CreateSalePage auto-pre-fills the customer +
-              auto-hydrates channel-partner attribution from the lead so the
-              dev never has to manually re-tag the CP. */}
-          {canAccess.salesPipeline() && lead?.status &&
-            !['pending', 'Booked', 'Lost'].includes(lead.status) && (
-            <Button
-              variant="contained"
-              color="success"
-              startIcon={<ShoppingCart />}
-              onClick={() => navigate(`/sales/create?leadId=${lead._id}`)}
-              sx={{ mr: 1 }}
-            >
-              New booking
-            </Button>
+          {canManage && (
+            <IconButton onClick={handleMenuClick} aria-label="More actions">
+              <MoreVert />
+            </IconButton>
           )}
 
-          <IconButton onClick={handleMenuClick}>
-            <MoreVert />
-          </IconButton>
-
           <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={handleMenuClose}>
-            {canAccess.leadManagement() && (
-              <MenuItem onClick={() => { handleMenuClose(); navigate(`/leads/${lead._id}/edit`); }}>
-                <ListItemIcon><Edit fontSize="small" /></ListItemIcon>
-                <ListItemText>Edit lead</ListItemText>
-              </MenuItem>
-            )}
-            {canAccess.leadManagement() && (
-              <MenuItem onClick={() => { handleMenuClose(); setStatusDialogOpen(true); }}>
-                <ListItemIcon><SwapHoriz fontSize="small" /></ListItemIcon>
-                <ListItemText>Change stage</ListItemText>
-              </MenuItem>
-            )}
-            {canAccess.leadManagement() && (
-              <MenuItem onClick={() => { handleMenuClose(); setAssignDialogOpen(true); }}>
-                <ListItemIcon><PersonAdd fontSize="small" /></ListItemIcon>
-                <ListItemText>Assign lead</ListItemText>
-              </MenuItem>
-            )}
+            <MenuItem onClick={() => { handleMenuClose(); navigate(`/leads/${lead._id}/edit`); }}>
+              <ListItemIcon><Edit fontSize="small" /></ListItemIcon>
+              <ListItemText>Edit lead</ListItemText>
+            </MenuItem>
+            <MenuItem onClick={() => { handleMenuClose(); setStatusDialogOpen(true); }}>
+              <ListItemIcon><SwapHoriz fontSize="small" /></ListItemIcon>
+              <ListItemText>Change stage</ListItemText>
+            </MenuItem>
+            <MenuItem onClick={() => { handleMenuClose(); setAssignDialogOpen(true); }}>
+              <ListItemIcon><PersonAdd fontSize="small" /></ListItemIcon>
+              <ListItemText>Assign lead</ListItemText>
+            </MenuItem>
           </Menu>
         </Box>
       </Box>
 
-      <ChangeStatusDialog
+      {/* Phone with Call, then the everyday actions */}
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap', mt: 2 }}>
+        {lead?.phone ? (
+          <>
+            <Typography variant="h6" sx={{ fontWeight: 600 }}>{lead.phone}</Typography>
+            <Button
+              variant="contained"
+              startIcon={<Phone />}
+              component="a"
+              href={`tel:${lead.phone}`}
+            >
+              Call
+            </Button>
+          </>
+        ) : (
+          <Typography variant="body2" color="text.secondary">No phone number</Typography>
+        )}
+
+        {canManage && (
+          <Button variant="outlined" startIcon={<SwapHoriz />} onClick={() => setStatusDialogOpen(true)}>
+            Change stage
+          </Button>
+        )}
+
+        {/* "New booking": only for people who can make a booking, and only
+            while the lead is still open. /sales/create?leadId= fills in the
+            buyer and the broker from this lead. */}
+        {canAccess.salesPipeline() && lead?.status &&
+          !['pending', 'Booked', 'Lost'].includes(lead.status) && (
+          <Button
+            variant="outlined"
+            color="success"
+            startIcon={<ShoppingCart />}
+            onClick={() => navigate(`/sales/create?leadId=${lead._id}`)}
+          >
+            New booking
+          </Button>
+        )}
+      </Box>
+
+      {lead?.email && (
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 1.5 }}>
+          <Email fontSize="small" color="action" />
+          <Link href={`mailto:${lead.email}`} variant="body2" underline="hover" sx={{ wordBreak: 'break-all' }}>
+            {lead.email}
+          </Link>
+        </Box>
+      )}
+
+      <ChangeStageDialog
         open={statusDialogOpen}
         lead={lead}
         onClose={() => setStatusDialogOpen(false)}
-        onRefresh={onRefresh}
+        onRefresh={() => onRefresh()}
       />
       <AssignLeadDialog
         open={assignDialogOpen}
         lead={lead}
         onClose={() => setAssignDialogOpen(false)}
-        onRefresh={onRefresh}
+        onRefresh={() => onRefresh()}
       />
     </Paper>
   );
 };
 
 // =============================================================================
-// AI INSIGHTS (talking points etc.) — folded into the Overview tab
+// TIPS FOR THIS LEAD — shown only when the tips service gives real tips
 // =============================================================================
+
+const tipList = (value) => (Array.isArray(value) ? value.filter((t) => typeof t === 'string' && t.trim()) : []);
 
 const AIInsights = ({ lead }) => {
   const [insights, setInsights] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-
-  // Generate fallback insights based on lead data when AI is unavailable.
-  const generateFallbackInsights = (leadData) => {
-    const fallbackInsights = {
-      talkingPoints: [],
-      objectionHandling: [],
-      nextBestActions: []
-    };
-
-    if (leadData.requirements?.budgetRange) {
-      fallbackInsights.talkingPoints.push(`Show flats in their budget: ${leadData.requirements.budgetRange}`);
-    }
-    if (leadData.requirements?.propertyTypes?.length > 0) {
-      fallbackInsights.talkingPoints.push(`Talk about what they want: ${leadData.requirements.propertyTypes.join(', ')}`);
-    }
-    if (leadData.requirements?.preferredLocation) {
-      fallbackInsights.talkingPoints.push(`Show flats in the area they like: ${leadData.requirements.preferredLocation}`);
-    }
-    if (leadData.source) {
-      fallbackInsights.talkingPoints.push(`Remember how they came to you: ${SOURCE_LABELS[leadData.source] || leadData.source}`);
-    }
-
-    if (leadData.status === 'New') {
-      fallbackInsights.objectionHandling.push('Answer their doubts about the location and travel');
-      fallbackInsights.objectionHandling.push('Tell them about the amenities in the project');
-      fallbackInsights.objectionHandling.push('Offer a site visit');
-    }
-    if (leadData.priority === 'Low') {
-      fallbackInsights.objectionHandling.push('Tell them how many flats are still open');
-      fallbackInsights.objectionHandling.push('Explain the payment plans');
-    }
-
-    if (leadData.score >= 75) {
-      fallbackInsights.nextBestActions.push('Fix a site visit soon');
-      fallbackInsights.nextBestActions.push('Prepare a cost sheet with payment options');
-      fallbackInsights.nextBestActions.push('Send the brochure and follow up within 24 hours');
-    } else if (leadData.score >= 50) {
-      fallbackInsights.nextBestActions.push('Send the project details');
-      fallbackInsights.nextBestActions.push('Call to understand what they want');
-      fallbackInsights.nextBestActions.push('Invite them to see the project');
-    } else {
-      fallbackInsights.nextBestActions.push('Send them project updates');
-      fallbackInsights.nextBestActions.push('Invite them to the next event');
-      fallbackInsights.nextBestActions.push('Call again in 2 weeks');
-    }
-
-    return fallbackInsights;
-  };
 
   const fetchInsights = useCallback(async () => {
     try {
       setLoading(true);
-      setError(null);
-
       const response = await aiAPI.getLeadInsights(lead._id);
-
-      let insightsData = null;
-      if (response.data.insights) {
-        insightsData = response.data.insights;
-      } else if (response.data.data) {
-        insightsData = response.data.data;
-      } else {
-        insightsData = response.data;
-      }
-
-      if (insightsData && typeof insightsData === 'object') {
-        setInsights(insightsData);
-      } else {
-        setInsights(generateFallbackInsights(lead));
-      }
+      const data = response.data?.insights || response.data?.data || response.data;
+      setInsights(data && typeof data === 'object' ? data : null);
     } catch (error) {
-      let errorMessage = 'We could not prepare tips for this lead.';
-      if (error.response?.status === 404) {
-        errorMessage = 'Tips are not ready for this lead yet.';
-      } else if (error.response?.status === 503) {
-        errorMessage = 'Tips are not available right now.';
-      } else if (!error.response?.data?.message && error.message?.includes('Network')) {
-        errorMessage = 'Check your internet.';
-      }
-      setError(errorMessage);
-      setInsights(generateFallbackInsights(lead));
+      // No tips is better than made-up tips: hide the block.
+      setInsights(null);
     } finally {
       setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lead._id]);
 
   useEffect(() => {
@@ -677,124 +482,57 @@ const AIInsights = ({ lead }) => {
     }
   }, [fetchInsights, lead._id]);
 
+  const talkingPoints = tipList(insights?.talkingPoints);
+  const objectionHandling = tipList(insights?.objectionHandling);
+  const nextBestActions = tipList(insights?.nextBestActions);
+
+  if (talkingPoints.length + objectionHandling.length + nextBestActions.length === 0) {
+    return null;
+  }
+
+  const sections = [
+    { title: 'What to talk about', items: talkingPoints, icon: <Star color="primary" fontSize="small" /> },
+    { title: 'If they have doubts', items: objectionHandling, icon: <CheckCircle color="success" fontSize="small" /> },
+    { title: 'What to do next', items: nextBestActions, icon: <TrendingUp color="warning" fontSize="small" /> },
+  ].filter((section) => section.items.length > 0);
+
   return (
-    <Card>
-      <CardContent>
-        <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Psychology color="primary" />
-          Tips for this lead
-          {error && (
-            <Chip label="General tips" color="warning" size="small" variant="outlined" />
-          )}
-        </Typography>
+    <Grid item xs={12}>
+      <Card>
+        <CardContent>
+          <Typography variant="h6" sx={{ fontWeight: 600, mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Psychology color="primary" />
+            Tips for this lead
+          </Typography>
 
-        {loading ? (
-          <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 120 }}>
-            <CircularProgress />
-            <Typography variant="body1" sx={{ ml: 2 }}>
-              Preparing tips...
-            </Typography>
-          </Box>
-        ) : (
-          <>
-            {error && (
-              <Alert
-                severity="warning"
-                sx={{ mb: 2 }}
-                action={
-                  <Button color="inherit" size="small" onClick={fetchInsights}>
-                    Try again
-                  </Button>
-                }
-              >
-                {error} These are general tips for now.
-              </Alert>
-            )}
-
-            {/* Talking Points */}
-            {insights?.talkingPoints && insights.talkingPoints.length > 0 && (
-              <Box sx={{ mb: 3 }}>
-                <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Star color="primary" fontSize="small" />
-                  What to talk about
-                </Typography>
-                <List dense>
-                  {insights.talkingPoints.map((point, index) => (
-                    <ListItem key={index}>
-                      <ListItemIcon><Star color="primary" fontSize="small" /></ListItemIcon>
-                      <ListItemText primary={point} />
-                    </ListItem>
-                  ))}
-                </List>
-              </Box>
-            )}
-
-            {/* Objection Handling */}
-            {insights?.objectionHandling && insights.objectionHandling.length > 0 && (
-              <Box sx={{ mb: 3 }}>
-                <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <CheckCircle color="success" fontSize="small" />
-                  If they have doubts
-                </Typography>
-                <List dense>
-                  {insights.objectionHandling.map((strategy, index) => (
-                    <ListItem key={index}>
-                      <ListItemIcon><CheckCircle color="success" fontSize="small" /></ListItemIcon>
-                      <ListItemText primary={strategy} />
-                    </ListItem>
-                  ))}
-                </List>
-              </Box>
-            )}
-
-            {/* Next Best Actions */}
-            {insights?.nextBestActions && insights.nextBestActions.length > 0 && (
-              <Box sx={{ mb: 2 }}>
-                <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1, display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <TrendingUp color="warning" fontSize="small" />
-                  What to do next
-                </Typography>
-                <List dense>
-                  {insights.nextBestActions.map((action, index) => (
-                    <ListItem key={index}>
-                      <ListItemIcon><TrendingUp color="warning" fontSize="small" /></ListItemIcon>
-                      <ListItemText primary={action} />
-                    </ListItem>
-                  ))}
-                </List>
-              </Box>
-            )}
-
-            {(!insights || (
-              (!insights.talkingPoints || insights.talkingPoints.length === 0) &&
-              (!insights.objectionHandling || insights.objectionHandling.length === 0) &&
-              (!insights.nextBestActions || insights.nextBestActions.length === 0)
-            )) && (
-              <Alert severity="info">
-                <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
-                  No tips yet
-                </Typography>
-                <Typography variant="body2">
-                  Tips will show here after you add calls and notes for this lead.
-                </Typography>
-              </Alert>
-            )}
-
-            <Box sx={{ mt: 2, textAlign: 'center' }}>
-              <Button
-                variant="outlined"
-                startIcon={<Refresh />}
-                onClick={fetchInsights}
-                disabled={loading}
-                size="small"
-              >
-                {loading ? 'Preparing...' : 'Get new tips'}
-              </Button>
+          {sections.map((section) => (
+            <Box key={section.title} sx={{ mb: 2 }}>
+              <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+                {section.title}
+              </Typography>
+              <List dense>
+                {section.items.map((item, index) => (
+                  <ListItem key={index}>
+                    <ListItemIcon>{section.icon}</ListItemIcon>
+                    <ListItemText primary={item} />
+                  </ListItem>
+                ))}
+              </List>
             </Box>
-          </>
-        )}
-      </CardContent>
-    </Card>
+          ))}
+
+          <Button
+            variant="outlined"
+            startIcon={<Refresh />}
+            onClick={fetchInsights}
+            disabled={loading}
+            size="small"
+          >
+            {loading ? 'Preparing...' : 'Get new tips'}
+          </Button>
+        </CardContent>
+      </Card>
+    </Grid>
   );
 };
 
@@ -814,23 +552,6 @@ const LeadOverview = ({ lead }) => {
               About this lead
             </Typography>
             <Stack spacing={2}>
-              <Box>
-                <Typography variant="body2" color="text.secondary">Stage</Typography>
-                <Chip
-                  label={statusLabel(lead?.status)}
-                  color={getStatusColor(lead?.status)}
-                  sx={{ fontWeight: 500 }}
-                />
-              </Box>
-              <Box>
-                <Typography variant="body2" color="text.secondary">Priority</Typography>
-                <Chip
-                  label={lead?.priority || 'Medium'}
-                  color={getPriorityColor(lead?.priority)}
-                  variant="outlined"
-                  sx={{ fontWeight: 500 }}
-                />
-              </Box>
               <Box>
                 <Typography variant="body2" color="text.secondary">Assigned to</Typography>
                 {lead?.assignedTo ? (
@@ -858,12 +579,17 @@ const LeadOverview = ({ lead }) => {
                   {formatDate(lead?.updatedAt)}
                 </Typography>
               </Box>
-              {lead?.sourceDetails && (
-                <Box>
-                  <Typography variant="body2" color="text.secondary">How they came</Typography>
-                  <Typography variant="body1" sx={{ fontWeight: 500 }}>{lead.sourceDetails}</Typography>
-                </Box>
-              )}
+              <Box>
+                <Typography variant="body2" color="text.secondary">How they came</Typography>
+                <Typography variant="body1" sx={{ fontWeight: 500 }}>
+                  {SOURCE_LABELS[lead?.source] || lead?.source || 'Not set'}
+                </Typography>
+                {(lead?.sourceDetail?.text || lead?.sourceDetail?.management?.contactName || lead?.sourceDetail?.management?.note) && (
+                  <Typography variant="body2" color="text.secondary">
+                    {[lead.sourceDetail.text, lead.sourceDetail.management?.contactName, lead.sourceDetail.management?.note].filter(Boolean).join(' - ')}
+                  </Typography>
+                )}
+              </Box>
             </Stack>
           </CardContent>
         </Card>
@@ -892,10 +618,8 @@ const LeadOverview = ({ lead }) => {
         </Grid>
       )}
 
-      {/* AI Insights (talking points / objection handling / next actions) */}
-      <Grid item xs={12}>
-        <AIInsights lead={lead} />
-      </Grid>
+      {/* Tips: the block shows only when there are real tips */}
+      <AIInsights lead={lead} />
 
       {/* SP5+ — Commission Invoices submitted by the CP for this lead.
           The card auto-hides if there are no invoices, so direct dev leads
@@ -1413,8 +1137,9 @@ const LeadDetailPage = () => {
   const [error, setError] = useState(null);
   // Opened from the leads list "Schedule Follow-up" action: /leads/:id?tab=followup&schedule=1
   const [searchParams] = useSearchParams();
+  // The follow-up tab is the first tab, so it opens by default; ?schedule=1 also opens the dialog.
   const openFollowUp = searchParams.get('tab') === 'followup';
-  const [activeTab, setActiveTab] = useState(openFollowUp ? 2 : 0);
+  const [activeTab, setActiveTab] = useState(0);
 
   // SP4: proposal decision state
   const [proposalRejectMode, setProposalRejectMode] = useState(false);
@@ -1625,38 +1350,40 @@ const LeadDetailPage = () => {
         isLoading={loading}
       />
 
-      {/* AI Profile Summary — directly below the top bar, above the tabs */}
-      <Box sx={{ mb: 3 }}>
-        <LeadEnrichmentCard lead={lead} onRefresh={() => fetchLead({ silent: true })} />
-      </Box>
-
-      {/* AI voice calls — place a call and review transcripts / outcomes */}
-      <Box sx={{ mb: 3 }}>
-        <VoiceCallsPanel lead={lead} onLeadChanged={() => fetchLead({ silent: true })} />
-      </Box>
-
-      {/* Tabs for different sections */}
+      {/* Tabs: everyday work first */}
       <Paper sx={{ mb: 3 }}>
         <Tabs
           value={activeTab}
           onChange={handleTabChange}
+          variant="scrollable"
+          scrollButtons="auto"
+          allowScrollButtonsMobile
           sx={{ borderBottom: 1, borderColor: 'divider' }}
         >
-          <Tab label="Overview" />
+          <Tab label="Follow-up and notes" />
+          <Tab label="About" />
           <Tab label="What they want" />
-          <Tab label="Follow-up" />
+          <Tab label="Research and AI calls" />
         </Tabs>
       </Paper>
 
       {/* Tab Content */}
-      {activeTab === 0 && <LeadOverview lead={lead} />}
-      {activeTab === 1 && <PropertyRequirements lead={lead} />}
-      {activeTab === 2 && (
+      {activeTab === 0 && (
         <FollowUpManagement
           lead={lead}
           onRefresh={fetchLead}
           openScheduleOnLoad={openFollowUp && searchParams.get('schedule') === '1'}
         />
+      )}
+      {activeTab === 1 && <LeadOverview lead={lead} />}
+      {activeTab === 2 && <PropertyRequirements lead={lead} />}
+      {activeTab === 3 && (
+        <Stack spacing={3}>
+          {/* Short note prepared from the web links */}
+          <LeadEnrichmentCard lead={lead} onRefresh={() => fetchLead({ silent: true })} />
+          {/* AI calls: place a call and read what was said */}
+          <VoiceCallsPanel lead={lead} onLeadChanged={() => fetchLead({ silent: true })} />
+        </Stack>
       )}
     </Box>
   );

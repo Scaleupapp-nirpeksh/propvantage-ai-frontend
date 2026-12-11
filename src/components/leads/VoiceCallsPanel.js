@@ -11,6 +11,7 @@ import {
 import { PhoneInTalk, ExpandMore, ExpandLess, GraphicEq, Refresh, ArrowDropDown } from '@mui/icons-material';
 import { useSnackbar } from 'notistack';
 import { voiceAPI } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 
 const LIVE = new Set(['queued', 'ringing', 'in-progress', 'forwarding']);
 
@@ -28,14 +29,20 @@ const fmtWhen = (iso) => {
 };
 
 const ACTION_LABELS = {
-  get_available_units: 'Checked inventory',
-  update_lead_qualification: 'Saved qualification',
-  schedule_site_visit: 'Booked site visit',
-  set_follow_up: 'Set follow-up',
-  request_human_callback: 'Requested callback',
-  mark_do_not_call: 'Marked do-not-call',
-  task_created: 'Created task',
+  get_available_units: 'Checked which flats are free',
+  update_lead_qualification: 'Saved what the lead wants',
+  schedule_site_visit: 'Booked a site visit',
+  set_follow_up: 'Set a follow-up',
+  request_human_callback: 'Asked for a call back',
+  mark_do_not_call: 'Marked "do not call"',
+  task_created: 'Made a task',
 };
+
+// Plain words for a call that is still going on.
+const LIVE_LABELS = {
+  queued: 'Waiting to call', ringing: 'Ringing', 'in-progress': 'On the call', forwarding: 'Passing to a person',
+};
+const ENDED_LABELS = { ended: 'Call ended', failed: 'Call did not go through' };
 
 const CallRow = ({ call }) => {
   const [open, setOpen] = useState(false);
@@ -44,15 +51,15 @@ const CallRow = ({ call }) => {
   return (
     <Box sx={{ py: 1.5 }}>
       <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap" useFlexGap>
-        <Chip size="small" label={live ? call.status.replace('-', ' ') : (call.outcome || call.status)} color={live ? statusColor(call.status) : (call.status === 'failed' ? 'error' : 'default')} variant={live ? 'filled' : 'outlined'} />
+        <Chip size="small" label={live ? (LIVE_LABELS[call.status] || 'On the call') : (call.outcome || ENDED_LABELS[call.status] || 'Call ended')} color={live ? statusColor(call.status) : (call.status === 'failed' ? 'error' : 'default')} variant={live ? 'filled' : 'outlined'} />
         <Typography variant="body2" color="text.secondary">{fmtWhen(call.createdAt)}</Typography>
         {call.durationSec > 0 && <Typography variant="body2" color="text.secondary">· {fmtDuration(call.durationSec)}</Typography>}
-        {call.trigger === 'auto_new_lead' && <Chip size="small" label="auto" variant="outlined" />}
-        {call.handoffRequested && <Chip size="small" label="Callback requested" color="warning" variant="outlined" />}
+        {call.trigger === 'auto_new_lead' && <Chip size="small" label="Automatic" variant="outlined" />}
+        {call.handoffRequested && <Chip size="small" label="Wants a call back" color="warning" variant="outlined" />}
         <Box sx={{ flexGrow: 1 }} />
         {live && <CircularProgress size={16} />}
         {(call.transcript || call.summary || call.error) && (
-          <IconButton size="small" onClick={() => setOpen((v) => !v)} aria-label="toggle details">
+          <IconButton size="small" onClick={() => setOpen((v) => !v)} aria-label={open ? 'Hide call details' : 'Show call details'}>
             {open ? <ExpandLess /> : <ExpandMore />}
           </IconButton>
         )}
@@ -64,7 +71,7 @@ const CallRow = ({ call }) => {
       {actions.length > 0 && (
         <Stack direction="row" spacing={0.5} sx={{ mt: 1 }} flexWrap="wrap" useFlexGap>
           {actions.map((a, i) => (
-            <Chip key={i} size="small" label={ACTION_LABELS[a.tool] || a.tool} variant="outlined" color="primary" />
+            <Chip key={i} size="small" label={ACTION_LABELS[a.tool] || 'Other step'} variant="outlined" color="primary" />
           ))}
         </Stack>
       )}
@@ -88,7 +95,7 @@ const CallRow = ({ call }) => {
               })}
             </Box>
           ) : (
-            <Typography variant="body2" color="text.secondary">No transcript for this call.</Typography>
+            <Typography variant="body2" color="text.secondary">Nothing was written down for this call.</Typography>
           )}
         </Box>
       </Collapse>
@@ -140,10 +147,10 @@ const VoiceCallsPanel = ({ lead, onLeadChanged }) => {
     setPlacing(true);
     try {
       await voiceAPI.createCall(lead._id, undefined, playbook?._id);
-      enqueueSnackbar(`Calling ${lead.firstName || 'the lead'} now${playbook ? ` — ${playbook.name}` : ''}…`, { variant: 'success' });
+      enqueueSnackbar(`Calling ${lead.firstName || 'the lead'} now${playbook ? ` (${playbook.name})` : ''}.`, { variant: 'success' });
       await load();
     } catch (err) {
-      enqueueSnackbar(err.response?.data?.message || 'Could not place the call.', { variant: 'error' });
+      enqueueSnackbar(serverReason(err, 'We could not start the call. Try again.'), { variant: 'error' });
     } finally {
       setPlacing(false);
     }
@@ -154,23 +161,23 @@ const VoiceCallsPanel = ({ lead, onLeadChanged }) => {
       <CardContent>
         <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
           <GraphicEq color="primary" />
-          <Typography variant="h6" sx={{ fontWeight: 600 }}>AI calls</Typography>
+          <Typography variant="h6" sx={{ fontWeight: 600 }}>Automatic calls</Typography>
           <Box sx={{ flexGrow: 1 }} />
-          <Tooltip title="Refresh"><span><IconButton size="small" onClick={load} disabled={loading}><Refresh fontSize="small" /></IconButton></span></Tooltip>
-          <Tooltip title={lead.doNotCall ? 'This lead asked not to be called' : 'Have the AI agent call this lead now'}>
+          <Tooltip title="Get latest"><span><IconButton size="small" onClick={load} disabled={loading} aria-label="Get latest"><Refresh fontSize="small" /></IconButton></span></Tooltip>
+          <Tooltip title={lead.doNotCall ? 'This lead asked not to be called' : (!lead.phone ? 'Add a phone number for this lead first' : 'The computer calls this lead now')}>
             <span>
               <ButtonGroup variant="contained" size="small" disabled={placing || anyLive || Boolean(lead.doNotCall) || !lead.phone}>
                 <Button startIcon={placing ? <CircularProgress size={14} color="inherit" /> : <PhoneInTalk />} onClick={() => placeCall(null)}>
-                  {anyLive ? 'Call in progress' : 'Call with AI'}
+                  {anyLive ? 'On the call' : 'Start automatic call'}
                 </Button>
                 {playbooks.length > 0 && (
-                  <Button size="small" onClick={(e) => setMenuAnchor(e.currentTarget)} aria-label="choose playbook"><ArrowDropDown /></Button>
+                  <Button size="small" onClick={(e) => setMenuAnchor(e.currentTarget)} aria-label="Choose the kind of call"><ArrowDropDown /></Button>
                 )}
               </ButtonGroup>
             </span>
           </Tooltip>
           <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={() => setMenuAnchor(null)}>
-            <MenuItem onClick={() => placeCall(null)}><ListItemText primary="Default — qualify & book a visit" /></MenuItem>
+            <MenuItem onClick={() => placeCall(null)}><ListItemText primary="Usual call: ask what they want and book a site visit" /></MenuItem>
             {playbooks.map((pb) => (
               <MenuItem key={pb._id} onClick={() => placeCall(pb)}>
                 <ListItemText primary={pb.name} secondary={pb.triggerLabel} />
@@ -179,13 +186,13 @@ const VoiceCallsPanel = ({ lead, onLeadChanged }) => {
           </Menu>
         </Stack>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-          The agent calls from your configured number, qualifies the buyer, quotes live inventory, and books the site visit — everything it learns is saved to this lead.
+          The computer calls the lead from your number, asks what they want, tells them which flats are free, and books a site visit. What it learns is saved on this lead.
         </Typography>
         <Divider />
         {loading ? (
           <Box sx={{ py: 2, display: 'flex', justifyContent: 'center' }}><CircularProgress size={20} /></Box>
         ) : calls.length === 0 ? (
-          <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>No AI calls yet.</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ py: 2 }}>No automatic calls yet.</Typography>
         ) : (
           calls.map((c, i) => (
             <React.Fragment key={c._id}>

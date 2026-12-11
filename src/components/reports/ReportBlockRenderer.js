@@ -19,7 +19,7 @@ const formatValue = (value, unit) => {
   if (unit === 'percent') return `${(n * 100).toFixed(1)}%`;
   if (unit === 'currency') {
     if (n >= 1e7) return `₹${(n / 1e7).toFixed(2)} Cr`;
-    if (n >= 1e5) return `₹${(n / 1e5).toFixed(2)} L`;
+    if (n >= 1e5) return `₹${(n / 1e5).toFixed(2)} lakh`;
     return `₹${n.toLocaleString('en-IN')}`;
   }
   return n.toLocaleString('en-IN');
@@ -39,17 +39,17 @@ const ReportBlockRenderer = ({ block, images = [], themePreset, accentColor }) =
       <Box sx={{ p: 2, borderRadius: 2, bgcolor: t.accentSoft }} style={{ borderLeft: `3px solid ${t.accent}` }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 0.5, color: t.accent }}>
           <AutoAwesome fontSize="small" />
-          <Typography variant="caption" fontWeight={700}>{title || 'AI Summary'}</Typography>
+          <Typography variant="caption" fontWeight={700}>{title || 'Summary'}</Typography>
         </Box>
         {text
           ? <Typography variant="body1" sx={{ whiteSpace: 'pre-wrap', color: t.text }}>{text}</Typography>
-          : <Typography variant="body2" sx={{ color: t.subtext }}>The AI narrative is unavailable for this report.</Typography>}
+          : <Typography variant="body2" sx={{ color: t.subtext }}>There is no summary for this report.</Typography>}
       </Box>
     );
   }
 
   if (data && data.error) {
-    return <Alert severity="warning" variant="outlined">{title || type}: couldn't load this data.</Alert>;
+    return <Alert severity="warning" variant="outlined">{title || 'This section'}: we could not get these numbers.</Alert>;
   }
 
   if (kind === 'kpi') {
@@ -58,7 +58,7 @@ const ReportBlockRenderer = ({ block, images = [], themePreset, accentColor }) =
         <Typography sx={{ fontSize: '1.9rem', fontWeight: 800, lineHeight: 1.1, color: t.text }}>
           {formatValue(data.value, data.unit)}
         </Typography>
-        <Typography sx={{ fontSize: '0.82rem', color: t.subtext, mt: 0.5 }}>{title || type}</Typography>
+        <Typography sx={{ fontSize: '0.82rem', color: t.subtext, mt: 0.5 }}>{title || ''}</Typography>
       </Box>
     );
   }
@@ -69,7 +69,7 @@ const ReportBlockRenderer = ({ block, images = [], themePreset, accentColor }) =
     return (
       <Card elevation={0} sx={cardSx}>
         <CardContent>
-          <Typography variant="subtitle1" fontWeight={600} gutterBottom sx={{ color: t.text }}>{title || type}</Typography>
+          <Typography variant="subtitle1" fontWeight={600} gutterBottom sx={{ color: t.text }}>{title || ''}</Typography>
           <Box sx={{ width: '100%', height: 280 }}>
             <ResponsiveContainer width="100%" height="100%">
               {isPie ? (
@@ -106,7 +106,7 @@ const ReportBlockRenderer = ({ block, images = [], themePreset, accentColor }) =
     return (
       <Card elevation={0} sx={cardSx}>
         <CardContent>
-          <Typography variant="subtitle1" fontWeight={600} gutterBottom sx={{ color: t.text }}>{title || type}</Typography>
+          <Typography variant="subtitle1" fontWeight={600} gutterBottom sx={{ color: t.text }}>{title || ''}</Typography>
           <Table size="small">
             <TableHead>
               <TableRow>{columns.map((col) => (
@@ -161,7 +161,7 @@ const ReportBlockRenderer = ({ block, images = [], themePreset, accentColor }) =
     return <Divider sx={{ my: 2, borderColor: t.surfaceBorder }} />;
   }
 
-  return <Alert severity="info" variant="outlined">Unsupported block: {type}</Alert>;
+  return <Alert severity="info" variant="outlined">This section cannot be shown.</Alert>;
 };
 
 export default ReportBlockRenderer;

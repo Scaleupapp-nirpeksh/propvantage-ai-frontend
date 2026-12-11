@@ -40,13 +40,13 @@ describe('ReportTemplateListPage columns', () => {
 
   it('shows plain-English cadence and a Manual fallback', () => {
     renderTable();
-    expect(screen.getByText(/Weekly · Mon 09:00/)).toBeInTheDocument();
-    expect(screen.getByText(/Monthly · day 1/)).toBeInTheDocument();
-    expect(screen.getByText('Manual')).toBeInTheDocument(); // template #2 (no schedule)
+    expect(screen.getByText(/Every week, Mon 09:00/)).toBeInTheDocument();
+    expect(screen.getByText(/Every month, day 1/)).toBeInTheDocument();
+    expect(screen.getByText('Only when asked')).toBeInTheDocument(); // template #2 (no schedule)
   });
 
   it('summarises recipients', () => {
     renderTable();
-    expect(screen.getByText('2 recipients')).toBeInTheDocument();
+    expect(screen.getByText('2 people')).toBeInTheDocument();
   });
 });

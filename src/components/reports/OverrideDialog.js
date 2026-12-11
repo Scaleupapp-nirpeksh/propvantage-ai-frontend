@@ -26,20 +26,20 @@ const OverrideDialog = ({ open, block, onClose, onSave }) => {
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
-      <DialogTitle>Override "{block?.title || block?.type}"</DialogTitle>
+      <DialogTitle>Correct "{block?.title || 'this number'}"</DialogTitle>
       <DialogContent>
         <Box sx={{ mt: 1 }}>
-          <Typography variant="caption" color="text.secondary">Current value</Typography>
+          <Typography variant="caption" color="text.secondary">Number now</Typography>
           <Typography variant="body1" sx={{ mb: 2 }}>{String(original)}</Typography>
-          <TextField fullWidth size="small" label="Corrected value" value={newValue}
+          <TextField fullWidth size="small" label="Correct number" value={newValue}
             onChange={(e) => setNewValue(e.target.value)} sx={{ mb: 2 }} />
-          <TextField fullWidth multiline minRows={2} size="small" label="Reason (recorded for the audit trail)"
+          <TextField fullWidth multiline minRows={2} size="small" label="Why (this is kept on file)"
             value={reason} onChange={(e) => setReason(e.target.value)} />
         </Box>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
-        <Button variant="contained" onClick={handleSave} disabled={!reason.trim()}>Save override</Button>
+        <Button variant="contained" onClick={handleSave} disabled={!reason.trim()}>Save correction</Button>
       </DialogActions>
     </Dialog>
   );

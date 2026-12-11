@@ -3,6 +3,7 @@ import {
   Box, Typography, TextField, Button, Grid, Alert, CircularProgress,
 } from '@mui/material';
 import { portfolioAPI } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 
 const PortfolioProfilePage = () => {
   const [form, setForm] = useState(null);
@@ -22,7 +23,7 @@ const PortfolioProfilePage = () => {
           address: org.contactInfo?.address || '',
         });
       })
-      .catch(() => setError('Could not load your portfolio profile.'));
+      .catch(() => setError('We could not open this page. Check your internet and try again.'));
   }, []);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
@@ -35,9 +36,9 @@ const PortfolioProfilePage = () => {
         about: form.about,
         contactInfo: { phone: form.phone, website: form.website, address: form.address },
       });
-      setOk('Profile saved.');
+      setOk('Saved.');
     } catch (e) {
-      setError(e.response?.data?.message || 'Could not save the profile.');
+      setError(serverReason(e, 'We could not save this. Check your internet and try again.'));
     } finally {
       setSaving(false);
     }
@@ -51,28 +52,28 @@ const PortfolioProfilePage = () => {
 
   return (
     <Box sx={{ maxWidth: 640 }}>
-      <Typography variant="h5" sx={{ fontWeight: 700, mb: 2 }}>Portfolio — Public Profile</Typography>
+      <Typography variant="h5" sx={{ fontWeight: 700, mb: 2 }}>What brokers see about your company</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        This is what channel partners see at the top of your portfolio.
+        Brokers see this above your list of projects.
       </Typography>
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
       {ok && <Alert severity="success" sx={{ mb: 2 }}>{ok}</Alert>}
       <Grid container spacing={2}>
         <Grid item xs={12}>
-          <TextField fullWidth label="Logo image URL" value={form.logoUrl} onChange={set('logoUrl')} disabled={saving} />
+          <TextField fullWidth label="Web link to your logo picture" value={form.logoUrl} onChange={set('logoUrl')} disabled={saving} />
         </Grid>
         {form.logoUrl ? (
           <Grid item xs={12}>
-            <Box component="img" src={form.logoUrl} alt="logo"
+            <Box component="img" src={form.logoUrl} alt="Your logo"
               sx={{ maxHeight: 80, borderRadius: 1 }}
               onError={(e) => { e.target.style.display = 'none'; }} />
           </Grid>
         ) : null}
         <Grid item xs={12}>
-          <TextField fullWidth multiline rows={4} label="About" value={form.about} onChange={set('about')} disabled={saving} />
+          <TextField fullWidth multiline rows={4} label="About your company" value={form.about} onChange={set('about')} disabled={saving} />
         </Grid>
         <Grid item xs={12} sm={6}>
-          <TextField fullWidth label="Public phone" value={form.phone} onChange={set('phone')} disabled={saving} />
+          <TextField fullWidth label="Phone number brokers can call" value={form.phone} onChange={set('phone')} disabled={saving} />
         </Grid>
         <Grid item xs={12} sm={6}>
           <TextField fullWidth label="Website" value={form.website} onChange={set('website')} disabled={saving} />
@@ -82,7 +83,7 @@ const PortfolioProfilePage = () => {
         </Grid>
       </Grid>
       <Button variant="contained" sx={{ mt: 3 }} onClick={save} disabled={saving}>
-        {saving ? 'Saving…' : 'Save profile'}
+        {saving ? 'Saving…' : 'Save'}
       </Button>
     </Box>
   );

@@ -6,7 +6,7 @@ const MoralePanel = ({ data }) => {
   if (!data) {
     return (
       <Box sx={{ p: 2 }}>
-        <Typography variant="body2" color="text.secondary">Morale data not yet available.</Typography>
+        <Typography variant="body2" color="text.secondary">Team mood is not ready yet.</Typography>
       </Box>
     );
   }
@@ -23,9 +23,9 @@ const MoralePanel = ({ data }) => {
         <Box>
           <Typography variant="h5" sx={{ fontWeight: 700, lineHeight: 1 }}>{moraleScore}</Typography>
           <Typography variant="caption" color="text.secondary">
-            Morale Score
+            Team mood, out of 100
             {trendVsLastWeek != null && (
-              <> · {trendVsLastWeek > 0 ? '+' : ''}{trendVsLastWeek} vs last week</>
+              <> · {trendVsLastWeek > 0 ? '+' : ''}{trendVsLastWeek} from last week</>
             )}
           </Typography>
         </Box>
@@ -44,7 +44,7 @@ const MoralePanel = ({ data }) => {
       {(topPositiveThemes.length > 0 || topNegativeThemes.length > 0) && <Divider sx={{ mb: 1.5 }} />}
       {topPositiveThemes.length > 0 && (
         <Box sx={{ mb: 1 }}>
-          <Typography variant="caption" sx={{ fontWeight: 600, color: 'success.main' }}>Positive themes</Typography>
+          <Typography variant="caption" sx={{ fontWeight: 600, color: 'success.main' }}>Going well</Typography>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.5 }}>
             {topPositiveThemes.map((t, i) => <Chip key={i} label={t} size="small" color="success" variant="outlined" sx={{ height: 20, fontSize: '0.625rem' }} />)}
           </Box>
@@ -52,7 +52,7 @@ const MoralePanel = ({ data }) => {
       )}
       {topNegativeThemes.length > 0 && (
         <Box sx={{ mb: 1 }}>
-          <Typography variant="caption" sx={{ fontWeight: 600, color: 'error.main' }}>Watch areas</Typography>
+          <Typography variant="caption" sx={{ fontWeight: 600, color: 'error.main' }}>Not going well</Typography>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5, mt: 0.5 }}>
             {topNegativeThemes.map((t, i) => <Chip key={i} label={t} size="small" color="error" variant="outlined" sx={{ height: 20, fontSize: '0.625rem' }} />)}
           </Box>
@@ -60,13 +60,13 @@ const MoralePanel = ({ data }) => {
       )}
       {peopleToCheckIn.length > 0 && (
         <Box sx={{ mt: 1 }}>
-          <Typography variant="caption" sx={{ fontWeight: 600, color: 'warning.main' }}>Check in with</Typography>
+          <Typography variant="caption" sx={{ fontWeight: 600, color: 'warning.main' }}>Talk to</Typography>
           <Box sx={{ mt: 0.5 }}>
             {peopleToCheckIn.map((p, i) => (
               <Typography key={i} variant="caption" sx={{ display: 'block', color: 'text.secondary' }}>
                 • {typeof p.user === 'object' && p.user !== null
-                    ? `${p.user.firstName || ''} ${p.user.lastName || ''}`.trim()
-                    : (p.user || '—')} — {p.reason}
+                    ? (`${p.user.firstName || ''} ${p.user.lastName || ''}`.trim() || 'A team member')
+                    : 'A team member'} — {p.reason}
               </Typography>
             ))}
           </Box>

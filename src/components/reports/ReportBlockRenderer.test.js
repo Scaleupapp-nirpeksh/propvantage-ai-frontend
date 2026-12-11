@@ -19,7 +19,7 @@ describe('ReportBlockRenderer', () => {
     renderWithTheme(
       <ReportBlockRenderer block={{ type: 'kpi.revenue', kind: 'kpi', title: 'Revenue', data: { error: 'boom' } }} />
     );
-    expect(screen.getByText(/couldn.t load/i)).toBeInTheDocument();
+    expect(screen.getByText(/could not get these numbers/i)).toBeInTheDocument();
   });
 
   it('renders a KPI title', () => {
@@ -39,7 +39,7 @@ describe('ReportBlockRenderer', () => {
     renderWithTheme(
       <ReportBlockRenderer block={{ type: 'ai.narrative', kind: 'narrative', data: { text: '', error: 'AI not configured' } }} />
     );
-    expect(screen.getByText(/narrative is unavailable/i)).toBeInTheDocument();
+    expect(screen.getByText(/no summary for this report/i)).toBeInTheDocument();
   });
 
   it('formats table cells by per-column unit (currency / percent / count) and shows labels', () => {

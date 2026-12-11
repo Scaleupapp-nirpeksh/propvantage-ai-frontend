@@ -87,7 +87,7 @@ const CopilotFAB = () => {
                 },
               }}
             >
-              Ask AI anything!{' '}
+              Ask a question{' '}
               <Typography
                 component="span"
                 sx={{ fontSize: '0.625rem', color: 'grey.400', ml: 0.5 }}
@@ -97,7 +97,7 @@ const CopilotFAB = () => {
             </Box>
           )}
 
-          <Tooltip title="AI Copilot (⌘J)" placement="left">
+          <Tooltip title="Ask a question" placement="left">
             <Fab
               color="primary"
               onClick={handleToggle}

@@ -11,6 +11,7 @@ import {
   Add, Refresh, Close, Send, ContentCopy, Delete, Edit, Verified,
 } from '@mui/icons-material';
 import { cpExternalDevelopersAPI } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 
 const emptyForm = {
   name: '',
@@ -22,6 +23,8 @@ const emptyForm = {
   city: '',
   projects: [], // [{name,location,type,notes}]
 };
+
+const fmtDate = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
 const ExternalDevelopersListPage = () => {
   const [items, setItems] = useState([]);
@@ -62,7 +65,7 @@ const ExternalDevelopersListPage = () => {
         const data = res.data?.data || res.data || [];
         setItems(Array.isArray(data) ? data : []);
       })
-      .catch((err) => setError(err.response?.data?.message || 'Could not load developers.'))
+      .catch((err) => setError(serverReason(err, 'We could not show your developers. Check your internet and try again.')))
       .finally(() => setLoading(false));
   }, [search]);
 
@@ -92,7 +95,7 @@ const ExternalDevelopersListPage = () => {
           projects: doc.projects || [],
         });
       })
-      .catch((err) => showErr(err.response?.data?.message || 'Could not load developer.'))
+      .catch((err) => showErr(serverReason(err, 'We could not open this developer. Try again.')))
       .finally(() => setDrawerLoading(false));
   };
 
@@ -117,7 +120,7 @@ const ExternalDevelopersListPage = () => {
   });
 
   const submitCreate = async () => {
-    if (!createForm.name.trim()) { showErr('Name is required.'); return; }
+    if (!createForm.name.trim()) { showErr('Enter the developer name.'); return; }
     setCreating(true);
     try {
       await cpExternalDevelopersAPI.create(buildPayload(createForm));
@@ -126,31 +129,31 @@ const ExternalDevelopersListPage = () => {
       showOk('Developer added.');
       load();
     } catch (err) {
-      showErr(err.response?.data?.message || 'Could not add developer.');
+      showErr(serverReason(err, 'We could not add this developer. Check your internet and try again.'));
     } finally {
       setCreating(false);
     }
   };
 
   const submitEdit = async () => {
-    if (!editForm.name.trim()) { showErr('Name is required.'); return; }
+    if (!editForm.name.trim()) { showErr('Enter the developer name.'); return; }
     setEditBusy(true);
     try {
       const res = await cpExternalDevelopersAPI.update(drawerId, buildPayload(editForm));
       const doc = res.data?.data || res.data;
       setDrawerDoc(doc);
       setEditing(false);
-      showOk('Developer updated.');
+      showOk('Changes saved.');
       load();
     } catch (err) {
-      showErr(err.response?.data?.message || 'Could not update.');
+      showErr(serverReason(err, 'We could not save your changes. Try again.'));
     } finally {
       setEditBusy(false);
     }
   };
 
   const submitInvite = async () => {
-    if (!inviteEmail.trim()) { showErr('Email is required.'); return; }
+    if (!inviteEmail.trim()) { showErr('Enter the email.'); return; }
     setInviteBusy(true);
     try {
       const res = await cpExternalDevelopersAPI.invite(drawerId, { email: inviteEmail.trim() });
@@ -162,9 +165,9 @@ const ExternalDevelopersListPage = () => {
       });
       // Refresh drawer doc so invite metadata is current
       openDetail(drawerId);
-      showOk('Invite generated.');
+      showOk('Invite link ready.');
     } catch (err) {
-      showErr(err.response?.data?.message || 'Could not send invite.');
+      showErr(serverReason(err, 'We could not make the invite link. Check the email and try again.'));
     } finally {
       setInviteBusy(false);
     }
@@ -183,7 +186,7 @@ const ExternalDevelopersListPage = () => {
 
   const handleDelete = async () => {
     if (!drawerId) return;
-    if (!window.confirm('Delete this developer? This cannot be undone.')) return;
+    if (!window.confirm('Delete this developer? You cannot get it back.')) return;
     setDeleteBusy(true);
     try {
       await cpExternalDevelopersAPI.delete(drawerId);
@@ -191,7 +194,7 @@ const ExternalDevelopersListPage = () => {
       showOk('Developer deleted.');
       load();
     } catch (err) {
-      showErr(err.response?.data?.message || 'Could not delete (developer may be claimed or have linked prospects).');
+      showErr(serverReason(err, 'We could not delete this developer. A developer who has joined PropVantage or has leads cannot be deleted.'));
     } finally {
       setDeleteBusy(false);
     }
@@ -217,19 +220,19 @@ const ExternalDevelopersListPage = () => {
     <Box sx={{ mt: 1 }}>
       <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
         <Typography variant="subtitle2">Projects</Typography>
-        <Button size="small" startIcon={<Add />} onClick={() => addProjectRow(which)}>Add</Button>
+        <Button size="small" startIcon={<Add />} onClick={() => addProjectRow(which)}>Add project</Button>
       </Stack>
       {form.projects.length === 0 && (
-        <Typography variant="caption" color="text.secondary">No projects yet.</Typography>
+        <Typography variant="caption" color="text.secondary">No projects yet. Add one.</Typography>
       )}
       {form.projects.map((p, idx) => (
         <Grid container spacing={1} key={idx} sx={{ mb: 1 }}>
           <Grid item xs={12} sm={4}>
-            <TextField fullWidth size="small" label="Name" value={p.name}
+            <TextField fullWidth size="small" label="Project name" value={p.name}
               onChange={setProjectField(which, idx, 'name')} />
           </Grid>
           <Grid item xs={12} sm={3}>
-            <TextField fullWidth size="small" label="Location" value={p.location}
+            <TextField fullWidth size="small" label="Area" value={p.location}
               onChange={setProjectField(which, idx, 'location')} />
           </Grid>
           <Grid item xs={8} sm={3}>
@@ -237,7 +240,7 @@ const ExternalDevelopersListPage = () => {
               onChange={setProjectField(which, idx, 'type')} />
           </Grid>
           <Grid item xs={4} sm={2} sx={{ display: 'flex', alignItems: 'center' }}>
-            <IconButton size="small" onClick={() => removeProjectRow(which, idx)}>
+            <IconButton size="small" aria-label="Remove project" onClick={() => removeProjectRow(which, idx)}>
               <Delete fontSize="small" />
             </IconButton>
           </Grid>
@@ -257,18 +260,18 @@ const ExternalDevelopersListPage = () => {
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexWrap: 'wrap', gap: 1 }}>
         <Box>
-          <Typography variant="h5" sx={{ fontWeight: 700 }}>Off-Platform Developers</Typography>
+          <Typography variant="h5" sx={{ fontWeight: 700 }}>Other developers</Typography>
           <Typography variant="body2" color="text.secondary">
-            Track and invite developers who are not yet on the platform.
+            Developers you work with who do not use PropVantage yet. Keep their details here and invite them.
           </Typography>
         </Box>
         <Stack direction="row" spacing={1}>
-          <TextField size="small" placeholder="Search…"
+          <TextField size="small" placeholder="Developer name"
             value={search} onChange={(e) => setSearch(e.target.value)}
             InputProps={{ startAdornment: <InputAdornment position="start" /> }} />
-          <Tooltip title="Refresh"><IconButton onClick={load}><Refresh /></IconButton></Tooltip>
+          <Tooltip title="Show latest"><IconButton aria-label="Show latest" onClick={load}><Refresh /></IconButton></Tooltip>
           <Button variant="contained" startIcon={<Add />} onClick={() => { setCreateForm(emptyForm); setOpenCreate(true); }}>
-            Add Developer
+            Add developer
           </Button>
         </Stack>
       </Box>
@@ -280,7 +283,7 @@ const ExternalDevelopersListPage = () => {
       {loading ? (
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress /></Box>
       ) : items.length === 0 ? (
-        <Alert severity="info">No off-platform developers yet. Click "Add Developer" to create one.</Alert>
+        <Alert severity="info">No developers here yet. Add your first one.</Alert>
       ) : (
         <Grid container spacing={2}>
           {items.map((d) => (
@@ -292,7 +295,7 @@ const ExternalDevelopersListPage = () => {
                       {d.name}
                     </Typography>
                     {d.claimedByOrg && (
-                      <Chip size="small" icon={<Verified fontSize="small" />} label="Claimed" color="success" />
+                      <Chip size="small" icon={<Verified fontSize="small" />} label="Joined PropVantage" color="success" />
                     )}
                   </Stack>
                   <Typography variant="body2" color="text.secondary" noWrap>{d.city || '—'}</Typography>
@@ -306,7 +309,7 @@ const ExternalDevelopersListPage = () => {
                       label={`${d.projects.length} project${d.projects.length === 1 ? '' : 's'}`} />
                   )}
                   {isInviteActive(d) && !d.claimedByOrg && (
-                    <Chip size="small" color="warning" variant="outlined" sx={{ mt: 1, ml: 1 }} label="Invite sent" />
+                    <Chip size="small" color="warning" variant="outlined" sx={{ mt: 1, ml: 1 }} label="Invited" />
                   )}
                 </CardContent>
               </Card>
@@ -317,11 +320,11 @@ const ExternalDevelopersListPage = () => {
 
       {/* Create dialog */}
       <Dialog open={openCreate} onClose={() => !creating && setOpenCreate(false)} maxWidth="md" fullWidth>
-        <DialogTitle>Add Off-Platform Developer</DialogTitle>
+        <DialogTitle>Add a developer</DialogTitle>
         <DialogContent dividers>
           <Grid container spacing={2}>
             <Grid item xs={12} sm={8}>
-              <TextField fullWidth size="small" required label="Name"
+              <TextField fullWidth size="small" required label="Developer name"
                 value={createForm.name} onChange={(e) => setCreateForm((f) => ({ ...f, name: e.target.value }))} />
             </Grid>
             <Grid item xs={12} sm={4}>
@@ -329,19 +332,19 @@ const ExternalDevelopersListPage = () => {
                 value={createForm.city} onChange={(e) => setCreateForm((f) => ({ ...f, city: e.target.value }))} />
             </Grid>
             <Grid item xs={12}>
-              <TextField fullWidth size="small" multiline minRows={2} label="Description"
+              <TextField fullWidth size="small" multiline minRows={2} label="About this developer"
                 value={createForm.description} onChange={(e) => setCreateForm((f) => ({ ...f, description: e.target.value }))} />
             </Grid>
             <Grid item xs={12} sm={4}>
-              <TextField fullWidth size="small" label="Contact Person"
+              <TextField fullWidth size="small" label="Contact person"
                 value={createForm.contactPerson} onChange={(e) => setCreateForm((f) => ({ ...f, contactPerson: e.target.value }))} />
             </Grid>
             <Grid item xs={12} sm={4}>
-              <TextField fullWidth size="small" label="Contact Email" type="email"
+              <TextField fullWidth size="small" label="Email" type="email"
                 value={createForm.contactEmail} onChange={(e) => setCreateForm((f) => ({ ...f, contactEmail: e.target.value }))} />
             </Grid>
             <Grid item xs={12} sm={4}>
-              <TextField fullWidth size="small" label="Contact Phone"
+              <TextField fullWidth size="small" label="Phone"
                 value={createForm.contactPhone} onChange={(e) => setCreateForm((f) => ({ ...f, contactPhone: e.target.value }))} />
             </Grid>
             <Grid item xs={12}>
@@ -356,7 +359,7 @@ const ExternalDevelopersListPage = () => {
         <DialogActions sx={{ px: 3, py: 2 }}>
           <Button onClick={() => setOpenCreate(false)} disabled={creating}>Cancel</Button>
           <Button variant="contained" onClick={submitCreate} disabled={creating}>
-            {creating ? 'Saving…' : 'Add Developer'}
+            {creating ? 'Saving…' : 'Save developer'}
           </Button>
         </DialogActions>
       </Dialog>
@@ -365,8 +368,8 @@ const ExternalDevelopersListPage = () => {
       <Drawer anchor="right" open={!!drawerId} onClose={closeDrawer}
         PaperProps={{ sx: { width: { xs: '100%', sm: 480 }, p: 2 } }}>
         <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
-          <Typography variant="h6">Developer Details</Typography>
-          <IconButton onClick={closeDrawer}><Close /></IconButton>
+          <Typography variant="h6">Developer</Typography>
+          <IconButton aria-label="Close" onClick={closeDrawer}><Close /></IconButton>
         </Stack>
         <Divider sx={{ mb: 2 }} />
         {drawerLoading || !drawerDoc ? (
@@ -375,13 +378,13 @@ const ExternalDevelopersListPage = () => {
           <Box>
             {drawerDoc.claimedByOrg && (
               <Alert severity="success" sx={{ mb: 2 }}>
-                Claimed by{' '}
+                Now on PropVantage as{' '}
                 <strong>
-                  {typeof drawerDoc.claimedByOrg === 'object' ? drawerDoc.claimedByOrg.name : 'Developer Org'}
+                  {typeof drawerDoc.claimedByOrg === 'object' ? drawerDoc.claimedByOrg.name : 'this developer'}
                 </strong>
-                {drawerDoc.claimedAt && ` on ${new Date(drawerDoc.claimedAt).toLocaleDateString()}`}.
+                {drawerDoc.claimedAt && `, since ${fmtDate(drawerDoc.claimedAt)}`}.
                 <Box sx={{ mt: 0.5 }}>
-                  <a href="/partner/partnerships" style={{ color: 'inherit' }}>View partnership</a>
+                  <a href="/partner/partnerships" style={{ color: 'inherit' }}>See developers I work with</a>
                 </Box>
               </Alert>
             )}
@@ -427,34 +430,34 @@ const ExternalDevelopersListPage = () => {
                     ))}
                   </Stack>
                 ) : (
-                  <Typography variant="body2" color="text.secondary">No projects.</Typography>
+                  <Typography variant="body2" color="text.secondary">No projects added.</Typography>
                 )}
 
                 <Divider sx={{ my: 2 }} />
-                <Typography variant="overline" color="text.secondary">Invite to Platform</Typography>
+                <Typography variant="overline" color="text.secondary">Invite to PropVantage</Typography>
                 {drawerDoc.claimedByOrg ? (
                   <Typography variant="body2" color="text.secondary">
-                    This developer has already claimed their profile.
+                    This developer has already joined.
                   </Typography>
                 ) : isInviteActive(drawerDoc) ? (
                   <Box sx={{ mt: 1 }}>
                     <Typography variant="body2">
                       Invite sent to <strong>{drawerDoc.invite?.email}</strong>
-                      {drawerDoc.invite?.invitedAt && ` on ${new Date(drawerDoc.invite.invitedAt).toLocaleDateString()}`}.
+                      {drawerDoc.invite?.invitedAt && ` on ${fmtDate(drawerDoc.invite.invitedAt)}`}.
                     </Typography>
                     <Typography variant="caption" color="text.secondary" display="block">
-                      Expires {drawerDoc.invite?.expiresAt ? new Date(drawerDoc.invite.expiresAt).toLocaleDateString() : '—'}
+                      Link works until {drawerDoc.invite?.expiresAt ? fmtDate(drawerDoc.invite.expiresAt) : '—'}
                     </Typography>
                     <Button size="small" startIcon={<Send />} sx={{ mt: 1 }}
                       onClick={() => { setInviteEmail(drawerDoc.invite?.email || ''); setOpenInvite(true); setInviteResult(null); }}>
-                      Regenerate
+                      Make a new link
                     </Button>
                   </Box>
                 ) : (
                   <Box sx={{ mt: 1 }}>
                     <Button size="small" variant="contained" startIcon={<Send />}
                       onClick={() => { setInviteEmail(drawerDoc.contact?.email || ''); setOpenInvite(true); setInviteResult(null); }}>
-                      Invite to Platform
+                      Invite to PropVantage
                     </Button>
                   </Box>
                 )}
@@ -462,11 +465,11 @@ const ExternalDevelopersListPage = () => {
                 <Divider sx={{ my: 2 }} />
                 <Button color="error" startIcon={<Delete />} onClick={handleDelete}
                   disabled={deleteBusy || !!drawerDoc.claimedByOrg}>
-                  {deleteBusy ? 'Deleting…' : 'Delete'}
+                  {deleteBusy ? 'Deleting…' : 'Delete developer'}
                 </Button>
                 {drawerDoc.claimedByOrg && (
                   <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
-                    Claimed developers cannot be deleted.
+                    You cannot delete a developer who has joined PropVantage.
                   </Typography>
                 )}
               </>
@@ -474,7 +477,7 @@ const ExternalDevelopersListPage = () => {
               <Box>
                 <Grid container spacing={2}>
                   <Grid item xs={12} sm={8}>
-                    <TextField fullWidth size="small" required label="Name"
+                    <TextField fullWidth size="small" required label="Developer name"
                       value={editForm.name} onChange={(e) => setEditForm((f) => ({ ...f, name: e.target.value }))} />
                   </Grid>
                   <Grid item xs={12} sm={4}>
@@ -482,19 +485,19 @@ const ExternalDevelopersListPage = () => {
                       value={editForm.city} onChange={(e) => setEditForm((f) => ({ ...f, city: e.target.value }))} />
                   </Grid>
                   <Grid item xs={12}>
-                    <TextField fullWidth size="small" multiline minRows={2} label="Description"
+                    <TextField fullWidth size="small" multiline minRows={2} label="About this developer"
                       value={editForm.description} onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))} />
                   </Grid>
                   <Grid item xs={12} sm={4}>
-                    <TextField fullWidth size="small" label="Contact Person"
+                    <TextField fullWidth size="small" label="Contact person"
                       value={editForm.contactPerson} onChange={(e) => setEditForm((f) => ({ ...f, contactPerson: e.target.value }))} />
                   </Grid>
                   <Grid item xs={12} sm={4}>
-                    <TextField fullWidth size="small" label="Contact Email" type="email"
+                    <TextField fullWidth size="small" label="Email" type="email"
                       value={editForm.contactEmail} onChange={(e) => setEditForm((f) => ({ ...f, contactEmail: e.target.value }))} />
                   </Grid>
                   <Grid item xs={12} sm={4}>
-                    <TextField fullWidth size="small" label="Contact Phone"
+                    <TextField fullWidth size="small" label="Phone"
                       value={editForm.contactPhone} onChange={(e) => setEditForm((f) => ({ ...f, contactPhone: e.target.value }))} />
                   </Grid>
                   <Grid item xs={12}>
@@ -507,7 +510,7 @@ const ExternalDevelopersListPage = () => {
                 </Grid>
                 <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
                   <Button variant="contained" onClick={submitEdit} disabled={editBusy}>
-                    {editBusy ? 'Saving…' : 'Save'}
+                    {editBusy ? 'Saving…' : 'Save changes'}
                   </Button>
                   <Button onClick={() => setEditing(false)} disabled={editBusy}>Cancel</Button>
                 </Stack>
@@ -519,12 +522,12 @@ const ExternalDevelopersListPage = () => {
 
       {/* Invite dialog */}
       <Dialog open={openInvite} onClose={() => !inviteBusy && setOpenInvite(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Invite to Platform</DialogTitle>
+        <DialogTitle>Invite to PropVantage</DialogTitle>
         <DialogContent dividers>
           {!inviteResult ? (
             <>
               <Typography variant="body2" sx={{ mb: 2 }}>
-                Generate an invite link for this developer. You'll need to share it manually.
+                We make a link for this developer. You send it to them yourself.
               </Typography>
               <TextField fullWidth size="small" required type="email" label="Email"
                 value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} />
@@ -532,11 +535,11 @@ const ExternalDevelopersListPage = () => {
           ) : (
             <Box>
               <Alert severity="success" sx={{ mb: 2 }}>
-                Invite generated for <strong>{inviteResult.email}</strong>.
-                {inviteResult.expiresAt && ` Expires ${new Date(inviteResult.expiresAt).toLocaleDateString()}.`}
+                Invite link ready for <strong>{inviteResult.email}</strong>.
+                {inviteResult.expiresAt && ` It works until ${fmtDate(inviteResult.expiresAt)}.`}
               </Alert>
               <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>
-                Email integration is not yet supported — please share this link manually.
+                We do not email this for you. Copy the link and send it on WhatsApp or email.
               </Typography>
               <TextField fullWidth size="small" value={inviteResult.inviteUrl}
                 InputProps={{
@@ -559,7 +562,7 @@ const ExternalDevelopersListPage = () => {
           </Button>
           {!inviteResult && (
             <Button variant="contained" onClick={submitInvite} disabled={inviteBusy}>
-              {inviteBusy ? 'Generating…' : 'Generate Invite'}
+              {inviteBusy ? 'Making link…' : 'Make invite link'}
             </Button>
           )}
         </DialogActions>

@@ -38,12 +38,12 @@ const AIQuotaIndicator = ({ onUsageChange }) => {
 
   return (
     <Tooltip
-      title={`AI generations today: ${used} of ${total}. Resets at midnight IST.`}
+      title={`Summaries and questions used today: ${used} of ${total}. Starts again at midnight.`}
       arrow
     >
       <Box sx={{ minWidth: 140, mr: 1 }}>
         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontSize: '0.65rem' }}>
-          {remaining} AI generations left
+          {remaining} summaries and questions left today
         </Typography>
         <LinearProgress variant="determinate" value={pct} color={color} sx={{ height: 4, borderRadius: 2 }} />
       </Box>

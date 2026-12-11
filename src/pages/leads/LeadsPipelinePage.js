@@ -1,9 +1,10 @@
 // File: src/pages/leads/LeadsPipelinePage.js
-// Description: Interactive Kanban-style funnel with drag-and-drop lead management
-// Version: 1.0 - Complete funnel visualization with real-time updates and analytics
+// Description: Lead stages board. Each stage loads its own first few leads
+//   (with "Show more"), and a lead can only be moved to a stage the server
+//   allows (utils/leadStatusMachine), whether by dragging or from the dialog.
 // Location: src/pages/leads/LeadsPipelinePage.js
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Box,
@@ -27,7 +28,6 @@ import {
   FormControl,
   InputLabel,
   Select,
-  Badge,
   Zoom,
   useTheme,
   useMediaQuery,
@@ -69,7 +69,9 @@ import { useSnackbar } from 'notistack';
 import { useAuth } from '../../context/AuthContext';
 import { leadAPI, projectAPI, userAPI } from '../../services/api';
 import { LEAD_PRIORITY } from '../../constants/statusConfig';
-import { allowedNextStatuses, statusLabel } from '../../utils/leadStatusMachine';
+import { statusLabel, stageMoveRefusal } from '../../utils/leadStatusMachine';
+import { LEAD_SCORE_HELP } from '../../utils/leadForm';
+import ChangeStageDialog from './ChangeStageDialog';
 import { serverReason } from '../../utils/plainError';
 
 // Build a display name for an org user / assignee object.
@@ -82,68 +84,60 @@ const userLabel = (u) => {
 const PIPELINE_STAGES = [
   {
     id: 'New',
-    title: 'New',
+    title: statusLabel('New'),
     color: '#2196F3',
     icon: <Person />,
     description: 'Not called yet',
   },
   {
     id: 'Qualified',
-    title: 'Qualified',
+    title: statusLabel('Qualified'),
     color: '#4CAF50',
     icon: <CheckCircle />,
-    description: 'Serious about buying',
+    description: 'Wants to buy',
   },
   {
     id: 'Site Visit Completed',
-    title: 'Site visit completed',
+    title: statusLabel('Site Visit Completed'),
     color: '#673AB7',
     icon: <LocationOn />,
     description: 'Has seen the site',
   },
   {
     id: 'Negotiating',
-    title: 'Negotiating',
+    title: statusLabel('Negotiating'),
     color: '#FF5722',
     icon: <SwapHoriz />,
     description: 'Talking about price',
   },
   {
     id: 'Booked',
-    title: 'Booking',
+    title: statusLabel('Booked'),
     color: '#4CAF50',
     icon: <Star />,
     description: 'Has booked a flat',
   },
   {
     id: 'Lost',
-    title: 'Lost',
+    title: statusLabel('Lost'),
     color: '#757575',
     icon: <Warning />,
     description: 'Not buying',
   },
   {
     id: 'Revived',
-    title: 'Revived',
+    title: statusLabel('Revived'),
     color: '#9C27B0',
     icon: <Refresh />,
     description: 'Was lost, now interested again',
   },
 ];
 
-// Plain stage name for each lead status value.
-const STAGE_TITLES = PIPELINE_STAGES.reduce((acc, s) => ({ ...acc, [s.id]: s.title }), {});
+// How many leads each stage loads at a time.
+const PER_STAGE = 30;
 
-// Utility functions
-const formatCurrency = (amount) => {
-  if (!amount) return '₹0';
-  if (amount >= 10000000) {
-    return `₹${(amount / 10000000).toFixed(1)} Cr`;
-  } else if (amount >= 100000) {
-    return `₹${(amount / 100000).toFixed(1)} lakh`;
-  }
-  return `₹${amount?.toLocaleString('en-IN') || 0}`;
-};
+const emptyBoard = () =>
+  PIPELINE_STAGES.reduce((acc, s) => ({ ...acc, [s.id]: { leads: [], total: 0, page: 1 } }), {});
 
 const getScoreColor = (score) => {
   if (score >= 90) return '#f44336'; // 90+
@@ -218,18 +212,20 @@ const LeadCard = ({ lead, onCardClick, onMenuAction }) => {
               </Typography>
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, flexShrink: 0 }}>
-              <Chip
-                size="small"
-                label={lead.score || 0}
-                sx={{
-                  bgcolor: getScoreColor(lead.score),
-                  color: 'white',
-                  fontWeight: 600,
-                  minWidth: 35,
-                  height: 20,
-                  fontSize: '0.7rem',
-                }}
-              />
+              <Tooltip title={LEAD_SCORE_HELP}>
+                <Chip
+                  size="small"
+                  label={lead.score || 0}
+                  sx={{
+                    bgcolor: getScoreColor(lead.score),
+                    color: 'white',
+                    fontWeight: 600,
+                    minWidth: 35,
+                    height: 20,
+                    fontSize: '0.7rem',
+                  }}
+                />
+              </Tooltip>
               <IconButton size="small" onClick={handleMenuClick}>
                 <MoreVert fontSize="small" />
               </IconButton>
@@ -239,7 +235,7 @@ const LeadCard = ({ lead, onCardClick, onMenuAction }) => {
           {/* Priority */}
           <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', mb: 1 }}>
             <Chip
-              label={lead.priority}
+              label={`${(LEAD_PRIORITY[lead.priority] || {}).label || lead.priority || 'Very low'} priority`}
               color={(LEAD_PRIORITY[lead.priority] || {}).color || 'default'}
               size="small"
               variant="outlined"
@@ -291,98 +287,6 @@ const LeadCard = ({ lead, onCardClick, onMenuAction }) => {
         </Menu>
       </Card>
     </Zoom>
-  );
-};
-
-// Change Status Dialog — mirrors the lead detail page: a Select of allowed next
-// statuses (raw value, labelled via statusLabel) + optional note. Saves via
-// leadAPI.changeStatus then refreshes the board.
-const ChangeStatusDialog = ({ open, lead, onClose, onRefresh }) => {
-  const { enqueueSnackbar } = useSnackbar();
-  const nextStatuses = allowedNextStatuses(lead?.status);
-  const [status, setStatus] = useState('');
-  const [note, setNote] = useState('');
-  const [saving, setSaving] = useState(false);
-
-  // Reset the form each time the dialog opens.
-  useEffect(() => {
-    if (open) {
-      setStatus('');
-      setNote('');
-      setSaving(false);
-    }
-  }, [open]);
-
-  const handleSave = async () => {
-    if (!status) return;
-    try {
-      setSaving(true);
-      await leadAPI.changeStatus(lead._id, status, note.trim() || undefined);
-      enqueueSnackbar(`Lead moved to "${statusLabel(status)}".`, { variant: 'success' });
-      onClose();
-      onRefresh();
-    } catch (error) {
-      enqueueSnackbar(
-        serverReason(error, 'We could not change the stage. Try again.'),
-        { variant: 'error' }
-      );
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
-      <DialogTitle>Change stage</DialogTitle>
-      <DialogContent>
-        {nextStatuses.length === 0 ? (
-          <Alert severity="info" sx={{ mt: 1 }}>
-            This lead cannot move to another stage.
-          </Alert>
-        ) : (
-          <Stack spacing={2} sx={{ mt: 1 }}>
-            <Typography variant="body2" color="text.secondary">
-              Stage now: <strong>{statusLabel(lead?.status)}</strong>
-            </Typography>
-            <FormControl fullWidth>
-              <InputLabel id="pipeline-change-status-label">New stage</InputLabel>
-              <Select
-                labelId="pipeline-change-status-label"
-                value={status}
-                label="New stage"
-                onChange={(e) => setStatus(e.target.value)}
-              >
-                {nextStatuses.map((s) => (
-                  <MenuItem key={s} value={s}>{statusLabel(s)}</MenuItem>
-                ))}
-              </Select>
-            </FormControl>
-            <TextField
-              fullWidth
-              label="Note (optional)"
-              placeholder="Why is the stage changing?"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              multiline
-              rows={3}
-            />
-          </Stack>
-        )}
-      </DialogContent>
-      <DialogActions>
-        <Button onClick={onClose}>Cancel</Button>
-        {nextStatuses.length > 0 && (
-          <Button
-            onClick={handleSave}
-            variant="contained"
-            disabled={!status || saving}
-            startIcon={saving ? <CircularProgress size={16} /> : null}
-          >
-            Save stage
-          </Button>
-        )}
-      </DialogActions>
-    </Dialog>
   );
 };
 
@@ -501,42 +405,48 @@ const AssignLeadDialog = ({ open, lead, onClose, onRefresh }) => {
   );
 };
 
-// Pipeline Column Component
-const PipelineColumn = ({ stage, leads, onDrop, onCardClick, onMenuAction }) => {
+// One "Show more" button for a stage that has more leads than are loaded.
+const ShowMore = ({ shown, total, loading, onClick }) => {
+  if (shown >= total) return null;
+  return (
+    <Box sx={{ textAlign: 'center', py: 1 }}>
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
+        Showing {shown} of {total}
+      </Typography>
+      <Button size="small" onClick={onClick} disabled={loading}>
+        {loading ? 'Loading...' : 'Show more'}
+      </Button>
+    </Box>
+  );
+};
+
+// Shared drop handling for a stage.
+const useStageDrop = (stage, onDrop) => {
   const [isDragOver, setIsDragOver] = useState(false);
-
-  const handleDragOver = (e) => {
-    e.preventDefault();
-    setIsDragOver(true);
+  return {
+    isDragOver,
+    dropProps: {
+      onDragOver: (e) => { e.preventDefault(); setIsDragOver(true); },
+      onDragLeave: () => setIsDragOver(false),
+      onDrop: (e) => {
+        e.preventDefault();
+        setIsDragOver(false);
+        const leadId = e.dataTransfer.getData('leadId');
+        const currentStatus = e.dataTransfer.getData('currentStatus');
+        if (leadId && currentStatus !== stage.id) onDrop(leadId, currentStatus, stage.id);
+      },
+    },
   };
+};
 
-  const handleDragLeave = () => {
-    setIsDragOver(false);
-  };
-
-  const handleDrop = (e) => {
-    e.preventDefault();
-    setIsDragOver(false);
-    
-    const leadId = e.dataTransfer.getData('leadId');
-    const currentStatus = e.dataTransfer.getData('currentStatus');
-    
-    if (leadId && currentStatus !== stage.id) {
-      onDrop(leadId, stage.id);
-    }
-  };
-
-  const stageLeads = leads.filter(lead => lead.status === stage.id);
-  const totalValue = stageLeads.reduce((sum, lead) => {
-    const budget = lead.requirements?.specificBudget || 0;
-    return sum + budget;
-  }, 0);
+// Pipeline Column Component
+const PipelineColumn = ({ stage, data, grandTotal, loadingMore, onShowMore, onDrop, onCardClick, onMenuAction }) => {
+  const { isDragOver, dropProps } = useStageDrop(stage, onDrop);
+  const stageLeads = data.leads;
 
   return (
     <Paper
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
+      {...dropProps}
       sx={{
         p: 2,
         height: 'calc(100vh - 250px)',
@@ -566,7 +476,7 @@ const PipelineColumn = ({ stage, leads, onDrop, onCardClick, onMenuAction }) => 
           >
             {stage.icon}
           </Box>
-          <Box sx={{ flex: 1 }}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
               {stage.title}
             </Typography>
@@ -574,38 +484,17 @@ const PipelineColumn = ({ stage, leads, onDrop, onCardClick, onMenuAction }) => 
               {stage.description}
             </Typography>
           </Box>
+          <Chip
+            label={data.total}
+            size="small"
+            sx={{ fontWeight: 600, bgcolor: stage.color, color: 'white' }}
+          />
         </Box>
 
-        {/* Column Stats */}
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-          <Badge
-            badgeContent={stageLeads.length}
-            color="primary"
-            sx={{
-              '& .MuiBadge-badge': {
-                bgcolor: stage.color,
-                color: 'white',
-              },
-            }}
-          >
-            <Chip
-              label="Leads"
-              size="small"
-              variant="outlined"
-              sx={{ fontSize: '0.7rem' }}
-            />
-          </Badge>
-          {totalValue > 0 && (
-            <Typography variant="caption" color="primary" sx={{ fontWeight: 600 }}>
-              {formatCurrency(totalValue)}
-            </Typography>
-          )}
-        </Box>
-
-        {/* Progress Bar */}
+        {/* Share of all leads */}
         <LinearProgress
           variant="determinate"
-          value={Math.min((stageLeads.length / (leads.length || 1)) * 100, 100)}
+          value={Math.min((data.total / (grandTotal || 1)) * 100, 100)}
           sx={{
             height: 4,
             borderRadius: 2,
@@ -620,7 +509,7 @@ const PipelineColumn = ({ stage, leads, onDrop, onCardClick, onMenuAction }) => 
       {/* Column Content */}
       <Box
         sx={{
-          height: 'calc(100% - 120px)',
+          height: 'calc(100% - 90px)',
           overflowY: 'auto',
           overflowX: 'hidden',
           '&::-webkit-scrollbar': { width: 4 },
@@ -643,19 +532,24 @@ const PipelineColumn = ({ stage, leads, onDrop, onCardClick, onMenuAction }) => 
             <Typography variant="body2" sx={{ mt: 1, textAlign: 'center' }}>
               No leads here
             </Typography>
-            <Typography variant="caption" sx={{ textAlign: 'center' }}>
-              Drag a lead here to move it to this stage
-            </Typography>
           </Box>
         ) : (
-          stageLeads.map((lead) => (
-            <LeadCard
-              key={lead._id}
-              lead={lead}
-              onCardClick={onCardClick}
-              onMenuAction={onMenuAction}
+          <>
+            {stageLeads.map((lead) => (
+              <LeadCard
+                key={lead._id}
+                lead={lead}
+                onCardClick={onCardClick}
+                onMenuAction={onMenuAction}
+              />
+            ))}
+            <ShowMore
+              shown={stageLeads.length}
+              total={data.total}
+              loading={loadingMore}
+              onClick={() => onShowMore(stage.id)}
             />
-          ))
+          </>
         )}
       </Box>
     </Paper>
@@ -663,28 +557,14 @@ const PipelineColumn = ({ stage, leads, onDrop, onCardClick, onMenuAction }) => 
 };
 
 // Vertical layout: full-width section per stage, leads in a responsive grid
-const VerticalPipelineColumn = ({ stage, leads, onCardClick, onMenuAction, onDrop }) => {
-  const [isDragOver, setIsDragOver] = useState(false);
-  const stageLeads = leads.filter((lead) => lead.status === stage.id);
+const VerticalPipelineColumn = ({ stage, data, loadingMore, onShowMore, onCardClick, onMenuAction, onDrop }) => {
+  const { isDragOver, dropProps } = useStageDrop(stage, onDrop);
+  const stageLeads = data.leads;
   if (stageLeads.length === 0) return null;
-
-  const totalValue = stageLeads.reduce((sum, l) => sum + (l.requirements?.specificBudget || 0), 0);
-
-  const handleDragOver = (e) => { e.preventDefault(); setIsDragOver(true); };
-  const handleDragLeave = () => setIsDragOver(false);
-  const handleDrop = (e) => {
-    e.preventDefault();
-    setIsDragOver(false);
-    const leadId = e.dataTransfer.getData('leadId');
-    const currentStatus = e.dataTransfer.getData('currentStatus');
-    if (leadId && currentStatus !== stage.id) onDrop(leadId, stage.id);
-  };
 
   return (
     <Box
-      onDragOver={handleDragOver}
-      onDragLeave={handleDragLeave}
-      onDrop={handleDrop}
+      {...dropProps}
       sx={{
         mb: 4,
         border: `2px dashed ${isDragOver ? stage.color : 'transparent'}`,
@@ -707,15 +587,10 @@ const VerticalPipelineColumn = ({ stage, leads, onCardClick, onMenuAction, onDro
         <Box sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: stage.color, flexShrink: 0 }} />
         <Typography variant="subtitle1" fontWeight={700}>{stage.title}</Typography>
         <Chip
-          label={stageLeads.length}
+          label={data.total}
           size="small"
           sx={{ height: 20, fontSize: '0.688rem', fontWeight: 600, bgcolor: `${stage.color}22`, color: stage.color }}
         />
-        {totalValue > 0 && (
-          <Typography variant="body2" sx={{ fontWeight: 600, color: 'primary.main', ml: 'auto' }}>
-            {formatCurrency(totalValue)}
-          </Typography>
-        )}
       </Box>
       <Grid container spacing={2}>
         {stageLeads.map((lead) => (
@@ -728,6 +603,12 @@ const VerticalPipelineColumn = ({ stage, leads, onCardClick, onMenuAction, onDro
           </Grid>
         ))}
       </Grid>
+      <ShowMore
+        shown={stageLeads.length}
+        total={data.total}
+        loading={loadingMore}
+        onClick={() => onShowMore(stage.id)}
+      />
     </Box>
   );
 };
@@ -752,63 +633,100 @@ const LeadsPipelinePage = () => {
   const effectiveOrientation = isMobile ? 'vertical' : orientation;
 
   // State management
-  const [leads, setLeads] = useState([]);
+  const [board, setBoard] = useState(emptyBoard);
   const [projects, setProjects] = useState([]);
+  const [firstLoad, setFirstLoad] = useState(true);
   const [loading, setLoading] = useState(true);
+  const [loadingMoreStage, setLoadingMoreStage] = useState('');
   const [error, setError] = useState(null);
   const [updating, setUpdating] = useState(false);
+  const requestId = useRef(0);
 
   // Three-dots dialogs (shared page-level state, opened with the selected lead).
   const [statusDialog, setStatusDialog] = useState({ open: false, lead: null });
   const [assignDialog, setAssignDialog] = useState({ open: false, lead: null });
 
-  // Filters
+  // Filters. `searchText` is what is typed; `filters.search` follows a moment later.
+  const [searchText, setSearchText] = useState('');
   const [filters, setFilters] = useState({
     search: '',
     project: '',
-    assignedTo: '',
     priority: '',
-    source: '',
   });
 
-  // Fetch leads data
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setFilters((prev) => (prev.search === searchText.trim() ? prev : { ...prev, search: searchText.trim() }));
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [searchText]);
+
+  // GET /leads takes status, limit and page, so each stage asks for its own
+  // first page instead of one request for every lead.
+  const stageParams = useCallback((stageId, page) => {
+    const params = { status: stageId, limit: PER_STAGE, page, ...filters };
+    Object.keys(params).forEach((key) => {
+      if (params[key] === '' || params[key] === null || params[key] === undefined) delete params[key];
+    });
+    return params;
+  }, [filters]);
+
   const fetchLeads = useCallback(async () => {
+    const thisRequest = ++requestId.current;
     try {
       setLoading(true);
       setError(null);
 
-      const params = {
-        limit: 1000, // Get all leads for pipeline view
-        ...filters,
-      };
+      const responses = await Promise.all(
+        PIPELINE_STAGES.map((stage) => leadAPI.getLeads(stageParams(stage.id, 1)))
+      );
+      if (thisRequest !== requestId.current) return;
 
-      // Remove empty filter values
-      Object.keys(params).forEach(key => {
-        if (params[key] === '' || params[key] === null || params[key] === undefined) {
-          delete params[key];
-        }
+      const next = emptyBoard();
+      PIPELINE_STAGES.forEach((stage, index) => {
+        const data = responses[index].data?.data || {};
+        const leads = data.leads || [];
+        next[stage.id] = { leads, total: data.pagination?.total ?? leads.length, page: 1 };
       });
-
-      console.log('🔄 Fetching leads for pipeline with params:', params);
-
-      const response = await leadAPI.getLeads(params);
-      
-      console.log('✅ Pipeline leads API response:', response.data);
-
-      if (response.data.success) {
-        setLeads(response.data.data.leads || []);
-      } else {
-        throw new Error('Failed to fetch leads');
-      }
-
-    } catch (error) {
-      console.error('❌ Error fetching pipeline leads:', error);
+      setBoard(next);
+    } catch (err) {
+      if (thisRequest !== requestId.current) return;
+      console.error('Error fetching leads for the stages board:', err);
       setError('We could not load leads. Check your internet and try again.');
-      setLeads([]);
+      setBoard(emptyBoard());
     } finally {
-      setLoading(false);
+      if (thisRequest === requestId.current) {
+        setLoading(false);
+        setFirstLoad(false);
+      }
     }
-  }, [filters]);
+  }, [stageParams]);
+
+  const handleShowMore = async (stageId) => {
+    const nextPage = (board[stageId]?.page || 1) + 1;
+    try {
+      setLoadingMoreStage(stageId);
+      const response = await leadAPI.getLeads(stageParams(stageId, nextPage));
+      const data = response.data?.data || {};
+      const more = data.leads || [];
+      setBoard((prev) => {
+        const current = prev[stageId];
+        const have = new Set(current.leads.map((l) => l._id));
+        return {
+          ...prev,
+          [stageId]: {
+            leads: [...current.leads, ...more.filter((l) => !have.has(l._id))],
+            total: data.pagination?.total ?? current.total,
+            page: nextPage,
+          },
+        };
+      });
+    } catch (err) {
+      enqueueSnackbar('We could not load more leads. Try again.', { variant: 'error' });
+    } finally {
+      setLoadingMoreStage('');
+    }
+  };
 
   // Fetch projects for filter dropdown
   const fetchProjects = useCallback(async () => {
@@ -831,37 +749,46 @@ const LeadsPipelinePage = () => {
     fetchProjects();
   }, [fetchProjects]);
 
-  // Handle drag and drop
-  const handleDrop = async (leadId, newStatus) => {
+  // Dragging a lead to another stage follows the same rule as the dialog.
+  const handleDrop = async (leadId, fromStatus, newStatus) => {
+    const refusal = stageMoveRefusal(fromStatus, newStatus);
+    if (refusal) {
+      enqueueSnackbar(refusal, { variant: 'warning' });
+      return;
+    }
+
+    const lead = (board[fromStatus]?.leads || []).find((l) => l._id === leadId);
+    if (!lead) return;
+
     try {
       setUpdating(true);
-      
-      console.log('🔄 Updating lead status:', { leadId, newStatus });
 
-      // Optimistically update UI
-      setLeads(prevLeads => 
-        prevLeads.map(lead => 
-          lead._id === leadId 
-            ? { ...lead, status: newStatus }
-            : lead
-        )
-      );
+      // Show the move straight away
+      setBoard((prev) => ({
+        ...prev,
+        [fromStatus]: {
+          ...prev[fromStatus],
+          leads: prev[fromStatus].leads.filter((l) => l._id !== leadId),
+          total: Math.max(0, prev[fromStatus].total - 1),
+        },
+        [newStatus]: {
+          ...prev[newStatus],
+          leads: [{ ...lead, status: newStatus }, ...prev[newStatus].leads],
+          total: prev[newStatus].total + 1,
+        },
+      }));
 
-      // Update backend
-      await leadAPI.updateLead(leadId, { status: newStatus });
+      await leadAPI.changeStatus(leadId, newStatus);
 
-      enqueueSnackbar(`Lead moved to ${STAGE_TITLES[newStatus] || newStatus}`, {
+      enqueueSnackbar(`Lead moved to "${statusLabel(newStatus)}".`, {
         variant: 'success',
         autoHideDuration: 3000,
       });
-
-    } catch (error) {
-      console.error('❌ Error updating lead status:', error);
-      
-      // Revert optimistic update
+    } catch (err) {
+      console.error('Error moving lead to another stage:', err);
+      // Put the board back as the server has it
       fetchLeads();
-      
-      enqueueSnackbar(serverReason(error, 'We could not move this lead. Try again.'), {
+      enqueueSnackbar(serverReason(err, 'We could not move this lead. Try again.'), {
         variant: 'error',
       });
     } finally {
@@ -874,7 +801,7 @@ const LeadsPipelinePage = () => {
     navigate(`/leads/${leadId}`);
   };
 
-  // Handle three-dots menu actions: Edit Lead, Change Status, Assign / Reassign.
+  // Handle three-dots menu actions: Edit lead, Change stage, Assign lead.
   const handleMenuAction = (action, lead) => {
     switch (action) {
       case 'edit':
@@ -887,7 +814,7 @@ const LeadsPipelinePage = () => {
         setAssignDialog({ open: true, lead });
         break;
       default:
-        console.log('Unknown action:', action);
+        break;
     }
   };
 
@@ -897,32 +824,14 @@ const LeadsPipelinePage = () => {
   };
 
   const clearFilters = () => {
-    setFilters({
-      search: '',
-      project: '',
-      assignedTo: '',
-      priority: '',
-      source: '',
-    });
+    setSearchText('');
+    setFilters({ search: '', project: '', priority: '' });
   };
 
-  // Calculate pipeline stats
-  const pipelineStats = PIPELINE_STAGES.map(stage => {
-    const stageLeads = leads.filter(lead => lead.status === stage.id);
-    const totalValue = stageLeads.reduce((sum, lead) => {
-      const budget = lead.requirements?.specificBudget || 0;
-      return sum + budget;
-    }, 0);
-    
-    return {
-      ...stage,
-      count: stageLeads.length,
-      value: totalValue,
-      percentage: leads.length > 0 ? (stageLeads.length / leads.length) * 100 : 0,
-    };
-  });
+  const grandTotal = PIPELINE_STAGES.reduce((sum, stage) => sum + (board[stage.id]?.total || 0), 0);
+  const hasFilters = Boolean(searchText || filters.project || filters.priority);
 
-  if (loading) {
+  if (firstLoad && loading) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: 400 }}>
         <CircularProgress size={50} />
@@ -934,19 +843,21 @@ const LeadsPipelinePage = () => {
   }
 
   return (
-    <Box sx={{ p: 3 }}>
+    <Box sx={{ p: { xs: 2, sm: 3 } }}>
       {/* Header */}
       <Box sx={{ mb: 3 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
+        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 1.5, mb: 2 }}>
           <Box>
             <Typography variant="h4" sx={{ fontWeight: 700, mb: 1 }}>
               Lead stages
             </Typography>
             <Typography variant="body1" color="text.secondary">
-              Drag a lead to another column to change its stage.
+              {isMobile
+                ? 'Tap the three dots on a lead to change its stage.'
+                : 'Drag a lead to another column to change its stage.'}
             </Typography>
           </Box>
-          <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+          <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
             {!isMobile && (
               <Tooltip title={orientation === 'horizontal' ? 'Show as rows' : 'Show as columns'}>
                 <ToggleButtonGroup value={orientation} exclusive onChange={handleOrientationChange} size="small">
@@ -955,14 +866,13 @@ const LeadsPipelinePage = () => {
                 </ToggleButtonGroup>
               </Tooltip>
             )}
-            <Button
-              variant="outlined"
-              startIcon={<Refresh />}
-              onClick={fetchLeads}
-              disabled={loading || updating}
-            >
-              Refresh
-            </Button>
+            <Tooltip title="Refresh">
+              <span>
+                <IconButton onClick={fetchLeads} disabled={loading || updating}>
+                  <Refresh />
+                </IconButton>
+              </span>
+            </Tooltip>
             <Button
               variant="outlined"
               startIcon={<Analytics />}
@@ -980,132 +890,79 @@ const LeadsPipelinePage = () => {
           </Box>
         </Box>
 
-        {/* Pipeline Summary Stats */}
-        <Grid container spacing={2} sx={{ mb: 3 }}>
-          <Grid item xs={6} md={3}>
-            <Card>
-              <CardContent sx={{ p: 2 }}>
-                <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                  {leads.length}
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  All leads
-                </Typography>
-              </CardContent>
-            </Card>
-          </Grid>
-          <Grid item xs={6} md={3}>
-            <Card>
-              <CardContent sx={{ p: 2 }}>
-                <Typography variant="h6" sx={{ fontWeight: 600, color: 'success.main' }}>
-                  {pipelineStats.find(s => s.id === 'Booked')?.count || 0}
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  Booked
-                </Typography>
-              </CardContent>
-            </Card>
-          </Grid>
-          <Grid item xs={6} md={3}>
-            <Card>
-              <CardContent sx={{ p: 2 }}>
-                <Typography variant="h6" sx={{ fontWeight: 600, color: 'warning.main' }}>
-                  {leads.filter(l => l.followUpSchedule?.isOverdue).length}
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  Late follow-ups
-                </Typography>
-              </CardContent>
-            </Card>
-          </Grid>
-          <Grid item xs={6} md={3}>
-            <Card>
-              <CardContent sx={{ p: 2 }}>
-                <Typography variant="h6" sx={{ fontWeight: 600, color: 'primary.main' }}>
-                  {formatCurrency(pipelineStats.reduce((sum, stage) => sum + stage.value, 0))}
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  Total budget of leads
-                </Typography>
-              </CardContent>
-            </Card>
-          </Grid>
-        </Grid>
-
         {/* Filters */}
-        <Card sx={{ mb: 3 }}>
-          <CardContent>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
-              <TextField
-                size="small"
-                placeholder="Search leads"
-                value={filters.search}
-                onChange={(e) => handleFilterChange('search', e.target.value)}
-                InputProps={{
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <Search />
-                    </InputAdornment>
-                  ),
-                }}
-                sx={{ minWidth: 250 }}
-              />
-              
-              <FormControl size="small" sx={{ minWidth: 150 }}>
-                <InputLabel>Project</InputLabel>
-                <Select
-                  value={filters.project}
-                  onChange={(e) => handleFilterChange('project', e.target.value)}
-                  label="Project"
-                >
-                  <MenuItem value="">All projects</MenuItem>
-                  {projects.map(project => (
-                    <MenuItem key={project._id} value={project._id}>
-                      {project.name}
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap', mb: 2 }}>
+          <TextField
+            size="small"
+            placeholder="Search leads"
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <Search />
+                </InputAdornment>
+              ),
+            }}
+            sx={{ minWidth: { xs: '100%', sm: 250 } }}
+          />
 
-              <FormControl size="small" sx={{ minWidth: 120 }}>
-                <InputLabel>Priority</InputLabel>
-                <Select
-                  value={filters.priority}
-                  onChange={(e) => handleFilterChange('priority', e.target.value)}
-                  label="Priority"
-                >
-                  <MenuItem value="">All</MenuItem>
-                  <MenuItem value="High">High</MenuItem>
-                  <MenuItem value="Medium">Medium</MenuItem>
-                  <MenuItem value="Low">Low</MenuItem>
-                  <MenuItem value="Very Low">Very low</MenuItem>
-                </Select>
-              </FormControl>
+          <FormControl size="small" sx={{ minWidth: 150 }}>
+            <InputLabel>Project</InputLabel>
+            <Select
+              value={filters.project}
+              onChange={(e) => handleFilterChange('project', e.target.value)}
+              label="Project"
+            >
+              <MenuItem value="">All projects</MenuItem>
+              {projects.map(project => (
+                <MenuItem key={project._id} value={project._id}>
+                  {project.name}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
 
-              {Object.values(filters).some(v => v !== '') && (
-                <Button
-                  variant="outlined"
-                  startIcon={<Clear />}
-                  onClick={clearFilters}
-                  size="small"
-                >
-                  Clear filters
-                </Button>
-              )}
-            </Box>
-          </CardContent>
-        </Card>
+          <FormControl size="small" sx={{ minWidth: 120 }}>
+            <InputLabel>Priority</InputLabel>
+            <Select
+              value={filters.priority}
+              onChange={(e) => handleFilterChange('priority', e.target.value)}
+              label="Priority"
+            >
+              <MenuItem value="">All</MenuItem>
+              <MenuItem value="High">High</MenuItem>
+              <MenuItem value="Medium">Medium</MenuItem>
+              <MenuItem value="Low">Low</MenuItem>
+              <MenuItem value="Very Low">Very low</MenuItem>
+            </Select>
+          </FormControl>
+
+          {hasFilters && (
+            <Button
+              startIcon={<Clear />}
+              onClick={clearFilters}
+              size="small"
+            >
+              Clear filters
+            </Button>
+          )}
+        </Box>
       </Box>
 
       {/* Error Alert */}
       {error && (
-        <Alert severity="error" sx={{ mb: 3 }}>
+        <Alert
+          severity="error"
+          sx={{ mb: 3 }}
+          action={<Button color="inherit" size="small" onClick={fetchLeads}>Try again</Button>}
+        >
           {error}
         </Alert>
       )}
 
       {/* Loading Overlay */}
-      {updating && (
+      {(updating || loading) && (
         <Box sx={{ position: 'fixed', top: 0, left: 0, right: 0, zIndex: 9999 }}>
           <LinearProgress />
         </Box>
@@ -1118,15 +975,19 @@ const LeadsPipelinePage = () => {
             <VerticalPipelineColumn
               key={stage.id}
               stage={stage}
-              leads={leads}
+              data={board[stage.id]}
+              loadingMore={loadingMoreStage === stage.id}
+              onShowMore={handleShowMore}
               onCardClick={handleCardClick}
               onMenuAction={handleMenuAction}
               onDrop={handleDrop}
             />
           ))}
-          {leads.length === 0 && !loading && (
+          {grandTotal === 0 && !loading && !error && (
             <Box sx={{ textAlign: 'center', py: 8, color: 'text.secondary' }}>
-              <Typography>No leads found. Change or clear the filters.</Typography>
+              <Typography>
+                {hasFilters ? 'No leads found. Change or clear the filters.' : 'No leads yet. Add your first lead.'}
+              </Typography>
             </Box>
           )}
         </Box>
@@ -1147,7 +1008,10 @@ const LeadsPipelinePage = () => {
             <Box key={stage.id} sx={{ minWidth: 280, maxWidth: 300 }}>
               <PipelineColumn
                 stage={stage}
-                leads={leads}
+                data={board[stage.id]}
+                grandTotal={grandTotal}
+                loadingMore={loadingMoreStage === stage.id}
+                onShowMore={handleShowMore}
                 onDrop={handleDrop}
                 onCardClick={handleCardClick}
                 onMenuAction={handleMenuAction}
@@ -1157,42 +1021,18 @@ const LeadsPipelinePage = () => {
         </Box>
       )}
 
-      {/* Pipeline Instructions */}
-      <Paper sx={{ p: 3, mt: 3, bgcolor: 'info.50', border: '1px solid', borderColor: 'info.200' }}>
-        <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1, color: 'info.main' }}>
-          How to use this page
-        </Typography>
-        <Grid container spacing={2}>
-          <Grid item xs={12} md={4}>
-            <Typography variant="body2" sx={{ mb: 1 }}>
-              <strong>Move a lead:</strong> Drag its card to another column to change its stage.
-            </Typography>
-          </Grid>
-          <Grid item xs={12} md={4}>
-            <Typography variant="body2" sx={{ mb: 1 }}>
-              <strong>More actions:</strong> Tap the three dots on a card to edit or assign the lead.
-            </Typography>
-          </Grid>
-          <Grid item xs={12} md={4}>
-            <Typography variant="body2" sx={{ mb: 1 }}>
-              <strong>Saving:</strong> Every change is saved by itself.
-            </Typography>
-          </Grid>
-        </Grid>
-      </Paper>
-
-      {/* Three-dots: Change Status / Assign dialogs (refresh re-fetches columns) */}
-      <ChangeStatusDialog
+      {/* Three-dots: Change stage / Assign dialogs (the board reloads after a change) */}
+      <ChangeStageDialog
         open={statusDialog.open}
         lead={statusDialog.lead}
         onClose={() => setStatusDialog({ open: false, lead: null })}
-        onRefresh={fetchLeads}
+        onRefresh={() => fetchLeads()}
       />
       <AssignLeadDialog
         open={assignDialog.open}
         lead={assignDialog.lead}
         onClose={() => setAssignDialog({ open: false, lead: null })}
-        onRefresh={fetchLeads}
+        onRefresh={() => fetchLeads()}
       />
     </Box>
   );

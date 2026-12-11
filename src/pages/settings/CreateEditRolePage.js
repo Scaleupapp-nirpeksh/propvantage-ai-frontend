@@ -24,6 +24,7 @@ import { PageHeader } from '../../components/common';
 import { DetailPageSkeleton } from '../../components/common/LoadingSkeleton';
 import PermissionCatalogGrid from '../../components/roles/PermissionCatalogGrid';
 import { serverReason } from '../../utils/plainError';
+import { ROLE_LEVEL_HELP } from '../../utils/permissions';
 
 // ---------------------------------------------------------------------------
 // CreateEditRolePage
@@ -203,8 +204,6 @@ const CreateEditRolePage = () => {
       navigate('/roles');
     } catch (err) {
       const msg =
-        
-        
         serverReason(err, 'We could not save this role. Check the details and try again.');
       setApiError(msg);
       enqueueSnackbar(msg, { variant: 'error' });
@@ -351,7 +350,9 @@ const CreateEditRolePage = () => {
                 error={Boolean(errors.level)}
                 helperText={
                   errors.level ||
-                  `A smaller number means more senior. Use a number bigger than your own (${userRoleLevel}).`
+                  (isOwner
+                    ? ROLE_LEVEL_HELP
+                    : `${ROLE_LEVEL_HELP} Use a number bigger than your own (${userRoleLevel}).`)
                 }
                 size="small"
                 InputProps={{ inputProps: { min: 1 } }}

@@ -71,7 +71,7 @@ const SharingSettings = ({ open, onClose, card }) => {
 
   const userLabel = (id) => {
     const u = users.find((x) => x._id === id);
-    return u ? `${u.firstName} ${u.lastName || ''}`.trim() : id;
+    return u ? `${u.firstName} ${u.lastName || ''}`.trim() : 'Someone';
   };
 
   return (
@@ -85,7 +85,7 @@ const SharingSettings = ({ open, onClose, card }) => {
           onChange={(e, v) => v && setVisibility(v)}
           sx={{ mb: 2 }}
         >
-          <ToggleButton value="private"><Lock sx={{ fontSize: 16, mr: 0.5 }} /> Private</ToggleButton>
+          <ToggleButton value="private"><Lock sx={{ fontSize: 16, mr: 0.5 }} /> Only me</ToggleButton>
           <ToggleButton value="shared"><Public sx={{ fontSize: 16, mr: 0.5 }} /> Shared</ToggleButton>
         </ToggleButtonGroup>
 
@@ -95,16 +95,16 @@ const SharingSettings = ({ open, onClose, card }) => {
           ) : (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
               <Typography variant="caption" color="text.secondary">
-                Recipients see this card re-run under their own access — sharing never exposes data they couldn't already see.
+                People you share with see only what they are already allowed to see.
               </Typography>
 
               <FormControl size="small" fullWidth>
-                <InputLabel>Share with users</InputLabel>
+                <InputLabel>Share with people</InputLabel>
                 <Select
                   multiple
                   value={selectedUsers}
                   onChange={(e) => setSelectedUsers(e.target.value)}
-                  input={<OutlinedInput label="Share with users" />}
+                  input={<OutlinedInput label="Share with people" />}
                   renderValue={(ids) => (
                     <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                       {ids.map((id) => <Chip key={id} size="small" label={userLabel(id)} />)}
@@ -142,7 +142,7 @@ const SharingSettings = ({ open, onClose, card }) => {
       <DialogActions>
         <Button onClick={onClose} disabled={saving} sx={{ textTransform: 'none' }}>Cancel</Button>
         <Button onClick={handleSave} variant="contained" disabled={saving} sx={{ textTransform: 'none' }}>
-          {saving ? 'Saving…' : 'Save sharing'}
+          {saving ? 'Saving…' : 'Save'}
         </Button>
       </DialogActions>
     </Dialog>

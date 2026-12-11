@@ -5,7 +5,7 @@ import {
 import {
   ArrowBack, Search, PushPin, Settings, Group, Business,
 } from '@mui/icons-material';
-import { getConversationDisplayName, getOtherParticipant } from './utils/chatHelpers';
+import { getConversationDisplayName, getOtherParticipant, entityTypeLabel } from './utils/chatHelpers';
 
 const ChatHeader = ({
   conversation,
@@ -26,12 +26,12 @@ const ChatHeader = ({
 
   const getSubtitle = () => {
     if (conversation.type === 'direct') {
-      return isOnline ? 'Online' : 'Offline';
+      return isOnline ? 'Online now' : 'Not online';
     }
     if (conversation.type === 'entity') {
-      return `${conversation.entity?.entityType} Chat • ${activeParticipants.length} members`;
+      return `${entityTypeLabel(conversation.entity?.entityType)} chat • ${activeParticipants.length} people`;
     }
-    return `${activeParticipants.length} members`;
+    return `${activeParticipants.length} people`;
   };
 
   const getAvatar = () => {
@@ -94,7 +94,7 @@ const ChatHeader = ({
           </Typography>
           {conversation.type === 'entity' && (
             <Chip
-              label={conversation.entity?.entityType}
+              label={entityTypeLabel(conversation.entity?.entityType)}
               size="small"
               sx={{ height: 20, fontSize: '0.625rem', bgcolor: alpha(theme.palette.info.main, 0.1), color: 'info.main' }}
             />
@@ -117,7 +117,7 @@ const ChatHeader = ({
           </IconButton>
         </Tooltip>
         {conversation.type !== 'direct' && (
-          <Tooltip title="Settings">
+          <Tooltip title="Chat details">
             <IconButton size="small" onClick={onOpenSettings}>
               <Settings sx={{ fontSize: 20 }} />
             </IconButton>

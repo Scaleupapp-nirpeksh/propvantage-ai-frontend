@@ -14,6 +14,8 @@ import {
 } from '@mui/icons-material';
 import { cpProspectsAPI, leadAPI, cpAnalyticsAPI } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { serverReason } from '../../utils/plainError';
+import { leadStageLabel } from '../../constants/statusConfig';
 import CommissionInvoicePanel from '../../components/cp-portal/CommissionInvoicePanel';
 
 // Canonical Prospect.status enum from models/prospectModel.js. We display
@@ -23,22 +25,33 @@ import CommissionInvoicePanel from '../../components/cp-portal/CommissionInvoice
 const PROSPECT_STATUSES = [
   { value: 'New',                  label: 'New' },
   { value: 'Contacted',            label: 'Contacted' },
-  { value: 'Qualified',            label: 'Qualified' },
-  { value: 'Site Visit Scheduled', label: 'Site Visit Scheduled' },
-  { value: 'Site Visit Completed', label: 'Site Visit Done' },
+  { value: 'Qualified',            label: 'Interested' },
+  { value: 'Site Visit Scheduled', label: 'Site visit planned' },
+  { value: 'Site Visit Completed', label: 'Site visit done' },
   { value: 'Negotiating',          label: 'Negotiating' },
   { value: 'Booked',               label: 'Booked' },
   { value: 'Lost',                 label: 'Lost' },
-  { value: 'Unqualified',          label: 'Unqualified' },
+  { value: 'Unqualified',          label: 'Not a fit' },
 ];
 const STATUS_LABEL = Object.fromEntries(PROSPECT_STATUSES.map((s) => [s.value, s.label]));
+// Plain name for any stage value, including ones only the developer uses.
+const stageLabel = (s) => (s ? (STATUS_LABEL[s] || leadStageLabel(s)) : '—');
 
 const ACTIVITY_TYPES = [
   { value: 'call', label: 'Call' },
-  { value: 'site_visit', label: 'Site Visit' },
+  { value: 'site_visit', label: 'Site visit' },
   { value: 'note', label: 'Note' },
-  { value: 'follow_up_scheduled', label: 'Follow-up scheduled' },
+  { value: 'follow_up_scheduled', label: 'Follow-up planned' },
 ];
+const ACTIVITY_LABEL = {
+  ...Object.fromEntries(ACTIVITY_TYPES.map((t) => [t.value, t.label])),
+  status_change: 'Stage changed', system: 'Automatic',
+};
+const FOLLOW_UP_LABEL = { call: 'Call', site_visit: 'Site visit', meeting: 'Meeting', other: 'Other' };
+const METHOD_LABEL = { bank_transfer: 'Bank transfer', cheque: 'Cheque', cash: 'Cash', upi: 'UPI', other: 'Other' };
+const COMMISSION_LABEL = { pending: 'Not paid yet', partially_paid: 'Part paid', paid: 'Paid', written_off: 'Written off' };
+const COMMISSION_TYPE_LABEL = { percentage: 'A percent of the flat price', flat: 'A fixed amount' };
+const NOT_SET = 'Not set';
 
 const FOLLOW_UP_TYPES = ['call', 'site_visit', 'meeting', 'other'];
 
@@ -64,10 +77,10 @@ const COMMISSION_COLOR = {
   written_off: 'error',
 };
 
-const fmtDateTime = (d) => (d ? new Date(d).toLocaleString() : '—');
-const fmtDate = (d) => (d ? new Date(d).toLocaleDateString() : '—');
+const fmtDateTime = (d) => (d ? new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '—');
+const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 const fmtMoney = (n, ccy = 'INR') =>
-  (n === undefined || n === null || n === '') ? '—' : `${ccy} ${Number(n).toLocaleString()}`;
+  (n === undefined || n === null || n === '') ? '—' : `${ccy === 'INR' ? '₹' : `${ccy} `}${Number(n).toLocaleString('en-IN')}`;
 
 const isCpManagerOrOwner = (user, isOwner) => {
   if (isOwner) return true;
@@ -145,7 +158,7 @@ const ProspectDetailPage = () => {
         const data = res.data?.data || res.data;
         setProspect(data);
       })
-      .catch((err) => setError(err.response?.data?.message || 'Could not load prospect.'))
+      .catch((err) => setError(serverReason(err, 'We could not open this lead. Check your internet and try again.')))
       .finally(() => setLoading(false));
   }, [id]);
 
@@ -205,13 +218,13 @@ const ProspectDetailPage = () => {
 
   // ────────────── Activity submit
   const submitActivity = async () => {
-    if (!activityForm.note.trim()) { showErr('Note is required.'); return; }
+    if (!activityForm.note.trim()) { showErr('Write a note first.'); return; }
     setActivityBusy(true);
     try {
       const payload = { type: activityForm.type, note: activityForm.note.trim() };
       if (activityForm.type === 'follow_up_scheduled') {
         if (!activityForm.followUpDate) {
-          showErr('Follow-up date is required.');
+          showErr('Pick the follow-up date.');
           setActivityBusy(false);
           return;
         }
@@ -221,10 +234,10 @@ const ProspectDetailPage = () => {
       await cpProspectsAPI.addActivity(id, payload);
       setOpenActivity(false);
       setActivityForm({ type: 'note', note: '', followUpDate: '', followUpType: 'call' });
-      showOk('Activity logged.');
+      showOk('Saved.');
       loadProspect();
     } catch (err) {
-      showErr(err.response?.data?.message || 'Could not log activity.');
+      showErr(serverReason(err, 'We could not save this. Check your internet and try again.'));
     } finally {
       setActivityBusy(false);
     }
@@ -232,16 +245,16 @@ const ProspectDetailPage = () => {
 
   // ────────────── External status update
   const submitExternalStatus = async () => {
-    if (!externalStatusVal) { showErr('Pick a status.'); return; }
+    if (!externalStatusVal) { showErr('Pick a stage.'); return; }
     setExternalStatusBusy(true);
     try {
       await cpProspectsAPI.update(id, { status: externalStatusVal });
       setOpenExternalStatus(false);
       setExternalStatusVal('');
-      showOk('Status updated.');
+      showOk('Stage changed.');
       loadProspect();
     } catch (err) {
-      showErr(err.response?.data?.message || 'Could not update status.');
+      showErr(serverReason(err, 'We could not change the stage. Try again.'));
     } finally {
       setExternalStatusBusy(false);
     }
@@ -249,14 +262,14 @@ const ProspectDetailPage = () => {
 
   // ────────────── Push to Developer
   const handlePush = async () => {
-    if (!window.confirm('Push this prospect to the developer? They will receive a registration request.')) return;
+    if (!window.confirm('Send this lead to the developer? They will see it and can accept it.')) return;
     setPushBusy(true);
     try {
       await cpProspectsAPI.push(id);
-      showOk('Prospect pushed to developer.');
+      showOk('Lead sent to the developer.');
       loadProspect();
     } catch (err) {
-      showErr(err.response?.data?.message || 'Could not push prospect.');
+      showErr(serverReason(err, 'We could not send this lead to the developer. Try again.'));
     } finally {
       setPushBusy(false);
     }
@@ -264,7 +277,7 @@ const ProspectDetailPage = () => {
 
   // ────────────── Propose status change
   const submitProposeStatus = async () => {
-    if (!statusForm.status) { showErr('Pick a status.'); return; }
+    if (!statusForm.status) { showErr('Pick a stage.'); return; }
     setStatusBusy(true);
     try {
       await cpProspectsAPI.proposeStatus(id, {
@@ -273,21 +286,21 @@ const ProspectDetailPage = () => {
       });
       setOpenStatus(false);
       setStatusForm({ status: '', note: '' });
-      showOk('Status change proposed.');
+      showOk('Request sent to the developer.');
       loadProspect();
     } catch (err) {
-      showErr(err.response?.data?.message || 'Could not propose status.');
+      showErr(serverReason(err, 'We could not send your request. Try again.'));
     } finally {
       setStatusBusy(false);
     }
   };
 
   const handleWithdraw = async () => {
-    if (!window.confirm('Withdraw the pending status proposal?')) return;
+    if (!window.confirm('Take back your request to change the stage?')) return;
     setWithdrawBusy(true);
     try {
       await cpProspectsAPI.withdrawProposedStatus(id);
-      showOk('Proposal withdrawn.');
+      showOk('Request taken back.');
       // Refresh lead state too
       const leadId = prospect?.pushedToLead?._id || prospect?.pushedToLead;
       if (leadId) {
@@ -295,7 +308,7 @@ const ProspectDetailPage = () => {
       }
       loadProspect();
     } catch (err) {
-      showErr(err.response?.data?.message || 'Could not withdraw.');
+      showErr(serverReason(err, 'We could not take back your request. Try again.'));
     } finally {
       setWithdrawBusy(false);
     }
@@ -304,7 +317,7 @@ const ProspectDetailPage = () => {
   // ────────────── Booking submit
   const submitBooking = async () => {
     if (!bookingForm.bookedAt || !bookingForm.salePrice) {
-      showErr('Booked-at date and sale price are required.');
+      showErr('Enter the booking date and the flat price.');
       return;
     }
     setBookingBusy(true);
@@ -317,10 +330,10 @@ const ProspectDetailPage = () => {
         notes: bookingForm.notes,
       });
       setOpenBooking(false);
-      showOk('Booking recorded.');
+      showOk('Booking saved.');
       loadProspect();
     } catch (err) {
-      showErr(err.response?.data?.message || 'Could not record booking.');
+      showErr(serverReason(err, 'We could not save this booking. Check your internet and try again.'));
     } finally {
       setBookingBusy(false);
     }
@@ -329,7 +342,7 @@ const ProspectDetailPage = () => {
   // ────────────── Payment submit
   const submitPayment = async () => {
     if (!paymentForm.amount || !paymentForm.receivedAt) {
-      showErr('Amount and date are required.');
+      showErr('Enter the amount and the date.');
       return;
     }
     setPaymentBusy(true);
@@ -343,10 +356,10 @@ const ProspectDetailPage = () => {
       });
       setOpenPayment(false);
       setPaymentForm({ amount: '', receivedAt: '', method: 'bank_transfer', referenceNumber: '', notes: '' });
-      showOk('Payment recorded.');
+      showOk('Payment saved.');
       loadProspect();
     } catch (err) {
-      showErr(err.response?.data?.message || 'Could not record payment.');
+      showErr(serverReason(err, 'We could not save this payment. Check your internet and try again.'));
     } finally {
       setPaymentBusy(false);
     }
@@ -355,7 +368,7 @@ const ProspectDetailPage = () => {
   // ────────────── Commission agreement
   const submitCommission = async () => {
     if (!commissionForm.value || Number(commissionForm.value) <= 0) {
-      showErr('Enter a valid commission value.');
+      showErr('Enter a commission more than zero.');
       return;
     }
     setCommissionBusy(true);
@@ -369,10 +382,10 @@ const ProspectDetailPage = () => {
         },
       });
       setOpenCommission(false);
-      showOk('Commission agreement updated.');
+      showOk('Commission saved.');
       loadProspect();
     } catch (err) {
-      showErr(err.response?.data?.message || 'Could not update commission.');
+      showErr(serverReason(err, 'We could not save the commission. Try again.'));
     } finally {
       setCommissionBusy(false);
     }
@@ -380,7 +393,7 @@ const ProspectDetailPage = () => {
 
   // ────────────── Write off
   const submitWriteOff = async () => {
-    if (!writeOffReason.trim()) { showErr('Reason is required.'); return; }
+    if (!writeOffReason.trim()) { showErr('Write the reason.'); return; }
     setWriteOffBusy(true);
     try {
       await cpProspectsAPI.updateCommission(id, {
@@ -392,7 +405,7 @@ const ProspectDetailPage = () => {
       showOk('Commission written off.');
       loadProspect();
     } catch (err) {
-      showErr(err.response?.data?.message || 'Could not write off.');
+      showErr(serverReason(err, 'We could not write off this commission. Try again.'));
     } finally {
       setWriteOffBusy(false);
     }
@@ -439,9 +452,9 @@ const ProspectDetailPage = () => {
     return (
       <Box>
         <Button startIcon={<ArrowBack />} onClick={() => navigate('/partner/prospects')} sx={{ mb: 2 }}>
-          Back to Prospects
+          Back to my leads
         </Button>
-        <Alert severity="error">{error || 'Prospect not found.'}</Alert>
+        <Alert severity="error">{error || 'We could not find this lead.'}</Alert>
       </Box>
     );
   }
@@ -449,17 +462,17 @@ const ProspectDetailPage = () => {
   const developerLabel = (() => {
     if (contextType === 'platform') {
       return prospect.developerContext?.partnership?.developerOrg?.name
-        || 'Platform Developer';
+        || 'Developer';
     }
     if (contextType === 'external') {
-      return prospect.developerContext?.externalDeveloper?.name || 'External Developer';
+      return prospect.developerContext?.externalDeveloper?.name || 'Developer';
     }
     return '—';
   })();
 
   const projectLabel = (() => {
     const plat = prospect.project?.platform;
-    if (plat) return typeof plat === 'object' ? plat.name : 'Platform project';
+    if (plat) return typeof plat === 'object' ? plat.name : '—';
     return prospect.project?.external?.name || '—';
   })();
 
@@ -467,22 +480,22 @@ const ProspectDetailPage = () => {
     const a = prospect.assignedAgent;
     if (!a) return '—';
     if (typeof a === 'object') return `${a.firstName || ''} ${a.lastName || ''}`.trim() || a.email || '—';
-    return String(a);
+    return '—';
   })();
 
   return (
     <Box>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-        <IconButton onClick={() => navigate('/partner/prospects')}><ArrowBack /></IconButton>
+        <IconButton aria-label="Back to my leads" onClick={() => navigate('/partner/prospects')}><ArrowBack /></IconButton>
         <Box sx={{ flexGrow: 1 }}>
           <Typography variant="h5" sx={{ fontWeight: 700 }}>
-            {`${prospect.firstName || ''} ${prospect.lastName || ''}`.trim() || 'Prospect'}
+            {`${prospect.firstName || ''} ${prospect.lastName || ''}`.trim() || 'Lead'}
           </Typography>
           <Typography variant="body2" color="text.secondary">
             {prospect.phone} {prospect.email ? `· ${prospect.email}` : ''}
           </Typography>
         </Box>
-        <Tooltip title="Refresh"><IconButton onClick={loadProspect}><Refresh /></IconButton></Tooltip>
+        <Tooltip title="Show latest"><IconButton aria-label="Show latest" onClick={loadProspect}><Refresh /></IconButton></Tooltip>
       </Box>
 
       {snack.ok && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setSnack({ ok: '', err: '' })}>{snack.ok}</Alert>}
@@ -490,9 +503,9 @@ const ProspectDetailPage = () => {
 
       <Paper sx={{ mb: 2 }}>
         <Tabs value={tab} onChange={(e, v) => setTab(v)} variant="scrollable" scrollButtons="auto">
-          <Tab label="Overview" />
-          <Tab label={`Activities (${activities.length})`} />
-          <Tab label="Status & Push" />
+          <Tab label="About" />
+          <Tab label={`Calls and notes (${activities.length})`} />
+          <Tab label="Stage" />
           <Tab label="Commission" />
         </Tabs>
       </Paper>
@@ -507,12 +520,12 @@ const ProspectDetailPage = () => {
             <Grid item xs={12}>
               <Alert severity="success" sx={{ alignItems: 'center' }}>
                 <Typography variant="body1" sx={{ fontWeight: 600 }}>
-                  🎉 This prospect was booked by the developer.
+                  The developer has booked this lead.
                 </Typography>
                 <Typography variant="body2" sx={{ mt: 0.5 }}>
-                  Commission is now accruing. Once the customer has paid 20% of the sale
-                  price, a draft commission invoice will be auto-created — you can review
-                  and submit it from the Commission tab.
+                  You have now earned commission. When the buyer has paid 20% of the flat
+                  price, we make a commission invoice for you. Check it and send it from the
+                  Commission tab.
                 </Typography>
               </Alert>
             </Grid>
@@ -532,9 +545,9 @@ const ProspectDetailPage = () => {
           <Grid item xs={12} md={6}>
             <Card variant="outlined">
               <CardContent>
-                <Typography variant="overline" color="text.secondary">Developer Context</Typography>
+                <Typography variant="overline" color="text.secondary">Developer</Typography>
                 <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.5 }}>
-                  <Chip size="small" label={contextType === 'platform' ? 'Platform' : 'External'}
+                  <Chip size="small" label={contextType === 'platform' ? 'On PropVantage' : 'Other'}
                     color={contextType === 'platform' ? 'primary' : 'default'} />
                   <Typography variant="h6">{developerLabel}</Typography>
                 </Stack>
@@ -545,11 +558,11 @@ const ProspectDetailPage = () => {
           <Grid item xs={12} md={6}>
             <Card variant="outlined">
               <CardContent>
-                <Typography variant="overline" color="text.secondary">Assignment</Typography>
-                <Typography variant="body1" sx={{ mt: 0.5 }}>Agent: {agentLabel}</Typography>
+                <Typography variant="overline" color="text.secondary">Handled by</Typography>
+                <Typography variant="body1" sx={{ mt: 0.5 }}>{agentLabel}</Typography>
                 <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
                   <Chip size="small" label={`Priority: ${prospect.priority || 'Medium'}`} />
-                  <Chip size="small" label={STATUS_LABEL[prospect.status] || prospect.status || 'New'} color={STATUS_COLOR[prospect.status] || 'default'} />
+                  <Chip size="small" label={stageLabel(prospect.status || 'New')} color={STATUS_COLOR[prospect.status] || 'default'} />
                   {/* SP4+ — CP-side prospect score */}
                   <Chip
                     size="small"
@@ -564,7 +577,7 @@ const ProspectDetailPage = () => {
                   {prospect.devScore != null && (
                     <Chip
                       size="small"
-                      label={`Dev: ${Math.round(prospect.devScore)} · ${prospect.devScoreGrade || '—'}`}
+                      label={`Developer's score: ${Math.round(prospect.devScore)}${prospect.devScoreGrade ? ` · ${prospect.devScoreGrade}` : ''}`}
                       variant="outlined"
                       color="info"
                     />
@@ -573,15 +586,15 @@ const ProspectDetailPage = () => {
                 {/* SP4+ — breakdown so the CP can see what's pushing the score up/down */}
                 {prospect.scoreBreakdown && (
                   <Box sx={{ mt: 1.5 }}>
-                    <Typography variant="caption" color="text.secondary">Score breakdown</Typography>
+                    <Typography variant="caption" color="text.secondary">How the score is made</Typography>
                     {[
                       ['Budget', prospect.scoreBreakdown.budgetAlignment],
-                      ['Engagement', prospect.scoreBreakdown.engagementLevel],
-                      ['Timeline', prospect.scoreBreakdown.timelineUrgency],
-                      ['Recency', prospect.scoreBreakdown.recencyFactor],
+                      ['Interest shown', prospect.scoreBreakdown.engagementLevel],
+                      ['How soon they will buy', prospect.scoreBreakdown.timelineUrgency],
+                      ['Last contact', prospect.scoreBreakdown.recencyFactor],
                     ].filter(([, v]) => v && v.rawScore != null).map(([label, v]) => (
                       <Typography key={label} variant="caption" sx={{ display: 'block' }}>
-                        <strong>{label}:</strong> {v.rawScore}/100 — {v.reasoning}
+                        <strong>{label}:</strong> {v.rawScore} out of 100{v.reasoning ? ` — ${v.reasoning}` : ''}
                       </Typography>
                     ))}
                   </Box>
@@ -592,7 +605,7 @@ const ProspectDetailPage = () => {
           <Grid item xs={12} md={6}>
             <Card variant="outlined">
               <CardContent>
-                <Typography variant="overline" color="text.secondary">Budget & Requirements</Typography>
+                <Typography variant="overline" color="text.secondary">Budget and what they want</Typography>
                 {prospect.budget && (
                   <Typography variant="body2" sx={{ mt: 0.5 }}>
                     Budget: {fmtMoney(prospect.budget.min, prospect.budget.currency || 'INR')}
@@ -607,22 +620,22 @@ const ProspectDetailPage = () => {
                   const rows = [];
                   if (r.timeline) {
                     const TIMELINE_LABELS = {
-                      'immediate': 'Immediate',
+                      'immediate': 'Right away',
                       '1-3_months': '1–3 months',
                       '3-6_months': '3–6 months',
                       '6-12_months': '6–12 months',
-                      '12+_months': '12+ months',
+                      '12+_months': 'After 12 months',
                     };
-                    rows.push(['Timeline', TIMELINE_LABELS[r.timeline] || r.timeline]);
+                    rows.push(['When they want to buy', TIMELINE_LABELS[r.timeline] || NOT_SET]);
                   }
-                  if (r.unitType) rows.push(['Unit Type', r.unitType]);
+                  if (r.unitType) rows.push(['Flat type', r.unitType]);
                   if (r.floor?.preference && r.floor.preference !== 'any') {
-                    const FLOOR_LABELS = { low: 'Low', medium: 'Medium', high: 'High' };
-                    rows.push(['Floor Preference', FLOOR_LABELS[r.floor.preference] || r.floor.preference]);
+                    const FLOOR_LABELS = { low: 'Lower floors', medium: 'Middle floors', high: 'Higher floors' };
+                    rows.push(['Floor', FLOOR_LABELS[r.floor.preference] || NOT_SET]);
                   }
                   if (r.facing && r.facing !== 'Any') rows.push(['Facing', r.facing]);
                   if (Array.isArray(r.amenities) && r.amenities.length) {
-                    rows.push(['Amenities', r.amenities.join(', ')]);
+                    rows.push(['Things they want', r.amenities.join(', ')]);
                   }
                   if (!rows.length && !r.specialRequirements) return null;
                   return (
@@ -634,7 +647,7 @@ const ProspectDetailPage = () => {
                       ))}
                       {r.specialRequirements && (
                         <Typography variant="body2" sx={{ mt: 0.5, whiteSpace: 'pre-wrap' }}>
-                          <strong>Special:</strong> {r.specialRequirements}
+                          <strong>Also asked for:</strong> {r.specialRequirements}
                         </Typography>
                       )}
                     </Box>
@@ -653,16 +666,16 @@ const ProspectDetailPage = () => {
           <Grid item xs={12}>
             <Card variant="outlined">
               <CardContent>
-                <Typography variant="overline" color="text.secondary">Status Timeline</Typography>
+                <Typography variant="overline" color="text.secondary">Stage changes</Typography>
                 {statusChanges.length === 0 ? (
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                    No status changes yet.
+                    The stage has not changed yet.
                   </Typography>
                 ) : (
                   <Stack spacing={1} sx={{ mt: 1 }}>
                     {statusChanges.map((s, idx) => (
                       <Box key={idx} sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                        <Chip size="small" label={s.statusTo || s.status || '—'} />
+                        <Chip size="small" label={stageLabel(s.statusTo || s.status)} />
                         <Typography variant="caption" color="text.secondary">
                           {fmtDateTime(s.at)}
                         </Typography>
@@ -682,18 +695,18 @@ const ProspectDetailPage = () => {
         <Box>
           <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
             <Button variant="contained" startIcon={<Add />} onClick={() => setOpenActivity(true)}>
-              Log Activity
+              Add call or note
             </Button>
           </Box>
           {sortedActivities.length === 0 ? (
-            <Alert severity="info">No activities yet.</Alert>
+            <Alert severity="info">Nothing here yet. Add your first call or note.</Alert>
           ) : (
             <Stack spacing={1.5}>
               {sortedActivities.map((a, idx) => (
                 <Card key={idx} variant="outlined">
                   <CardContent sx={{ py: 1.5 }}>
                     <Stack direction="row" spacing={1} alignItems="center">
-                      <Chip size="small" label={a.type || 'activity'} />
+                      <Chip size="small" label={ACTIVITY_LABEL[a.type] || 'Note'} />
                       <Typography variant="caption" color="text.secondary">
                         {fmtDateTime(a.at)}
                       </Typography>
@@ -705,7 +718,7 @@ const ProspectDetailPage = () => {
                     )}
                     {a.followUpDate && (
                       <Typography variant="caption" color="primary" sx={{ display: 'block', mt: 0.5 }}>
-                        Follow-up: {fmtDateTime(a.followUpDate)} ({a.followUpType || 'call'})
+                        Follow-up: {fmtDateTime(a.followUpDate)} ({FOLLOW_UP_LABEL[a.followUpType] || 'Call'})
                       </Typography>
                     )}
                   </CardContent>
@@ -722,17 +735,17 @@ const ProspectDetailPage = () => {
           {contextType === 'external' && (
             <Card variant="outlined" sx={{ mb: 2 }}>
               <CardContent>
-                <Typography variant="overline" color="text.secondary">Off-platform pipeline</Typography>
+                <Typography variant="overline" color="text.secondary">Stage</Typography>
                 <Typography variant="body2" sx={{ mt: 1, mb: 2 }}>
-                  This prospect is tracked off-platform. You manage status directly.
+                  This developer is not on PropVantage, so you change the stage yourself.
                 </Typography>
                 <Stack direction="row" spacing={1}>
                   <Button variant="contained" startIcon={<Edit />} onClick={() => setOpenExternalStatus(true)}>
-                    Update Status
+                    Change stage
                   </Button>
                   <Button variant="outlined" startIcon={<Send />}
                     onClick={() => navigate('/partner/external-developers')}>
-                    Invite developer to platform
+                    Invite the developer to PropVantage
                   </Button>
                 </Stack>
               </CardContent>
@@ -742,12 +755,12 @@ const ProspectDetailPage = () => {
           {contextType === 'platform' && !pushed && (
             <Card variant="outlined" sx={{ mb: 2 }}>
               <CardContent>
-                <Typography variant="overline" color="text.secondary">Ready to push</Typography>
+                <Typography variant="overline" color="text.secondary">Send to the developer</Typography>
                 <Typography variant="body2" sx={{ mt: 1, mb: 2 }}>
-                  Push this prospect to the developer to register it as a lead in their CRM.
+                  Send this lead to the developer so it is recorded in your name.
                 </Typography>
                 <Button variant="contained" startIcon={<Send />} onClick={handlePush} disabled={pushBusy}>
-                  {pushBusy ? 'Pushing…' : 'Push to Developer'}
+                  {pushBusy ? 'Sending…' : 'Send to developer'}
                 </Button>
               </CardContent>
             </Card>
@@ -756,12 +769,12 @@ const ProspectDetailPage = () => {
           {contextType === 'platform' && pushed && (
             <>
               <Alert severity="info" sx={{ mb: 2 }}>
-                Pushed to{' '}
+                Sent to{' '}
                 <strong>
                   {prospect.developerContext?.partnership?.developerOrg?.name || 'Developer'}
                 </strong>
-                {' — Lead status: '}
-                <strong>{pushedLead?.status || prospect.pushedToLead?.status || '—'}</strong>
+                {'. Stage with the developer: '}
+                <strong>{stageLabel(pushedLead?.status || prospect.pushedToLead?.status)}</strong>
                 {prospect.pushedAt && ` · ${fmtDateTime(prospect.pushedAt)}`}
               </Alert>
 
@@ -770,22 +783,22 @@ const ProspectDetailPage = () => {
                   action={
                     <Button color="inherit" size="small" startIcon={<Cancel />}
                       onClick={handleWithdraw} disabled={withdrawBusy}>
-                      {withdrawBusy ? 'Withdrawing…' : 'Withdraw'}
+                      {withdrawBusy ? 'Taking back…' : 'Take back'}
                     </Button>
                   }
                 >
-                  Status change proposed: <strong>{proposed.status}</strong> — pending developer review.
-                  {proposed.note && <Box sx={{ mt: 1 }}>Note: {proposed.note}</Box>}
+                  You asked to move this lead to <strong>{stageLabel(proposed.status)}</strong>. Waiting for the developer.
+                  {proposed.note && <Box sx={{ mt: 1 }}>Your note: {proposed.note}</Box>}
                 </Alert>
               ) : (
                 <Card variant="outlined">
                   <CardContent>
-                    <Typography variant="overline" color="text.secondary">Propose status change</Typography>
+                    <Typography variant="overline" color="text.secondary">Change the stage</Typography>
                     <Typography variant="body2" sx={{ mt: 1, mb: 2 }}>
-                      Send a status-change proposal to the developer for review.
+                      The developer decides the stage. Ask them to change it.
                     </Typography>
                     <Button variant="contained" startIcon={<Edit />} onClick={() => setOpenStatus(true)}>
-                      Propose Status Change
+                      Ask to change stage
                     </Button>
                   </CardContent>
                 </Card>
@@ -814,16 +827,17 @@ const ProspectDetailPage = () => {
                 <CardContent>
                   <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
                     <Typography variant="overline" color="text.secondary">
-                      Developer-side commission position
+                      What the developer has entered
                     </Typography>
                     <Chip
                       size="small"
                       label={
-                        reconciliation.status === 'matched' ? 'Matched' :
-                        reconciliation.status === 'mismatched' ? `Mismatched (₹${Math.abs(Number(reconciliation.discrepancy || 0)).toLocaleString('en-IN')})` :
-                        reconciliation.status === 'cp_only' ? 'CP-only (no dev record yet)' :
-                        reconciliation.status === 'dev_only' ? 'Dev-only (no CP ledger)' :
-                        reconciliation.status || 'Unknown'
+                        reconciliation.status === 'matched' ? 'Matches your numbers' :
+                        reconciliation.status === 'mismatched' ? `Differs by ₹${Math.abs(Number(reconciliation.discrepancy || 0)).toLocaleString('en-IN')}` :
+                        reconciliation.status === 'cp_only' ? 'Only in your books' :
+                        reconciliation.status === 'dev_only' ? 'Only with the developer' :
+                        reconciliation.status === 'pending_trigger' ? 'Not booked yet' :
+                        'Nothing entered yet'
                       }
                       color={
                         reconciliation.status === 'matched' ? 'success' :
@@ -835,25 +849,25 @@ const ProspectDetailPage = () => {
                   {reconciliation.devRecord ? (
                     <Grid container spacing={2} sx={{ mt: 0.5 }}>
                       <Grid item xs={6} sm={3}>
-                        <Typography variant="caption" color="text.secondary">Dev expected</Typography>
+                        <Typography variant="caption" color="text.secondary">Developer expects to pay</Typography>
                         <Typography variant="body1" fontWeight={600}>
                           {fmtMoney(reconciliation.devRecord.expected || reconciliation.devRecord.grossAmount || 0, 'INR')}
                         </Typography>
                       </Grid>
                       <Grid item xs={6} sm={3}>
-                        <Typography variant="caption" color="text.secondary">Dev paid</Typography>
+                        <Typography variant="caption" color="text.secondary">Developer has paid</Typography>
                         <Typography variant="body1" fontWeight={600}>
                           {fmtMoney(reconciliation.devRecord.paid || reconciliation.devRecord.paidAmount || 0, 'INR')}
                         </Typography>
                       </Grid>
                       <Grid item xs={6} sm={3}>
-                        <Typography variant="caption" color="text.secondary">Your expected</Typography>
+                        <Typography variant="caption" color="text.secondary">You expect</Typography>
                         <Typography variant="body1" fontWeight={600}>
                           {fmtMoney(reconciliation.cpLedger?.expected || expected || 0, commissionCcy)}
                         </Typography>
                       </Grid>
                       <Grid item xs={6} sm={3}>
-                        <Typography variant="caption" color="text.secondary">Your received</Typography>
+                        <Typography variant="caption" color="text.secondary">You received</Typography>
                         <Typography variant="body1" fontWeight={600}>
                           {fmtMoney(reconciliation.cpLedger?.received || totalReceived || 0, commissionCcy)}
                         </Typography>
@@ -861,8 +875,8 @@ const ProspectDetailPage = () => {
                     </Grid>
                   ) : (
                     <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                      The developer hasn't recorded a commission record for this booking yet.
-                      Your local ledger below is your own working record.
+                      The developer has not entered any commission for this booking yet.
+                      The numbers below are your own.
                     </Typography>
                   )}
                   {reconciliation.explanation && (
@@ -875,7 +889,7 @@ const ProspectDetailPage = () => {
                     sx={{ mt: 1 }}
                     onClick={() => navigate(`/partner/commission/reconciliation?prospectId=${id}`)}
                   >
-                    View full reconciliation →
+                    Check commission with developers
                   </Button>
                 </CardContent>
               </Card>
@@ -886,7 +900,7 @@ const ProspectDetailPage = () => {
             <Card variant="outlined">
               <CardContent>
                 <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
-                  <Typography variant="overline" color="text.secondary">Commission Agreement</Typography>
+                  <Typography variant="overline" color="text.secondary">Agreed commission</Typography>
                   <Button size="small" startIcon={<Edit />} onClick={() => setOpenCommission(true)}>
                     {prospect.commissionAgreement ? 'Edit' : 'Set'}
                   </Button>
@@ -894,10 +908,10 @@ const ProspectDetailPage = () => {
                 {prospect.commissionAgreement ? (
                   <>
                     <Typography variant="body2">
-                      Type: <strong>{prospect.commissionAgreement.type}</strong>
+                      Commission is: <strong>{COMMISSION_TYPE_LABEL[prospect.commissionAgreement.type] || 'Not set'}</strong>
                     </Typography>
                     <Typography variant="body2">
-                      Value: <strong>
+                      How much: <strong>
                         {prospect.commissionAgreement.type === 'percentage'
                           ? `${prospect.commissionAgreement.value}%`
                           : fmtMoney(prospect.commissionAgreement.value, prospect.commissionAgreement.currency || 'INR')}
@@ -911,7 +925,7 @@ const ProspectDetailPage = () => {
                   </>
                 ) : (
                   <Typography variant="body2" color="text.secondary">
-                    No commission agreement set yet.
+                    No commission agreed yet. Set it here.
                   </Typography>
                 )}
               </CardContent>
@@ -935,17 +949,17 @@ const ProspectDetailPage = () => {
                     }
                     setOpenBooking(true);
                   }}>
-                    {prospect.booking ? 'Edit' : 'Record'}
+                    {prospect.booking ? 'Edit' : 'Enter booking'}
                   </Button>
                 </Stack>
                 {prospect.booking ? (
                   <>
                     <Typography variant="body2">Booked: {fmtDate(prospect.booking.bookedAt)}</Typography>
                     {prospect.booking.unitInfo && (
-                      <Typography variant="body2">Unit: {prospect.booking.unitInfo}</Typography>
+                      <Typography variant="body2">Flat: {prospect.booking.unitInfo}</Typography>
                     )}
                     <Typography variant="body2">
-                      Sale Price: <strong>{fmtMoney(prospect.booking.salePrice, prospect.booking.currency || 'INR')}</strong>
+                      Flat price: <strong>{fmtMoney(prospect.booking.salePrice, prospect.booking.currency || 'INR')}</strong>
                     </Typography>
                     {prospect.booking.notes && (
                       <Typography variant="caption" color="text.secondary">{prospect.booking.notes}</Typography>
@@ -953,7 +967,7 @@ const ProspectDetailPage = () => {
                   </>
                 ) : (
                   <Typography variant="body2" color="text.secondary">
-                    No booking recorded yet.
+                    No booking yet.
                   </Typography>
                 )}
               </CardContent>
@@ -964,8 +978,8 @@ const ProspectDetailPage = () => {
             <Card variant="outlined">
               <CardContent>
                 <Stack direction="row" justifyContent="space-between" alignItems="center">
-                  <Typography variant="overline" color="text.secondary">Commission Summary</Typography>
-                  <Chip size="small" label={commissionStatus} color={COMMISSION_COLOR[commissionStatus] || 'default'} />
+                  <Typography variant="overline" color="text.secondary">Commission so far</Typography>
+                  <Chip size="small" label={COMMISSION_LABEL[commissionStatus] || 'Not set'} color={COMMISSION_COLOR[commissionStatus] || 'default'} />
                 </Stack>
                 <Grid container spacing={2} sx={{ mt: 0.5 }}>
                   <Grid item xs={12} sm={4}>
@@ -977,7 +991,7 @@ const ProspectDetailPage = () => {
                     <Typography variant="h6">{fmtMoney(totalReceived, commissionCcy)}</Typography>
                   </Grid>
                   <Grid item xs={12} sm={4}>
-                    <Typography variant="caption" color="text.secondary">Balance</Typography>
+                    <Typography variant="caption" color="text.secondary">Still to come</Typography>
                     <Typography variant="h6">{fmtMoney(balance, commissionCcy)}</Typography>
                   </Grid>
                 </Grid>
@@ -994,31 +1008,31 @@ const ProspectDetailPage = () => {
             <Card variant="outlined">
               <CardContent>
                 <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
-                  <Typography variant="overline" color="text.secondary">Payments Ledger</Typography>
+                  <Typography variant="overline" color="text.secondary">Commission payments received</Typography>
                   <Stack direction="row" spacing={1}>
                     {canWriteOff && commissionStatus !== 'paid' && commissionStatus !== 'written_off' && (
                       <Button size="small" color="error" startIcon={<MoneyOff />}
                         onClick={() => setOpenWriteOff(true)}>
-                        Write Off
+                        Write off
                       </Button>
                     )}
                     <Button size="small" variant="contained" startIcon={<Add />}
                       onClick={() => setOpenPayment(true)}
                       disabled={commissionStatus === 'written_off'}>
-                      Record Payment
+                      Enter payment
                     </Button>
                   </Stack>
                 </Stack>
                 {payments.length === 0 ? (
-                  <Typography variant="body2" color="text.secondary">No payments recorded.</Typography>
+                  <Typography variant="body2" color="text.secondary">No payments yet.</Typography>
                 ) : (
                   <Table size="small">
                     <TableHead>
                       <TableRow>
                         <TableCell>Amount</TableCell>
                         <TableCell>Received</TableCell>
-                        <TableCell>Method</TableCell>
-                        <TableCell>Reference</TableCell>
+                        <TableCell>Paid by</TableCell>
+                        <TableCell>Reference no.</TableCell>
                         <TableCell>Notes</TableCell>
                       </TableRow>
                     </TableHead>
@@ -1027,7 +1041,7 @@ const ProspectDetailPage = () => {
                         <TableRow key={idx}>
                           <TableCell>{fmtMoney(p.amount, commissionCcy)}</TableCell>
                           <TableCell>{fmtDate(p.receivedAt)}</TableCell>
-                          <TableCell>{p.method || '—'}</TableCell>
+                          <TableCell>{METHOD_LABEL[p.method] || '—'}</TableCell>
                           <TableCell>{p.referenceNumber || '—'}</TableCell>
                           <TableCell>{p.notes || '—'}</TableCell>
                         </TableRow>
@@ -1049,9 +1063,9 @@ const ProspectDetailPage = () => {
 
       {/* Log Activity dialog */}
       <Dialog open={openActivity} onClose={() => !activityBusy && setOpenActivity(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Log Activity</DialogTitle>
+        <DialogTitle>Add call or note</DialogTitle>
         <DialogContent dividers>
-          <TextField select fullWidth size="small" label="Type" sx={{ mb: 2 }}
+          <TextField select fullWidth size="small" label="What happened" sx={{ mb: 2 }}
             value={activityForm.type} onChange={(e) => setActivityForm((f) => ({ ...f, type: e.target.value }))}>
             {ACTIVITY_TYPES.map((t) => <MenuItem key={t.value} value={t.value}>{t.label}</MenuItem>)}
           </TextField>
@@ -1063,10 +1077,10 @@ const ProspectDetailPage = () => {
                 InputLabelProps={{ shrink: true }}
                 value={activityForm.followUpDate}
                 onChange={(e) => setActivityForm((f) => ({ ...f, followUpDate: e.target.value }))} />
-              <TextField select fullWidth size="small" label="Follow-up type"
+              <TextField select fullWidth size="small" label="Follow-up by"
                 value={activityForm.followUpType}
                 onChange={(e) => setActivityForm((f) => ({ ...f, followUpType: e.target.value }))}>
-                {FOLLOW_UP_TYPES.map((t) => <MenuItem key={t} value={t}>{t}</MenuItem>)}
+                {FOLLOW_UP_TYPES.map((t) => <MenuItem key={t} value={t}>{FOLLOW_UP_LABEL[t] || t}</MenuItem>)}
               </TextField>
             </Stack>
           )}
@@ -1074,35 +1088,35 @@ const ProspectDetailPage = () => {
         <DialogActions sx={{ px: 3, py: 2 }}>
           <Button onClick={() => setOpenActivity(false)} disabled={activityBusy}>Cancel</Button>
           <Button variant="contained" onClick={submitActivity} disabled={activityBusy}>
-            {activityBusy ? 'Saving…' : 'Save'}
+            {activityBusy ? 'Saving…' : 'Save note'}
           </Button>
         </DialogActions>
       </Dialog>
 
       {/* Propose Status dialog */}
       <Dialog open={openStatus} onClose={() => !statusBusy && setOpenStatus(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Propose Status Change</DialogTitle>
+        <DialogTitle>Ask to change stage</DialogTitle>
         <DialogContent dividers>
-          <TextField select fullWidth size="small" required label="New status" sx={{ mb: 2 }}
+          <TextField select fullWidth size="small" required label="New stage" sx={{ mb: 2 }}
             value={statusForm.status} onChange={(e) => setStatusForm((f) => ({ ...f, status: e.target.value }))}>
             {PROSPECT_STATUSES.map((s) => <MenuItem key={s.value} value={s.value}>{s.label}</MenuItem>)}
           </TextField>
-          <TextField fullWidth size="small" multiline minRows={3} label="Note for developer"
+          <TextField fullWidth size="small" multiline minRows={3} label="Note for the developer"
             value={statusForm.note} onChange={(e) => setStatusForm((f) => ({ ...f, note: e.target.value }))} />
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
           <Button onClick={() => setOpenStatus(false)} disabled={statusBusy}>Cancel</Button>
           <Button variant="contained" onClick={submitProposeStatus} disabled={statusBusy}>
-            {statusBusy ? 'Sending…' : 'Send Proposal'}
+            {statusBusy ? 'Sending…' : 'Send request'}
           </Button>
         </DialogActions>
       </Dialog>
 
       {/* External status update */}
       <Dialog open={openExternalStatus} onClose={() => !externalStatusBusy && setOpenExternalStatus(false)} maxWidth="xs" fullWidth>
-        <DialogTitle>Update Status</DialogTitle>
+        <DialogTitle>Change stage</DialogTitle>
         <DialogContent dividers>
-          <TextField select fullWidth size="small" required label="Status"
+          <TextField select fullWidth size="small" required label="Stage"
             value={externalStatusVal} onChange={(e) => setExternalStatusVal(e.target.value)}>
             {PROSPECT_STATUSES.map((s) => <MenuItem key={s.value} value={s.value}>{s.label}</MenuItem>)}
           </TextField>
@@ -1110,29 +1124,29 @@ const ProspectDetailPage = () => {
         <DialogActions sx={{ px: 3, py: 2 }}>
           <Button onClick={() => setOpenExternalStatus(false)} disabled={externalStatusBusy}>Cancel</Button>
           <Button variant="contained" onClick={submitExternalStatus} disabled={externalStatusBusy}>
-            {externalStatusBusy ? 'Saving…' : 'Save'}
+            {externalStatusBusy ? 'Saving…' : 'Save stage'}
           </Button>
         </DialogActions>
       </Dialog>
 
       {/* Booking dialog */}
       <Dialog open={openBooking} onClose={() => !bookingBusy && setOpenBooking(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>{prospect.booking ? 'Edit Booking' : 'Record Booking'}</DialogTitle>
+        <DialogTitle>{prospect.booking ? 'Edit booking' : 'Enter booking'}</DialogTitle>
         <DialogContent dividers>
           <Grid container spacing={2}>
             <Grid item xs={12} sm={6}>
-              <TextField fullWidth size="small" required type="date" label="Booked At"
+              <TextField fullWidth size="small" required type="date" label="Booking date"
                 InputLabelProps={{ shrink: true }}
                 value={bookingForm.bookedAt}
                 onChange={(e) => setBookingForm((f) => ({ ...f, bookedAt: e.target.value }))} />
             </Grid>
             <Grid item xs={12} sm={6}>
-              <TextField fullWidth size="small" label="Unit Info"
+              <TextField fullWidth size="small" label="Flat (tower, number)"
                 value={bookingForm.unitInfo}
                 onChange={(e) => setBookingForm((f) => ({ ...f, unitInfo: e.target.value }))} />
             </Grid>
             <Grid item xs={8}>
-              <TextField fullWidth size="small" required type="number" label="Sale Price"
+              <TextField fullWidth size="small" required type="number" label="Flat price"
                 value={bookingForm.salePrice}
                 onChange={(e) => setBookingForm((f) => ({ ...f, salePrice: e.target.value }))} />
             </Grid>
@@ -1151,14 +1165,14 @@ const ProspectDetailPage = () => {
         <DialogActions sx={{ px: 3, py: 2 }}>
           <Button onClick={() => setOpenBooking(false)} disabled={bookingBusy}>Cancel</Button>
           <Button variant="contained" onClick={submitBooking} disabled={bookingBusy}>
-            {bookingBusy ? 'Saving…' : 'Save Booking'}
+            {bookingBusy ? 'Saving…' : 'Save booking'}
           </Button>
         </DialogActions>
       </Dialog>
 
       {/* Payment dialog */}
       <Dialog open={openPayment} onClose={() => !paymentBusy && setOpenPayment(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Record Payment</DialogTitle>
+        <DialogTitle>Enter payment</DialogTitle>
         <DialogContent dividers>
           <Grid container spacing={2}>
             <Grid item xs={6}>
@@ -1167,20 +1181,20 @@ const ProspectDetailPage = () => {
                 onChange={(e) => setPaymentForm((f) => ({ ...f, amount: e.target.value }))} />
             </Grid>
             <Grid item xs={6}>
-              <TextField fullWidth size="small" required type="date" label="Received At"
+              <TextField fullWidth size="small" required type="date" label="Date received"
                 InputLabelProps={{ shrink: true }}
                 value={paymentForm.receivedAt}
                 onChange={(e) => setPaymentForm((f) => ({ ...f, receivedAt: e.target.value }))} />
             </Grid>
             <Grid item xs={6}>
-              <TextField select fullWidth size="small" label="Method"
+              <TextField select fullWidth size="small" label="Paid by"
                 value={paymentForm.method}
                 onChange={(e) => setPaymentForm((f) => ({ ...f, method: e.target.value }))}>
-                {PAYMENT_METHODS.map((m) => <MenuItem key={m} value={m}>{m}</MenuItem>)}
+                {PAYMENT_METHODS.map((m) => <MenuItem key={m} value={m}>{METHOD_LABEL[m] || m}</MenuItem>)}
               </TextField>
             </Grid>
             <Grid item xs={6}>
-              <TextField fullWidth size="small" label="Reference Number"
+              <TextField fullWidth size="small" label="Reference no."
                 value={paymentForm.referenceNumber}
                 onChange={(e) => setPaymentForm((f) => ({ ...f, referenceNumber: e.target.value }))} />
             </Grid>
@@ -1194,23 +1208,23 @@ const ProspectDetailPage = () => {
         <DialogActions sx={{ px: 3, py: 2 }}>
           <Button onClick={() => setOpenPayment(false)} disabled={paymentBusy}>Cancel</Button>
           <Button variant="contained" onClick={submitPayment} disabled={paymentBusy}>
-            {paymentBusy ? 'Saving…' : 'Save Payment'}
+            {paymentBusy ? 'Saving…' : 'Save payment'}
           </Button>
         </DialogActions>
       </Dialog>
 
       {/* Commission agreement dialog */}
       <Dialog open={openCommission} onClose={() => !commissionBusy && setOpenCommission(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Commission Agreement</DialogTitle>
+        <DialogTitle>Agreed commission</DialogTitle>
         <DialogContent dividers>
           <RadioGroup row value={commissionForm.type}
             onChange={(e) => setCommissionForm((f) => ({ ...f, type: e.target.value }))} sx={{ mb: 1 }}>
-            <FormControlLabel value="percentage" control={<Radio />} label="Percentage" />
-            <FormControlLabel value="flat" control={<Radio />} label="Flat" />
+            <FormControlLabel value="percentage" control={<Radio />} label="A percent of the flat price" />
+            <FormControlLabel value="flat" control={<Radio />} label="A fixed amount" />
           </RadioGroup>
           <Grid container spacing={2}>
             <Grid item xs={8}>
-              <TextField fullWidth size="small" required type="number" label="Value"
+              <TextField fullWidth size="small" required type="number" label={commissionForm.type === 'percentage' ? 'Percent' : 'Amount'}
                 value={commissionForm.value}
                 onChange={(e) => setCommissionForm((f) => ({ ...f, value: e.target.value }))} />
             </Grid>
@@ -1230,17 +1244,17 @@ const ProspectDetailPage = () => {
         <DialogActions sx={{ px: 3, py: 2 }}>
           <Button onClick={() => setOpenCommission(false)} disabled={commissionBusy}>Cancel</Button>
           <Button variant="contained" onClick={submitCommission} disabled={commissionBusy}>
-            {commissionBusy ? 'Saving…' : 'Save'}
+            {commissionBusy ? 'Saving…' : 'Save commission'}
           </Button>
         </DialogActions>
       </Dialog>
 
       {/* Write-off dialog */}
       <Dialog open={openWriteOff} onClose={() => !writeOffBusy && setOpenWriteOff(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Write Off Commission</DialogTitle>
+        <DialogTitle>Write off commission</DialogTitle>
         <DialogContent dividers>
           <Alert severity="warning" sx={{ mb: 2 }}>
-            This marks the commission as written off. The action is logged for audit.
+            Use this when the rest of this commission will not be paid. We keep a note of who did this.
           </Alert>
           <TextField fullWidth multiline minRows={3} required label="Reason"
             value={writeOffReason} onChange={(e) => setWriteOffReason(e.target.value)} />
@@ -1248,7 +1262,7 @@ const ProspectDetailPage = () => {
         <DialogActions sx={{ px: 3, py: 2 }}>
           <Button onClick={() => setOpenWriteOff(false)} disabled={writeOffBusy}>Cancel</Button>
           <Button variant="contained" color="error" onClick={submitWriteOff} disabled={writeOffBusy}>
-            {writeOffBusy ? 'Writing off…' : 'Confirm Write-Off'}
+            {writeOffBusy ? 'Saving…' : 'Write off commission'}
           </Button>
         </DialogActions>
       </Dialog>

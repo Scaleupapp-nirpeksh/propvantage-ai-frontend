@@ -37,6 +37,7 @@ import {
   MonetizationOn,
 } from '@mui/icons-material';
 import { pricingAPI } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 
 // Utility
 const formatCurrency = (amount) => {
@@ -94,7 +95,7 @@ const CostSheetGenerator = ({ unitId, unitData, projectData, onCostSheetGenerate
       }
     } catch (err) {
       console.error('Error generating cost sheet:', err);
-      setError(err.response?.data?.message || 'Failed to generate cost sheet. Please try again.');
+      setError(serverReason(err, 'We could not make the cost sheet. Check your internet and try again.'));
     } finally {
       setLoading(false);
     }
@@ -123,10 +124,10 @@ const CostSheetGenerator = ({ unitId, unitData, projectData, onCostSheetGenerate
       <Box>
         {/* Unit & Project Info */}
         <Box sx={{ mb: 3, p: 2, bgcolor: 'primary.50', borderRadius: 1 }}>
-          <Typography variant="subtitle2" color="primary" gutterBottom>Unit Details</Typography>
+          <Typography variant="subtitle2" color="primary" gutterBottom>Flat details</Typography>
           <Grid container spacing={2}>
             <Grid item xs={6} md={3}>
-              <Typography variant="caption" color="text.secondary">Unit</Typography>
+              <Typography variant="caption" color="text.secondary">Flat no.</Typography>
               <Typography variant="body2" fontWeight={600}>{unit.unitNumber || unitData?.unitNumber || '-'}</Typography>
             </Grid>
             <Grid item xs={6} md={3}>
@@ -149,7 +150,7 @@ const CostSheetGenerator = ({ unitId, unitData, projectData, onCostSheetGenerate
           <Table size="small">
             <TableHead>
               <TableRow sx={{ bgcolor: 'grey.100' }}>
-                <TableCell sx={{ fontWeight: 700 }}>Description</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>Item</TableCell>
                 <TableCell align="right" sx={{ fontWeight: 700 }}>Amount</TableCell>
               </TableRow>
             </TableHead>
@@ -190,7 +191,7 @@ const CostSheetGenerator = ({ unitId, unitData, projectData, onCostSheetGenerate
               {/* Final Payable Amount */}
               <TableRow sx={{ bgcolor: 'primary.main' }}>
                 <TableCell sx={{ fontWeight: 700, color: 'white', fontSize: '1rem' }}>
-                  Final Payable Amount
+                  Total to pay
                 </TableCell>
                 <TableCell align="right" sx={{ fontWeight: 700, color: 'white', fontSize: '1rem' }}>
                   {formatCurrency(finalAmount)}
@@ -209,17 +210,17 @@ const CostSheetGenerator = ({ unitId, unitData, projectData, onCostSheetGenerate
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
           <Typography variant="h6" sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Receipt color="primary" />
-            Cost Sheet {costSheet ? '' : 'Generator'}
+            Cost sheet
           </Typography>
           <Box sx={{ display: 'flex', gap: 1 }}>
             {costSheet && (
               <>
-                <Tooltip title="Print Cost Sheet">
+                <Tooltip title="Print cost sheet">
                   <IconButton size="small" onClick={handlePrint}><Print /></IconButton>
                 </Tooltip>
               </>
             )}
-            <Tooltip title="Regenerate">
+            <Tooltip title="Make again">
               <IconButton size="small" onClick={generateCostSheet} disabled={loading}>
                 <Refresh />
               </IconButton>
@@ -235,11 +236,11 @@ const CostSheetGenerator = ({ unitId, unitData, projectData, onCostSheetGenerate
                 <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
                   <FormControlLabel
                     control={<Switch checked={options.includeStampDuty} onChange={(e) => setOptions((p) => ({ ...p, includeStampDuty: e.target.checked }))} />}
-                    label="Include Stamp Duty"
+                    label="Add stamp duty"
                   />
                   <FormControlLabel
                     control={<Switch checked={options.includeRegistrationFee} onChange={(e) => setOptions((p) => ({ ...p, includeRegistrationFee: e.target.checked }))} />}
-                    label="Include Registration Fee"
+                    label="Add registration fee"
                   />
                 </Box>
               </Grid>
@@ -251,13 +252,13 @@ const CostSheetGenerator = ({ unitId, unitData, projectData, onCostSheetGenerate
                   startIcon={showDiscounts ? <ExpandLess /> : <ExpandMore />}
                   onClick={() => setShowDiscounts(!showDiscounts)}
                 >
-                  {showDiscounts ? 'Hide Discounts' : 'Add Discounts'}
+                  {showDiscounts ? 'Hide discounts' : 'Add a discount'}
                 </Button>
                 <Collapse in={showDiscounts}>
                   <Grid container spacing={2} sx={{ mt: 1 }}>
                     <Grid item xs={6}>
                       <TextField
-                        label="Negotiated Discount"
+                        label="Discount agreed with buyer"
                         type="number"
                         size="small"
                         fullWidth
@@ -268,7 +269,7 @@ const CostSheetGenerator = ({ unitId, unitData, projectData, onCostSheetGenerate
                     </Grid>
                     <Grid item xs={6}>
                       <TextField
-                        label="Early Bird Discount"
+                        label="Early booking discount"
                         type="number"
                         size="small"
                         fullWidth
@@ -290,7 +291,7 @@ const CostSheetGenerator = ({ unitId, unitData, projectData, onCostSheetGenerate
               disabled={loading || !unitId}
               sx={{ mt: 2 }}
             >
-              {loading ? 'Generating...' : 'Generate Cost Sheet'}
+              {loading ? 'Making cost sheet...' : 'Make cost sheet'}
             </Button>
           </Box>
         )}
@@ -315,7 +316,7 @@ const CostSheetGenerator = ({ unitId, unitData, projectData, onCostSheetGenerate
         {/* Empty State */}
         {!loading && !costSheet && !error && !embedded && (
           <Alert severity="info">
-            Configure options above and click "Generate Cost Sheet" to view the pricing breakdown for this unit.
+            Choose what to add, then press "Make cost sheet" to see the full price of this flat.
           </Alert>
         )}
       </CardContent>

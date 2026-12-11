@@ -53,11 +53,12 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { pricingAPI, projectAPI } from '../../services/api';
 import { useProjectContext } from '../../context/ProjectContext';
+import { serverReason } from '../../utils/plainError';
 
 const formatCurrency = (amount) => {
   if (!amount && amount !== 0) return '₹0';
-  if (amount >= 10000000) return `₹${(amount / 10000000).toFixed(1)}Cr`;
-  if (amount >= 100000) return `₹${(amount / 100000).toFixed(1)}L`;
+  if (amount >= 10000000) return `₹${(amount / 10000000).toFixed(1)} Cr`;
+  if (amount >= 100000) return `₹${(amount / 100000).toFixed(1)} lakh`;
   if (amount >= 1000) return `₹${(amount / 1000).toFixed(1)}K`;
   return `₹${amount?.toLocaleString() || 0}`;
 };
@@ -84,9 +85,9 @@ const PricingSuggestionCard = ({ suggestion }) => {
   };
 
   const getTypeLabel = () => {
-    if (type === 'increase') return 'Price Increase';
-    if (type === 'decrease') return 'Price Decrease';
-    return 'Hold';
+    if (type === 'increase') return 'Raise price';
+    if (type === 'decrease') return 'Lower price';
+    return 'Keep price';
   };
 
   const TrendIcon = type === 'increase' ? TrendingUp : type === 'decrease' ? TrendingDown : TrendingFlat;
@@ -109,18 +110,18 @@ const PricingSuggestionCard = ({ suggestion }) => {
             </Box>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
               {diff > 0
-                ? `Suggested to increase price by ${formatCurrency(diff)} to meet revenue targets.`
+                ? `Raise the price by ${formatCurrency(diff)} to reach the project target.`
                 : diff < 0
-                ? `Suggested to decrease price by ${formatCurrency(Math.abs(diff))} to align with average pricing.`
-                : 'Current price is in line with the suggested pricing.'}
+                ? `Lower the price by ${formatCurrency(Math.abs(diff))} to match the average price.`
+                : 'The price is already right.'}
             </Typography>
             <Box sx={{ display: 'flex', gap: 3, mt: 1 }}>
               <Box>
-                <Typography variant="caption" color="text.secondary">Current Price</Typography>
+                <Typography variant="caption" color="text.secondary">Price now</Typography>
                 <Typography variant="body2" fontWeight={600}>{formatCurrency(suggestion.currentPrice)}</Typography>
               </Box>
               <Box>
-                <Typography variant="caption" color="text.secondary">Suggested Price</Typography>
+                <Typography variant="caption" color="text.secondary">Suggested price</Typography>
                 <Typography variant="body2" fontWeight={600} color="primary.main">
                   {formatCurrency(suggestion.suggestedNewPrice)}
                 </Typography>
@@ -184,7 +185,7 @@ const DynamicPricingPage = () => {
       setLastUpdated(new Date());
     } catch (err) {
       console.error('Error fetching dynamic pricing:', err);
-      setError(err.response?.data?.message || 'Failed to load dynamic pricing data.');
+      setError(serverReason(err, 'We could not get the price suggestions. Check your internet and try again.'));
       setPricingData(null);
     } finally {
       setLoading(false);
@@ -221,12 +222,12 @@ const DynamicPricingPage = () => {
           <CardContent>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
               <AttachMoney color="primary" fontSize="small" />
-              <Typography variant="body2" color="text.secondary">New Avg Price</Typography>
+              <Typography variant="body2" color="text.secondary">Suggested average price</Typography>
             </Box>
             <Typography variant="h4" fontWeight={600}>
               {loading ? <Skeleton width={100} /> : formatCurrency(summary.newAveragePrice || 0)}
             </Typography>
-            <Typography variant="caption" color="text.secondary">Suggested average per unit</Typography>
+            <Typography variant="caption" color="text.secondary">Per flat</Typography>
           </CardContent>
         </Card>
       </Grid>
@@ -235,13 +236,13 @@ const DynamicPricingPage = () => {
           <CardContent>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
               <MonetizationOn color="success" fontSize="small" />
-              <Typography variant="body2" color="text.secondary">Target Revenue</Typography>
+              <Typography variant="body2" color="text.secondary">Project target</Typography>
             </Box>
             <Typography variant="h4" fontWeight={600}>
               {loading ? <Skeleton width={100} /> : formatCurrency(summary.targetRevenue || 0)}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              Achieved: {formatCurrency(summary.achievedRevenue || 0)}
+              Booked so far: {formatCurrency(summary.achievedRevenue || 0)}
             </Typography>
           </CardContent>
         </Card>
@@ -251,13 +252,13 @@ const DynamicPricingPage = () => {
           <CardContent>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
               <AutoGraph color="warning" fontSize="small" />
-              <Typography variant="body2" color="text.secondary">Remaining Revenue</Typography>
+              <Typography variant="body2" color="text.secondary">Still to reach</Typography>
             </Box>
             <Typography variant="h4" fontWeight={600}>
               {loading ? <Skeleton width={100} /> : formatCurrency(summary.remainingRevenue || 0)}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              {summary.unitsRemaining || 0} units remaining
+              {summary.unitsRemaining || 0} flats left
             </Typography>
           </CardContent>
         </Card>
@@ -267,13 +268,13 @@ const DynamicPricingPage = () => {
           <CardContent>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1 }}>
               <Lightbulb color="info" fontSize="small" />
-              <Typography variant="body2" color="text.secondary">Price Suggestions</Typography>
+              <Typography variant="body2" color="text.secondary">Price suggestions</Typography>
             </Box>
             <Typography variant="h4" fontWeight={600}>
               {loading ? <Skeleton width={60} /> : suggestions.length}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              {increaseCount} increase, {decreaseCount} decrease
+              {increaseCount} to raise, {decreaseCount} to lower
             </Typography>
           </CardContent>
         </Card>
@@ -283,8 +284,8 @@ const DynamicPricingPage = () => {
       {!loading && suggestions.length > 0 && (
         <Grid item xs={12}>
           <Alert severity="info" sx={{ mb: 2 }}>
-            <strong>Pricing Summary:</strong> Out of {suggestions.length} units, {increaseCount} are suggested for a price increase and {decreaseCount} for a decrease.
-            Total current value: {formatCurrency(totalCurrentValue)} → Suggested total: {formatCurrency(totalSuggestedValue)} (Diff: {formatCurrency(totalSuggestedValue - totalCurrentValue)}).
+            Out of {suggestions.length} flats, we suggest raising the price of {increaseCount} and lowering {decreaseCount}.
+            Total price now: {formatCurrency(totalCurrentValue)}. Suggested total: {formatCurrency(totalSuggestedValue)}. Difference: {formatCurrency(totalSuggestedValue - totalCurrentValue)}.
           </Alert>
         </Grid>
       )}
@@ -292,23 +293,23 @@ const DynamicPricingPage = () => {
       {/* Pricing Suggestions */}
       <Grid item xs={12}>
         <Typography variant="h6" sx={{ mb: 2, display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Lightbulb color="warning" /> AI Pricing Suggestions
+          <Lightbulb color="warning" /> Price suggestions
         </Typography>
         {loading ? (
           <Box>{[1, 2, 3].map((i) => <Skeleton key={i} height={100} sx={{ mb: 1 }} />)}</Box>
         ) : suggestions.length === 0 ? (
-          <Alert severity="info">No pricing suggestions available for this project at the moment.</Alert>
+          <Alert severity="info">No price suggestions for this project yet.</Alert>
         ) : (
           <>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              Showing {suggestions.length} unit pricing recommendations based on target revenue of {formatCurrency(summary.targetRevenue)}.
+              {suggestions.length} suggestions, worked out from the project target of {formatCurrency(summary.targetRevenue)}.
             </Typography>
             {suggestions.slice(0, 10).map((suggestion, idx) => (
               <PricingSuggestionCard key={suggestion.unitId || idx} suggestion={suggestion} />
             ))}
             {suggestions.length > 10 && (
               <Alert severity="info" sx={{ mt: 1 }}>
-                Showing top 10 of {suggestions.length} suggestions. View the "Unit Pricing" tab for the full list.
+                Showing 10 of {suggestions.length} suggestions. Open "All flats" to see the rest.
               </Alert>
             )}
           </>
@@ -334,13 +335,13 @@ const DynamicPricingPage = () => {
         <Grid item xs={12}>
           <Card>
             <CardContent>
-              <Typography variant="h6" gutterBottom>Price Adjustment Distribution</Typography>
+              <Typography variant="h6" gutterBottom>Suggested change for each flat</Typography>
               {loading ? (
                 <Box sx={{ display: 'flex', justifyContent: 'center', height: 400, alignItems: 'center' }}>
                   <CircularProgress />
                 </Box>
               ) : chartData.length === 0 ? (
-                <Alert severity="info">No pricing data available.</Alert>
+                <Alert severity="info">No price suggestions for this project yet.</Alert>
               ) : (
                 <ResponsiveContainer width="100%" height={400}>
                   <BarChart data={chartData} margin={{ top: 20, right: 30, left: 20, bottom: 80 }}>
@@ -356,9 +357,9 @@ const DynamicPricingPage = () => {
                     <YAxis tickFormatter={(v) => formatCurrency(v)} />
                     <RechartsTooltip
                       formatter={(value, name) => [formatFullCurrency(value), name]}
-                      labelFormatter={(label) => `Unit: ${label}`}
+                      labelFormatter={(label) => `Flat ${label}`}
                     />
-                    <Bar dataKey="difference" name="Price Difference">
+                    <Bar dataKey="difference" name="Price change">
                       {chartData.map((entry, index) => (
                         <Cell
                           key={`cell-${index}`}
@@ -372,11 +373,11 @@ const DynamicPricingPage = () => {
               <Box sx={{ display: 'flex', gap: 3, justifyContent: 'center', mt: 2 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                   <Box sx={{ width: 12, height: 12, bgcolor: '#ed6c02', borderRadius: '50%' }} />
-                  <Typography variant="caption">Price Increase ({increaseCount})</Typography>
+                  <Typography variant="caption">Raise price ({increaseCount})</Typography>
                 </Box>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                   <Box sx={{ width: 12, height: 12, bgcolor: '#d32f2f', borderRadius: '50%' }} />
-                  <Typography variant="caption">Price Decrease ({decreaseCount})</Typography>
+                  <Typography variant="caption">Lower price ({decreaseCount})</Typography>
                 </Box>
               </Box>
             </CardContent>
@@ -392,10 +393,10 @@ const DynamicPricingPage = () => {
         <Card>
           <CardContent>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-              <Typography variant="h6">Unit-wise Pricing Analysis</Typography>
+              <Typography variant="h6">Price for each flat</Typography>
               {!loading && (
                 <Chip
-                  label={`${suggestions.length} units`}
+                  label={`${suggestions.length} flats`}
                   size="small"
                   color="primary"
                   variant="outlined"
@@ -405,17 +406,17 @@ const DynamicPricingPage = () => {
             {loading ? (
               <Box>{[1, 2, 3, 4, 5].map((i) => <Skeleton key={i} height={50} sx={{ mb: 1 }} />)}</Box>
             ) : suggestions.length === 0 ? (
-              <Alert severity="info">No unit pricing data available.</Alert>
+              <Alert severity="info">No price suggestions for this project yet.</Alert>
             ) : (
               <TableContainer sx={{ maxHeight: 600 }}>
                 <Table size="small" stickyHeader>
                   <TableHead>
                     <TableRow>
-                      <TableCell sx={{ fontWeight: 700 }}>Unit</TableCell>
-                      <TableCell align="right" sx={{ fontWeight: 700 }}>Current Price</TableCell>
-                      <TableCell align="right" sx={{ fontWeight: 700 }}>Suggested Price</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>Flat no.</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 700 }}>Price now</TableCell>
+                      <TableCell align="right" sx={{ fontWeight: 700 }}>Suggested price</TableCell>
                       <TableCell align="right" sx={{ fontWeight: 700 }}>Difference</TableCell>
-                      <TableCell sx={{ fontWeight: 700 }}>Action</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>What to do</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
@@ -443,7 +444,7 @@ const DynamicPricingPage = () => {
                           <TableCell>
                             <Chip
                               icon={diff > 0 ? <TrendingUp sx={{ fontSize: 14 }} /> : diff < 0 ? <TrendingDown sx={{ fontSize: 14 }} /> : <TrendingFlat sx={{ fontSize: 14 }} />}
-                              label={diff > 0 ? 'Increase' : diff < 0 ? 'Decrease' : 'Hold'}
+                              label={diff > 0 ? 'Raise' : diff < 0 ? 'Lower' : 'Keep'}
                               size="small"
                               color={diff > 0 ? 'warning' : diff < 0 ? 'error' : 'default'}
                               variant="outlined"
@@ -468,25 +469,25 @@ const DynamicPricingPage = () => {
       <Box sx={{ mb: 4 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
           <Box>
-            <Typography variant="h4" component="h1" gutterBottom>Dynamic Pricing</Typography>
+            <Typography variant="h4" component="h1" gutterBottom>Price suggestions</Typography>
             <Typography variant="body1" color="text.secondary">
-              AI-powered pricing suggestions and market analysis for your projects
+              Suggested flat prices to help each project reach its target
             </Typography>
           </Box>
           <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
             <FormControl size="small" sx={{ minWidth: 200 }}>
-              <InputLabel>Select Project</InputLabel>
+              <InputLabel>Project</InputLabel>
               <Select
                 value={selectedProject}
                 onChange={(e) => setSelectedProject(e.target.value)}
-                label="Select Project"
+                label="Project"
               >
                 {projects.map((project) => (
                   <MenuItem key={project._id} value={project._id}>{project.name}</MenuItem>
                 ))}
               </Select>
             </FormControl>
-            <Tooltip title="Refresh">
+            <Tooltip title="Get latest">
               <IconButton onClick={fetchDynamicPricing} disabled={loading} color="primary">
                 <Refresh />
               </IconButton>
@@ -494,7 +495,7 @@ const DynamicPricingPage = () => {
           </Box>
         </Box>
         <Typography variant="caption" color="text.secondary">
-          Last updated: {lastUpdated.toLocaleString()}
+          Last checked: {lastUpdated.toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })}
         </Typography>
       </Box>
 
@@ -508,9 +509,9 @@ const DynamicPricingPage = () => {
       {/* Tabs */}
       <Paper sx={{ mb: 3 }}>
         <Tabs value={activeTab} onChange={(e, v) => setActiveTab(v)}>
-          <Tab label="Overview & Suggestions" />
-          <Tab label="Price Distribution" />
-          <Tab label="Unit Pricing" />
+          <Tab label="Suggestions" />
+          <Tab label="Chart" />
+          <Tab label="All flats" />
         </Tabs>
       </Paper>
 

@@ -74,20 +74,20 @@ import {
   Restaurant,
   Assignment,
   Timeline as TimelineIcon,
-  Info,
   Star,
   Visibility,
   Calculate,
   Chat as ChatIcon,
   Bolt,
-  RequestQuote,
   Payment as PaymentIcon,
   Person,
 } from '@mui/icons-material';
 
 import { useAuth } from '../../context/AuthContext';
 import { useChat } from '../../context/ChatContext';
-import { formatCurrency, formatDate, formatDateTime, formatPhoneNumber } from '../../utils/formatters';
+import { formatCurrency, formatDate, formatPhoneNumber } from '../../utils/formatters';
+import { bookingStatusLabel, bookingStatusColor } from './bookingStatus';
+import { readCostSheet } from './costSheetRows';
 import ChannelPartnerAttributionSummary from '../../components/channel-partners/ChannelPartnerAttributionSummary';
 import { paymentAPI, salesAPI as salesApiClient } from '../../services/api';
 import { downloadFromApi, blobErrorMessage } from '../../utils/downloadFile';
@@ -172,18 +172,20 @@ const getSalespersonName = (sale) => {
   return typeof sale.salesPerson === 'string' ? sale.salesPerson : 'Unassigned';
 };
 
-const getStatusInfo = (status) => {
-  const statusMap = {
-    'booked': { color: 'success', label: 'Booked', icon: CheckCircle },
-    'Booked': { color: 'success', label: 'Booked', icon: CheckCircle },
-    'agreement_signed': { color: 'info', label: 'Agreement signed', icon: Assignment },
-    'registration_pending': { color: 'warning', label: 'Registration pending', icon: Schedule },
-    'registration_complete': { color: 'success', label: 'Registration done', icon: CheckCircle },
-    'cancelled': { color: 'error', label: 'Cancelled', icon: Delete },
-    'on_hold': { color: 'default', label: 'On hold', icon: Schedule },
-  };
-  return statusMap[status] || { color: 'default', label: 'Pending', icon: Schedule };
+// Labels come from the one shared list of booking statuses.
+const STATUS_ICONS = {
+  'Pending Approval': Schedule,
+  Booked: CheckCircle,
+  'Agreement Signed': Assignment,
+  Registered: CheckCircle,
+  Completed: CheckCircle,
+  Cancelled: Delete,
 };
+const getStatusInfo = (status) => ({
+  color: bookingStatusColor(status),
+  label: bookingStatusLabel(status),
+  icon: STATUS_ICONS[status] || Schedule,
+});
 
 const getBHKFromUnitType = (unitType) => {
   if (!unitType) return null;
@@ -224,20 +226,26 @@ const LoadingSkeleton = () => (
 // ============================================================================
 
 const SaleOverviewCard = ({ sale, onEdit, onCancel, canEdit }) => {
-  const handleCopyId = () => {
-    if (navigator.clipboard && sale._id) {
-      navigator.clipboard.writeText(sale._id);
+  // Copy the booking number people see, not the internal id.
+  const bookingNumber = sale.saleNumber || sale._id?.slice(-6)?.toUpperCase() || '';
+  const [copied, setCopied] = useState(false);
+  const handleCopyId = async () => {
+    if (!navigator.clipboard || !bookingNumber) return;
+    try {
+      await navigator.clipboard.writeText(bookingNumber);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch (copyError) {
+      setCopied(false);
     }
   };
 
   const statusInfo = getStatusInfo(sale.status);
   const StatusIcon = statusInfo.icon;
   
-  // Calculate discount if available in cost sheet
-  const costSheet = sale.costSheetSnapshot || {};
-  const basePrice = costSheet.basePrice || sale.salePrice || 0;
-  const negotiatedPrice = costSheet.negotiatedPrice || sale.salePrice || 0;
-  const discountAmount = basePrice - negotiatedPrice;
+  // The price and the discount as the server saved them on the booking.
+  const negotiatedPrice = sale.salePrice || 0;
+  const discountAmount = Number(sale.discountAmount) || 0;
   
   return (
     <Card sx={{ mb: 3, background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', color: 'white' }}>
@@ -245,7 +253,7 @@ const SaleOverviewCard = ({ sale, onEdit, onCancel, canEdit }) => {
         title={
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
             <Typography variant="h4" component="h2" sx={{ color: 'white', fontWeight: 'bold' }}>
-              Booking #{sale.saleNumber || sale._id?.slice(-6)?.toUpperCase() || '-'}
+              Booking #{bookingNumber || '-'}
             </Typography>
             <Chip
               icon={<StatusIcon sx={{ fontSize: 18, color: 'inherit' }} />}
@@ -257,7 +265,7 @@ const SaleOverviewCard = ({ sale, onEdit, onCancel, canEdit }) => {
               }}
               variant="outlined"
             />
-            <Tooltip title="Copy booking reference">
+            <Tooltip title={copied ? 'Copied' : 'Copy booking no.'}>
               <IconButton size="small" onClick={handleCopyId} sx={{ color: 'white' }}>
                 <ContentCopy fontSize="small" />
               </IconButton>
@@ -725,14 +733,9 @@ const PropertyDetailsCard = ({ sale }) => {
 // ============================================================================
 
 const PaymentBreakdownCard = ({ sale }) => {
-  const costSheet = sale.costSheetSnapshot || {};
-  const basePrice = costSheet.basePrice || 0;
-  const negotiatedPrice = costSheet.negotiatedPrice || sale.salePrice || 0;
-  const additionalCharges = costSheet.additionalCharges || 0;
-  const gst = costSheet.gst || 0;
-  const totalAmount = costSheet.totalAmount || negotiatedPrice + additionalCharges + gst;
-  const discountAmount = basePrice - negotiatedPrice;
-  
+  const costSheet = readCostSheet(sale);
+  const line = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2 };
+
   return (
     <Card>
       <CardHeader
@@ -742,93 +745,41 @@ const PaymentBreakdownCard = ({ sale }) => {
             <Calculate />
           </Avatar>
         }
-        action={
-          costSheet.timestamp && (
-            <Tooltip title={`Updated on ${formatDateTime(costSheet.timestamp)}`}>
-              <IconButton>
-                <Info />
-              </IconButton>
-            </Tooltip>
-          )
-        }
       />
       <CardContent>
         <Stack spacing={2}>
-          {/* Base Price */}
-          {basePrice > 0 && (
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Typography variant="body1">Base price</Typography>
-              <Typography variant="body1" fontWeight="medium">
-                {formatCurrency(basePrice)}
-              </Typography>
+          {costSheet.rows.map((row, index) => (
+            // eslint-disable-next-line react/no-array-index-key
+            <Box key={`${index}-${row.label}`} sx={line}>
+              <Typography variant="body1">{row.label}</Typography>
+              <Typography variant="body1" fontWeight="medium">{formatCurrency(row.amount)}</Typography>
             </Box>
-          )}
-          
-          {/* Discount */}
-          {discountAmount > 0 && (
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          ))}
+
+          {costSheet.discount > 0 && (
+            <Box sx={line}>
               <Typography variant="body1" color="success.main">Discount</Typography>
               <Typography variant="body1" fontWeight="medium" color="success.main">
-                -{formatCurrency(discountAmount)}
+                -{formatCurrency(costSheet.discount)}
               </Typography>
             </Box>
           )}
-          
-          {/* Negotiated Price */}
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Typography variant="body1">
-              {basePrice > 0 ? 'Price after discount' : 'Price'}
-            </Typography>
-            <Typography variant="body1" fontWeight="medium">
-              {formatCurrency(negotiatedPrice)}
-            </Typography>
-          </Box>
-          
-          {/* Additional Charges */}
-          {additionalCharges > 0 && (
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Typography variant="body1">Other charges</Typography>
-              <Typography variant="body1" fontWeight="medium">
-                {formatCurrency(additionalCharges)}
-              </Typography>
-            </Box>
-          )}
-          
-          {/* GST */}
-          {gst > 0 && (
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+
+          {costSheet.gst > 0 && (
+            <Box sx={line}>
               <Typography variant="body1">GST</Typography>
-              <Typography variant="body1" fontWeight="medium">
-                {formatCurrency(gst)}
-              </Typography>
+              <Typography variant="body1" fontWeight="medium">{formatCurrency(costSheet.gst)}</Typography>
             </Box>
           )}
-          
-          <Divider />
-          
-          {/* Total Amount */}
-          <Box sx={{ 
-            display: 'flex', 
-            justifyContent: 'space-between', 
-            alignItems: 'center',
-            bgcolor: 'action.hover',
-            p: 2,
-            borderRadius: 1
-          }}>
-            <Typography variant="h6" fontWeight="bold">Total amount</Typography>
+
+          {(costSheet.rows.length > 0 || costSheet.discount > 0 || costSheet.gst > 0) && <Divider />}
+
+          <Box sx={{ ...line, bgcolor: 'action.hover', p: 2, borderRadius: 1 }}>
+            <Typography variant="h6" fontWeight="bold">Total price</Typography>
             <Typography variant="h6" fontWeight="bold" color="primary.main">
-              {formatCurrency(totalAmount)}
+              {formatCurrency(costSheet.total)}
             </Typography>
           </Box>
-          
-          {/* Savings Summary */}
-          {discountAmount > 0 && (
-            <Alert severity="success" sx={{ mt: 2 }}>
-              <Typography variant="body2">
-                Buyer saved <strong>{formatCurrency(discountAmount)}</strong> on this flat.
-              </Typography>
-            </Alert>
-          )}
         </Stack>
       </CardContent>
     </Card>
@@ -1434,24 +1385,6 @@ const SaleDetailPage = () => {
                   >
                     Enter payment
                   </Button>
-
-                  {/* 2026-05-24 lifecycle-repair (F4): "Generate Commission Invoice"
-                      visible only for CP-attributed sales where the 20% trigger
-                      has fired. The backend has typically auto-created a draft
-                      already (Phase 3.3); this button takes the dev to the
-                      CP-side prospect view so they can review the draft. */}
-                  {sale?.channelPartnerAttribution?.viaChannelPartner === true &&
-                    sale?.commissionInvoiceTriggered?.at && (
-                    <Button
-                      variant="outlined"
-                      color="success"
-                      startIcon={<RequestQuote />}
-                      fullWidth
-                      onClick={() => navigate(`/leads/${sale.lead?._id || sale.lead}`)}
-                    >
-                      View commission bill
-                    </Button>
-                  )}
 
                   <Button
                     variant="outlined"

@@ -35,9 +35,9 @@ const ConversationSettingsPanel = ({ open, conversationId, onClose }) => {
     try {
       await updateConversation(conversationId, { name, description });
       setEditingName(false);
-      enqueueSnackbar('Conversation updated', { variant: 'success' });
+      enqueueSnackbar('Chat details saved.', { variant: 'success' });
     } catch {
-      enqueueSnackbar('Failed to update', { variant: 'error' });
+      enqueueSnackbar('We could not save this. Try again.', { variant: 'error' });
     }
     setLoading(false);
   }, [conversationId, name, description, updateConversation, enqueueSnackbar]);
@@ -45,9 +45,9 @@ const ConversationSettingsPanel = ({ open, conversationId, onClose }) => {
   const handleRemoveParticipant = useCallback(async (userId) => {
     try {
       await removeParticipant(conversationId, userId);
-      enqueueSnackbar('Participant removed', { variant: 'success' });
+      enqueueSnackbar('Person removed.', { variant: 'success' });
     } catch {
-      enqueueSnackbar('Failed to remove participant', { variant: 'error' });
+      enqueueSnackbar('We could not remove this person. Try again.', { variant: 'error' });
     }
     setConfirmAction(null);
   }, [conversationId, removeParticipant, enqueueSnackbar]);
@@ -55,10 +55,10 @@ const ConversationSettingsPanel = ({ open, conversationId, onClose }) => {
   const handleArchive = useCallback(async () => {
     try {
       await archiveConversation(conversationId, true);
-      enqueueSnackbar('Conversation archived', { variant: 'success' });
+      enqueueSnackbar('Chat archived.', { variant: 'success' });
       onClose();
     } catch {
-      enqueueSnackbar('Failed to archive', { variant: 'error' });
+      enqueueSnackbar('We could not archive this chat. Try again.', { variant: 'error' });
     }
     setConfirmAction(null);
   }, [conversationId, archiveConversation, onClose, enqueueSnackbar]);
@@ -66,10 +66,10 @@ const ConversationSettingsPanel = ({ open, conversationId, onClose }) => {
   const handleLeave = useCallback(async () => {
     try {
       await leaveConversation(conversationId);
-      enqueueSnackbar('Left conversation', { variant: 'success' });
+      enqueueSnackbar('You left the chat.', { variant: 'success' });
       onClose();
     } catch {
-      enqueueSnackbar('Failed to leave', { variant: 'error' });
+      enqueueSnackbar('We could not take you out of this chat. Try again.', { variant: 'error' });
     }
     setConfirmAction(null);
   }, [conversationId, leaveConversation, onClose, enqueueSnackbar]);
@@ -85,7 +85,7 @@ const ConversationSettingsPanel = ({ open, conversationId, onClose }) => {
         PaperProps={{ sx: { width: { xs: '100%', sm: 380 }, p: 0 } }}
       >
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 3, py: 2, borderBottom: `1px solid ${theme.palette.divider}` }}>
-          <Typography variant="h6" fontWeight={600}>Settings</Typography>
+          <Typography variant="h6" fontWeight={600}>Chat details</Typography>
           <IconButton size="small" onClick={onClose}><Close /></IconButton>
         </Box>
 
@@ -103,7 +103,7 @@ const ConversationSettingsPanel = ({ open, conversationId, onClose }) => {
                   sx={{ mb: 1 }}
                 />
                 <TextField
-                  label="Description"
+                  label="What this chat is for"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   fullWidth
@@ -145,7 +145,7 @@ const ConversationSettingsPanel = ({ open, conversationId, onClose }) => {
 
           {/* Members */}
           <Typography variant="subtitle2" sx={{ mb: 1 }}>
-            Members ({activeParticipants.length})
+            People ({activeParticipants.length})
           </Typography>
           <List disablePadding>
             {activeParticipants.map((p) => (
@@ -198,7 +198,7 @@ const ConversationSettingsPanel = ({ open, conversationId, onClose }) => {
               onClick={() => setConfirmAction({ type: 'archive' })}
               sx={{ justifyContent: 'flex-start' }}
             >
-              Archive Conversation
+              Archive chat
             </Button>
             {conversation.type !== 'direct' && (
               <Button
@@ -207,7 +207,7 @@ const ConversationSettingsPanel = ({ open, conversationId, onClose }) => {
                 onClick={() => setConfirmAction({ type: 'leave' })}
                 sx={{ justifyContent: 'flex-start' }}
               >
-                Leave Conversation
+                Leave chat
               </Button>
             )}
           </Box>
@@ -217,16 +217,16 @@ const ConversationSettingsPanel = ({ open, conversationId, onClose }) => {
       <ConfirmDialog
         open={Boolean(confirmAction)}
         title={
-          confirmAction?.type === 'remove' ? 'Remove Participant' :
-          confirmAction?.type === 'archive' ? 'Archive Conversation' :
-          'Leave Conversation'
+          confirmAction?.type === 'remove' ? 'Remove this person?' :
+          confirmAction?.type === 'archive' ? 'Archive this chat?' :
+          'Leave this chat?'
         }
         message={
-          confirmAction?.type === 'remove' ? `Remove ${confirmAction.name} from this conversation?` :
-          confirmAction?.type === 'archive' ? 'Archive this conversation? You can unarchive it later.' :
-          'Are you sure you want to leave this conversation?'
+          confirmAction?.type === 'remove' ? `${confirmAction.name} will no longer see this chat.` :
+          confirmAction?.type === 'archive' ? 'This chat will leave your list. You can bring it back later.' :
+          'You will stop getting messages from this chat.'
         }
-        confirmLabel={confirmAction?.type === 'leave' ? 'Leave' : 'Confirm'}
+        confirmLabel={confirmAction?.type === 'leave' ? 'Leave chat' : confirmAction?.type === 'remove' ? 'Remove' : 'Archive chat'}
         variant={confirmAction?.type === 'leave' ? 'danger' : 'warning'}
         onConfirm={() => {
           if (confirmAction?.type === 'remove') handleRemoveParticipant(confirmAction.userId);

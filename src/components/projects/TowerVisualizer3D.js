@@ -18,13 +18,15 @@ import {
 } from '@mui/material';
 import {
   ThreeDRotation,
-  ZoomIn,
-  ZoomOut,
   CenterFocusStrong,
   Layers,
 } from '@mui/icons-material';
 import use3DInteraction from '../../hooks/use3DInteraction';
 import { formatCurrency } from '../../utils/formatters';
+import { getStatusConfig } from '../../constants/statusConfig';
+
+// Plain names for the four ways to look at the tower.
+const VIEW_LABELS = { front: 'From the front', isometric: 'From a corner', top: 'From above', side: 'From the side' };
 
 // Status → theme color key
 const STATUS_COLORS = {
@@ -63,7 +65,7 @@ const StatusLegend = () => {
     { label: 'Available', color: theme.palette.success.main },
     { label: 'Sold', color: theme.palette.error.main },
     { label: 'Blocked', color: theme.palette.warning.main },
-    { label: 'On Hold', color: theme.palette.info.main },
+    { label: 'Booked', color: theme.palette.primary.main },
   ];
 
   return (
@@ -127,10 +129,10 @@ const TowerStatsOverlay = ({ units, tower }) => {
       </Typography>
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.25 }}>
         <Typography sx={{ fontSize: '0.625rem', color: 'text.secondary' }}>
-          {sold} sold / {total} total ({soldPct}%)
+          {sold} of {total} sold ({soldPct}%)
         </Typography>
         <Typography sx={{ fontSize: '0.625rem', color: 'success.main' }}>
-          {available} available
+          {available} free
         </Typography>
       </Box>
     </Box>
@@ -138,7 +140,7 @@ const TowerStatsOverlay = ({ units, tower }) => {
 };
 
 // ─── View Controls ──────────────────────────────────────────
-const ViewControls = ({ onZoomIn, onZoomOut, onReset, onPreset, scale }) => {
+const ViewControls = ({ onReset, onPreset }) => {
   return (
     <Box
       sx={{
@@ -151,9 +153,10 @@ const ViewControls = ({ onZoomIn, onZoomOut, onReset, onPreset, scale }) => {
         zIndex: 5,
       }}
     >
-      <Tooltip title="Reset view" placement="right">
+      <Tooltip title="Back to the first view" placement="right">
         <IconButton
           size="small"
+          aria-label="Back to the first view"
           onClick={onReset}
           sx={{
             bgcolor: alpha('#fff', 0.9),
@@ -167,45 +170,12 @@ const ViewControls = ({ onZoomIn, onZoomOut, onReset, onPreset, scale }) => {
           <CenterFocusStrong sx={{ fontSize: 16 }} />
         </IconButton>
       </Tooltip>
-      <Tooltip title="Zoom in" placement="right">
-        <IconButton
-          size="small"
-          onClick={onZoomIn}
-          disabled={scale >= 2}
-          sx={{
-            bgcolor: alpha('#fff', 0.9),
-            border: '1px solid',
-            borderColor: 'divider',
-            '&:hover': { bgcolor: '#fff' },
-            width: 32,
-            height: 32,
-          }}
-        >
-          <ZoomIn sx={{ fontSize: 16 }} />
-        </IconButton>
-      </Tooltip>
-      <Tooltip title="Zoom out" placement="right">
-        <IconButton
-          size="small"
-          onClick={onZoomOut}
-          disabled={scale <= 0.5}
-          sx={{
-            bgcolor: alpha('#fff', 0.9),
-            border: '1px solid',
-            borderColor: 'divider',
-            '&:hover': { bgcolor: '#fff' },
-            width: 32,
-            height: 32,
-          }}
-        >
-          <ZoomOut sx={{ fontSize: 16 }} />
-        </IconButton>
-      </Tooltip>
       <Box sx={{ height: 4 }} />
       {['front', 'isometric', 'top', 'side'].map((preset) => (
-        <Tooltip key={preset} title={preset.charAt(0).toUpperCase() + preset.slice(1)} placement="right">
+        <Tooltip key={preset} title={VIEW_LABELS[preset]} placement="right">
           <IconButton
             size="small"
+            aria-label={VIEW_LABELS[preset]}
             onClick={() => onPreset(preset)}
             sx={{
               bgcolor: alpha('#fff', 0.9),
@@ -246,10 +216,10 @@ const UnitTooltipContent = ({ unit }) => {
     >
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
         <Typography sx={{ fontSize: '0.813rem', fontWeight: 600 }}>
-          Unit {unit.unitNumber}
+          Flat {unit.unitNumber}
         </Typography>
         <Chip
-          label={unit.status}
+          label={getStatusConfig('unit', unit.status?.toLowerCase()).label}
           size="small"
           sx={{
             height: 18,
@@ -274,7 +244,7 @@ const UnitTooltipContent = ({ unit }) => {
         </Typography>
       )}
       <Typography sx={{ fontSize: '0.563rem', color: 'text.disabled', mt: 0.5 }}>
-        Click to view details
+        Click to open
       </Typography>
     </Paper>
   );
@@ -318,7 +288,7 @@ const FlattenedTowerView = ({ floors, units, onUnitClick, selectedUnitId }) => {
                 return (
                   <Tooltip
                     key={unit._id || unit.id}
-                    title={`Unit ${unit.unitNumber} — ${unit.status}`}
+                    title={`Flat ${unit.unitNumber} · ${getStatusConfig('unit', unit.status?.toLowerCase()).label}`}
                     arrow
                   >
                     <Box
@@ -654,10 +624,7 @@ const TowerVisualizer3D = ({
       {!mini && (
         <ViewControls
           onReset={resetView}
-          onZoomIn={() => {}}
-          onZoomOut={() => {}}
           onPreset={setPreset}
-          scale={scale}
         />
       )}
 
@@ -683,7 +650,7 @@ const TowerVisualizer3D = ({
         >
           <ThreeDRotation sx={{ fontSize: 14, color: 'text.disabled' }} />
           <Typography sx={{ fontSize: '0.563rem', color: 'text.disabled' }}>
-            Drag to rotate &middot; Scroll to zoom
+            Drag to turn &middot; Scroll to make bigger
           </Typography>
         </Box>
       )}

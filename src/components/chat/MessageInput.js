@@ -128,7 +128,7 @@ const MessageInput = ({
               Replying to {replyTo.sender?.firstName} {replyTo.sender?.lastName}
             </Typography>
             <Typography variant="caption" color="text.secondary" display="block" noWrap>
-              {replyTo.content?.text || 'Attachment'}
+              {replyTo.content?.text || 'File'}
             </Typography>
           </Box>
           <IconButton size="small" onClick={onCancelReply}>
@@ -144,7 +144,7 @@ const MessageInput = ({
           value={text}
           onChange={handleTextChange}
           onKeyDown={handleKeyDown}
-          placeholder={disabled ? 'You cannot send messages' : 'Type a message...'}
+          placeholder={disabled ? 'You cannot send messages here' : 'Type a message'}
           disabled={disabled}
           multiline
           maxRows={5}

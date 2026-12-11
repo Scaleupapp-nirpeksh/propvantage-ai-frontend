@@ -10,6 +10,7 @@ import {
 } from '@mui/material';
 import { AutoAwesome, Refresh, OpenInNew } from '@mui/icons-material';
 import { leadAPI } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 
 const CATEGORY_COLORS = {
   seniority: 'primary',
@@ -61,7 +62,7 @@ const LeadEnrichmentCard = ({ lead, onRefresh }) => {
       articleUrls: cleanArticles,
     };
     if (!payload.linkedinUrl && !payload.companyWebsite && !cleanArticles.length) {
-      setError('Enter at least one URL.');
+      setError('Paste at least one link.');
       return;
     }
     try {
@@ -70,7 +71,7 @@ const LeadEnrichmentCard = ({ lead, onRefresh }) => {
       setDialogOpen(false);
       if (onRefresh) onRefresh();
     } catch (e) {
-      setError(e.response?.data?.message || 'Failed to start research.');
+      setError(serverReason(e, 'We could not start. Check the links and try again.'));
     } finally {
       setSubmitting(false);
     }
@@ -85,11 +86,11 @@ const LeadEnrichmentCard = ({ lead, onRefresh }) => {
             sx={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: 1 }}
           >
             <AutoAwesome color="primary" />
-            Lead Profile Summary
+            About this lead
           </Typography>
           {status === 'completed' && (
             <Button size="small" startIcon={<Refresh />} onClick={openDialog}>
-              Re-run research
+              Look again
             </Button>
           )}
         </Box>
@@ -97,11 +98,11 @@ const LeadEnrichmentCard = ({ lead, onRefresh }) => {
         {status === 'idle' && (
           <Box>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-              No research sources provided. Add a LinkedIn profile, company website,
-              or news article and the AI will build a short brief on this lead.
+              Paste a link to the lead's LinkedIn page, company website or a news
+              article. We will read it and write a short note about this lead.
             </Typography>
             <Button variant="outlined" size="small" onClick={openDialog}>
-              Add sources
+              Add links
             </Button>
           </Box>
         )}
@@ -111,13 +112,13 @@ const LeadEnrichmentCard = ({ lead, onRefresh }) => {
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, py: 2 }}>
               <CircularProgress size={22} />
               <Typography variant="body2" color="text.secondary">
-                Researching… this usually takes about 30 seconds.
+                Reading the links. This takes about 30 seconds.
               </Typography>
             </Box>
             {/* Recovery affordance: if a job is stuck (e.g. the server restarted
                 mid-research), the user can still re-trigger it from here. */}
             <Button size="small" startIcon={<Refresh />} onClick={openDialog}>
-              Taking too long? Re-run research
+              Taking too long? Start again
             </Button>
           </Box>
         )}
@@ -125,10 +126,10 @@ const LeadEnrichmentCard = ({ lead, onRefresh }) => {
         {status === 'failed' && (
           <Box>
             <Alert severity="error" sx={{ mb: 2 }}>
-              {enrichment.error || 'Research failed.'}
+              We could not read the links. Check them and try again.
             </Alert>
             <Button variant="outlined" size="small" startIcon={<Refresh />} onClick={openDialog}>
-              Retry
+              Try again
             </Button>
           </Box>
         )}
@@ -136,7 +137,7 @@ const LeadEnrichmentCard = ({ lead, onRefresh }) => {
         {status === 'completed' && (
           <Stack spacing={2}>
             <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
-              {enrichment.summary || 'No summary was generated.'}
+              {enrichment.summary || 'We found nothing useful in the links.'}
             </Typography>
 
             {enrichment.signals?.length > 0 && (
@@ -177,7 +178,7 @@ const LeadEnrichmentCard = ({ lead, onRefresh }) => {
 
             {enrichment.researchedAt && (
               <Typography variant="caption" color="text.secondary">
-                Generated {new Date(enrichment.researchedAt).toLocaleString()}
+                Written on {new Date(enrichment.researchedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
               </Typography>
             )}
           </Stack>
@@ -185,19 +186,19 @@ const LeadEnrichmentCard = ({ lead, onRefresh }) => {
       </CardContent>
 
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} fullWidth maxWidth="sm">
-        <DialogTitle>Research sources</DialogTitle>
+        <DialogTitle>Links about this lead</DialogTitle>
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             {error && <Alert severity="error">{error}</Alert>}
             <TextField
-              label="LinkedIn profile URL"
+              label="LinkedIn page link"
               fullWidth
               value={sources.linkedinUrl}
               onChange={(e) => setSources((p) => ({ ...p, linkedinUrl: e.target.value }))}
               placeholder="https://www.linkedin.com/in/..."
             />
             <TextField
-              label="Company website URL"
+              label="Company website link"
               fullWidth
               value={sources.companyWebsite}
               onChange={(e) => setSources((p) => ({ ...p, companyWebsite: e.target.value }))}
@@ -206,7 +207,7 @@ const LeadEnrichmentCard = ({ lead, onRefresh }) => {
             {sources.articleUrls.map((url, i) => (
               <TextField
                 key={i}
-                label={`News article URL ${i + 1}`}
+                label={`News article link ${i + 1}`}
                 fullWidth
                 value={url}
                 onChange={(e) => setArticle(i, e.target.value)}
@@ -214,7 +215,7 @@ const LeadEnrichmentCard = ({ lead, onRefresh }) => {
               />
             ))}
             <Button size="small" onClick={addArticle} sx={{ alignSelf: 'flex-start' }}>
-              + Add another article
+              Add another article
             </Button>
           </Stack>
         </DialogContent>
@@ -223,7 +224,7 @@ const LeadEnrichmentCard = ({ lead, onRefresh }) => {
             Cancel
           </Button>
           <Button variant="contained" onClick={submitEnrichment} disabled={submitting}>
-            {submitting ? 'Starting…' : 'Run research'}
+            {submitting ? 'Starting…' : 'Read the links'}
           </Button>
         </DialogActions>
       </Dialog>

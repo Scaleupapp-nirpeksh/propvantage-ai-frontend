@@ -3,6 +3,7 @@ import { Box, TextField, Button, Typography, CircularProgress } from '@mui/mater
 import { CheckCircle } from '@mui/icons-material';
 import { useSnackbar } from 'notistack';
 import { peopleAPI } from '../../services/api';
+import { serverReason } from '../../utils/plainError';
 
 const ManagerAck = ({ reflectionId, existingAck, onAcked }) => {
   const { enqueueSnackbar } = useSnackbar();
@@ -15,10 +16,10 @@ const ManagerAck = ({ reflectionId, existingAck, onAcked }) => {
     try {
       await peopleAPI.ackReflection(reflectionId, note);
       setDone(true);
-      enqueueSnackbar('Reflection acknowledged.', { variant: 'success' });
+      enqueueSnackbar('Marked as read.', { variant: 'success' });
       onAcked?.();
     } catch (e) {
-      enqueueSnackbar(e.response?.data?.message || 'Failed to acknowledge.', { variant: 'error' });
+      enqueueSnackbar(serverReason(e, 'We could not save this. Try again.'), { variant: 'error' });
     } finally {
       setSaving(false);
     }
@@ -28,7 +29,7 @@ const ManagerAck = ({ reflectionId, existingAck, onAcked }) => {
     return (
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, p: 1.5, bgcolor: 'success.50', borderRadius: 1 }}>
         <CheckCircle sx={{ color: 'success.main', fontSize: 18 }} />
-        <Typography variant="body2" color="success.main">You acknowledged this reflection.</Typography>
+        <Typography variant="body2" color="success.main">You have read this weekly note.</Typography>
         {note && <Typography variant="caption" color="text.secondary">Note: {note}</Typography>}
       </Box>
     );
@@ -36,13 +37,13 @@ const ManagerAck = ({ reflectionId, existingAck, onAcked }) => {
 
   return (
     <Box sx={{ mt: 2 }}>
-      <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>Manager Acknowledgement</Typography>
+      <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>Tell them you have read it</Typography>
       <TextField
         multiline
         minRows={2}
         fullWidth
         size="small"
-        label="Private note (optional)"
+        label="Note for them (optional)"
         value={note}
         onChange={e => setNote(e.target.value)}
         sx={{ mb: 1 }}
@@ -54,7 +55,7 @@ const ManagerAck = ({ reflectionId, existingAck, onAcked }) => {
         disabled={saving}
         onClick={handleAck}
       >
-        {saving ? 'Saving…' : 'Acknowledge'}
+        {saving ? 'Saving…' : 'Mark as read'}
       </Button>
     </Box>
   );

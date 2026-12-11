@@ -10,8 +10,11 @@ import {
   Chip,
   Button,
   Typography,
-  IconButton,
-  Tooltip,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  TextField,
   alpha,
   useTheme,
   useMediaQuery,
@@ -130,6 +133,11 @@ const ApprovalsDashboardPage = () => {
   const [confirm, setConfirm] = useState({ open: false, action: null, row: null });
   const [confirmBusy, setConfirmBusy] = useState(false);
 
+  // Rejecting needs a reason, so it has its own small box.
+  const [rejectRow, setRejectRow] = useState(null);
+  const [rejectReason, setRejectReason] = useState('');
+  const [rejectBusy, setRejectBusy] = useState(false);
+
   // Derive stats
   const deriveStats = (stats) => {
     const result = { pending: 0, approved: 0, rejected: 0 };
@@ -188,9 +196,29 @@ const ApprovalsDashboardPage = () => {
     setConfirm({ open: true, action: 'approve', row });
   };
 
-  const handleQuickReject = (e, id) => {
+  // Reject from the list — asks for the reason here (the server needs one)
+  const handleQuickReject = (e, row) => {
     e.stopPropagation();
-    navigate(`/approvals/${id}`); // Reject requires comment — go to detail page
+    setRejectReason('');
+    setRejectRow(row);
+  };
+
+  const closeReject = () => { if (!rejectBusy) setRejectRow(null); };
+
+  const handleReject = async () => {
+    const reason = rejectReason.trim();
+    if (!rejectRow || !reason) return;
+    try {
+      setRejectBusy(true);
+      await approvalsAPI.reject(rejectRow._id, { comment: reason });
+      enqueueSnackbar('Request rejected', { variant: 'success' });
+      setRejectRow(null);
+      fetchDashboard();
+    } catch (error) {
+      enqueueSnackbar(serverReason(error, 'We could not reject this request. Try again.'), { variant: 'error' });
+    } finally {
+      setRejectBusy(false);
+    }
   };
 
   // Cancel my own request — asks for confirmation first
@@ -276,18 +304,14 @@ const ApprovalsDashboardPage = () => {
     { id: 'requestedBy', label: 'Asked by', width: 140, render: (_, row) => getRequesterName(row), hideOnMobile: true },
     { id: 'priority', label: 'Priority', width: 90, render: (val) => <Chip label={val} size="small" color={PRIORITY_COLORS[val] || 'default'} variant="outlined" /> },
     { id: 'sla', label: 'Time left', width: 110, render: (_, row) => <SlaCountdown isOverdue={row.isOverdue} hoursUntilDeadline={row.hoursUntilDeadline} /> },
-    { id: 'actions', label: 'Actions', width: 130, render: (_, row) => (
+    { id: 'actions', label: 'Your answer', width: 200, render: (_, row) => (
       <Box sx={{ display: 'flex', gap: 0.5 }} onClick={(e) => e.stopPropagation()}>
-        <Tooltip title="Approve">
-          <IconButton size="small" color="success" onClick={(e) => handleQuickApprove(e, row)}>
-            <ThumbUp fontSize="small" />
-          </IconButton>
-        </Tooltip>
-        <Tooltip title="Reject (give a reason)">
-          <IconButton size="small" color="error" onClick={(e) => handleQuickReject(e, row._id)}>
-            <ThumbDown fontSize="small" />
-          </IconButton>
-        </Tooltip>
+        <Button size="small" color="success" startIcon={<ThumbUp fontSize="small" />} onClick={(e) => handleQuickApprove(e, row)} sx={{ textTransform: 'none' }}>
+          Approve
+        </Button>
+        <Button size="small" color="error" startIcon={<ThumbDown fontSize="small" />} onClick={(e) => handleQuickReject(e, row)} sx={{ textTransform: 'none' }}>
+          Reject
+        </Button>
       </Box>
     )},
   ];
@@ -350,7 +374,7 @@ const ApprovalsDashboardPage = () => {
       <Typography variant="caption" color="text.secondary">By {getRequesterName(row)}</Typography>
       <Box sx={{ display: 'flex', gap: 1, mt: 1.5 }}>
         <Button size="small" variant="contained" color="success" startIcon={<ThumbUp />} onClick={(e) => handleQuickApprove(e, row)}>Approve</Button>
-        <Button size="small" variant="outlined" color="error" startIcon={<ThumbDown />} onClick={(e) => handleQuickReject(e, row._id)}>Reject</Button>
+        <Button size="small" variant="outlined" color="error" startIcon={<ThumbDown />} onClick={(e) => handleQuickReject(e, row)}>Reject</Button>
       </Box>
     </Box>
   );
@@ -415,9 +439,9 @@ const ApprovalsDashboardPage = () => {
         icon={Assignment}
         actions={
           <Box sx={{ display: 'flex', gap: 1 }}>
-            <Tooltip title="Refresh">
-              <IconButton onClick={fetchDashboard}><Refresh /></IconButton>
-            </Tooltip>
+            <Button size="small" startIcon={<Refresh />} onClick={fetchDashboard}>
+              Refresh
+            </Button>
             {canAccess.approvalsPolicies() && (
               <Button variant="outlined" size="small" onClick={() => navigate('/approvals/policies')}>
                 Approval rules
@@ -527,6 +551,36 @@ const ApprovalsDashboardPage = () => {
         onCancel={closeConfirm}
         loading={confirmBusy}
       />
+
+      {/* Reject — the reason is asked here, without leaving the list */}
+      <Dialog open={Boolean(rejectRow)} onClose={closeReject} maxWidth="xs" fullWidth>
+        <DialogTitle>Reject this request?</DialogTitle>
+        <DialogContent>
+          {rejectRow && (
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+              {[rejectRow.requestNumber, rejectRow.title].filter(Boolean).join(' · ')}
+              {rejectRow.requestedBy ? ` — asked by ${getRequesterName(rejectRow)}` : ''}
+            </Typography>
+          )}
+          <TextField
+            label="Why are you rejecting this?"
+            value={rejectReason}
+            onChange={(e) => setRejectReason(e.target.value)}
+            multiline
+            minRows={3}
+            fullWidth
+            autoFocus
+            disabled={rejectBusy}
+            helperText="The person who asked will see this reason."
+          />
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2.5 }}>
+          <Button onClick={closeReject} disabled={rejectBusy} color="inherit">Keep request</Button>
+          <Button variant="contained" color="error" onClick={handleReject} disabled={rejectBusy || !rejectReason.trim()}>
+            {rejectBusy ? 'Rejecting...' : 'Reject request'}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 };

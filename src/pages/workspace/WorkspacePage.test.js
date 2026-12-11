@@ -49,8 +49,8 @@ describe('WorkspacePage', () => {
       </MemoryRouter>,
     );
 
-    // Subtitle is unique (the title "My View" also appears in the view toggle).
-    expect(screen.getByText('Your saved, filtered views across every module')).toBeInTheDocument();
+    // Subtitle is unique (the title "My view" also appears in the view toggle).
+    expect(screen.getByText('The lists and numbers you picked, in one place')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /add card/i })).toBeInTheDocument();
     // Empty-state heading + suggested-cards CTA.
     expect(screen.getByText('Build your view')).toBeInTheDocument();

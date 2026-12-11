@@ -8,14 +8,14 @@ import { Box, TextField, Typography, MenuItem } from '@mui/material';
  */
 const BlockConfigPanel = ({ block, imageSlots = [], onChange }) => {
   if (!block) {
-    return <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>Select a block to configure it.</Typography>;
+    return <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>Pick a section to change it.</Typography>;
   }
   const cfg = block.config || {};
   const setConfig = (patch) => onChange({ config: { ...cfg, ...patch } });
 
   return (
     <Box sx={{ p: 2 }}>
-      <Typography variant="overline" color="text.secondary">Block settings</Typography>
+      <Typography variant="overline" color="text.secondary">This section</Typography>
       <TextField
         fullWidth size="small" margin="normal" label="Title"
         value={block.title || ''} onChange={(e) => onChange({ title: e.target.value })}
@@ -32,19 +32,19 @@ const BlockConfigPanel = ({ block, imageSlots = [], onChange }) => {
         <>
           <TextField fullWidth size="small" margin="normal" label="Subtitle"
             value={cfg.subtitle || ''} onChange={(e) => setConfig({ subtitle: e.target.value })} />
-          <TextField select fullWidth size="small" margin="normal" label="Cover image"
+          <TextField select fullWidth size="small" margin="normal" label="Cover picture"
             value={cfg.imageSlotId || ''} onChange={(e) => setConfig({ imageSlotId: e.target.value })}>
             <MenuItem value="">None</MenuItem>
-            {imageSlots.map((s) => <MenuItem key={s.id} value={s.id}>{s.label || s.id}</MenuItem>)}
+            {imageSlots.map((s) => <MenuItem key={s.id} value={s.id}>{s.label || 'Picture'}</MenuItem>)}
           </TextField>
         </>
       )}
 
       {block.type === 'media.gallery' && (
-        <TextField select fullWidth size="small" margin="normal" label="Images" SelectProps={{ multiple: true }}
+        <TextField select fullWidth size="small" margin="normal" label="Pictures" SelectProps={{ multiple: true }}
           value={Array.isArray(cfg.imageSlotIds) ? cfg.imageSlotIds : []}
           onChange={(e) => setConfig({ imageSlotIds: e.target.value })}>
-          {imageSlots.map((s) => <MenuItem key={s.id} value={s.id}>{s.label || s.id}</MenuItem>)}
+          {imageSlots.map((s) => <MenuItem key={s.id} value={s.id}>{s.label || 'Picture'}</MenuItem>)}
         </TextField>
       )}
     </Box>

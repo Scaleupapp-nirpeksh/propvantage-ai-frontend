@@ -27,7 +27,7 @@ const BuilderCanvas = ({ blocks = [], images = [], selectedBlockId, onSelect, on
   if (blocks.length === 0) {
     return (
       <Box sx={{ p: 6, textAlign: 'center', color: 'text.secondary' }}>
-        <Typography variant="body1">Add blocks from the left to start building your report.</Typography>
+        <Typography variant="body1">Add sections from the left to start your report.</Typography>
       </Box>
     );
   }

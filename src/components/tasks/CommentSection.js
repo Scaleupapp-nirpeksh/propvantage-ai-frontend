@@ -96,7 +96,7 @@ const CommentSection = ({ taskId, comments: initialComments = [], canComment = t
       setComments((prev) => [newComment, ...prev]);
       setText('');
     } catch {
-      enqueueSnackbar('Failed to add comment', { variant: 'error' });
+      enqueueSnackbar('We could not add your comment. Try again.', { variant: 'error' });
     } finally {
       setSubmitting(false);
     }
@@ -112,7 +112,7 @@ const CommentSection = ({ taskId, comments: initialComments = [], canComment = t
       setComments((prev) => [...prev, ...moreComments]);
       setPage(nextPage);
     } catch {
-      enqueueSnackbar('Failed to load comments', { variant: 'error' });
+      enqueueSnackbar('We could not load older comments. Try again.', { variant: 'error' });
     } finally {
       setLoadingMore(false);
     }
@@ -136,7 +136,7 @@ const CommentSection = ({ taskId, comments: initialComments = [], canComment = t
         <Box sx={{ display: 'flex', gap: 1.5, mb: 2.5 }}>
           <TextField
             inputRef={inputRef}
-            placeholder="Add a comment... (use @ to mention)"
+            placeholder="Write a comment. Type @ to name a team member."
             value={text}
             onChange={handleTextChange}
             onKeyDown={(e) => {
@@ -155,9 +155,10 @@ const CommentSection = ({ taskId, comments: initialComments = [], canComment = t
             variant="contained"
             onClick={handleSubmit}
             disabled={!text.trim() || submitting}
-            sx={{ minWidth: 40, px: 1.5, alignSelf: 'flex-end' }}
+            startIcon={<Send sx={{ fontSize: 18 }} />}
+            sx={{ alignSelf: 'flex-end', textTransform: 'none', whiteSpace: 'nowrap' }}
           >
-            <Send sx={{ fontSize: 18 }} />
+            Add comment
           </Button>
         </Box>
       )}
@@ -220,7 +221,7 @@ const CommentSection = ({ taskId, comments: initialComments = [], canComment = t
       {hasMore && comments.length > 0 && (
         <Box sx={{ textAlign: 'center', mt: 2 }}>
           <Button size="small" onClick={handleLoadMore} disabled={loadingMore} sx={{ textTransform: 'none' }}>
-            {loadingMore ? 'Loading...' : 'Load older comments'}
+            {loadingMore ? 'Loading...' : 'Show older comments'}
           </Button>
         </Box>
       )}

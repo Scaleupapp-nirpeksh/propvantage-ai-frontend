@@ -11,11 +11,11 @@ import { groupCatalogByCategory } from '../../utils/reportCatalog';
 const BlockPalette = ({ catalog = [], onAdd, loading = false }) => {
   const groups = groupCatalogByCategory(catalog);
 
-  if (loading) return <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>Loading blocks…</Typography>;
+  if (loading) return <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>Loading…</Typography>;
 
   return (
     <Box sx={{ p: 1.5, overflowY: 'auto' }}>
-      <Typography variant="overline" color="text.secondary">Add blocks</Typography>
+      <Typography variant="overline" color="text.secondary">Add sections</Typography>
       {groups.map((group) => (
         <Paper key={group.category} variant="outlined" sx={{ mb: 1.5, borderRadius: 2 }}>
           <Box sx={{ px: 1.5, pt: 1 }}>

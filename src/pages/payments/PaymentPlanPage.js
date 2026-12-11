@@ -6,7 +6,7 @@
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import {
   Box,
   Grid,
@@ -49,25 +49,20 @@ import {
   Stepper,
   Step,
   StepLabel,
-  Fab,
+  Collapse,
+  Link,
 } from '@mui/material';
 import {
   ArrowBack,
-  Payment,
   Add,
   Edit,
   Save,
   Cancel,
   CheckCircle,
-  Schedule,
   Receipt,
   AccountBalance,
-  Assessment,
   Refresh,
   Print,
-  MonetizationOn,
-  TrendingUp,
-  CalendarToday,
   ArrowForward,
   Clear,
 } from '@mui/icons-material';
@@ -80,6 +75,7 @@ import { salesAPI, paymentAPI, projectPaymentAPI } from '../../services/api';
 import { downloadFromApi, blobErrorMessage } from '../../utils/downloadFile';
 import { formatCurrency, formatDate, formatDateTime, formatPercentage } from '../../utils/formatters';
 import { serverReason } from '../../utils/plainError';
+import PaymentEntryForm, { unpaidInOrder } from './PaymentEntryForm';
 
 // Constants
 const PAYMENT_METHODS = [
@@ -124,13 +120,6 @@ const PLAN_TYPES = [
   { value: 'milestone_based', label: 'By project stage', description: 'Pay as the project reaches each stage' },
   { value: 'custom', label: 'Custom', description: 'A plan made for this buyer' },
 ];
-
-// Tab Panel Component
-const TabPanel = ({ children, value, index, ...other }) => (
-  <div role="tabpanel" hidden={value !== index} {...other}>
-    {value === index && <Box sx={{ py: 3 }}>{children}</Box>}
-  </div>
-);
 
 // ============================================================================
 // FIXED CREATE PAYMENT PLAN COMPONENT - FOLLOWING CreateSalePage.js PATTERN
@@ -604,8 +593,9 @@ const CreatePaymentPlan = ({
 // FIXED PAYMENT PLAN OVERVIEW COMPONENT
 // ============================================================================
 
-const PaymentPlanOverview = ({ paymentPlan, sale, onRefresh, onRecordPayment, financialSummary, installments }) => {
+const PaymentPlanOverview = ({ paymentPlan, sale, onRefresh, financialSummary, installments }) => {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
   
   // FIXED: If no payment plan exists, show the create option with dialog
   if (!paymentPlan) {
@@ -641,232 +631,73 @@ const PaymentPlanOverview = ({ paymentPlan, sale, onRefresh, onRecordPayment, fi
     );
   }
 
-  // Use the ROOT LEVEL financialSummary, not the nested one in paymentPlan
+  // Totals come from the server (the top-level financialSummary).
   const totalAmount = financialSummary?.totalAmount || paymentPlan.totalAmount || 0;
   const totalPaid = financialSummary?.totalPaid || 0;
   const totalOutstanding = financialSummary?.totalOutstanding || 0;
-  
-  // Calculate next due with fallback logic
-  let nextDueAmount = financialSummary?.nextDueAmount || 0;
-  let nextDueDate = financialSummary?.nextDueDate;
+  const completionPercentage = totalAmount > 0 ? Math.min(100, (totalPaid / totalAmount) * 100) : 0;
 
-  // FALLBACK: If API doesn't provide next due info, calculate from installments
-  if ((!nextDueDate || nextDueAmount === 0) && installments?.length > 0) {
-    const nextDueInstallment = installments
-      .filter(inst => inst.status === 'pending' || inst.status === 'due')
-      .sort((a, b) => new Date(a.currentDueDate) - new Date(b.currentDueDate))[0];
-    
-    if (nextDueInstallment) {
-      nextDueDate = nextDueInstallment.currentDueDate;
-      nextDueAmount = nextDueInstallment.pendingAmount || nextDueInstallment.currentAmount;
-    }
-  }
+  // The oldest instalment that still has money to pay.
+  const nextUnpaid = unpaidInOrder(installments)[0];
+  const nextLeft = nextUnpaid ? (nextUnpaid.pendingAmount || 0) : 0;
+  const nextIsLate = nextUnpaid ? new Date(nextUnpaid.currentDueDate) < new Date(new Date().setHours(0, 0, 0, 0)) : false;
 
-  const completionPercentage = totalAmount > 0 ? (totalPaid / totalAmount) * 100 : 0;
+  const figures = [
+    { label: 'Total to pay', value: totalAmount, color: 'text.primary' },
+    { label: 'Paid so far', value: totalPaid, color: 'success.main' },
+    { label: 'Still to pay', value: totalOutstanding, color: totalOutstanding > 0 ? 'warning.main' : 'text.primary' },
+  ];
 
   return (
-    <Grid container spacing={3}>
-      {/* Payment Plan Summary Cards */}
-      <Grid item xs={12} md={3}>
-        <Card sx={{ height: '100%', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)', color: 'white' }}>
-          <CardContent sx={{ textAlign: 'center' }}>
-            <MonetizationOn sx={{ fontSize: 48, mb: 1 }} />
-            <Typography variant="h4" fontWeight="bold">
-              {formatCurrency(totalAmount)}
-            </Typography>
-            <Typography variant="body2" sx={{ opacity: 0.9 }}>
-              Total to pay
-            </Typography>
-          </CardContent>
-        </Card>
-      </Grid>
-
-      <Grid item xs={12} md={3}>
-        <Card sx={{ height: '100%', background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)', color: 'white' }}>
-          <CardContent sx={{ textAlign: 'center' }}>
-            <CheckCircle sx={{ fontSize: 48, mb: 1 }} />
-            <Typography variant="h4" fontWeight="bold">
-              {formatCurrency(totalPaid)}
-            </Typography>
-            <Typography variant="body2" sx={{ opacity: 0.9 }}>
-              Paid so far
-            </Typography>
-            {totalPaid > 0 && (
-              <Typography variant="caption" sx={{ opacity: 0.8, display: 'block' }}>
-                ✅ Payment Recorded
+    <Card>
+      <CardContent>
+        <Grid container spacing={2}>
+          {figures.map((figure) => (
+            <Grid item xs={12} sm={4} key={figure.label}>
+              <Typography variant="body2" color="textSecondary">{figure.label}</Typography>
+              <Typography variant="h5" fontWeight="bold" color={figure.color}>
+                {formatCurrency(figure.value)}
               </Typography>
-            )}
-          </CardContent>
-        </Card>
-      </Grid>
-
-      <Grid item xs={12} md={3}>
-        <Card sx={{ height: '100%', background: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)', color: 'white' }}>
-          <CardContent sx={{ textAlign: 'center' }}>
-            <Schedule sx={{ fontSize: 48, mb: 1 }} />
-            <Typography variant="h4" fontWeight="bold">
-              {formatCurrency(totalOutstanding)}
-            </Typography>
-            <Typography variant="body2" sx={{ opacity: 0.9 }}>
-              Still to pay
-            </Typography>
-          </CardContent>
-        </Card>
-      </Grid>
-
-      <Grid item xs={12} md={3}>
-        <Card sx={{ height: '100%', background: 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)', color: 'white' }}>
-          <CardContent sx={{ textAlign: 'center' }}>
-            <TrendingUp sx={{ fontSize: 48, mb: 1 }} />
-            <Typography variant="h4" fontWeight="bold">
-              {formatPercentage(completionPercentage)}
-            </Typography>
-            <Typography variant="body2" sx={{ opacity: 0.9 }}>
-              Paid
-            </Typography>
-          </CardContent>
-        </Card>
-      </Grid>
-
-      {/* Progress Bar */}
-      <Grid item xs={12}>
-        <Card>
-          <CardContent>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
-              <Typography variant="h6">How much is paid</Typography>
-              <Typography variant="body2" color="textSecondary">
-                {formatPercentage(completionPercentage)} paid
-              </Typography>
-            </Box>
-            <LinearProgress 
-              variant="determinate" 
-              value={completionPercentage} 
-              sx={{ 
-                height: 12, 
-                borderRadius: 6, 
-                mb: 2,
-                '& .MuiLinearProgress-bar': {
-                  backgroundColor: completionPercentage > 50 ? '#4caf50' : '#ff9800'
-                }
-              }}
-            />
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Typography variant="body2" color="success.main" fontWeight="medium">
-                Paid: {formatCurrency(totalPaid)}
-              </Typography>
-              <Typography variant="body2" color="warning.main" fontWeight="medium">
-                Still to pay: {formatCurrency(totalOutstanding)}
-              </Typography>
-            </Box>
-          </CardContent>
-        </Card>
-      </Grid>
-
-      {/* Plan Details */}
-      <Grid item xs={12} md={8}>
-        <Card>
-          <CardHeader title="About this plan" />
-          <CardContent>
-            <Grid container spacing={3}>
-              <Grid item xs={12} sm={6}>
-                <Stack spacing={2}>
-                  <Box>
-                    <Typography variant="body2" color="textSecondary">Plan type</Typography>
-                    <Chip 
-                      label={PLAN_TYPES.find(t => t.value === paymentPlan.planType)?.label || paymentPlan.planType} 
-                      color="primary" 
-                      variant="outlined"
-                    />
-                  </Box>
-                  <Box>
-                    <Typography variant="body2" color="textSecondary">Template</Typography>
-                    <Typography variant="body1" fontWeight="medium">
-                      {paymentPlan.templateUsed || 'Custom plan'}
-                    </Typography>
-                  </Box>
-                  <Box>
-                    <Typography variant="body2" color="textSecondary">Extra days to pay</Typography>
-                    <Typography variant="body1" fontWeight="medium">
-                      {paymentPlan.paymentTerms?.gracePeriodDays || 0} days
-                    </Typography>
-                  </Box>
-                </Stack>
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <Stack spacing={2}>
-                  <Box>
-                    <Typography variant="body2" color="textSecondary">Status</Typography>
-                    <Chip 
-                      label={PLAN_STATUS_LABELS[paymentPlan.status] || paymentPlan.status || 'Active'} 
-                      color={paymentPlan.status === 'completed' ? 'success' : 'primary'}
-                    />
-                  </Box>
-                  <Box>
-                    <Typography variant="body2" color="textSecondary">Late fee</Typography>
-                    <Typography variant="body1" fontWeight="medium">
-                      {formatPercentage(paymentPlan.paymentTerms?.lateFeeRate || 0)} per month
-                    </Typography>
-                  </Box>
-                  <Box>
-                    <Typography variant="body2" color="textSecondary">Added on</Typography>
-                    <Typography variant="body1" fontWeight="medium">
-                      {formatDate(paymentPlan.createdAt)}
-                    </Typography>
-                  </Box>
-                </Stack>
-              </Grid>
             </Grid>
-          </CardContent>
-        </Card>
-      </Grid>
+          ))}
+        </Grid>
 
-      {/* Next Payment Due */}
-      <Grid item xs={12} md={4}>
-        <Card>
-          <CardHeader 
-            title="Next payment due" 
-            avatar={
-              <Avatar sx={{ bgcolor: nextDueDate ? 'warning.main' : 'success.main' }}>
-                {nextDueDate ? <CalendarToday /> : <CheckCircle />}
-              </Avatar>
-            }
-          />
-          <CardContent>
-            {nextDueDate && nextDueAmount > 0 ? (
-              <Stack spacing={2}>
-                <Box>
-                  <Typography variant="h5" color="warning.main" fontWeight="bold">
-                    {formatCurrency(nextDueAmount)}
-                  </Typography>
-                  <Typography variant="body2" color="textSecondary">
-                    Due on {formatDate(nextDueDate)}
-                  </Typography>
-                </Box>
-                <Button
-                  variant="contained"
-                  color="warning"
-                  startIcon={<Payment />}
-                  fullWidth
-                  onClick={onRecordPayment}
-                >
-                  Enter payment
-                </Button>
-              </Stack>
-            ) : (
-              <Stack spacing={2} sx={{ textAlign: 'center', py: 2 }}>
-                <CheckCircle sx={{ fontSize: 48, color: 'success.main', mx: 'auto' }} />
-                <Typography variant="body1" color="success.main" fontWeight="medium">
-                  Nothing is due now
-                </Typography>
-                <Typography variant="body2" color="textSecondary">
-                  All instalments due so far are paid.
-                </Typography>
-              </Stack>
-            )}
-          </CardContent>
-        </Card>
-      </Grid>
-    </Grid>
+        <LinearProgress
+          variant="determinate"
+          value={completionPercentage}
+          sx={{ height: 8, borderRadius: 4, mt: 2 }}
+        />
+        <Typography variant="body2" color="textSecondary" sx={{ mt: 1 }}>
+          {formatPercentage(completionPercentage)} paid.{' '}
+          {nextUnpaid
+            ? `${nextIsLate ? 'Late' : 'Next'}: instalment ${nextUnpaid.installmentNumber}, ${formatCurrency(nextLeft)}, due ${formatDate(nextUnpaid.currentDueDate)}.`
+            : 'All instalments are paid.'}
+        </Typography>
+
+        <Box sx={{ mt: 1 }}>
+          <Link component="button" type="button" variant="body2" onClick={() => setShowDetails((open) => !open)}>
+            {showDetails ? 'Hide more details' : 'More details'}
+          </Link>
+          <Collapse in={showDetails} unmountOnExit>
+            <Grid container spacing={2} sx={{ mt: 0 }}>
+              {[
+                { label: 'Plan type', value: PLAN_TYPES.find(t => t.value === paymentPlan.planType)?.label || planTypeLabel(paymentPlan.planType) || 'Not set' },
+                { label: 'Template', value: paymentPlan.templateUsed || 'Custom plan' },
+                { label: 'Status', value: PLAN_STATUS_LABELS[paymentPlan.status] || 'Active' },
+                { label: 'Extra days to pay', value: `${paymentPlan.paymentTerms?.gracePeriodDays || 0} days` },
+                { label: 'Late fee', value: `${formatPercentage(paymentPlan.paymentTerms?.lateFeeRate || 0)} per month` },
+                { label: 'Added on', value: formatDate(paymentPlan.createdAt) },
+              ].map((detail) => (
+                <Grid item xs={6} sm={4} key={detail.label}>
+                  <Typography variant="body2" color="textSecondary">{detail.label}</Typography>
+                  <Typography variant="body1" fontWeight="medium">{detail.value}</Typography>
+                </Grid>
+              ))}
+            </Grid>
+          </Collapse>
+        </Box>
+      </CardContent>
+    </Card>
   );
 };
 
@@ -943,18 +774,7 @@ const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }
   return (
     <Box>
       <Card>
-        <CardHeader 
-          title={`Instalments (${installments?.length || 0})`}
-          action={
-            <Button
-              variant="outlined"
-              startIcon={<Refresh />}
-              onClick={onRefresh}
-            >
-              Refresh
-            </Button>
-          }
-        />
+        <CardHeader title="Instalments" />
         <CardContent sx={{ p: 0 }}>
           <TableContainer>
             <Table>
@@ -1161,31 +981,13 @@ const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }
 // PAYMENT TRANSACTIONS COMPONENT
 // ============================================================================
 
-const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, openAddPayment = false, onAddPaymentOpened }) => {
-  const [addPaymentDialog, setAddPaymentDialog] = useState(false);
+const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, onRecordPayment, canRecordPayment = true }) => {
   const [editDialog, setEditDialog] = useState({ open: false, transaction: null, amount: '', reason: '' });
   const [verifyDialog, setVerifyDialog] = useState({
     open: false, transaction: null, verificationStatus: 'verified', verificationNotes: '', bankStatementMatched: true,
   });
   const [saving, setSaving] = useState(false);
-  const [paymentForm, setPaymentForm] = useState({
-    amount: 0,
-    paymentDate: new Date(),
-    paymentMethod: 'bank_transfer',
-    notes: '',
-    methodDetails: {}
-  });
-  const [loading, setLoading] = useState(false);
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
-
-  // Open the form when "Record Payment" was pressed elsewhere on the page, then
-  // tell the page it was handled so the form does not reopen on the next visit to this tab
-  useEffect(() => {
-    if (openAddPayment) {
-      setAddPaymentDialog(true);
-      if (onAddPaymentOpened) onAddPaymentOpened();
-    }
-  }, [openAddPayment, onAddPaymentOpened]);
 
   const handleDownloadReceipt = async (transaction) => {
     try {
@@ -1261,43 +1063,6 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
   const isClosed = (transaction) => ['bounced', 'cancelled', 'refunded'].includes(transaction.status);
   const isVerified = (transaction) => transaction.verification?.verificationStatus === 'verified';
 
-  const handleAddPayment = async () => {
-    try {
-      setLoading(true);
-      await paymentAPI.recordPayment({
-        paymentPlanId: paymentPlan._id,
-        amount: paymentForm.amount,
-        paymentDate: paymentForm.paymentDate,
-        paymentMethod: paymentForm.paymentMethod,
-        notes: paymentForm.notes,
-        paymentMethodDetails: paymentForm.methodDetails
-      });
-      
-      setSnackbar({ open: true, message: 'Payment saved', severity: 'success' });
-      setAddPaymentDialog(false);
-      resetPaymentForm();
-      
-      // Force immediate refresh of all data
-      onRefresh();
-      
-    } catch (error) {
-      setSnackbar({ open: true, message: serverReason(error, 'We could not save this payment. Check your internet and try again.'), severity: 'error' });
-      console.error('Payment recording error:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const resetPaymentForm = () => {
-    setPaymentForm({
-      amount: 0,
-      paymentDate: new Date(),
-      paymentMethod: 'bank_transfer',
-      notes: '',
-      methodDetails: {}
-    });
-  };
-
   const getPaymentMethodIcon = (method) => {
     const config = PAYMENT_METHODS.find(m => m.value === method);
     return config?.icon || '';
@@ -1318,27 +1083,7 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
   return (
     <Box>
       <Card>
-        <CardHeader 
-          title={`Payments received (${transactions?.length || 0})`}
-          action={
-            <Box sx={{ display: 'flex', gap: 1 }}>
-              <Button
-                variant="outlined"
-                startIcon={<Refresh />}
-                onClick={onRefresh}
-              >
-                Refresh
-              </Button>
-              <Button
-                variant="contained"
-                startIcon={<Add />}
-                onClick={() => setAddPaymentDialog(true)}
-              >
-                Enter payment
-              </Button>
-            </Box>
-          }
-        />
+        <CardHeader title="Payments received" />
         <CardContent sx={{ p: 0 }}>
           <TableContainer>
             <Table>
@@ -1360,14 +1105,16 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
                       <Typography variant="body2" color="textSecondary">
                         No payments yet.
                       </Typography>
-                      <Button
-                        variant="contained"
-                        startIcon={<Add />}
-                        onClick={() => setAddPaymentDialog(true)}
-                        sx={{ mt: 2 }}
-                      >
-                        Enter first payment
-                      </Button>
+                      {canRecordPayment && (
+                        <Button
+                          variant="contained"
+                          startIcon={<Add />}
+                          onClick={onRecordPayment}
+                          sx={{ mt: 2 }}
+                        >
+                          Enter payment
+                        </Button>
+                      )}
                     </TableCell>
                   </TableRow>
                 ) : (
@@ -1463,90 +1210,6 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
           </TableContainer>
         </CardContent>
       </Card>
-
-      {/* Add Payment Dialog */}
-      <Dialog open={addPaymentDialog} onClose={() => setAddPaymentDialog(false)} maxWidth="md" fullWidth>
-        <DialogTitle>Enter payment</DialogTitle>
-        <DialogContent>
-          <Grid container spacing={3} sx={{ pt: 1 }}>
-            <Grid item xs={12} sm={6}>
-              <TextField
-                fullWidth
-                label="Amount received"
-                type="number"
-                value={paymentForm.amount}
-                onChange={(e) => setPaymentForm(prev => ({ ...prev, amount: parseFloat(e.target.value) || 0 }))}
-                InputProps={{
-                  startAdornment: <InputAdornment position="start">₹</InputAdornment>,
-                }}
-                required
-              />
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <LocalizationProvider dateAdapter={AdapterDateFns}>
-                <DatePicker
-                  label="Payment date"
-                  value={paymentForm.paymentDate}
-                  onChange={(date) => setPaymentForm(prev => ({ ...prev, paymentDate: date }))}
-                  slotProps={{ textField: { fullWidth: true } }}
-                />
-              </LocalizationProvider>
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <FormControl fullWidth>
-                <InputLabel>How it was paid</InputLabel>
-                <Select
-                  value={paymentForm.paymentMethod}
-                  label="How it was paid"
-                  onChange={(e) => setPaymentForm(prev => ({ ...prev, paymentMethod: e.target.value }))}
-                >
-                  {PAYMENT_METHODS.map(method => (
-                    <MenuItem key={method.value} value={method.value}>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <Typography>{method.icon}</Typography>
-                        <Typography>{method.label}</Typography>
-                      </Box>
-                    </MenuItem>
-                  ))}
-                </Select>
-              </FormControl>
-            </Grid>
-            <Grid item xs={12} sm={6}>
-              <TextField
-                fullWidth
-                label="Reference number"
-                value={paymentForm.methodDetails.referenceNumber || ''}
-                onChange={(e) => setPaymentForm(prev => ({ 
-                  ...prev, 
-                  methodDetails: { ...prev.methodDetails, referenceNumber: e.target.value }
-                }))}
-                placeholder="UTR or cheque number"
-              />
-            </Grid>
-            <Grid item xs={12}>
-              <TextField
-                fullWidth
-                label="Notes"
-                multiline
-                rows={3}
-                value={paymentForm.notes}
-                onChange={(e) => setPaymentForm(prev => ({ ...prev, notes: e.target.value }))}
-                placeholder="Anything to remember about this payment"
-              />
-            </Grid>
-          </Grid>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setAddPaymentDialog(false)}>Cancel</Button>
-          <Button 
-            onClick={handleAddPayment} 
-            variant="contained"
-            disabled={loading || paymentForm.amount <= 0}
-          >
-            {loading ? <CircularProgress size={20} /> : 'Save payment'}
-          </Button>
-        </DialogActions>
-      </Dialog>
 
       {/* Correct Amount Dialog */}
       <Dialog open={editDialog.open} onClose={saving ? undefined : closeEditDialog} maxWidth="sm" fullWidth>
@@ -1656,6 +1319,7 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, ope
 const PaymentPlanPage = () => {
   const { saleId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
   const { hasPermission } = useAuth();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
@@ -1670,6 +1334,7 @@ const PaymentPlanPage = () => {
   const [error, setError] = useState(null);
   const [activeTab, setActiveTab] = useState(0);
   const [openRecordPayment, setOpenRecordPayment] = useState(false);
+  const [savedMessage, setSavedMessage] = useState(location.state?.message || '');
   const [refreshing, setRefreshing] = useState(false);
 
   // Check permissions
@@ -1698,20 +1363,11 @@ const PaymentPlanPage = () => {
         setTransactions(planData.transactions || []);
         setFinancialSummary(planData.financialSummary); // USE ROOT LEVEL financialSummary
         
-        console.log('=== PAYMENT DATA LOADING DEBUG ===');
-        console.log('Full API Response:', planData);
-        console.log('Root financialSummary:', planData.financialSummary);
-        console.log('Nested financialSummary:', planData.paymentPlan?.financialSummary);
-        console.log('Using ROOT level for accuracy');
-        console.log('Installments count:', planData.installments?.length);
-        console.log('Transactions count:', planData.transactions?.length);
-        console.log('=== END LOADING DEBUG ===');
         
       } catch (planError) {
         console.error('Payment plan loading error:', planError);
         // Payment plan doesn't exist - this is expected for new sales
         if (planError.response?.status === 404) {
-          console.log('📝 No payment plan exists yet - showing creation option');
           setPaymentPlan(null);
           setInstallments([]);
           setTransactions([]);
@@ -1737,23 +1393,14 @@ const PaymentPlanPage = () => {
     }
   }, [loadData, saleId]);
 
-  // Auto-refresh on tab change
-  useEffect(() => {
-    if (activeTab === 0 && paymentPlan) {
-      // Silently refresh overview when switching to it
-      loadData(false);
-    }
-  }, [activeTab, paymentPlan, loadData]);
-
   // Handle refresh
   const handleRefresh = () => {
     loadData(true);
   };
 
-  // Go to the Transactions tab and open its record-payment form
+  // Open the payment form
   const handleRecordPayment = () => {
     setOpenRecordPayment(true);
-    setActiveTab(2);
   };
 
   if (!canViewPayments) {
@@ -1816,20 +1463,12 @@ const PaymentPlanPage = () => {
               Payment plan
             </Typography>
             <Typography variant="body1" color="textSecondary">
-              {sale.saleNumber ? `Booking ${sale.saleNumber} • ` : ''}{sale.lead?.firstName} {sale.lead?.lastName}
+              {[`${sale.lead?.firstName || ''} ${sale.lead?.lastName || ''}`.trim(), sale.project?.name, sale.unit?.unitNumber ? `Flat ${sale.unit.unitNumber}` : ''].filter(Boolean).join(' · ')}
             </Typography>
           </Box>
         </Box>
 
-        <Box sx={{ display: 'flex', gap: 1 }}>
-          <Button
-            variant="outlined"
-            startIcon={<Refresh />}
-            onClick={handleRefresh}
-            disabled={refreshing}
-          >
-            {refreshing ? 'Refreshing...' : 'Refresh'}
-          </Button>
+        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
           <Button
             variant="outlined"
             startIcon={<Receipt />}
@@ -1846,73 +1485,101 @@ const PaymentPlanPage = () => {
               Print
             </Button>
           )}
+          {paymentPlan && canEditPayments && (
+            <Button
+              variant="contained"
+              startIcon={<Add />}
+              onClick={handleRecordPayment}
+            >
+              Enter payment
+            </Button>
+          )}
         </Box>
       </Box>
 
       {/* Progress bar for refreshing */}
       {refreshing && <LinearProgress sx={{ mb: 2 }} />}
 
-      {/* Main Content */}
-      <Box>
-        {/* Tabs - Only show if payment plan exists */}
-        {paymentPlan && (
-          <Card sx={{ mb: 3 }}>
-            <Tabs value={activeTab} onChange={(e, v) => setActiveTab(v)} variant="fullWidth">
-              <Tab label="Overview" icon={<Assessment />} />
-              <Tab label="Instalments" icon={<Schedule />} />
-              <Tab label="Payments" icon={<AccountBalance />} />
+      {!paymentPlan ? (
+        <PaymentPlanOverview
+          paymentPlan={paymentPlan}
+          sale={sale}
+          onRefresh={handleRefresh}
+        />
+      ) : (
+        <Stack spacing={3}>
+          <PaymentPlanOverview
+            paymentPlan={paymentPlan}
+            sale={sale}
+            onRefresh={handleRefresh}
+            financialSummary={financialSummary}
+            installments={installments}
+          />
+
+          <Card>
+            <Tabs value={activeTab} onChange={(e, v) => setActiveTab(v)}>
+              <Tab label={`Instalments (${installments.length})`} />
+              <Tab label={`Payments received (${transactions.length})`} />
             </Tabs>
           </Card>
-        )}
 
-        {/* Tab Content - PASS CORRECT DATA */}
-        <TabPanel value={activeTab} index={0}>
-          <PaymentPlanOverview 
-            paymentPlan={paymentPlan} 
-            sale={sale} 
-            onRefresh={handleRefresh}
-            onRecordPayment={handleRecordPayment}
-            financialSummary={financialSummary} // PASS THE ROOT LEVEL DATA
-            installments={installments} // PASS INSTALLMENTS FOR NEXT DUE CALCULATION
-          />
-        </TabPanel>
-
-        {paymentPlan && (
-          <>
-            <TabPanel value={activeTab} index={1}>
-              <InstallmentsManagement 
-                saleId={saleId}
-                paymentPlan={paymentPlan}
-                installments={installments}
-                onRefresh={handleRefresh}
-              />
-            </TabPanel>
-
-            <TabPanel value={activeTab} index={2}>
-              <PaymentTransactions 
-                saleId={saleId}
-                paymentPlan={paymentPlan}
-                transactions={transactions}
-                onRefresh={handleRefresh}
-                openAddPayment={openRecordPayment}
-                onAddPaymentOpened={() => setOpenRecordPayment(false)}
-              />
-            </TabPanel>
-          </>
-        )}
-      </Box>
-
-      {/* Floating Action Button for Mobile */}
-      {isMobile && paymentPlan && canEditPayments && (
-        <Fab
-          color="primary"
-          aria-label="Enter payment"
-          sx={{ position: 'fixed', bottom: 16, right: 16 }}
-          onClick={handleRecordPayment}
-        >
-          <Add />
-        </Fab>
+          {activeTab === 0 ? (
+            <InstallmentsManagement
+              saleId={saleId}
+              paymentPlan={paymentPlan}
+              installments={installments}
+              onRefresh={handleRefresh}
+            />
+          ) : (
+            <PaymentTransactions
+              saleId={saleId}
+              paymentPlan={paymentPlan}
+              transactions={transactions}
+              onRefresh={handleRefresh}
+              onRecordPayment={handleRecordPayment}
+              canRecordPayment={canEditPayments}
+            />
+          )}
+        </Stack>
       )}
+
+      {/* The one payment form, shared with the Enter payment page */}
+      <Dialog
+        open={openRecordPayment}
+        onClose={() => setOpenRecordPayment(false)}
+        maxWidth="sm"
+        fullWidth
+        fullScreen={isMobile}
+      >
+        <DialogTitle>Enter payment</DialogTitle>
+        <DialogContent>
+          <Box sx={{ pt: 1 }}>
+            {openRecordPayment && (
+              <PaymentEntryForm
+                saleId={saleId}
+                sale={sale}
+                installments={installments}
+                onCancel={() => setOpenRecordPayment(false)}
+                onSaved={() => {
+                  setOpenRecordPayment(false);
+                  setSavedMessage('Payment saved');
+                  loadData(true);
+                }}
+              />
+            )}
+          </Box>
+        </DialogContent>
+      </Dialog>
+
+      <Snackbar
+        open={Boolean(savedMessage)}
+        autoHideDuration={6000}
+        onClose={() => setSavedMessage('')}
+      >
+        <Alert severity="success" onClose={() => setSavedMessage('')}>
+          {savedMessage}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };

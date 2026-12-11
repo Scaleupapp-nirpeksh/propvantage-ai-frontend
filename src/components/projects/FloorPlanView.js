@@ -43,7 +43,7 @@ const FloorPlanView = ({
           color: 'text.disabled',
         }}
       >
-        <Typography variant="caption">No units on this floor</Typography>
+        <Typography variant="caption">No flats on this floor</Typography>
       </Box>
     );
   }
@@ -58,7 +58,7 @@ const FloorPlanView = ({
             Floor {floorNumber}
           </Typography>
           <Chip
-            label={`${sorted.length} units`}
+            label={`${sorted.length} ${sorted.length === 1 ? 'flat' : 'flats'}`}
             size="small"
             sx={{ height: 20, fontSize: '0.625rem' }}
           />
@@ -95,7 +95,7 @@ const FloorPlanView = ({
               title={
                 <Box sx={{ p: 0.5 }}>
                   <Typography sx={{ fontSize: '0.75rem', fontWeight: 600 }}>
-                    Unit {unit.unitNumber}
+                    Flat {unit.unitNumber}
                   </Typography>
                   <Typography sx={{ fontSize: '0.625rem' }}>
                     {unit.unitType || unit.type} &middot; {unit.areaSqft || '—'} sq ft

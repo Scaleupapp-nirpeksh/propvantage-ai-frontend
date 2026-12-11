@@ -11,6 +11,7 @@ import { projectAccessAPI } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { EmptyState } from '../common';
 import { formatDate } from '../../utils/formatters';
+import { serverReason } from '../../utils/plainError';
 
 // ─── Edit Access Modal ─────────────────────────────────────────────────────────
 const EditAccessModal = ({ open, onClose, userId, userName, assignments, onSuccess }) => {
@@ -32,7 +33,7 @@ const EditAccessModal = ({ open, onClose, userId, userName, assignments, onSucce
         const currentIds = new Set(assignments.map((a) => a.project?._id || a.project));
         setSelectedIds(projects.filter((p) => currentIds.has(p._id)).map((p) => p._id));
       })
-      .catch(() => enqueueSnackbar('Failed to load projects', { variant: 'error' }))
+      .catch(() => enqueueSnackbar('We could not open the projects. Check your internet and try again.', { variant: 'error' }))
       .finally(() => setLoading(false));
   }, [open, assignments, enqueueSnackbar]);
 
@@ -44,11 +45,11 @@ const EditAccessModal = ({ open, onClose, userId, userName, assignments, onSucce
     setSubmitting(true);
     try {
       await projectAccessAPI.syncUserProjects(userId, selectedIds);
-      enqueueSnackbar(`Project access updated for ${userName}`, { variant: 'success' });
+      enqueueSnackbar(`Saved. ${userName} can now see the projects you ticked.`, { variant: 'success' });
       onSuccess();
       onClose();
     } catch (err) {
-      enqueueSnackbar(err.response?.data?.message || 'Failed to update access', { variant: 'error' });
+      enqueueSnackbar(serverReason(err, 'We could not save this. Check your internet and try again.'), { variant: 'error' });
     } finally {
       setSubmitting(false);
     }
@@ -61,21 +62,21 @@ const EditAccessModal = ({ open, onClose, userId, userName, assignments, onSucce
   return (
     <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth>
       <DialogTitle sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        Edit Project Access
-        <IconButton size="small" onClick={onClose}><Close /></IconButton>
+        Choose projects
+        <IconButton size="small" onClick={onClose} aria-label="Close"><Close /></IconButton>
       </DialogTitle>
       <DialogContent dividers>
         <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1.5 }}>
-          Check the projects <strong>{userName}</strong> should have access to. Unchecking all removes all project access.
+          Tick the projects <strong>{userName}</strong> should see.
         </Typography>
         {selectedIds.length === 0 && !loading && (
           <Alert severity="warning" sx={{ mb: 1.5 }}>
-            This user will not be able to see any projects.
+            With nothing ticked, this person will not see any project.
           </Alert>
         )}
         <TextField
           size="small"
-          placeholder="Search projects..."
+          placeholder="Search projects"
           fullWidth
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -88,7 +89,7 @@ const EditAccessModal = ({ open, onClose, userId, userName, assignments, onSucce
           </Box>
         ) : myProjects.length === 0 ? (
           <Box sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
-            <Typography variant="body2">No accessible projects</Typography>
+            <Typography variant="body2">You have no projects to give. Ask your manager to add you to a project first.</Typography>
           </Box>
         ) : (
           <List dense disablePadding sx={{ maxHeight: 300, overflow: 'auto', border: '1px solid', borderColor: 'divider', borderRadius: 1 }}>
@@ -114,7 +115,7 @@ const EditAccessModal = ({ open, onClose, userId, userName, assignments, onSucce
           </List>
         )}
         <Typography variant="caption" color="text.secondary" sx={{ mt: 0.75, display: 'block' }}>
-          {selectedIds.length} of {myProjects.length} project{myProjects.length !== 1 ? 's' : ''} selected
+          {selectedIds.length} of {myProjects.length} ticked
         </Typography>
       </DialogContent>
       <DialogActions sx={{ px: 2, py: 1.5 }}>
@@ -126,7 +127,7 @@ const EditAccessModal = ({ open, onClose, userId, userName, assignments, onSucce
           disabled={submitting}
           startIcon={submitting ? <CircularProgress size={14} /> : null}
         >
-          Save Access
+          Save projects
         </Button>
       </DialogActions>
     </Dialog>
@@ -152,7 +153,7 @@ const UserProjectsDrawer = ({ userId, userName, open, onClose }) => {
       const res = await projectAccessAPI.getUserProjects(userId);
       setAssignments(res.data?.data || []);
     } catch {
-      enqueueSnackbar('Failed to load project assignments', { variant: 'error' });
+      enqueueSnackbar('We could not open this person\'s projects. Check your internet and try again.', { variant: 'error' });
     } finally {
       setLoading(false);
     }
@@ -171,10 +172,10 @@ const UserProjectsDrawer = ({ userId, userName, open, onClose }) => {
         {/* Header */}
         <Box sx={{ p: 2.5, pb: 1.5, display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
           <Box>
-            <Typography variant="h6" fontWeight={700}>Project Access</Typography>
+            <Typography variant="h6" fontWeight={700}>Projects this person can see</Typography>
             <Typography variant="body2" color="text.secondary">{userName}</Typography>
           </Box>
-          <IconButton size="small" onClick={onClose} sx={{ mt: -0.5 }}><Close /></IconButton>
+          <IconButton size="small" onClick={onClose} aria-label="Close" sx={{ mt: -0.5 }}><Close /></IconButton>
         </Box>
         <Divider />
 
@@ -186,8 +187,8 @@ const UserProjectsDrawer = ({ userId, userName, open, onClose }) => {
             </Box>
           ) : assignments.length === 0 ? (
             <EmptyState
-              title="No projects assigned"
-              description="This user has not been assigned to any projects yet."
+              title="No projects yet"
+              description="This person cannot see any project yet."
               icon={WorkOff}
             />
           ) : (
@@ -225,7 +226,7 @@ const UserProjectsDrawer = ({ userId, userName, open, onClose }) => {
                           <Typography variant="caption" color="text.secondary">{project.location.city}</Typography>
                         )}
                         <Typography variant="caption" color="text.secondary" display="block">
-                          Added by {assignedBy ? `${assignedBy.firstName} ${assignedBy.lastName}` : 'system'}
+                          {assignedBy ? `Added by ${assignedBy.firstName} ${assignedBy.lastName}` : 'Added automatically'}
                           {assignment.assignedAt ? ` · ${formatDate(assignment.assignedAt, { format: 'medium' })}` : ''}
                         </Typography>
                       </Box>
@@ -249,7 +250,7 @@ const UserProjectsDrawer = ({ userId, userName, open, onClose }) => {
                 onClick={() => setEditOpen(true)}
                 sx={{ textTransform: 'none' }}
               >
-                Edit Access
+                Choose projects
               </Button>
             </Box>
           </>

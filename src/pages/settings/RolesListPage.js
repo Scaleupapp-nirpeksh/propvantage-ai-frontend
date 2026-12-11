@@ -38,6 +38,7 @@ import { rolesAPI } from '../../services/api';
 import { PageHeader, ConfirmDialog, EmptyState } from '../../components/common';
 import { CardGridSkeleton } from '../../components/common/LoadingSkeleton';
 import { serverReason } from '../../utils/plainError';
+import { ROLE_LEVEL_HELP } from '../../utils/permissions';
 
 // -- Helpers ----------------------------------------------------------------
 
@@ -48,16 +49,6 @@ const getLevelColor = (level, theme) => {
   if (level === 3) return theme.palette.info.main;
   if (level <= 5) return theme.palette.primary.main;
   return theme.palette.grey[500];
-};
-
-/** Returns a human-readable label for a given level. */
-const getLevelLabel = (level) => {
-  if (level === 0) return 'Owner';
-  if (level === 1) return 'Admin';
-  if (level === 2) return 'Manager';
-  if (level === 3) return 'Lead';
-  if (level <= 5) return 'Staff';
-  return 'Junior';
 };
 
 // -- Role Card Component ----------------------------------------------------
@@ -146,7 +137,7 @@ const RoleCard = ({
           }}
         >
           {/* Level circle */}
-          <Tooltip title={`Level ${level} - ${getLevelLabel(level)}`}>
+          <Tooltip title={`Level ${level}. A smaller number means more senior.`}>
             <Box
               sx={{
                 width: 36,
@@ -476,6 +467,12 @@ const RolesListPage = () => {
               : undefined
           }
         />
+      )}
+
+      {!loading && roles.length > 0 && (
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          The number on each role is its level. {ROLE_LEVEL_HELP}
+        </Typography>
       )}
 
       {/* Roles grid */}

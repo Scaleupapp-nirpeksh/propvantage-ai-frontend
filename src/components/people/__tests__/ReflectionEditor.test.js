@@ -34,14 +34,14 @@ describe('ReflectionEditor', () => {
   it('Submit button is disabled when fields are empty', async () => {
     render(<Wrapper><ReflectionEditor isoWeek="2026-W25" /></Wrapper>);
     // Wait for draft to load
-    await waitFor(() => expect(screen.getByText('Submit')).toBeInTheDocument());
-    const submitBtn = screen.getByText('Submit').closest('button');
+    await waitFor(() => expect(screen.getByText('Send weekly note')).toBeInTheDocument());
+    const submitBtn = screen.getByText('Send weekly note').closest('button');
     expect(submitBtn).toBeDisabled();
   });
 
   it('Submit button is disabled when fields have fewer than 500 chars', async () => {
     render(<Wrapper><ReflectionEditor isoWeek="2026-W25" /></Wrapper>);
-    await waitFor(() => expect(screen.getByText('Submit')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Send weekly note')).toBeInTheDocument());
 
     const textareas = screen.getAllByRole('textbox');
     // Fill only first 4 required fields with 499 chars
@@ -49,13 +49,13 @@ describe('ReflectionEditor', () => {
     for (let i = 0; i < 4; i++) {
       fireEvent.change(textareas[i], { target: { value: shortText } });
     }
-    const submitBtn = screen.getByText('Submit').closest('button');
+    const submitBtn = screen.getByText('Send weekly note').closest('button');
     expect(submitBtn).toBeDisabled();
   });
 
   it('Submit button is enabled when all 5 fields meet 500 chars', async () => {
     render(<Wrapper><ReflectionEditor isoWeek="2026-W25" /></Wrapper>);
-    await waitFor(() => expect(screen.getByText('Submit')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText('Send weekly note')).toBeInTheDocument());
 
     const textareas = screen.getAllByRole('textbox');
     const longText = 'a'.repeat(500);
@@ -64,7 +64,7 @@ describe('ReflectionEditor', () => {
       fireEvent.change(textareas[i], { target: { value: longText } });
     }
     await waitFor(() => {
-      const submitBtn = screen.getByText('Submit').closest('button');
+      const submitBtn = screen.getByText('Send weekly note').closest('button');
       expect(submitBtn).not.toBeDisabled();
     });
   });

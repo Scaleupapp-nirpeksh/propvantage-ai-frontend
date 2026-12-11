@@ -6,6 +6,7 @@ import {
   OutlinedInput, ListItemText, Checkbox,
 } from '@mui/material';
 import { Search, PersonAdd, ContentCopy } from '@mui/icons-material';
+import { useNavigate } from 'react-router-dom';
 import { marketplaceAPI, partnershipAPI, projectAPI } from '../../services/api';
 import { serverReason } from '../../utils/plainError';
 
@@ -97,6 +98,7 @@ const CommissionFields = ({ terms, onChange, disabled }) => (
 );
 
 const DeveloperPartnershipsPage = () => {
+  const navigate = useNavigate();
   const [tab, setTab] = useState(0);
 
   // Partnerships
@@ -438,7 +440,10 @@ const DeveloperPartnershipsPage = () => {
 
   return (
     <Box>
-      <Typography variant="h5" sx={{ fontWeight: 700 }}>Working with brokers</Typography>
+      <Button size="small" sx={{ mb: 1 }} onClick={() => navigate('/channel-partners')}>
+        Back to brokers
+      </Button>
+      <Typography variant="h5" sx={{ fontWeight: 700 }}>Broker requests and invites</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
         Answer broker requests, see your brokers and invite new ones.
       </Typography>

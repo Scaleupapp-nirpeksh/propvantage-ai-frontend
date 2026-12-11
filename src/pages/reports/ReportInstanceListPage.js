@@ -6,6 +6,8 @@ import { Summarize, ArrowBack } from '@mui/icons-material';
 import { PageHeader, DataTable, EmptyState } from '../../components/common';
 import { reportAPI } from '../../services/api';
 
+const REVIEW_LABELS = { draft: 'Not checked yet', in_review: 'Being checked', changes_requested: 'Needs changes', approved: 'Approved' };
+
 const ReportInstanceListPage = () => {
   const navigate = useNavigate();
   const [instances, setInstances] = useState([]);
@@ -24,30 +26,30 @@ const ReportInstanceListPage = () => {
 
   const columns = [
     { id: 'title', label: 'Report' },
-    { id: 'periodLabel', label: 'Period', render: (r) => r.periodLabel || '—' },
-    { id: 'opens', label: 'Unique opens', render: (r) => r.stats?.uniqueViewers ?? 0 },
-    { id: 'views', label: 'Total views', render: (r) => r.stats?.totalViews ?? 0 },
+    { id: 'periodLabel', label: 'For', render: (_v, r) => r.periodLabel || '—' },
+    { id: 'opens', label: 'People who opened', render: (_v, r) => r.stats?.uniqueViewers ?? 0 },
+    { id: 'views', label: 'Times opened', render: (_v, r) => r.stats?.totalViews ?? 0 },
     {
-      id: 'review', label: 'Review',
-      render: (r) => <Chip size="small" variant="outlined"
+      id: 'review', label: 'Checked',
+      render: (_v, r) => <Chip size="small" variant="outlined"
         color={r.review?.status === 'approved' ? 'success' : r.review?.status === 'in_review' ? 'info' : 'default'}
-        label={(r.review?.status || 'draft').replace('_', ' ')} />,
+        label={REVIEW_LABELS[r.review?.status || 'draft'] || 'Not checked yet'} />,
     },
-    { id: 'createdAt', label: 'Generated', render: (r) => (r.createdAt ? new Date(r.createdAt).toLocaleString('en-IN') : '—') },
+    { id: 'createdAt', label: 'Made on', render: (_v, r) => (r.createdAt ? new Date(r.createdAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—') },
   ];
 
   return (
     <Box>
       <PageHeader
-        title="Generated Reports"
-        subtitle="Every generated report and how many stakeholders opened it"
+        title="Reports made"
+        subtitle="Each report made, and how many people opened it"
         icon={Summarize}
         loading={loading}
-        actions={<Button startIcon={<ArrowBack />} onClick={() => navigate('/reports')}>Templates</Button>}
+        actions={<Button startIcon={<ArrowBack />} onClick={() => navigate('/reports')}>Back to reports</Button>}
       />
       {!loading && instances.length === 0 ? (
-        <EmptyState icon={Summarize} title="No reports generated yet"
-          description='Open a template and click "Generate preview" to produce a shareable, tracked report.' />
+        <EmptyState icon={Summarize} title="No reports made yet"
+          description="A report shows here each time one is made on its schedule." />
       ) : (
         <DataTable columns={columns} rows={instances} loading={loading} rowKey="_id"
           onRowClick={(row) => navigate(`/reports/generated/${row._id}/review`)} />

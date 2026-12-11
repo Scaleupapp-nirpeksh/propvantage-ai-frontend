@@ -6,10 +6,10 @@ import { Chip, Tooltip } from '@mui/material';
 import { AutoAwesome, AutoFixHigh, Warning, Info } from '@mui/icons-material';
 
 const CONFIG = {
-  high:     { color: 'success', label: 'High confidence',   icon: <AutoFixHigh sx={{ fontSize: 14 }} />, tip: 'AI grounded every claim against the facts pack on the first try.' },
-  medium:   { color: 'info',    label: 'Medium confidence', icon: <AutoAwesome sx={{ fontSize: 14 }} />, tip: 'AI grounded every claim against the facts pack.' },
-  low:      { color: 'warning', label: 'Low confidence',    icon: <Info sx={{ fontSize: 14 }} />, tip: 'Sample size or data freshness limits how strongly this conclusion holds.' },
-  fallback: { color: 'default', label: 'Auto-summary',      icon: <Warning sx={{ fontSize: 14 }} />, tip: 'AI couldn’t ground its answer; this is a deterministic summary from the metrics.' },
+  high:     { color: 'success', label: 'Sure', icon: <AutoFixHigh sx={{ fontSize: 14 }} />, tip: 'Every point here was checked against your numbers.' },
+  medium:   { color: 'info',    label: 'Fairly sure', icon: <AutoAwesome sx={{ fontSize: 14 }} />, tip: 'The points here were checked against your numbers.' },
+  low:      { color: 'warning', label: 'Not sure', icon: <Info sx={{ fontSize: 14 }} />, tip: 'There is not much to go on yet, so treat this as a rough guide.' },
+  fallback: { color: 'default', label: 'Basic summary', icon: <Warning sx={{ fontSize: 14 }} />, tip: 'A plain summary made straight from your numbers.' },
 };
 
 const AIConfidenceBadge = ({ level = 'medium' }) => {

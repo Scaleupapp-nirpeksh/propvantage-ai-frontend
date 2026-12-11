@@ -9,7 +9,7 @@ import { useAuth } from '../../context/AuthContext';
 import { tasksAPI } from '../../services/api';
 import { PageHeader, EmptyState, ConfirmDialog } from '../../components/common';
 import { CardGridSkeleton } from '../../components/common/LoadingSkeleton';
-import { CATEGORY_COLORS } from '../../constants/taskConfig';
+import { CATEGORY_COLORS, taskCategoryLabel } from '../../constants/taskConfig';
 
 const TaskTemplatesPage = () => {
   const theme = useTheme();
@@ -132,7 +132,7 @@ const TaskTemplatesPage = () => {
                       )}
                     </Box>
                     <Chip
-                      label={template.category || 'General'}
+                      label={taskCategoryLabel(template.category || 'General')}
                       size="small"
                       sx={{ height: 22, fontSize: '0.625rem', fontWeight: 600, bgcolor: alpha(catColor, 0.1), color: catColor }}
                     />

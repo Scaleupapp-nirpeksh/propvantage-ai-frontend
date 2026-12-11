@@ -1,19 +1,10 @@
 /**
  * File: src/pages/payments/PaymentDashboardPage.js
- * Description: Comprehensive payment management dashboard with overview metrics, due payments, 
- *              collection analytics, and payment management tools
- * Version: 1.0 - Complete Payment Dashboard Implementation
- * Location: src/pages/payments/PaymentDashboardPage.js
- * 
- * Features:
- * - Payment overview cards with key metrics
- * - Due payments management section
- * - Overdue payments alerts and tracking
- * - Payment collection analytics with charts
- * - Recent payment transactions
- * - Quick action buttons for common tasks
- * - Real-time data from backend APIs
- * - Responsive design for all screen sizes
+ * Payments overview (/payments/dashboard). Answers three things:
+ *   1. How much came in (last 30 days)   -> GET /payments/reports/statistics?period=30
+ *   2. How much is late, from how many   -> GET /payments/reports/overdue
+ *   3. How much is due today             -> GET /payments/reports/due-today
+ * Each links to the screen that lists it.
  */
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -22,652 +13,111 @@ import {
   Box,
   Grid,
   Card,
+  CardActionArea,
   CardContent,
-  CardHeader,
   Typography,
   Button,
-  IconButton,
-  Chip,
-  Stack,
   Alert,
-  CircularProgress,
-  Paper,
-  LinearProgress,
-  Tooltip,
-  Badge,
-  List,
-  ListItem,
-  ListItemText,
-  ListItemIcon,
-  ListItemSecondaryAction,
-  MenuItem,
-  FormControl,
-  InputLabel,
-  Select,
-  Snackbar,
+  Skeleton,
 } from '@mui/material';
-
-import {
-  AccountBalance,
-  TrendingUp,
-  Warning,
-  CheckCircle,
-  Refresh,
-  Add,
-  Visibility,
-  Payment,
-  Receipt,
-  Analytics,
-  Timeline,
-  MonetizationOn,
-  AccountBalanceWallet,
-  CreditCard,
-  PieChart,
-  BarChart,
-  CalendarToday,
-  Phone,
-  Today,
-  Assignment,
-  Speed,
-} from '@mui/icons-material';
+import { Add, ArrowForward } from '@mui/icons-material';
 
 import { useAuth } from '../../context/AuthContext';
 import { paymentAPI } from '../../services/api';
-import { formatCurrency, fmtCurrency, formatDate } from '../../utils/formatters';
-import { KPICard } from '../../components/common';
+import { PageHeader } from '../../components/common';
+import { formatCurrency } from '../../utils/formatters';
+import { loadWhoOwes, clearWhoOwes, totalOf } from './whoOwesData';
 
-// ============================================================================
-// CONSTANTS AND CONFIGURATIONS
-// ============================================================================
+// The statistics endpoint counts payments received in the last `period` days.
+const PERIOD_DAYS = 30;
 
-/**
- * Payment method configurations for display
- */
-const PAYMENT_METHOD_CONFIG = {
-  cash: { label: 'Cash', icon: MonetizationOn, color: '#4caf50' },
-  bank_transfer: { label: 'Bank transfer', icon: AccountBalance, color: '#2196f3' },
-  cheque: { label: 'Cheque', icon: Receipt, color: '#ff9800' },
-  credit_card: { label: 'Credit card', icon: CreditCard, color: '#9c27b0' },
-  online: { label: 'Online payment', icon: Payment, color: '#00bcd4' },
-  other: { label: 'Other', icon: Assignment, color: '#607d8b' },
-};
+const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
-/**
- * Quick action buttons configuration
- */
-const QUICK_ACTIONS = [
-  {
-    id: 'record-payment',
-    title: 'Enter payment',
-    description: 'Enter money a buyer has paid',
-    icon: Add,
-    path: '/payments/record',
-    color: 'primary',
-  },
-  {
-    id: 'view-overdue',
-    title: 'Late payments',
-    description: 'See all late payments',
-    icon: Warning,
-    path: '/payments/overdue',
-    color: 'error',
-  },
-  {
-    id: 'payment-reports',
-    title: 'Payment reports',
-    description: 'See and download payment reports',
-    icon: Analytics,
-    path: '/payments/reports',
-    color: 'info',
-  },
-  {
-    id: 'collection-summary',
-    title: 'Money received',
-    description: 'See how much money came in',
-    icon: Timeline,
-    path: '/payments/collections',
-    color: 'success',
-  },
-];
-
-/**
- * Time period options for filtering
- */
-const TIME_PERIODS = [
-  { value: '7', label: 'Last 7 days' },
-  { value: '30', label: 'Last 30 days' },
-  { value: '60', label: 'Last 60 days' },
-  { value: '90', label: 'Last 90 days' },
-  { value: '365', label: 'Last year' },
-];
-
-// ============================================================================
-// UTILITY FUNCTIONS
-// ============================================================================
-
-/**
- * Gets payment method configuration
- * @param {string} method - Payment method
- * @returns {Object} Method configuration
- */
-const getPaymentMethodConfig = (method) => {
-  return PAYMENT_METHOD_CONFIG[method] || PAYMENT_METHOD_CONFIG.other;
-};
-
-// ============================================================================
-// PAYMENT OVERVIEW CARDS COMPONENT
-// ============================================================================
-
-/**
- * Payment overview cards showing key metrics
- * @param {Object} statistics - Payment statistics from API
- * @param {boolean} loading - Loading state
- */
-const PaymentOverviewCards = ({ statistics, loading }) => {
-  // Extract data with fallbacks
-  const totalPayments = statistics?.payments?.totalPayments || 0;
-  const totalAmount = statistics?.payments?.totalAmount || 0;
-  const averagePayment = statistics?.payments?.averagePayment || 0;
-  const overdueCount = statistics?.overdue?.overdueInstallments || 0;
-  const overdueAmount = statistics?.overdue?.overdueAmount || 0;
-
-  return (
-    <Grid container spacing={2}>
-      <Grid item xs={12} sm={4}>
-        <KPICard
-          title="Money received"
-          value={fmtCurrency(totalAmount)}
-          subtitle={`${totalPayments} payments`}
-          icon={AccountBalanceWallet}
-          color="primary"
-          loading={loading}
-        />
-      </Grid>
-      <Grid item xs={12} sm={4}>
-        <KPICard
-          title="Average payment"
-          value={fmtCurrency(averagePayment)}
-          subtitle="Per payment"
-          icon={TrendingUp}
-          color="success"
-          loading={loading}
-        />
-      </Grid>
-      <Grid item xs={12} sm={4}>
-        <KPICard
-          title="Late payments"
-          value={overdueCount}
-          subtitle={fmtCurrency(overdueAmount)}
-          icon={Warning}
-          color="error"
-          loading={loading}
-        />
-      </Grid>
-    </Grid>
+const Tile = ({ title, amount, detail, linkLabel, onOpen, color, loading, problem }) => {
+  const body = (
+    <CardContent sx={{ p: 3 }}>
+      <Typography variant="subtitle1" color="text.secondary" gutterBottom>
+        {title}
+      </Typography>
+      {loading ? (
+        <>
+          <Skeleton variant="text" width="70%" height={48} />
+          <Skeleton variant="text" width="50%" />
+        </>
+      ) : problem ? (
+        <Typography variant="body2" color="text.secondary">{problem}</Typography>
+      ) : (
+        <>
+          <Typography variant="h4" fontWeight={700} color={color} sx={{ wordBreak: 'break-word' }}>
+            {formatCurrency(amount)}
+          </Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+            {detail}
+          </Typography>
+          {onOpen && (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mt: 2, color: 'primary.main' }}>
+              <Typography variant="body2" fontWeight={600}>{linkLabel}</Typography>
+              <ArrowForward sx={{ fontSize: 16 }} />
+            </Box>
+          )}
+        </>
+      )}
+    </CardContent>
   );
-};
-
-// ============================================================================
-// DUE PAYMENTS SECTION COMPONENT
-// ============================================================================
-
-/**
- * Due payments section showing today's due and upcoming payments
- * @param {Array} dueToday - Payments due today
- * @param {Array} overdue - Overdue payments
- * @param {boolean} loading - Loading state
- * @param {Function} onRefresh - Refresh callback
- */
-const DuePaymentsSection = ({ dueToday, overdue, loading, onRefresh }) => {
-  const navigate = useNavigate();
-
-  const handlePaymentAction = (action, payment) => {
-    switch (action) {
-      case 'record':
-        navigate(`/payments/plans/${payment.sale}/record-payment`);
-        break;
-      case 'view':
-        navigate(`/payments/plans/${payment.sale}`);
-        break;
-      case 'contact':
-        if (payment.customer?.phone) {
-          window.open(`tel:${payment.customer.phone}`, '_blank');
-        }
-        break;
-      default:
-        console.log('Unknown action:', action);
-    }
-  };
 
   return (
-    <Grid container spacing={3}>
-      {/* Due Today */}
-      <Grid item xs={12} md={6}>
-        <Card>
-          <CardHeader
-            title="Due today"
-            avatar={
-              <Badge badgeContent={dueToday?.length || 0} color="warning" max={99}>
-                <Today color="warning" />
-              </Badge>
-            }
-            action={
-              <Tooltip title="Refresh">
-                <IconButton onClick={onRefresh} disabled={loading}>
-                  <Refresh />
-                </IconButton>
-              </Tooltip>
-            }
-          />
-          <CardContent sx={{ maxHeight: 400, overflow: 'auto' }}>
-            {loading ? (
-              <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-                <CircularProgress size={30} />
-              </Box>
-            ) : dueToday?.length > 0 ? (
-              <List dense>
-                {dueToday.map((payment, index) => (
-                  <ListItem key={index} divider>
-                    <ListItemIcon>
-                      <CalendarToday color="warning" fontSize="small" />
-                    </ListItemIcon>
-                    <ListItemText
-                      primary={
-                        <Typography variant="body2" fontWeight="medium">
-                          {payment.customer?.firstName} {payment.customer?.lastName}
-                        </Typography>
-                      }
-                      secondary={
-                        <Stack direction="row" spacing={1} alignItems="center">
-                          <Typography variant="caption" color="textSecondary">
-                            {formatCurrency(payment.pendingAmount || payment.currentAmount)}
-                          </Typography>
-                          <Chip size="small" label={payment.description} variant="outlined" />
-                        </Stack>
-                      }
-                    />
-                    <ListItemSecondaryAction>
-                      <Button
-                        size="small"
-                        variant="contained"
-                        color="warning"
-                        onClick={() => handlePaymentAction('record', payment)}
-                      >
-                        Enter payment
-                      </Button>
-                    </ListItemSecondaryAction>
-                  </ListItem>
-                ))}
-              </List>
-            ) : (
-              <Box sx={{ textAlign: 'center', py: 4 }}>
-                <CheckCircle sx={{ fontSize: 48, color: 'success.main', mb: 2 }} />
-                <Typography variant="body2" color="textSecondary">
-                  No payments are due today.
-                </Typography>
-              </Box>
-            )}
-          </CardContent>
-        </Card>
-      </Grid>
-
-      {/* Overdue Payments */}
-      <Grid item xs={12} md={6}>
-        <Card>
-          <CardHeader
-            title="Late payments"
-            avatar={
-              <Badge badgeContent={overdue?.length || 0} color="error" max={99}>
-                <Warning color="error" />
-              </Badge>
-            }
-            action={
-              <Button
-                size="small"
-                variant="outlined"
-                color="error"
-                onClick={() => navigate('/payments/overdue')}
-                disabled={!overdue?.length}
-              >
-                See all
-              </Button>
-            }
-          />
-          <CardContent sx={{ maxHeight: 400, overflow: 'auto' }}>
-            {loading ? (
-              <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-                <CircularProgress size={30} />
-              </Box>
-            ) : overdue?.length > 0 ? (
-              <List dense>
-                {overdue.slice(0, 5).map((payment, index) => (
-                  <ListItem key={index} divider>
-                    <ListItemIcon>
-                      <Warning color="error" fontSize="small" />
-                    </ListItemIcon>
-                    <ListItemText
-                      primary={
-                        <Typography variant="body2" fontWeight="medium">
-                          {payment.customer?.firstName} {payment.customer?.lastName}
-                        </Typography>
-                      }
-                      secondary={
-                        <Stack direction="row" spacing={1} alignItems="center">
-                          <Typography variant="caption" color="error">
-                            {formatCurrency(payment.pendingAmount || payment.currentAmount)}
-                          </Typography>
-                          <Typography variant="caption" color="textSecondary">
-                            Due: {formatDate(payment.currentDueDate)}
-                          </Typography>
-                        </Stack>
-                      }
-                    />
-                    <ListItemSecondaryAction>
-                      <Stack direction="row" spacing={1}>
-                        <IconButton
-                          size="small"
-                          onClick={() => handlePaymentAction('contact', payment)}
-                          disabled={!payment.customer?.phone}
-                        >
-                          <Phone fontSize="small" />
-                        </IconButton>
-                        <IconButton
-                          size="small"
-                          onClick={() => handlePaymentAction('view', payment)}
-                        >
-                          <Visibility fontSize="small" />
-                        </IconButton>
-                      </Stack>
-                    </ListItemSecondaryAction>
-                  </ListItem>
-                ))}
-              </List>
-            ) : (
-              <Box sx={{ textAlign: 'center', py: 4 }}>
-                <CheckCircle sx={{ fontSize: 48, color: 'success.main', mb: 2 }} />
-                <Typography variant="body2" color="textSecondary">
-                  No late payments.
-                </Typography>
-              </Box>
-            )}
-          </CardContent>
-        </Card>
-      </Grid>
-    </Grid>
-  );
-};
-
-// ============================================================================
-// PAYMENT ANALYTICS SECTION COMPONENT
-// ============================================================================
-
-/**
- * Payment analytics section with method breakdown and trends
- * @param {Object} statistics - Payment statistics
- * @param {boolean} loading - Loading state
- */
-const PaymentAnalyticsSection = ({ statistics, loading }) => {
-  const methodBreakdown = statistics?.methodBreakdown || [];
-  
-  // Calculate totals for percentage calculation
-  const totalMethodAmount = methodBreakdown.reduce((sum, method) => sum + (method.amount || 0), 0);
-
-  return (
-    <Grid container spacing={3}>
-      {/* Payment Method Breakdown */}
-      <Grid item xs={12}>
-        <Card>
-          <CardHeader
-            title="By way of payment"
-            avatar={<PieChart color="primary" />}
-          />
-          <CardContent>
-            {loading ? (
-              <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-                <CircularProgress size={30} />
-              </Box>
-            ) : methodBreakdown.length > 0 ? (
-              <List dense>
-                {methodBreakdown.map((method, index) => {
-                  const config = getPaymentMethodConfig(method._id);
-                  const percentage = totalMethodAmount > 0 ? (method.amount / totalMethodAmount) * 100 : 0;
-                  
-                  return (
-                    <ListItem key={index} divider>
-                      <ListItemIcon>
-                        <config.icon sx={{ color: config.color }} />
-                      </ListItemIcon>
-                      <ListItemText
-                        primary={config.label}
-                        secondary={
-                          <Stack direction="row" spacing={1} alignItems="center">
-                            <Typography variant="body2">
-                              {formatCurrency(method.amount)}
-                            </Typography>
-                            <Typography variant="caption" color="textSecondary">
-                              ({method.count} payments)
-                            </Typography>
-                          </Stack>
-                        }
-                      />
-                      <ListItemSecondaryAction>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                          <LinearProgress
-                            variant="determinate"
-                            value={percentage}
-                            sx={{ width: 60, height: 6, borderRadius: 3 }}
-                          />
-                          <Typography variant="caption" color="textSecondary">
-                            {percentage.toFixed(1)}%
-                          </Typography>
-                        </Box>
-                      </ListItemSecondaryAction>
-                    </ListItem>
-                  );
-                })}
-              </List>
-            ) : (
-              <Box sx={{ textAlign: 'center', py: 4 }}>
-                <BarChart sx={{ fontSize: 48, color: 'text.disabled', mb: 2 }} />
-                <Typography variant="body2" color="textSecondary">
-                  No payments in this period.
-                </Typography>
-              </Box>
-            )}
-          </CardContent>
-        </Card>
-      </Grid>
-
-    </Grid>
-  );
-};
-
-// ============================================================================
-// QUICK ACTIONS COMPONENT
-// ============================================================================
-
-/**
- * Quick action buttons for common payment tasks
- */
-const QuickActionsSection = () => {
-  const navigate = useNavigate();
-
-  const handleActionClick = (action) => {
-    navigate(action.path);
-  };
-
-  return (
-    <Card>
-      <CardHeader
-        title="Shortcuts"
-        avatar={<Speed color="primary" />}
-      />
-      <CardContent>
-        <Grid container spacing={2}>
-          {QUICK_ACTIONS.map((action) => (
-            <Grid item xs={12} sm={6} md={3} key={action.id}>
-              <Paper
-                sx={{
-                  p: 2,
-                  textAlign: 'center',
-                  cursor: 'pointer',
-                  transition: 'all 0.3s ease',
-                  '&:hover': {
-                    transform: 'translateY(-2px)',
-                    boxShadow: 3,
-                  },
-                }}
-                onClick={() => handleActionClick(action)}
-              >
-                <action.icon sx={{ fontSize: 40, color: `${action.color}.main`, mb: 1 }} />
-                <Typography variant="subtitle2" fontWeight="bold" gutterBottom>
-                  {action.title}
-                </Typography>
-                <Typography variant="caption" color="textSecondary">
-                  {action.description}
-                </Typography>
-              </Paper>
-            </Grid>
-          ))}
-        </Grid>
-      </CardContent>
+    <Card sx={{ height: '100%' }}>
+      {onOpen && !loading && !problem ? (
+        <CardActionArea onClick={onOpen} sx={{ height: '100%', display: 'block' }}>
+          {body}
+        </CardActionArea>
+      ) : (
+        body
+      )}
     </Card>
   );
 };
 
-// ============================================================================
-// MAIN PAYMENT DASHBOARD PAGE COMPONENT
-// ============================================================================
+const problemText = (denied) =>
+  denied ? 'You are not allowed to see this. Ask your admin.' : 'We could not load this. Check your internet and try again.';
 
-/**
- * Main payment dashboard page component
- * Provides comprehensive overview of payment system with real-time data
- */
 const PaymentDashboardPage = () => {
+  const navigate = useNavigate();
   const { canAccess } = useAuth();
 
-  // ============================================================================
-  // STATE MANAGEMENT
-  // ============================================================================
+  const canViewPayments = canAccess && canAccess.payments ? canAccess.payments() : true;
+  const canSeeReport = canAccess && canAccess.salesReports ? canAccess.salesReports() : true;
+  const canEnterPayment = canAccess && canAccess.salesPipeline ? canAccess.salesPipeline() : true;
 
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState(null);
-  const [timePeriod, setTimePeriod] = useState('30');
-  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'info' });
+  const [received, setReceived] = useState({ ok: false, denied: false, data: null });
+  const [owed, setOwed] = useState(null);
 
-  // Dashboard data state
-  const [dashboardData, setDashboardData] = useState({
-    statistics: null,
-    dueToday: [],
-    overdue: [],
-  });
-
-  // ============================================================================
-  // PERMISSION CHECK
-  // ============================================================================
-
-  const canViewPayments = canAccess && canAccess.payments ? canAccess.payments() : true;
-
-  // ============================================================================
-  // DATA FETCHING
-  // ============================================================================
-
-  /**
-   * Fetches all dashboard data from various APIs
-   * @param {boolean} showRefreshing - Whether to show refreshing indicator
-   */
-  const fetchDashboardData = useCallback(async (showRefreshing = false) => {
-    try {
-      if (showRefreshing) setRefreshing(true);
-      setError(null);
-
-      console.log('🔄 Fetching payment dashboard data...');
-
-      // Fetch data from multiple APIs concurrently
-      const [statisticsResult, dueTodayResult, overdueResult] = await Promise.allSettled([
-        paymentAPI.getPaymentStatistics({ period: timePeriod }),
-        paymentAPI.getPaymentsDueToday(),
-        paymentAPI.getOverduePayments({ limit: 10 }),
-      ]);
-
-      // Process statistics
-      const statistics = statisticsResult.status === 'fulfilled' 
-        ? statisticsResult.value.data?.data 
-        : null;
-
-      // Process due today payments
-      const dueToday = dueTodayResult.status === 'fulfilled' 
-        ? dueTodayResult.value.data?.data || []
-        : [];
-
-      // Process overdue payments
-      const overdue = overdueResult.status === 'fulfilled' 
-        ? overdueResult.value.data?.data || []
-        : [];
-
-      console.log('✅ Dashboard data loaded:', {
-        statistics: !!statistics,
-        dueToday: dueToday.length,
-        overdue: overdue.length,
-      });
-
-      // Update state
-      setDashboardData({
-        statistics,
-        dueToday,
-        overdue,
-      });
-
-    } catch (err) {
-      console.error('❌ Error fetching payment dashboard:', err);
-      setError('We could not load payments. Check your internet and try again.');
-    } finally {
+  const load = useCallback(() => {
+    let cancelled = false;
+    setLoading(true);
+    Promise.all([
+      paymentAPI
+        .getPaymentStatistics({ period: PERIOD_DAYS })
+        .then((res) => ({ ok: true, denied: false, data: res.data?.data || null }))
+        .catch((err) => {
+          console.error('Error loading money received:', err);
+          return { ok: false, denied: err?.response?.status === 403, data: null };
+        }),
+      loadWhoOwes(),
+    ]).then(([receivedAnswer, owedAnswer]) => {
+      if (cancelled) return;
+      setReceived(receivedAnswer);
+      setOwed(owedAnswer);
       setLoading(false);
-      setRefreshing(false);
-    }
-  }, [timePeriod]);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-  // ============================================================================
-  // EFFECTS
-  // ============================================================================
+  useEffect(() => (canViewPayments ? load() : undefined), [canViewPayments, load]);
 
-  // Load dashboard data on component mount and when time period changes
-  useEffect(() => {
-    fetchDashboardData();
-  }, [fetchDashboardData]);
-
-  // ============================================================================
-  // EVENT HANDLERS
-  // ============================================================================
-
-  /**
-   * Handles time period change
-   * @param {Event} event - Select change event
-   */
-  const handleTimePeriodChange = (event) => {
-    setTimePeriod(event.target.value);
-  };
-
-  /**
-   * Handles manual refresh
-   */
-  const handleRefresh = () => {
-    fetchDashboardData(true);
-  };
-
-  /**
-   * Handles snackbar close
-   */
-  const handleSnackbarClose = () => {
-    setSnackbar({ ...snackbar, open: false });
-  };
-
-  // ============================================================================
-  // RENDER
-  // ============================================================================
-
-  // Permission check
   if (!canViewPayments) {
     return (
       <Box sx={{ p: 3 }}>
@@ -678,112 +128,80 @@ const PaymentDashboardPage = () => {
     );
   }
 
-  // Error state
-  if (error && !loading) {
-    return (
-      <Box sx={{ p: 3 }}>
-        <Alert 
-          severity="error" 
-          action={
-            <Button color="inherit" size="small" onClick={handleRefresh}>
-              Try again
-            </Button>
-          }
-        >
-          {error}
-        </Alert>
-      </Box>
-    );
-  }
+  const payments = received.data?.payments;
+  const paymentCount = Number(payments?.totalPayments) || 0;
+  const late = owed?.late;
+  const today = owed?.today;
+  const anyFailed =
+    !loading && ((!received.ok && !received.denied) || (late && !late.ok && !late.denied) || (today && !today.ok && !today.denied));
+
+  const handleRetry = () => {
+    clearWhoOwes();
+    load();
+  };
 
   return (
     <Box sx={{ width: '100%', p: { xs: 2, md: 3 } }}>
-      {/* Page Header */}
-      <Box sx={{ mb: 4, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <Box>
-          <Typography variant="h4" fontWeight="bold" gutterBottom>
-            Payments overview
-          </Typography>
-          <Typography variant="body1" color="text.secondary">
-            Money received, payments due and late payments
-          </Typography>
-        </Box>
-        <Stack direction="row" spacing={2} alignItems="center">
-          <FormControl size="small" sx={{ minWidth: 150 }}>
-            <InputLabel>Period</InputLabel>
-            <Select
-              value={timePeriod}
-              label="Period"
-              onChange={handleTimePeriodChange}
-            >
-              {TIME_PERIODS.map((period) => (
-                <MenuItem key={period.value} value={period.value}>
-                  {period.label}
-                </MenuItem>
-              ))}
-            </Select>
-          </FormControl>
-          <Button
-            variant="outlined"
-            startIcon={refreshing ? <CircularProgress size={16} /> : <Refresh />}
-            onClick={handleRefresh}
-            disabled={refreshing}
-          >
-            Refresh
-          </Button>
-        </Stack>
-      </Box>
-
-      {/* Dashboard Content */}
-      <Stack spacing={4}>
-        {/* Payment Overview Cards */}
-        <Box>
-          <Typography variant="h6" fontWeight="bold" gutterBottom>
-            Summary
-          </Typography>
-          <PaymentOverviewCards 
-            statistics={dashboardData.statistics} 
-            loading={loading} 
-          />
-        </Box>
-
-        {/* Due Payments Section */}
-        <Box>
-          <Typography variant="h6" fontWeight="bold" gutterBottom>
-            Due and late
-          </Typography>
-          <DuePaymentsSection
-            dueToday={dashboardData.dueToday}
-            overdue={dashboardData.overdue}
-            loading={loading}
-            onRefresh={handleRefresh}
-          />
-        </Box>
-
-        {/* Payment Analytics */}
-        <Box>
-          <Typography variant="h6" fontWeight="bold" gutterBottom>
-            How buyers paid
-          </Typography>
-          <PaymentAnalyticsSection
-            statistics={dashboardData.statistics}
-            loading={loading}
-          />
-        </Box>
-
-        {/* Quick Actions */}
-        <Box>
-          <QuickActionsSection />
-        </Box>
-      </Stack>
-
-      {/* Snackbar for notifications */}
-      <Snackbar
-        open={snackbar.open}
-        autoHideDuration={6000}
-        onClose={handleSnackbarClose}
-        message={snackbar.message}
+      <PageHeader
+        title="Payments overview"
+        subtitle="Money that came in, money that is late and money due today"
+        actions={
+          canEnterPayment ? (
+            <Button variant="contained" startIcon={<Add />} onClick={() => navigate('/payments/record')}>
+              Enter payment
+            </Button>
+          ) : undefined
+        }
       />
+
+      {anyFailed && (
+        <Alert
+          severity="error"
+          sx={{ mb: 2 }}
+          action={<Button color="inherit" size="small" onClick={handleRetry}>Try again</Button>}
+        >
+          Some numbers did not load. Check your internet and try again.
+        </Alert>
+      )}
+
+      <Grid container spacing={2}>
+        <Grid item xs={12} md={4}>
+          <Tile
+            title={`Came in, last ${PERIOD_DAYS} days`}
+            loading={loading}
+            problem={!loading && !received.ok ? problemText(received.denied) : ''}
+            amount={Number(payments?.totalAmount) || 0}
+            detail={paymentCount > 0 ? plural(paymentCount, 'payment', 'payments') : 'No payments in this time'}
+            color="success.main"
+            linkLabel="See payments received"
+            onOpen={canSeeReport ? () => navigate('/payments/reports') : undefined}
+          />
+        </Grid>
+        <Grid item xs={12} md={4}>
+          <Tile
+            title="Late"
+            loading={loading}
+            problem={!loading && late && !late.ok ? problemText(late.denied) : ''}
+            amount={late ? totalOf(late.rows) : 0}
+            detail={late && late.rows.length > 0 ? `From ${plural(late.rows.length, 'buyer', 'buyers')}` : 'No late payments'}
+            color={late && late.rows.length > 0 ? 'error.main' : 'text.primary'}
+            linkLabel="See who is late"
+            onOpen={() => navigate('/payments/overdue')}
+          />
+        </Grid>
+        <Grid item xs={12} md={4}>
+          <Tile
+            title="Due today"
+            loading={loading}
+            problem={!loading && today && !today.ok ? problemText(today.denied) : ''}
+            amount={today ? totalOf(today.rows) : 0}
+            detail={today && today.rows.length > 0 ? `From ${plural(today.rows.length, 'buyer', 'buyers')}` : 'Nothing is due today'}
+            color="text.primary"
+            linkLabel="See who is due today"
+            onOpen={() => navigate('/payments/due-today')}
+          />
+        </Grid>
+      </Grid>
     </Box>
   );
 };

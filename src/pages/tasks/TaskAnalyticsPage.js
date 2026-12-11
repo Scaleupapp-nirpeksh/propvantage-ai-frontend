@@ -14,6 +14,7 @@ import { tasksAPI } from '../../services/api';
 import { PageHeader, KPICard, ChartCard } from '../../components/common';
 import { CardGridSkeleton } from '../../components/common/LoadingSkeleton';
 import { CHART_COLORS } from '../../constants/statusConfig';
+import { taskStatusLabel, taskPriorityLabel, taskCategoryLabel, taskTriggerLabel } from '../../constants/taskConfig';
 
 const PERIODS = [
   { value: 30, label: '30 days' },
@@ -66,9 +67,9 @@ const TaskAnalyticsPage = () => {
   const slaComplianceVal = analytics.slaCompliance?.[0]?.complianceRate;
 
   // Distributions — API returns { _id, count }; map to named keys for charts
-  const statusDist = (analytics.statusDistribution || []).map((d) => ({ status: d._id, count: d.count }));
-  const priorityDist = (analytics.priorityDistribution || []).map((d) => ({ priority: d._id, count: d.count }));
-  const categoryDist = (analytics.categoryDistribution || []).map((d) => ({ category: d._id, count: d.count }));
+  const statusDist = (analytics.statusDistribution || []).map((d) => ({ status: taskStatusLabel(d._id), count: d.count }));
+  const priorityDist = (analytics.priorityDistribution || []).map((d) => ({ priority: taskPriorityLabel(d._id), count: d.count }));
+  const categoryDist = (analytics.categoryDistribution || []).map((d) => ({ category: taskCategoryLabel(d._id), count: d.count }));
 
   // Trend data — API returns { _id: { year, week }, created, completed }
   const trendData = (analytics.createdVsCompleted || []).map((d) => ({
@@ -110,7 +111,7 @@ const TaskAnalyticsPage = () => {
       <Grid container spacing={2} sx={{ mb: 3 }}>
         <Grid item xs={6} sm={3}>
           <KPICard
-            title="Tasks done"
+            title="Tasks done (%)"
             value={completionRateVal != null ? `${completionRateVal}%` : '-'}
             icon={CheckCircle}
             color="success"
@@ -119,7 +120,7 @@ const TaskAnalyticsPage = () => {
         <Grid item xs={6} sm={3}>
           <KPICard
             title="Average time to finish"
-            value={avgResolutionVal != null ? `${avgResolutionVal}h` : '-'}
+            value={avgResolutionVal != null ? `${avgResolutionVal} hours` : '-'}
             icon={Schedule}
             color="info"
           />
@@ -195,7 +196,7 @@ const TaskAnalyticsPage = () => {
 
         {/* Created vs Completed trend */}
         <Grid item xs={12} md={6}>
-          <ChartCard title="Added and completed each week">
+          <ChartCard title="Added and done each week">
             <ResponsiveContainer width="100%" height={280}>
               <LineChart data={trendData}>
                 <CartesianGrid strokeDasharray="3 3" />
@@ -204,7 +205,7 @@ const TaskAnalyticsPage = () => {
                 <Tooltip />
                 <Legend />
                 <Line type="monotone" dataKey="created" name="Added" stroke={theme.palette.info.main} strokeWidth={2} />
-                <Line type="monotone" dataKey="completed" name="Completed" stroke={theme.palette.success.main} strokeWidth={2} />
+                <Line type="monotone" dataKey="completed" name="Done" stroke={theme.palette.success.main} strokeWidth={2} />
               </LineChart>
             </ResponsiveContainer>
           </ChartCard>
@@ -252,14 +253,14 @@ const TaskAnalyticsPage = () => {
         {/* Auto-Generated Breakdown */}
         {autoBreakdown.length > 0 && (
           <Grid item xs={12} md={6}>
-            <ChartCard title="Automatic tasks by cause">
+            <ChartCard title="Why the app added tasks by itself">
               <ResponsiveContainer width="100%" height={280}>
                 <BarChart data={autoBreakdown.map((d) => ({
-                  trigger: (d._id || '').replace(/_/g, ' '),
+                  trigger: taskTriggerLabel(d._id),
                   count: d.count,
                 }))}>
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="trigger" />
+                  <XAxis dataKey="trigger" tick={{ fontSize: 12 }} interval={0} />
                   <YAxis />
                   <Tooltip />
                   <Bar dataKey="count" fill={theme.palette.info.main} radius={[4, 4, 0, 0]} name="Tasks" />

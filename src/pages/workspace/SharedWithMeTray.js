@@ -5,6 +5,7 @@ import {
 } from '@mui/material';
 import { Inbox, AddCircleOutline, CheckCircle } from '@mui/icons-material';
 import { useWorkspace } from '../../context/WorkspaceContext';
+import { moduleLabel } from './catalogCache';
 
 const SharedWithMeTray = () => {
   const { sharedWithMe, layout, addToBoard } = useWorkspace();
@@ -35,10 +36,10 @@ const SharedWithMeTray = () => {
             >
               <Box sx={{ minWidth: 0 }}>
                 <Typography variant="body2" fontWeight={600} noWrap>{card.title}</Typography>
-                <Typography variant="caption" color="text.secondary">{card.module}</Typography>
+                <Typography variant="caption" color="text.secondary">{card.renderMode === 'insight' ? 'Summary' : moduleLabel(card.module)}</Typography>
               </Box>
               {added ? (
-                <Tooltip title="Already on your board">
+                <Tooltip title="Already on your view">
                   <CheckCircle color="success" sx={{ fontSize: 20 }} />
                 </Tooltip>
               ) : (

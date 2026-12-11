@@ -8,30 +8,30 @@ const FLOWS = {
   // Dashboard onboarding flow
   dashboard: {
     id: 'dashboard',
-    name: 'Dashboard Tour',
+    name: 'Quick tour',
     steps: [
       {
         target: '[data-coach="sidebar-nav"]',
-        title: 'Navigation',
-        description: 'Use the sidebar to navigate between different sections of the platform. You can collapse it for more space.',
+        title: 'Menu',
+        description: 'Use this menu to move between pages. You can make it narrow to get more room.',
         placement: 'right',
       },
       {
         target: '[data-coach="search-shortcut"]',
-        title: 'Quick Search',
-        description: 'Press Cmd+K (or Ctrl+K) to instantly search any page or action. Try it!',
+        title: 'Search',
+        description: 'Press Ctrl+K (Cmd+K on a Mac) to find any page.',
         placement: 'right',
       },
       {
         target: '[data-coach="kpi-cards"]',
-        title: 'Key Metrics',
-        description: 'These cards show your most important metrics at a glance. Click any card to dive deeper into the data.',
+        title: 'Your main numbers',
+        description: 'These boxes show your main numbers. Click a box to see more.',
         placement: 'bottom',
       },
       {
         target: '[data-coach="quick-create"]',
-        title: 'Quick Actions',
-        description: 'Use the + button to quickly create leads, sales, or record payments from anywhere.',
+        title: 'Add something',
+        description: 'Use the + button to add a lead, a booking or a payment from any page.',
         placement: 'bottom',
       },
     ],
@@ -40,24 +40,24 @@ const FLOWS = {
   // Leads management flow
   leads: {
     id: 'leads',
-    name: 'Leads Guide',
+    name: 'Leads tour',
     steps: [
       {
         target: '[data-coach="filter-bar"]',
-        title: 'Filter & Search',
-        description: 'Use filters to narrow down leads by status, priority, source, or project. The search bar supports fuzzy matching.',
+        title: 'Find leads',
+        description: 'Show only the leads you want, by stage, priority, source or project. Or type a name to search.',
         placement: 'bottom',
       },
       {
         target: '[data-coach="data-table"]',
-        title: 'Lead Table',
-        description: 'Click any row to view full details. On mobile, leads show as cards. Use the menu icon for quick actions like call, email, or edit.',
+        title: 'Lead list',
+        description: 'Click a lead to open it. Use the three dots to call, email or change the lead.',
         placement: 'top',
       },
       {
         target: '[data-coach="kpi-cards"]',
-        title: 'Lead Summary',
-        description: 'Track total leads, hot leads (score 90+), overdue follow-ups, and new leads today — all in real time.',
+        title: 'Lead numbers',
+        description: 'See all leads, high-score leads, late follow-ups and leads added today.',
         placement: 'bottom',
       },
     ],
@@ -66,24 +66,24 @@ const FLOWS = {
   // Sales flow
   sales: {
     id: 'sales',
-    name: 'Sales Guide',
+    name: 'Bookings tour',
     steps: [
       {
         target: '[data-coach="kpi-cards"]',
-        title: 'Sales Overview',
-        description: 'Monitor total sales, revenue, monthly performance, and average sale value. Click a card to see detailed analytics.',
+        title: 'Booking numbers',
+        description: 'See how many bookings you have, their value, and this month. Click a box to see more.',
         placement: 'bottom',
       },
       {
         target: '[data-coach="filter-bar"]',
-        title: 'Advanced Filters',
-        description: 'Filter by status, payment status, project, or salesperson. Combine multiple filters for precise results.',
+        title: 'Find bookings',
+        description: 'Show only the bookings you want, by status, payment, project or salesperson.',
         placement: 'bottom',
       },
       {
         target: '[data-coach="data-table"]',
-        title: 'Sales Records',
-        description: 'Each row shows the customer, project, amount, and status. Use the action menu to view, edit, or manage payment plans.',
+        title: 'Booking list',
+        description: 'Each row shows the buyer, project, amount and status. Use the three dots to open, change, or see the payment plan.',
         placement: 'top',
       },
     ],
@@ -92,18 +92,18 @@ const FLOWS = {
   // Analytics flow
   analytics: {
     id: 'analytics',
-    name: 'Analytics Guide',
+    name: 'Reports tour',
     steps: [
       {
         target: '[data-coach="period-selector"]',
-        title: 'Time Period',
-        description: 'Select different time periods to compare performance across months, quarters, or custom date ranges.',
+        title: 'Dates',
+        description: 'Pick the dates you want to see: a month, three months, or your own dates.',
         placement: 'bottom',
       },
       {
         target: '[data-coach="chart-card"]',
-        title: 'Interactive Charts',
-        description: 'Hover over charts for detailed data points. Click chart legends to toggle data series on and off.',
+        title: 'Charts',
+        description: 'Point at a chart to see the exact numbers. Click a name under the chart to hide or show it.',
         placement: 'bottom',
       },
     ],

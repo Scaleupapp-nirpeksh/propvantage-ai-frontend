@@ -10,9 +10,9 @@ import { useAuth } from '../../context/AuthContext';
 
 const TYPE_TABS = [
   { label: 'All', value: null },
-  { label: 'Direct', value: 'direct' },
+  { label: 'One to one', value: 'direct' },
   { label: 'Groups', value: 'group' },
-  { label: 'Entity', value: 'entity' },
+  { label: 'Linked', value: 'entity' },
 ];
 
 const ChatSidebar = ({ activeConversationId, onSelectConversation, onNewConversation }) => {
@@ -94,7 +94,7 @@ const ChatSidebar = ({ activeConversationId, onSelectConversation, onNewConversa
         <TextField
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search conversations..."
+          placeholder="Search chats"
           size="small"
           fullWidth
           InputProps={{
@@ -160,7 +160,7 @@ const ChatSidebar = ({ activeConversationId, onSelectConversation, onNewConversa
         ) : filteredOrder.length === 0 ? (
           <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 6, px: 2 }}>
             <Typography variant="body2" color="text.secondary" textAlign="center">
-              {search ? 'No conversations match your search' : 'No conversations yet'}
+              {search ? 'No chat matches your search.' : 'No chats yet. Start a new one.'}
             </Typography>
           </Box>
         ) : (

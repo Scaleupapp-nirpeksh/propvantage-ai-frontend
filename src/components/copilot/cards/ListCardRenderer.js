@@ -6,6 +6,15 @@
 
 import React from 'react';
 import { Box, Typography, Chip, useTheme, alpha } from '@mui/material';
+import { leadStageLabel } from '../../../constants/statusConfig';
+
+// Plain words for a few values the server sends. Anything else is shown as it comes.
+const statusText = (status) => {
+  const raw = String(status);
+  if (['Qualified', 'Site Visit Completed', 'Revived'].includes(raw)) return leadStageLabel(raw);
+  if (raw.toLowerCase() === 'overdue') return 'Late';
+  return raw.replace(/_/g, ' ');
+};
 
 const STATUS_COLORS = {
   overdue: 'error',
@@ -95,7 +104,7 @@ const ListCardRenderer = ({ card }) => {
                 </Typography>
                 {item.status && (
                   <Chip
-                    label={String(item.status).replace(/_/g, ' ')}
+                    label={statusText(item.status)}
                     size="small"
                     color={statusChipColor(item.status)}
                     sx={{ height: 20, fontSize: '0.625rem', fontWeight: 600, textTransform: 'capitalize', flexShrink: 0 }}

@@ -26,11 +26,9 @@ import {
   Typography,
   Button,
   Avatar,
-  Chip,
   Stack,
   Alert,
   CircularProgress,
-  useTheme,
   Table,
   TableBody,
   TableCell,
@@ -52,10 +50,6 @@ import {
 
 import {
   Speed,
-  TrendingUp,
-  TrendingDown,
-  Star,
-  EmojiEvents,
   Refresh,
   FilterList,
   Analytics,
@@ -64,7 +58,6 @@ import {
   Warning,
   Business,
   Group,
-  Flag,
   Schedule,
 } from '@mui/icons-material';
 
@@ -86,7 +79,6 @@ const PERFORMANCE_METRICS = [
     description: 'Money received out of the money that became due in this period',
     icon: Speed,
     format: 'percentage',
-    target: 85,
     color: 'primary',
   },
   {
@@ -95,7 +87,6 @@ const PERFORMANCE_METRICS = [
     description: 'Average days from due date to payment',
     icon: Schedule,
     format: 'days',
-    target: 7,
     color: 'info',
   },
   {
@@ -104,20 +95,8 @@ const PERFORMANCE_METRICS = [
     description: 'Share of instalments paid late or still not paid',
     icon: Warning,
     format: 'percentage',
-    target: 15,
     color: 'warning',
-    inverse: true, // Lower is better
   },
-];
-
-/**
- * Team performance ranking system
- */
-const PERFORMANCE_RANKINGS = [
-  { rank: 1, label: 'Excellent', color: 'gold', icon: EmojiEvents, threshold: 90 },
-  { rank: 2, label: 'Good', color: 'silver', icon: Star, threshold: 75 },
-  { rank: 3, label: 'Average', color: 'bronze', icon: Flag, threshold: 60 },
-  { rank: 4, label: 'Needs work', color: 'grey', icon: TrendingDown, threshold: 0 },
 ];
 
 /**
@@ -137,62 +116,6 @@ const TIME_PERIODS = [
 // ============================================================================
 
 /**
- * Calculates performance score based on metrics
- * @param {Object} metrics - Performance metrics
- * @returns {number} Performance score (0-100)
- */
-const calculatePerformanceScore = (metrics) => {
-  let totalScore = 0;
-  let validMetrics = 0;
-
-  PERFORMANCE_METRICS.forEach(metric => {
-    const value = metrics[metric.id];
-    if (value !== undefined && value !== null) {
-      const target = metric.target;
-      let score;
-
-      if (metric.inverse) {
-        // Lower is better (e.g., overdue ratio)
-        score = Math.max(0, Math.min(100, ((target - value) / target) * 100 + 100));
-      } else {
-        // Higher is better
-        score = Math.max(0, Math.min(100, (value / target) * 100));
-      }
-
-      totalScore += score;
-      validMetrics++;
-    }
-  });
-
-  return validMetrics > 0 ? Math.round(totalScore / validMetrics) : 0;
-};
-
-/**
- * Gets performance ranking based on score
- * @param {number} score - Performance score
- * @returns {Object} Performance ranking
- */
-const getPerformanceRanking = (score) => {
-  return PERFORMANCE_RANKINGS.find(rank => score >= rank.threshold) || PERFORMANCE_RANKINGS[PERFORMANCE_RANKINGS.length - 1];
-};
-
-/**
- * Calculates percentage change between two values
- * @param {number} current - Current value
- * @param {number} previous - Previous value
- * @returns {Object} Change percentage and direction
- */
-const calculateChange = (current, previous) => {
-  if (!previous || previous === 0) return { percentage: 0, direction: 'neutral' };
-  
-  const change = ((current - previous) / previous) * 100;
-  return {
-    percentage: Math.abs(change),
-    direction: change > 0 ? 'up' : change < 0 ? 'down' : 'neutral'
-  };
-};
-
-/**
  * Formats metric value based on type
  * @param {number} value - Metric value
  * @param {string} format - Format type
@@ -201,7 +124,7 @@ const calculateChange = (current, previous) => {
 const formatMetricValue = (value, format) => {
   switch (format) {
     case 'percentage':
-      return formatPercentage(value / 100);
+      return formatPercentage(value);
     case 'days':
       return `${value} days`;
     case 'currency':
@@ -221,8 +144,6 @@ const formatMetricValue = (value, format) => {
  * @param {boolean} loading - Loading state
  */
 const PerformanceOverview = ({ performanceData, loading }) => {
-  const theme = useTheme();
-
   if (loading) {
     return (
       <Grid container spacing={3}>
@@ -265,120 +186,61 @@ const PerformanceOverview = ({ performanceData, loading }) => {
       </Card>
     );
   }
-  const performanceScore = calculatePerformanceScore(metrics);
-  const ranking = getPerformanceRanking(performanceScore);
+  const totals = performanceData.totals;
 
   return (
     <Box>
-      {/* Overall Performance Score */}
-      <Card sx={{ mb: 3, background: `linear-gradient(135deg, ${theme.palette[ranking.color === 'gold' ? 'warning' : ranking.color === 'silver' ? 'info' : 'primary'].main} 0%, ${theme.palette[ranking.color === 'gold' ? 'warning' : ranking.color === 'silver' ? 'info' : 'primary'].dark} 100%)`, color: 'white' }}>
-        <CardContent>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Box>
-              <Typography variant="h6" sx={{ opacity: 0.9 }}>
-                Overall score
-              </Typography>
-              <Typography variant="h3" fontWeight="bold" sx={{ my: 1 }}>
-                {performanceScore}%
-              </Typography>
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <ranking.icon sx={{ fontSize: 20 }} />
-                <Typography variant="body1">
-                  {ranking.label}
-                </Typography>
-              </Box>
-            </Box>
-            <Box sx={{ textAlign: 'center' }}>
-              <CircularProgress
-                variant="determinate"
-                value={performanceScore}
-                size={80}
-                thickness={4}
-                sx={{
-                  color: 'white',
-                  '& .MuiCircularProgress-circle': {
-                    strokeLinecap: 'round',
-                  },
-                }}
-              />
-              <Typography variant="caption" sx={{ mt: 1, display: 'block', opacity: 0.8 }}>
-                Score
-              </Typography>
-            </Box>
-          </Box>
-        </CardContent>
-      </Card>
+      {/* The money itself */}
+      {totals && (
+        <Card sx={{ mb: 3 }}>
+          <CardContent>
+            <Typography variant="body2" color="text.secondary" gutterBottom>
+              Instalments that became due in this period
+            </Typography>
+            <Typography variant="h5" fontWeight="bold">
+              {formatCurrency(totals.collectedAmount || 0)} received of {formatCurrency(totals.dueAmount || 0)} due
+            </Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+              {formatCurrency(totals.outstandingAmount || 0)} still to come.
+              {typeof totals.installmentsDue === 'number'
+                ? ` ${totals.installmentsLateOrUnpaid || 0} of ${totals.installmentsDue} instalments were paid late or are not paid yet.`
+                : ''}
+            </Typography>
+          </CardContent>
+        </Card>
+      )}
 
-      {/* Individual Metrics */}
+      {/* The three measures, with the period before for comparison */}
       <Grid container spacing={3}>
         {PERFORMANCE_METRICS.map((metric) => {
           // null means "nothing to measure in this period" — shown as a dash,
           // never as a zero.
           const hasValue = typeof metrics[metric.id] === 'number';
-          const currentValue = hasValue ? metrics[metric.id] : 0;
-          const previousValue = typeof previousMetrics[metric.id] === 'number' ? previousMetrics[metric.id] : 0;
-          const change = hasValue ? calculateChange(currentValue, previousValue) : { percentage: 0, direction: 'neutral' };
-          const isOnTarget = hasValue && (metric.inverse 
-            ? currentValue <= metric.target 
-            : currentValue >= metric.target);
+          const hasPrevious = typeof previousMetrics[metric.id] === 'number';
 
           return (
             <Grid item xs={12} sm={6} lg={4} key={metric.id}>
-              <Card 
-                sx={{ 
-                  height: 140,
-                  border: isOnTarget ? 2 : 1,
-                  borderColor: isOnTarget ? 'success.main' : 'divider',
-                  '&:hover': {
-                    transform: 'translateY(-2px)',
-                    boxShadow: theme.shadows[4],
-                  },
-                  transition: 'all 0.3s ease-in-out',
-                }}
-              >
+              <Card sx={{ height: '100%' }}>
                 <CardContent>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 1 }}>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <Box>
                       <Typography variant="body2" color="text.secondary" gutterBottom>
                         {metric.label}
                       </Typography>
                       <Typography variant="h5" fontWeight="bold" color={`${metric.color}.main`}>
-                        {hasValue ? formatMetricValue(currentValue, metric.format) : '—'}
+                        {hasValue ? formatMetricValue(metrics[metric.id], metric.format) : '—'}
                       </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        Target: {formatMetricValue(metric.target, metric.format)}
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                        {metric.description}
                       </Typography>
-                    </Box>
-                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
-                      <metric.icon sx={{ fontSize: 32, color: `${metric.color}.main`, opacity: 0.8 }} />
-                      {change.direction !== 'neutral' && (
-                        <Box sx={{ display: 'flex', alignItems: 'center', mt: 1 }}>
-                          {change.direction === 'up' ? (
-                            <TrendingUp sx={{ fontSize: 16, color: metric.inverse ? 'error.main' : 'success.main' }} />
-                          ) : (
-                            <TrendingDown sx={{ fontSize: 16, color: metric.inverse ? 'success.main' : 'error.main' }} />
-                          )}
-                          <Typography 
-                            variant="caption" 
-                            color={change.direction === 'up' ? (metric.inverse ? 'error.main' : 'success.main') : (metric.inverse ? 'success.main' : 'error.main')}
-                            sx={{ ml: 0.5 }}
-                          >
-                            {formatPercentage(change.percentage / 100)}
-                          </Typography>
-                        </Box>
+                      {hasPrevious && (
+                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
+                          Period before: {formatMetricValue(previousMetrics[metric.id], metric.format)}
+                        </Typography>
                       )}
                     </Box>
+                    <metric.icon sx={{ fontSize: 32, color: `${metric.color}.main`, opacity: 0.8 }} />
                   </Box>
-                  
-                  {isOnTarget && (
-                    <Chip 
-                      size="small" 
-                      label="On target" 
-                      color="success" 
-                      variant="outlined"
-                      icon={<CheckCircle />}
-                    />
-                  )}
                 </CardContent>
               </Card>
             </Grid>
@@ -402,7 +264,7 @@ const TeamPerformanceLeaderboard = ({ teamData, loading }) => {
   if (loading) {
     return (
       <Card>
-        <CardHeader title="Team ranking" />
+        <CardHeader title="By salesperson" />
         <CardContent sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
           <CircularProgress size={40} />
         </CardContent>
@@ -414,8 +276,8 @@ const TeamPerformanceLeaderboard = ({ teamData, loading }) => {
     return (
       <Card>
         <CardHeader
-          title="Team ranking"
-          subheader="Who brought in the most of the money that was due"
+          title="By salesperson"
+          subheader="For instalments that became due in this period"
           avatar={<Group color="primary" />}
         />
         <CardContent sx={{ textAlign: 'center', py: 6 }}>
@@ -427,128 +289,54 @@ const TeamPerformanceLeaderboard = ({ teamData, loading }) => {
     );
   }
 
-  // Calculate performance scores and sort
-  const sortedTeam = teamData
-    .map(member => ({
-      ...member,
-      performanceScore: calculatePerformanceScore({
-        collection_rate: member.collectionRate,
-        avg_collection_time: member.avgCollectionTime,
-        overdue_ratio: member.overdueRatio,
-      }),
-    }))
-    .sort((a, b) => b.performanceScore - a.performanceScore);
-
+  // The server sends the team sorted by share received, highest first.
   return (
     <Card>
       <CardHeader
-        title="Team ranking"
-        subheader="By salesperson, for instalments due in this period"
+        title="By salesperson"
+        subheader="For instalments that became due in this period"
         avatar={<Group color="primary" />}
       />
       <CardContent>
         <List>
-          {sortedTeam.map((member, index) => {
-            const ranking = getPerformanceRanking(member.performanceScore);
-            const isTopPerformer = index === 0;
-            
-            return (
-              <ListItem key={member.id} divider={index < sortedTeam.length - 1}>
-                <ListItemIcon>
-                  <Box sx={{ position: 'relative' }}>
-                    <Avatar sx={{ 
-                      width: 40, 
-                      height: 40, 
-                      bgcolor: isTopPerformer ? 'gold' : 'primary.main',
-                      color: isTopPerformer ? 'black' : 'white',
-                    }}>
-                      {member.avatar || member.name?.charAt(0)}
-                    </Avatar>
-                    {isTopPerformer && (
-                      <EmojiEvents 
-                        sx={{ 
-                          position: 'absolute', 
-                          top: -5, 
-                          right: -5, 
-                          fontSize: 16, 
-                          color: 'gold' 
-                        }} 
-                      />
-                    )}
-                    <Typography 
-                      variant="caption" 
-                      sx={{ 
-                        position: 'absolute', 
-                        top: -8, 
-                        left: -8, 
-                        bgcolor: 'primary.main', 
-                        color: 'white', 
-                        borderRadius: '50%', 
-                        width: 20, 
-                        height: 20, 
-                        display: 'flex', 
-                        alignItems: 'center', 
-                        justifyContent: 'center',
-                        fontSize: '0.75rem',
-                      }}
-                    >
-                      {index + 1}
+          {teamData.map((member, index) => (
+            <ListItem key={member.id} divider={index < teamData.length - 1}>
+              <ListItemIcon>
+                <Avatar sx={{ width: 40, height: 40, bgcolor: 'primary.main' }}>
+                  {member.name?.charAt(0)}
+                </Avatar>
+              </ListItemIcon>
+
+              <ListItemText
+                primary={
+                  <Typography variant="subtitle2" fontWeight="bold">
+                    {member.name}
+                  </Typography>
+                }
+                secondary={
+                  <Box component="span" sx={{ display: 'block' }}>
+                    <Typography variant="caption" color="text.secondary" component="span" sx={{ display: 'block' }}>
+                      {member.role ? `${member.role} • ` : ''}Received {formatCurrency(member.collectedAmount || 0)} of {formatCurrency(member.dueAmount || 0)} due
+                    </Typography>
+                    <Typography variant="caption" component="span" sx={{ display: 'block' }}>
+                      Average days to pay: {typeof member.avgCollectionTime === 'number' ? `${member.avgCollectionTime} days` : '—'}
                     </Typography>
                   </Box>
-                </ListItemIcon>
-                
-                <ListItemText
-                  primary={
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                      <Typography variant="subtitle2" fontWeight="bold">
-                        {member.name}
-                      </Typography>
-                      <Chip 
-                        size="small" 
-                        label={ranking.label} 
-                        color={ranking.color === 'gold' ? 'warning' : ranking.color === 'silver' ? 'info' : 'primary'}
-                        variant="outlined"
-                      />
-                    </Box>
-                  }
-                  secondary={
-                    <Box>
-                      <Typography variant="caption" color="text.secondary">
-                        {member.role ? `${member.role} • ` : ''}Received: {formatCurrency(member.collectedAmount || 0)} of {formatCurrency(member.dueAmount || 0)} due
-                      </Typography>
-                      <Box sx={{ display: 'flex', gap: 2, mt: 0.5 }}>
-                        <Typography variant="caption">
-                          Share received: {typeof member.collectionRate === 'number' ? formatPercentage(member.collectionRate / 100) : '—'}
-                        </Typography>
-                        <Typography variant="caption">
-                          Average delay: {typeof member.avgCollectionTime === 'number' ? `${member.avgCollectionTime} days` : '—'}
-                        </Typography>
-                      </Box>
-                    </Box>
-                  }
-                />
-                
-                <ListItemSecondaryAction>
-                  <Box sx={{ textAlign: 'right' }}>
-                    <Typography variant="h6" fontWeight="bold" color="primary">
-                      {member.performanceScore}%
-                    </Typography>
-                    <LinearProgress
-                      variant="determinate"
-                      value={member.performanceScore}
-                      sx={{ 
-                        width: 100, 
-                        mt: 0.5,
-                        height: 6,
-                        borderRadius: 3,
-                      }}
-                      color={ranking.color === 'gold' ? 'warning' : ranking.color === 'silver' ? 'info' : 'primary'}
-                    />
-                  </Box>
-                </ListItemSecondaryAction>
-              </ListItem>
-            );
-          })}
+                }
+              />
+
+              <ListItemSecondaryAction>
+                <Box sx={{ textAlign: 'right' }}>
+                  <Typography variant="h6" fontWeight="bold" color="primary">
+                    {typeof member.collectionRate === 'number' ? formatPercentage(member.collectionRate) : '—'}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    received
+                  </Typography>
+                </Box>
+              </ListItemSecondaryAction>
+            </ListItem>
+          ))}
         </List>
       </CardContent>
     </Card>
@@ -642,10 +430,9 @@ const ProjectPerformanceAnalysis = ({ projectData, loading }) => {
                         variant="determinate"
                         value={project.collectionRate || 0}
                         sx={{ width: 60, height: 6, borderRadius: 3 }}
-                        color={(project.collectionRate || 0) >= 85 ? 'success' : 'warning'}
                       />
                       <Typography variant="body2" fontWeight="medium">
-                        {typeof project.collectionRate === 'number' ? formatPercentage(project.collectionRate / 100) : '—'}
+                        {typeof project.collectionRate === 'number' ? formatPercentage(project.collectionRate) : '—'}
                       </Typography>
                     </Box>
                   </TableCell>
@@ -846,6 +633,7 @@ const CollectionPerformancePage = () => {
         metrics: data.metrics || {},
         previousMetrics: data.previousMetrics || {},
         insights: data.insights || [],
+        totals: data.totals || null,
       });
       setTeamData(data.team || []);
       setProjectData(data.projects || []);

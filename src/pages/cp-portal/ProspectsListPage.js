@@ -15,23 +15,36 @@ import {
   cpProspectsAPI, cpExternalDevelopersAPI, cpPortalAPI, partnershipAPI, portfolioAPI,
 } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { serverReason } from '../../utils/plainError';
+import { leadStageLabel } from '../../constants/statusConfig';
 
-const PROSPECT_STATUSES = [
-  'New', 'Contacted', 'Site Visit Scheduled', 'Site Visit Done',
-  'Negotiation', 'Booked', 'Lost', 'On Hold',
-];
+// The stage values the server stores, with the plain name shown for each.
+const STATUS_LABEL = {
+  New: 'New',
+  Contacted: 'Contacted',
+  Qualified: 'Interested',
+  'Site Visit Scheduled': 'Site visit planned',
+  'Site Visit Completed': 'Site visit done',
+  Negotiating: 'Negotiating',
+  Booked: 'Booked',
+  Lost: 'Lost',
+  Unqualified: 'Not a fit',
+};
+const PROSPECT_STATUSES = Object.keys(STATUS_LABEL);
+const stageLabel = (s) => STATUS_LABEL[s] || leadStageLabel(s);
 
 const PRIORITIES = ['Low', 'Medium', 'High'];
 
 const STATUS_COLOR = {
   New: 'default',
   Contacted: 'info',
+  Qualified: 'info',
   'Site Visit Scheduled': 'info',
-  'Site Visit Done': 'primary',
-  Negotiation: 'warning',
+  'Site Visit Completed': 'primary',
+  Negotiating: 'warning',
   Booked: 'success',
   Lost: 'error',
-  'On Hold': 'default',
+  Unqualified: 'default',
 };
 
 const fmtRelative = (d) => {
@@ -41,12 +54,12 @@ const fmtRelative = (d) => {
   const sec = Math.floor(diff / 1000);
   if (sec < 60) return 'just now';
   const min = Math.floor(sec / 60);
-  if (min < 60) return `${min}m ago`;
+  if (min < 60) return `${min} min ago`;
   const hr = Math.floor(min / 60);
-  if (hr < 24) return `${hr}h ago`;
+  if (hr < 24) return `${hr} hr ago`;
   const day = Math.floor(hr / 24);
-  if (day < 30) return `${day}d ago`;
-  return date.toLocaleDateString();
+  if (day < 30) return day === 1 ? 'yesterday' : `${day} days ago`;
+  return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
 const isCpManagerOrOwner = (user, isOwner) => {
@@ -87,18 +100,18 @@ const initialForm = {
 };
 
 const TIMELINE_OPTIONS = [
-  { value: '', label: '—' },
-  { value: 'immediate', label: 'Immediate' },
+  { value: '', label: 'Not set' },
+  { value: 'immediate', label: 'Right away' },
   { value: '1-3_months', label: '1–3 months' },
   { value: '3-6_months', label: '3–6 months' },
   { value: '6-12_months', label: '6–12 months' },
-  { value: '12+_months', label: '12+ months' },
+  { value: '12+_months', label: 'After 12 months' },
 ];
 const FLOOR_PREF_OPTIONS = [
   { value: 'any', label: 'Any' },
-  { value: 'low', label: 'Low' },
-  { value: 'medium', label: 'Medium' },
-  { value: 'high', label: 'High' },
+  { value: 'low', label: 'Lower floors' },
+  { value: 'medium', label: 'Middle floors' },
+  { value: 'high', label: 'Higher floors' },
 ];
 const FACING_OPTIONS = [
   'Any', 'North', 'South', 'East', 'West',
@@ -163,7 +176,7 @@ const ProspectsListPage = () => {
           : list;
         setItems(filtered);
       })
-      .catch((err) => setError(err.response?.data?.message || 'Could not load prospects.'))
+      .catch((err) => setError(serverReason(err, 'We could not show your leads. Check your internet and try again.')))
       .finally(() => setLoading(false));
   }, [filterStatus, filterAgent, filterContext, filterPriority, filterSearch]);
 
@@ -235,7 +248,7 @@ const ProspectsListPage = () => {
 
   const handleQuickCreateExt = async () => {
     if (!quickExtName.trim()) {
-      setQuickExtError('Name is required.');
+      setQuickExtError('Enter the developer name.');
       return;
     }
     setQuickExtBusy(true);
@@ -256,7 +269,7 @@ const ProspectsListPage = () => {
       setQuickExtName('');
       setQuickExtCity('');
     } catch (err) {
-      setQuickExtError(err.response?.data?.message || 'Could not create developer.');
+      setQuickExtError(serverReason(err, 'We could not add this developer. Check your internet and try again.'));
     } finally {
       setQuickExtBusy(false);
     }
@@ -264,28 +277,28 @@ const ProspectsListPage = () => {
 
   const handleCreate = async () => {
     if (!form.firstName.trim() || !form.phone.trim()) {
-      setCreateError('First name and phone are required.');
+      setCreateError('Enter the first name and phone number.');
       return;
     }
     if (form.contextType === 'platform' && !form.partnership) {
-      setCreateError('Please pick an active partnership.');
+      setCreateError('Pick the developer.');
       return;
     }
     if (form.contextType === 'platform' && !form.platformProject) {
-      setCreateError('Please pick a project from the developer.');
+      setCreateError('Pick the project.');
       return;
     }
     if (form.contextType === 'external' && !form.externalDeveloper) {
-      setCreateError('Please pick an off-platform developer.');
+      setCreateError('Pick the developer.');
       return;
     }
     if (form.contextType === 'external' && !form.externalProjectName.trim()) {
-      setCreateError('Please enter a project name.');
+      setCreateError('Enter the project name.');
       return;
     }
     const assignedAgent = canPickAgent ? form.assignedAgent : (user?._id || '');
     if (!assignedAgent) {
-      setCreateError('Please pick an assigned agent.');
+      setCreateError('Pick who will handle this lead.');
       return;
     }
     setCreating(true);
@@ -359,7 +372,7 @@ const ProspectsListPage = () => {
       if (newId) navigate(`/partner/prospects/${newId}`);
       else loadList();
     } catch (err) {
-      setCreateError(err.response?.data?.message || 'Could not create prospect.');
+      setCreateError(serverReason(err, 'We could not save this lead. Check your internet and try again.'));
     } finally {
       setCreating(false);
     }
@@ -371,15 +384,15 @@ const ProspectsListPage = () => {
     if (type === 'platform') {
       name = p.developerContext?.partnership?.developerOrg?.name
         || p.developerContext?.partnership?.developerOrg
-        || 'Platform Developer';
-      if (typeof name === 'object') name = name?.name || 'Platform Developer';
+        || 'Developer';
+      if (typeof name !== 'string') name = name?.name || 'Developer';
     } else if (type === 'external') {
       const ext = p.developerContext?.externalDeveloper;
-      name = (typeof ext === 'object' ? ext?.name : null) || 'External Developer';
+      name = (typeof ext === 'object' ? ext?.name : null) || 'Developer';
     }
     return (
       <Stack direction="row" spacing={1} alignItems="center">
-        <Chip size="small" label={type === 'platform' ? 'Platform' : 'External'}
+        <Chip size="small" label={type === 'platform' ? 'On PropVantage' : 'Other'}
           color={type === 'platform' ? 'primary' : 'default'} variant="outlined" />
         <Typography variant="body2" noWrap>{name}</Typography>
       </Stack>
@@ -390,7 +403,7 @@ const ProspectsListPage = () => {
     const plat = p.project?.platform;
     if (plat) {
       if (typeof plat === 'object') return plat.name || '—';
-      return 'Platform project';
+      return '—';
     }
     return p.project?.external?.name || '—';
   };
@@ -399,7 +412,7 @@ const ProspectsListPage = () => {
     const a = p.assignedAgent;
     if (!a) return '—';
     if (typeof a === 'object') return `${a.firstName || ''} ${a.lastName || ''}`.trim() || a.email || '—';
-    return String(a);
+    return '—';
   };
 
   const renderLastActivity = (p) => {
@@ -411,7 +424,7 @@ const ProspectsListPage = () => {
   const renderFollowUp = (p) => {
     if (!p.nextFollowUp?.at) return '—';
     const date = new Date(p.nextFollowUp.at);
-    return date.toLocaleDateString();
+    return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   };
 
   const teamForFilter = useMemo(() => team || [], [team]);
@@ -420,17 +433,17 @@ const ProspectsListPage = () => {
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexWrap: 'wrap', gap: 1 }}>
         <Box>
-          <Typography variant="h5" sx={{ fontWeight: 700 }}>Prospects</Typography>
+          <Typography variant="h5" sx={{ fontWeight: 700 }}>My leads</Typography>
           <Typography variant="body2" color="text.secondary">
-            Your pipeline of buyer prospects — across on-platform and off-platform developers.
+            Everyone you are talking to, for all your developers.
           </Typography>
         </Box>
         <Stack direction="row" spacing={1}>
-          <Tooltip title="Refresh">
-            <IconButton onClick={loadList}><Refresh /></IconButton>
+          <Tooltip title="Show latest">
+            <IconButton aria-label="Show latest" onClick={loadList}><Refresh /></IconButton>
           </Tooltip>
           <Button variant="contained" startIcon={<Add />} onClick={openCreateDialog}>
-            New Prospect
+            Add lead
           </Button>
         </Stack>
       </Box>
@@ -440,23 +453,23 @@ const ProspectsListPage = () => {
         <Grid container spacing={2}>
           <Grid item xs={12} sm={6} md={3}>
             <FormControl fullWidth size="small">
-              <InputLabel>Status</InputLabel>
+              <InputLabel>Stage</InputLabel>
               <Select
                 multiple
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(typeof e.target.value === 'string' ? e.target.value.split(',') : e.target.value)}
-                label="Status"
-                renderValue={(sel) => sel.join(', ')}
+                label="Stage"
+                renderValue={(sel) => sel.map(stageLabel).join(', ')}
               >
                 {PROSPECT_STATUSES.map((s) => (
-                  <MenuItem key={s} value={s}>{s}</MenuItem>
+                  <MenuItem key={s} value={s}>{stageLabel(s)}</MenuItem>
                 ))}
               </Select>
             </FormControl>
           </Grid>
           {canPickAgent && (
             <Grid item xs={12} sm={6} md={3}>
-              <TextField select fullWidth size="small" label="Assigned Agent"
+              <TextField select fullWidth size="small" label="Handled by"
                 value={filterAgent} onChange={(e) => setFilterAgent(e.target.value)}>
                 <MenuItem value="">All</MenuItem>
                 {teamForFilter.map((m) => (
@@ -468,11 +481,11 @@ const ProspectsListPage = () => {
             </Grid>
           )}
           <Grid item xs={12} sm={6} md={2}>
-            <TextField select fullWidth size="small" label="Context"
+            <TextField select fullWidth size="small" label="Developer type"
               value={filterContext} onChange={(e) => setFilterContext(e.target.value)}>
               <MenuItem value="">All</MenuItem>
-              <MenuItem value="platform">Platform</MenuItem>
-              <MenuItem value="external">External</MenuItem>
+              <MenuItem value="platform">On PropVantage</MenuItem>
+              <MenuItem value="external">Other</MenuItem>
             </TextField>
           </Grid>
           <Grid item xs={12} sm={6} md={2}>
@@ -483,7 +496,7 @@ const ProspectsListPage = () => {
             </TextField>
           </Grid>
           <Grid item xs={12} sm={6} md={canPickAgent ? 2 : 5}>
-            <TextField fullWidth size="small" label="Search" placeholder="Name, phone…"
+            <TextField fullWidth size="small" label="Find a lead" placeholder="Name or phone"
               value={filterSearch} onChange={(e) => setFilterSearch(e.target.value)}
               InputProps={{ startAdornment: <Search fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} /> }}
             />
@@ -498,7 +511,7 @@ const ProspectsListPage = () => {
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress /></Box>
         ) : items.length === 0 ? (
           <Box sx={{ p: 4, textAlign: 'center' }}>
-            <Typography color="text.secondary">No prospects match your filters.</Typography>
+            <Typography color="text.secondary">No leads found. Clear the filters above, or add a lead.</Typography>
           </Box>
         ) : (
           <TableContainer>
@@ -509,11 +522,11 @@ const ProspectsListPage = () => {
                   <TableCell>Phone</TableCell>
                   <TableCell>Developer</TableCell>
                   <TableCell>Project</TableCell>
-                  <TableCell>Status</TableCell>
+                  <TableCell>Stage</TableCell>
                   <TableCell>Score</TableCell>
-                  <TableCell>Agent</TableCell>
-                  <TableCell>Last Activity</TableCell>
-                  <TableCell>Follow-up</TableCell>
+                  <TableCell>Handled by</TableCell>
+                  <TableCell>Last contact</TableCell>
+                  <TableCell>Next follow-up</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
@@ -536,7 +549,7 @@ const ProspectsListPage = () => {
                     <TableCell>{renderDeveloperCell(p)}</TableCell>
                     <TableCell>{renderProjectCell(p)}</TableCell>
                     <TableCell>
-                      <Chip size="small" label={p.status || 'New'} color={STATUS_COLOR[p.status] || 'default'} />
+                      <Chip size="small" label={stageLabel(p.status || 'New')} color={STATUS_COLOR[p.status] || 'default'} />
                     </TableCell>
                     <TableCell>
                       {/* SP4+ — CP-side prospect score + (if pushed) mirror of dev-side score */}
@@ -553,7 +566,7 @@ const ProspectsListPage = () => {
                         />
                         {p.devScore != null && (
                           <Typography variant="caption" color="text.secondary">
-                            Dev: {Math.round(p.devScore)} ({p.devScoreGrade || '—'})
+                            Developer's score: {Math.round(p.devScore)}{p.devScoreGrade ? ` (${p.devScoreGrade})` : ''}
                           </Typography>
                         )}
                       </Stack>
@@ -571,18 +584,18 @@ const ProspectsListPage = () => {
 
       {/* Create Prospect dialog */}
       <Dialog open={openCreate} onClose={() => !creating && setOpenCreate(false)} maxWidth="md" fullWidth>
-        <DialogTitle>New Prospect</DialogTitle>
+        <DialogTitle>Add lead</DialogTitle>
         <DialogContent dividers>
           {createError && <Alert severity="error" sx={{ mb: 2 }}>{createError}</Alert>}
 
-          <Typography variant="overline" color="text.secondary">Contact</Typography>
+          <Typography variant="overline" color="text.secondary">Who is the lead</Typography>
           <Grid container spacing={2} sx={{ mb: 2 }}>
             <Grid item xs={12} sm={6}>
-              <TextField fullWidth size="small" required label="First Name"
+              <TextField fullWidth size="small" required label="First name"
                 value={form.firstName} onChange={setField('firstName')} />
             </Grid>
             <Grid item xs={12} sm={6}>
-              <TextField fullWidth size="small" label="Last Name"
+              <TextField fullWidth size="small" label="Last name"
                 value={form.lastName} onChange={setField('lastName')} />
             </Grid>
             <Grid item xs={12} sm={6}>
@@ -596,20 +609,20 @@ const ProspectsListPage = () => {
           </Grid>
 
           <Divider sx={{ mb: 2 }} />
-          <Typography variant="overline" color="text.secondary">Developer & Project</Typography>
+          <Typography variant="overline" color="text.secondary">Developer and project</Typography>
           <RadioGroup row value={form.contextType} onChange={setField('contextType')} sx={{ mb: 1 }}>
-            <FormControlLabel value="platform" control={<Radio />} label="On-platform partner" />
-            <FormControlLabel value="external" control={<Radio />} label="Off-platform developer" />
+            <FormControlLabel value="platform" control={<Radio />} label="A developer on PropVantage" />
+            <FormControlLabel value="external" control={<Radio />} label="Another developer" />
           </RadioGroup>
 
           {form.contextType === 'platform' && (
             <Grid container spacing={2} sx={{ mb: 2 }}>
               <Grid item xs={12} sm={6}>
-                <TextField select fullWidth size="small" required label="Active Partnership"
+                <TextField select fullWidth size="small" required label="Developer"
                   value={form.partnership} onChange={setField('partnership')}
                   disabled={!refsLoaded}>
                   {activePartnerships.length === 0 && (
-                    <MenuItem value="" disabled>No active partnerships</MenuItem>
+                    <MenuItem value="" disabled>You do not work with any developer here yet</MenuItem>
                   )}
                   {activePartnerships.map((p) => (
                     <MenuItem key={p._id} value={p._id}>
@@ -622,9 +635,9 @@ const ProspectsListPage = () => {
                 <TextField select fullWidth size="small" required label="Project"
                   value={form.platformProject} onChange={setField('platformProject')}
                   disabled={!form.partnership || loadingProjects}
-                  helperText={loadingProjects ? 'Loading projects…' : ''}>
+                  helperText={loadingProjects ? 'Getting projects…' : ''}>
                   {projectsForPartnership.length === 0 && (
-                    <MenuItem value="" disabled>No published projects</MenuItem>
+                    <MenuItem value="" disabled>This developer has no projects to show</MenuItem>
                   )}
                   {projectsForPartnership.map((pr) => {
                     // Project.location is an object {city, area, pincode, state, landmark};
@@ -646,7 +659,7 @@ const ProspectsListPage = () => {
           {form.contextType === 'external' && (
             <Grid container spacing={2} sx={{ mb: 2 }}>
               <Grid item xs={12} sm={6}>
-                <TextField select fullWidth size="small" required label="Off-Platform Developer"
+                <TextField select fullWidth size="small" required label="Developer"
                   value={form.externalDeveloper}
                   onChange={(e) => {
                     if (e.target.value === '__create__') setOpenQuickExt(true);
@@ -658,31 +671,31 @@ const ProspectsListPage = () => {
                       {d.name}{d.city ? ` — ${d.city}` : ''}
                     </MenuItem>
                   ))}
-                  <MenuItem value="__create__">+ Create new developer</MenuItem>
+                  <MenuItem value="__create__">+ Add a developer</MenuItem>
                 </TextField>
               </Grid>
               <Grid item xs={12} sm={6}>
-                <TextField fullWidth size="small" required label="Project Name"
+                <TextField fullWidth size="small" required label="Project name"
                   value={form.externalProjectName} onChange={setField('externalProjectName')} />
               </Grid>
               <Grid item xs={12} sm={6}>
-                <TextField fullWidth size="small" label="Project Location"
+                <TextField fullWidth size="small" label="Project area"
                   value={form.externalProjectLocation} onChange={setField('externalProjectLocation')} />
               </Grid>
               <Grid item xs={12} sm={6}>
-                <TextField fullWidth size="small" label="Project Type"
-                  placeholder="e.g. Residential, Commercial"
+                <TextField fullWidth size="small" label="Project type"
+                  placeholder="e.g. Flats, villas, shops"
                   value={form.externalProjectType} onChange={setField('externalProjectType')} />
               </Grid>
             </Grid>
           )}
 
           <Divider sx={{ mb: 2 }} />
-          <Typography variant="overline" color="text.secondary">Assignment & Details</Typography>
+          <Typography variant="overline" color="text.secondary">Who handles it, and budget</Typography>
           <Grid container spacing={2} sx={{ mb: 2 }}>
             {canPickAgent ? (
               <Grid item xs={12} sm={6}>
-                <TextField select fullWidth size="small" required label="Assigned Agent"
+                <TextField select fullWidth size="small" required label="Handled by"
                   value={form.assignedAgent} onChange={setField('assignedAgent')}>
                   {team.map((m) => (
                     <MenuItem key={m._id} value={m._id}>
@@ -693,9 +706,9 @@ const ProspectsListPage = () => {
               </Grid>
             ) : (
               <Grid item xs={12} sm={6}>
-                <TextField fullWidth size="small" label="Assigned Agent"
+                <TextField fullWidth size="small" label="Handled by"
                   value={`${user?.firstName || ''} ${user?.lastName || ''}`.trim() || user?.email || ''}
-                  disabled helperText="Agents are auto-assigned to themselves" />
+                  disabled helperText="Leads you add are yours." />
               </Grid>
             )}
             <Grid item xs={12} sm={6}>
@@ -705,23 +718,23 @@ const ProspectsListPage = () => {
               </TextField>
             </Grid>
             <Grid item xs={6} sm={3}>
-              <TextField fullWidth size="small" type="number" label="Budget Min"
+              <TextField fullWidth size="small" type="number" label="Budget from"
                 value={form.budgetMin} onChange={setField('budgetMin')} />
             </Grid>
             <Grid item xs={6} sm={3}>
-              <TextField fullWidth size="small" type="number" label="Budget Max"
+              <TextField fullWidth size="small" type="number" label="Budget up to"
                 value={form.budgetMax} onChange={setField('budgetMax')} />
             </Grid>
             <Grid item xs={12} sm={6}>
-              <TextField fullWidth size="small" label="Budget Currency"
+              <TextField fullWidth size="small" label="Currency"
                 value={form.budgetCurrency} onChange={setField('budgetCurrency')} />
             </Grid>
             {/* SP4+ — structured requirements (parity with dev-side Lead form). */}
             <Grid item xs={12}>
-              <Typography variant="overline" color="text.secondary">Requirements</Typography>
+              <Typography variant="overline" color="text.secondary">What they want</Typography>
             </Grid>
             <Grid item xs={12} sm={6}>
-              <TextField select fullWidth size="small" label="Timeline"
+              <TextField select fullWidth size="small" label="When they want to buy"
                 value={form.reqTimeline} onChange={setField('reqTimeline')}>
                 {TIMELINE_OPTIONS.map((o) => (
                   <MenuItem key={o.value || 'none'} value={o.value}>{o.label}</MenuItem>
@@ -729,12 +742,12 @@ const ProspectsListPage = () => {
               </TextField>
             </Grid>
             <Grid item xs={12} sm={6}>
-              <TextField fullWidth size="small" label="Unit Type"
+              <TextField fullWidth size="small" label="Flat type"
                 placeholder="e.g. 2BHK, 3BHK, Villa"
                 value={form.reqUnitType} onChange={setField('reqUnitType')} />
             </Grid>
             <Grid item xs={12} sm={6}>
-              <TextField select fullWidth size="small" label="Floor Preference"
+              <TextField select fullWidth size="small" label="Floor"
                 value={form.reqFloorPreference} onChange={setField('reqFloorPreference')}>
                 {FLOOR_PREF_OPTIONS.map((o) => (
                   <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem>
@@ -748,34 +761,33 @@ const ProspectsListPage = () => {
               </TextField>
             </Grid>
             <Grid item xs={12}>
-              <TextField fullWidth size="small" label="Preferred Amenities"
-                placeholder="Comma-separated, e.g. Gym, Pool, Clubhouse"
+              <TextField fullWidth size="small" label="Things they want nearby or inside"
+                placeholder="Put a comma between each, e.g. Gym, Pool, Clubhouse"
                 value={form.reqAmenities} onChange={setField('reqAmenities')} />
             </Grid>
             <Grid item xs={12}>
               <TextField fullWidth size="small" multiline minRows={2}
-                label="Special Requirements"
-                placeholder="Anything else the customer specifically asked for"
+                label="Anything else they asked for"
                 value={form.reqSpecialRequirements}
                 onChange={setField('reqSpecialRequirements')} />
             </Grid>
             {/* SP4+ — research sources for dev-side AI enrichment (optional). */}
             <Grid item xs={12}>
               <Typography variant="overline" color="text.secondary">
-                Research Sources (optional)
+                Know the lead better (optional)
               </Typography>
               <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
-                Helps the developer's AI enrich the lead with seniority / employer context.
+                The developer can use these links to learn about the lead's work.
               </Typography>
             </Grid>
             <Grid item xs={12} sm={6}>
-              <TextField fullWidth size="small" label="LinkedIn Profile URL"
+              <TextField fullWidth size="small" label="LinkedIn link"
                 placeholder="https://www.linkedin.com/in/..."
                 value={form.enrichLinkedinUrl}
                 onChange={setField('enrichLinkedinUrl')} />
             </Grid>
             <Grid item xs={12} sm={6}>
-              <TextField fullWidth size="small" label="Company Website"
+              <TextField fullWidth size="small" label="Company website"
                 placeholder="https://..."
                 value={form.enrichCompanyWebsite}
                 onChange={setField('enrichCompanyWebsite')} />
@@ -786,8 +798,8 @@ const ProspectsListPage = () => {
             </Grid>
             <Grid item xs={12}>
               <TextField fullWidth size="small" multiline minRows={2}
-                label="Initial activity note (optional)"
-                placeholder="Appended as the first activity"
+                label="First note (optional)"
+                placeholder="What happened when you first spoke"
                 value={form.creationNote} onChange={setField('creationNote')} />
             </Grid>
           </Grid>
@@ -795,14 +807,14 @@ const ProspectsListPage = () => {
         <DialogActions sx={{ px: 3, py: 2 }}>
           <Button onClick={() => setOpenCreate(false)} disabled={creating}>Cancel</Button>
           <Button variant="contained" onClick={handleCreate} disabled={creating}>
-            {creating ? 'Creating…' : 'Create Prospect'}
+            {creating ? 'Saving…' : 'Save lead'}
           </Button>
         </DialogActions>
       </Dialog>
 
       {/* Quick-create external developer */}
       <Dialog open={openQuickExt} onClose={() => !quickExtBusy && setOpenQuickExt(false)} maxWidth="xs" fullWidth>
-        <DialogTitle>Add Off-Platform Developer</DialogTitle>
+        <DialogTitle>Add a developer</DialogTitle>
         <DialogContent dividers>
           {quickExtError && <Alert severity="error" sx={{ mb: 2 }}>{quickExtError}</Alert>}
           <TextField fullWidth size="small" required label="Name" sx={{ mb: 2 }}
@@ -810,13 +822,13 @@ const ProspectsListPage = () => {
           <TextField fullWidth size="small" label="City"
             value={quickExtCity} onChange={(e) => setQuickExtCity(e.target.value)} />
           <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
-            You can fill in full contact and projects later from Off-Platform Developers.
+            You can add contact details and projects later in Other developers.
           </Typography>
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>
           <Button onClick={() => setOpenQuickExt(false)} disabled={quickExtBusy}>Cancel</Button>
           <Button variant="contained" onClick={handleQuickCreateExt} disabled={quickExtBusy}>
-            {quickExtBusy ? 'Creating…' : 'Create'}
+            {quickExtBusy ? 'Saving…' : 'Add developer'}
           </Button>
         </DialogActions>
       </Dialog>

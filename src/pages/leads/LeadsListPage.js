@@ -1,19 +1,20 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  Box, Grid, Avatar, Chip, IconButton, Tooltip, Menu, MenuItem,
-  ListItemIcon, ListItemText, Divider, Alert, Typography, Button,
+  Box, Avatar, Chip, IconButton, Tooltip, Menu, MenuItem,
+  ListItemIcon, ListItemText, Divider, Alert, Typography, Button, Collapse,
   useTheme, useMediaQuery,
 } from '@mui/material';
 import {
   Add, Phone, Email, Visibility, Edit, Warning,
-  Person, Refresh, Event, LocationOn, MoreVert,
+  Person, Refresh, Event, LocationOn, MoreVert, ExpandMore, ExpandLess,
 } from '@mui/icons-material';
 
 import { useAuth } from '../../context/AuthContext';
 import { leadAPI, projectAPI, channelPartnerAPI } from '../../services/api';
-import { PageHeader, KPICard, FilterBar, DataTable, StatusChip } from '../../components/common';
+import { PageHeader, FilterBar, DataTable, StatusChip } from '../../components/common';
 import { LEAD_STATUS, LEAD_PRIORITY } from '../../constants/statusConfig';
+import { LEAD_SCORE_HELP } from '../../utils/leadForm';
 
 // Constants
 const LEAD_STATUSES = Object.keys(LEAD_STATUS);
@@ -23,6 +24,17 @@ const LEAD_SOURCES = [
 const PRIORITIES = ['High', 'Medium', 'Low', 'Very Low'];
 // Plain names shown for lead sources (the saved values stay as they are).
 const SOURCE_LABELS = { 'Channel Partner': 'Broker', 'Cold Calling': 'Cold call' };
+const FOLLOW_UP_LABELS = { call: 'Call', email: 'Email', meeting: 'Meeting', text: 'Message', whatsapp: 'WhatsApp', site_visit: 'Site visit' };
+// The filters that are always on show, and the ones behind "More filters".
+const MAIN_FILTERS = ['search', 'status'];
+const MORE_FILTERS = ['priority', 'source', 'project', 'channelPartner'];
+
+// The score with a short note saying what the number means.
+const ScoreChip = ({ score }) => (
+  <Tooltip title={LEAD_SCORE_HELP} enterTouchDelay={0}>
+    <Chip label={`Score ${score || 0}`} size="small" sx={{ fontWeight: 600 }} />
+  </Tooltip>
+);
 
 // Helpers
 const getTimeAgo = (date) => {
@@ -91,8 +103,8 @@ const LeadMobileCard = ({ lead, onAction }) => {
 
       <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', mb: 1 }}>
         <StatusChip status={lead.status} type="lead" size="small" />
-        <Chip label={`${lead.score || 0}`} size="small" sx={{ fontWeight: 600, minWidth: 40 }} />
-        <Chip label={lead.priority || 'Very Low'} color={(LEAD_PRIORITY[lead.priority] || {}).color || 'default'} size="small" variant="outlined" sx={{ fontSize: '0.688rem', height: 22 }} />
+        <ScoreChip score={lead.score} />
+        <Chip label={`${(LEAD_PRIORITY[lead.priority] || LEAD_PRIORITY['Very Low']).label} priority`} color={(LEAD_PRIORITY[lead.priority] || {}).color || 'default'} size="small" variant="outlined" sx={{ fontSize: '0.688rem', height: 22 }} />
       </Box>
 
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -136,6 +148,10 @@ const LeadsListPage = () => {
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(25);
   const [menuState, setMenuState] = useState({ anchorEl: null, lead: null });
+  // "More filters" starts open only when one of them is already in use (for example from a link).
+  const [moreFiltersOpen, setMoreFiltersOpen] = useState(
+    () => MORE_FILTERS.some((k) => Boolean(searchParams.get(k)))
+  );
 
   const [filters, setFilters] = useState({
     search: searchParams.get('search') || '',
@@ -219,8 +235,10 @@ const LeadsListPage = () => {
   };
 
   // True when the user has typed a search or picked a filter (sorting is not a filter)
-  const hasActiveFilters = ['search', 'status', 'source', 'priority', 'project', 'channelPartner']
-    .some(k => Boolean(filters[k]));
+  const hasActiveFilters = [...MAIN_FILTERS, ...MORE_FILTERS].some(k => Boolean(filters[k]));
+  // Only the real filters (not the sort order) go to the filter bar, so "Clear" shows only when one is set.
+  const filterValues = [...MAIN_FILTERS, ...MORE_FILTERS].reduce((acc, k) => ({ ...acc, [k]: filters[k] }), {});
+  const moreFiltersCount = MORE_FILTERS.filter((k) => Boolean(filters[k])).length;
 
   // FilterBar config
   const filterConfig = [
@@ -253,11 +271,11 @@ const LeadsListPage = () => {
       ),
     },
     {
-      id: 'score', label: 'Score / Priority', sortable: true, width: 140,
+      id: 'score', label: 'Score and priority', sortable: true, width: 190,
       render: (_, lead) => (
         <Box sx={{ display: 'flex', gap: 0.75, alignItems: 'center', flexWrap: 'wrap' }}>
-          <Chip label={`${lead.score || 0}`} size="small" sx={{ fontWeight: 600, minWidth: 40 }} />
-          <Chip label={lead.priority || 'Very Low'} color={(LEAD_PRIORITY[lead.priority] || {}).color || 'default'} size="small" />
+          <ScoreChip score={lead.score} />
+          <Chip label={(LEAD_PRIORITY[lead.priority] || LEAD_PRIORITY['Very Low']).label} color={(LEAD_PRIORITY[lead.priority] || {}).color || 'default'} size="small" />
         </Box>
       ),
     },
@@ -364,7 +382,7 @@ const LeadsListPage = () => {
               {new Date(lead.followUpSchedule.nextFollowUpDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
             </Typography>
             <Typography variant="caption" color="primary" sx={{ display: 'block' }}>
-              {lead.followUpSchedule.followUpType}
+              {FOLLOW_UP_LABELS[lead.followUpSchedule.followUpType] || 'Follow-up'}
             </Typography>
           </Box>
         );
@@ -413,26 +431,41 @@ const LeadsListPage = () => {
         }
       />
 
-      {/* KPI Cards */}
-      <Grid container spacing={2} sx={{ mb: 3 }} data-coach="kpi-cards">
-        <Grid item xs={12} sm={6} md={3}>
-          <KPICard
-            title={hasActiveFilters ? 'Leads found' : 'All leads'}
-            value={totalCount}
-            icon={Person}
-            color="primary"
-            loading={loading}
+      {/* Filters: search and stage, with the rest behind "More filters".
+          On a phone the filter bar already keeps everything but search in its own sheet. */}
+      {isMobile ? (
+        <FilterBar
+          filters={filterConfig}
+          values={filterValues}
+          onChange={handleFilterChange}
+          onClear={clearFilters}
+        />
+      ) : (
+        <>
+          <FilterBar
+            filters={filterConfig.filter((f) => MAIN_FILTERS.includes(f.key))}
+            values={filterValues}
+            onChange={handleFilterChange}
+            onClear={clearFilters}
+            extraActions={
+              <Button
+                size="small"
+                onClick={() => setMoreFiltersOpen((open) => !open)}
+                endIcon={moreFiltersOpen ? <ExpandLess /> : <ExpandMore />}
+              >
+                {moreFiltersCount > 0 ? `More filters (${moreFiltersCount})` : 'More filters'}
+              </Button>
+            }
           />
-        </Grid>
-      </Grid>
-
-      {/* Filters */}
-      <FilterBar
-        filters={filterConfig}
-        values={filters}
-        onChange={handleFilterChange}
-        onClear={clearFilters}
-      />
+          <Collapse in={moreFiltersOpen} unmountOnExit>
+            <FilterBar
+              filters={filterConfig.filter((f) => MORE_FILTERS.includes(f.key))}
+              values={filterValues}
+              onChange={handleFilterChange}
+            />
+          </Collapse>
+        </>
+      )}
 
       {/* Error Alert */}
       {error && (

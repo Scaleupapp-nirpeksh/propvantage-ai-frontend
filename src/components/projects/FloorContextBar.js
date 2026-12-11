@@ -7,6 +7,7 @@ import { Box, Typography, Tooltip, alpha, useTheme } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import { Layers } from '@mui/icons-material';
 import { formatCurrency } from '../../utils/formatters';
+import { getStatusConfig } from '../../constants/statusConfig';
 
 const STATUS_COLORS = {
   available: 'success',
@@ -89,13 +90,13 @@ const FloorContextBar = ({
               key={unitId}
               arrow
               title={
-                isCurrent ? 'Current unit' : (
+                isCurrent ? 'This flat' : (
                   <Box sx={{ p: 0.25 }}>
                     <Typography sx={{ fontSize: '0.688rem', fontWeight: 600 }}>
-                      Unit {unit.unitNumber}
+                      Flat {unit.unitNumber}
                     </Typography>
                     <Typography sx={{ fontSize: '0.625rem' }}>
-                      {unit.status} &middot; {unit.unitType || unit.type || ''}
+                      {getStatusConfig('unit', unit.status?.toLowerCase()).label} &middot; {unit.unitType || unit.type || ''}
                     </Typography>
                     {unit.currentPrice && (
                       <Typography sx={{ fontSize: '0.625rem' }}>
@@ -178,7 +179,7 @@ const FloorContextBar = ({
           flexShrink: 0,
         }}
       >
-        {sorted.length} units
+        {sorted.length} {sorted.length === 1 ? 'flat' : 'flats'}
       </Typography>
     </Box>
   );

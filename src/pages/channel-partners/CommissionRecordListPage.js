@@ -1,139 +1,186 @@
 // File: src/pages/channel-partners/CommissionRecordListPage.js
-// Description: Lists channel-partner commission records and lets an authorised
-//   user mark individual payouts paid.
+// Description: The one Commission screen. Tabs: To pay, Paid, Bills from
+//   brokers (only when brokers have sent bills) and Rules.
+//   Data: /api/channel-partners/commission-records (one row per payment of a
+//   commission), /api/commission-invoices (bills) and
+//   /api/channel-partners/commission-rules.
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
-  Box, Typography, Table, TableBody, TableCell, TableHead, TableRow, Chip,
-  CircularProgress, Alert, Button, MenuItem, TextField, Stack, Collapse,
-  IconButton, Dialog, DialogTitle, DialogContent, DialogActions,
+  Box, Typography, Table, TableBody, TableCell, TableHead, TableRow,
+  CircularProgress, Alert, Button, MenuItem, TextField, Stack, Tabs, Tab,
+  Dialog, DialogTitle, DialogContent, DialogActions, TableContainer,
 } from '@mui/material';
-import { KeyboardArrowDown, KeyboardArrowUp } from '@mui/icons-material';
-import { channelPartnerAPI } from '../../services/api';
+import { channelPartnerAPI, devCommissionInvoicesAPI } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 import ChannelPartnerAttributionFields from '../../components/channel-partners/ChannelPartnerAttributionFields';
+import PageHeader from '../../components/common/PageHeader';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
 import { serverReason } from '../../utils/plainError';
+import CommissionBillsPanel, { OPEN_BILL_STATUSES, SHOWN_BILL_STATUSES } from './CommissionBillsPanel';
+import CommissionRulesPanel from './CommissionRulesPanel';
+import { inr, fmtDate, TRIGGER_LABEL, personName } from './commissionText';
 
-const STATUS_COLOR = {
-  accrued: 'default',
-  partially_paid: 'warning',
-  paid: 'success',
-  cancelled: 'error',
+const TAB_KEYS = ['topay', 'paid', 'bills', 'rules'];
+
+// What tells two bookings apart. The server sends the project, the booking
+// date and the booking price. Buyer and flat are shown when they are present
+// (the buyer name is also known when the broker has sent a bill).
+const bookingLines = (record, buyerBySale) => {
+  const sale = record.sale && typeof record.sale === 'object' ? record.sale : {};
+  const saleId = sale._id || record.sale;
+  const buyer = personName(sale.lead) || buyerBySale[String(saleId)] || '';
+  const flat = sale.unit?.unitNumber || '';
+  const first = [buyer, flat ? `Flat ${flat}` : '', sale.project?.name].filter(Boolean).join(' · ');
+  const second = [
+    sale.bookingDate ? `Booked ${fmtDate(sale.bookingDate)}` : '',
+    sale.salePrice ? `Price ${inr(sale.salePrice)}` : '',
+  ].filter(Boolean).join(' · ');
+  return { first: first || 'Booking', second };
 };
 
-const STATUS_LABEL = {
-  accrued: 'Due',
-  partially_paid: 'Part paid',
-  paid: 'Paid',
-  cancelled: 'Cancelled',
-  pending: 'Due',
-};
+const CommissionRecordListPage = ({ initialTab = 'topay' }) => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { checkPerm } = useAuth();
+  const canSeeBills = checkPerm('commission_invoices:view');
+  const canPay = checkPerm('channel_partners:manage_commissions');
+  const canChangeBrokers = checkPerm('channel_partners:edit_booking_attribution');
 
-const TRIGGER_LABEL = {
-  on_booking: 'On booking',
-  on_agreement: 'On agreement',
-  on_registration: 'On registration',
-  on_possession: 'On possession',
-};
-
-const inr = (n) =>
-  n === null || n === undefined ? '—' : `₹${Math.round(n).toLocaleString('en-IN')}`;
-
-const RecordRow = ({ record, onPay, payingKey, onEditAttribution }) => {
-  const [open, setOpen] = useState(false);
-  return (
-    <>
-      <TableRow hover>
-        <TableCell>
-          <IconButton size="small" onClick={() => setOpen((o) => !o)}>
-            {open ? <KeyboardArrowUp /> : <KeyboardArrowDown />}
-          </IconButton>
-        </TableCell>
-        <TableCell>{record.channelPartner?.firmName || '—'}</TableCell>
-        <TableCell>{record.sale?.project?.name || '—'}</TableCell>
-        <TableCell align="right">{record.sharePct}%</TableCell>
-        <TableCell align="right">{inr(record.grossAmount)}</TableCell>
-        <TableCell align="right">{inr(record.netAmount)}</TableCell>
-        <TableCell>
-          <Chip size="small" label={STATUS_LABEL[record.status] || record.status} color={STATUS_COLOR[record.status] || 'default'} />
-        </TableCell>
-      </TableRow>
-      <TableRow>
-        <TableCell colSpan={7} sx={{ py: 0, border: open ? undefined : 0 }}>
-          <Collapse in={open} timeout="auto" unmountOnExit>
-            <Box sx={{ p: 2 }}>
-              <Typography variant="subtitle2" sx={{ mb: 1 }}>Payments</Typography>
-              <Table size="small">
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Name</TableCell>
-                    <TableCell>Paid when</TableCell>
-                    <TableCell align="right">Amount</TableCell>
-                    <TableCell>Status</TableCell>
-                    <TableCell />
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {(record.payouts || []).map((p, i) => (
-                    <TableRow key={i}>
-                      <TableCell>{p.label}</TableCell>
-                      <TableCell>{TRIGGER_LABEL[p.trigger] || p.trigger}</TableCell>
-                      <TableCell align="right">{inr(p.amount)}</TableCell>
-                      <TableCell>
-                        <Chip size="small" label={STATUS_LABEL[p.status] || p.status}
-                          color={p.status === 'paid' ? 'success' : 'default'} />
-                      </TableCell>
-                      <TableCell align="right">
-                        {p.status === 'pending' && record.status !== 'cancelled' && (
-                          <Button
-                            size="small"
-                            disabled={payingKey === `${record._id}-${i}`}
-                            onClick={() => onPay(record._id, i)}
-                          >
-                            Mark paid
-                          </Button>
-                        )}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-              {record.status !== 'cancelled' && (
-                <Box sx={{ mt: 1 }}>
-                  <Button
-                    size="small"
-                    onClick={() =>
-                      onEditAttribution(record.sale?._id || record.sale, record.sale?.project?.name)
-                    }
-                  >
-                    Change brokers for this booking
-                  </Button>
-                </Box>
-              )}
-            </Box>
-          </Collapse>
-        </TableCell>
-      </TableRow>
-    </>
-  );
-};
-
-const CommissionRecordListPage = () => {
   const [records, setRecords] = useState([]);
+  const [bills, setBills] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
-  const [payingKey, setPayingKey] = useState(null);
+  const [actionError, setActionError] = useState('');
+  const [brokerFilter, setBrokerFilter] = useState(searchParams.get('broker') || '');
 
-  const [editSale, setEditSale] = useState(null); // { saleId, projectName }
+  const [payTarget, setPayTarget] = useState(null); // { record, payout, index }
+  const [paying, setPaying] = useState(false);
+
+  const [editSale, setEditSale] = useState(null); // { saleId, title }
   const [editValue, setEditValue] = useState({ viaChannelPartner: false, partners: [] });
   const [savingEdit, setSavingEdit] = useState(false);
   const [editError, setEditError] = useState('');
 
-  // Open the edit dialog for a booking — prefill from all of that sale's records.
-  const openEditDialog = (saleId, projectName) => {
-    const saleRecords = records.filter((r) => (r.sale?._id || r.sale) === saleId);
+  const loadAll = useCallback(async (showSpinner = true) => {
+    if (showSpinner) setLoading(true);
+    setError('');
+    try {
+      const res = await channelPartnerAPI.getCommissionRecords();
+      setRecords(res.data?.data || []);
+    } catch (e) {
+      setError('We could not load commission. Check your internet and try again.');
+    } finally {
+      if (showSpinner) setLoading(false);
+    }
+    if (canSeeBills) {
+      try {
+        const res = await devCommissionInvoicesAPI.list({ limit: 200 });
+        const list = Array.isArray(res.data?.data) ? res.data.data : [];
+        setBills(list.filter((b) => SHOWN_BILL_STATUSES.includes(b.status)));
+      } catch (e) {
+        setBills([]);
+      }
+    }
+  }, [canSeeBills]);
+
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  const showBills = bills.length > 0;
+  const wantedTab = TAB_KEYS.includes(searchParams.get('tab')) ? searchParams.get('tab') : initialTab;
+  const tab = wantedTab === 'bills' && !showBills ? 'topay' : wantedTab;
+  const setTab = (next) => {
+    const params = new URLSearchParams(searchParams);
+    params.set('tab', next);
+    setSearchParams(params, { replace: true });
+  };
+
+  // Buyer name per booking, learnt from bills (the bill carries the lead).
+  const buyerBySale = useMemo(() => {
+    const map = {};
+    bills.forEach((b) => {
+      const saleId = b.sale?._id || b.sale;
+      const name = personName(b.lead);
+      if (saleId && name) map[String(saleId)] = name;
+    });
+    return map;
+  }, [bills]);
+
+  // Commission that already has a bill from the broker waiting to be settled.
+  // A bill names its commission row when the server linked one; otherwise we
+  // match on the booking.
+  const hasOpenBill = useMemo(() => {
+    const byRecord = {};
+    const bySale = {};
+    bills.forEach((b) => {
+      if (!OPEN_BILL_STATUSES.includes(b.status)) return;
+      const recordId = b.commissionRecord?._id || b.commissionRecord;
+      const saleId = b.sale?._id || b.sale;
+      if (recordId) byRecord[String(recordId)] = true;
+      else if (saleId) bySale[String(saleId)] = true;
+    });
+    return (record) =>
+      Boolean(byRecord[String(record._id)] || bySale[String(record.sale?._id || record.sale)]);
+  }, [bills]);
+
+  const brokerOptions = useMemo(() => {
+    const map = {};
+    records.forEach((r) => {
+      const id = r.channelPartner?._id;
+      if (id) map[id] = r.channelPartner.firmName || 'Broker';
+    });
+    return Object.entries(map).sort((a, b) => a[1].localeCompare(b[1]));
+  }, [records]);
+
+  const payments = useMemo(() => {
+    const rows = [];
+    records.forEach((record) => {
+      if (brokerFilter && String(record.channelPartner?._id) !== String(brokerFilter)) return;
+      (record.payouts || []).forEach((payout, index) => rows.push({ record, payout, index }));
+    });
+    return rows;
+  }, [records, brokerFilter]);
+
+  const toPay = useMemo(
+    () => payments.filter((x) => x.payout.status === 'pending' && x.record.status !== 'cancelled'),
+    [payments]
+  );
+  const paid = useMemo(
+    () => payments
+      .filter((x) => x.payout.status === 'paid')
+      .sort((a, b) => new Date(b.payout.paidOn || 0) - new Date(a.payout.paidOn || 0)),
+    [payments]
+  );
+  const sum = (rows) => rows.reduce((a, x) => a + (Number(x.payout.amount) || 0), 0);
+  const noAmountCount = toPay.filter((x) => !x.record.commissionRule && !Number(x.record.netAmount)).length;
+
+  const confirmPay = async () => {
+    if (!payTarget) return;
+    setPaying(true);
+    setActionError('');
+    try {
+      await channelPartnerAPI.markPayoutPaid(payTarget.record._id, payTarget.index);
+      setPayTarget(null);
+      await loadAll(false);
+    } catch (e) {
+      setPayTarget(null);
+      setActionError(serverReason(e, 'We could not mark this payment as paid. Try again.'));
+    } finally {
+      setPaying(false);
+    }
+  };
+
+  // Open the "change brokers" dialog for a booking, filled from that booking's
+  // live commission rows (cancelled ones are brokers already removed).
+  const openEditDialog = (record) => {
+    const saleId = record.sale?._id || record.sale;
+    const saleRecords = records.filter(
+      (r) => String(r.sale?._id || r.sale) === String(saleId) && r.status !== 'cancelled'
+    );
     setEditError('');
-    setEditSale({ saleId, projectName });
+    setEditSale({ saleId, title: bookingLines(record, buyerBySale).first });
     setEditValue({
       viaChannelPartner: true,
       partners: saleRecords.map((r) => ({
@@ -145,31 +192,12 @@ const CommissionRecordListPage = () => {
     });
   };
 
-  const fetchRecords = useCallback(async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const params = {};
-      if (statusFilter) params.status = statusFilter;
-      const res = await channelPartnerAPI.getCommissionRecords(params);
-      setRecords(res.data?.data || []);
-    } catch (e) {
-      setError('We could not load commission. Check your internet and try again.');
-    } finally {
-      setLoading(false);
-    }
-  }, [statusFilter]);
-
-  useEffect(() => {
-    fetchRecords();
-  }, [fetchRecords]);
-
   const saveEdit = async () => {
     const validPartners = (editValue.partners || []).filter(
       (p) => p.channelPartner && Number(p.sharePct) > 0
     );
-    const sum = validPartners.reduce((a, p) => a + Number(p.sharePct), 0);
-    if (editValue.viaChannelPartner && (validPartners.length === 0 || Math.abs(sum - 100) > 0.01)) {
+    const total = validPartners.reduce((a, p) => a + Number(p.sharePct), 0);
+    if (editValue.viaChannelPartner && (validPartners.length === 0 || Math.abs(total - 100) > 0.01)) {
       setEditError('The shares must add up to 100%.');
       return;
     }
@@ -184,7 +212,7 @@ const CommissionRecordListPage = () => {
           sharePct: Number(p.sharePct) || 0,
         })),
       });
-      await fetchRecords();
+      await loadAll(false);
       setEditSale(null);
     } catch (e) {
       setEditError(serverReason(e, 'We could not save the brokers for this booking. Try again.'));
@@ -193,87 +221,238 @@ const CommissionRecordListPage = () => {
     }
   };
 
-  const handlePay = async (recordId, index) => {
-    setPayingKey(`${recordId}-${index}`);
-    try {
-      await channelPartnerAPI.markPayoutPaid(recordId, index);
-      await fetchRecords();
-    } catch (e) {
-      setError(serverReason(e, 'We could not mark this payment as paid. Try again.'));
-    } finally {
-      setPayingKey(null);
-    }
+  const brokerCell = (record) => (
+    <TableCell>
+      <Typography variant="body2" sx={{ fontWeight: 600 }}>
+        {record.channelPartner?.firmName || 'Broker not set'}
+      </Typography>
+      {(record.agent?.name || Number(record.sharePct) < 100) && (
+        <Typography variant="caption" color="text.secondary">
+          {[record.agent?.name, Number(record.sharePct) < 100 ? `${record.sharePct}% share` : '']
+            .filter(Boolean).join(' · ')}
+        </Typography>
+      )}
+    </TableCell>
+  );
+
+  const bookingCell = (record) => {
+    const lines = bookingLines(record, buyerBySale);
+    return (
+      <TableCell>
+        <Typography variant="body2">{lines.first}</Typography>
+        {lines.second && (
+          <Typography variant="caption" color="text.secondary">{lines.second}</Typography>
+        )}
+      </TableCell>
+    );
   };
+
+  const paymentCell = (record, payout) => (
+    <TableCell>
+      <Typography variant="body2">{TRIGGER_LABEL[payout.trigger] || 'Not set'}</Typography>
+      {(record.payouts || []).length > 1 && payout.label && (
+        <Typography variant="caption" color="text.secondary">{payout.label}</Typography>
+      )}
+    </TableCell>
+  );
+
+  const filterKnown = brokerOptions.some(([id]) => String(id) === String(brokerFilter));
+  const brokerFilterField = (brokerOptions.length > 1 || brokerFilter) && (
+    <TextField
+      size="small"
+      select
+      label="Broker"
+      value={brokerFilter}
+      onChange={(e) => setBrokerFilter(e.target.value)}
+      sx={{ minWidth: 220, mb: 2 }}
+    >
+      <MenuItem value="">All brokers</MenuItem>
+      {brokerFilter && !filterKnown && (
+        <MenuItem value={brokerFilter}>Chosen broker (no commission yet)</MenuItem>
+      )}
+      {brokerOptions.map(([id, name]) => (
+        <MenuItem key={id} value={id}>{name}</MenuItem>
+      ))}
+    </TextField>
+  );
+
+  const renderToPay = () => (
+    <Box>
+      {brokerFilterField}
+      {noAmountCount > 0 && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          {noAmountCount === 1 ? '1 payment shows' : `${noAmountCount} payments show`} ₹0 because
+          no commission rule matched the booking. Add a rule in Rules. Then choose Change brokers
+          on the booking and save, and the amount is worked out again.
+        </Alert>
+      )}
+      {toPay.length === 0 ? (
+        <Alert severity="info">
+          Nothing to pay. Commission shows here when a booking has a broker.
+        </Alert>
+      ) : (
+        <>
+          <Typography variant="body2" sx={{ mb: 1 }}>
+            <strong>{inr(sum(toPay))}</strong> to pay in {toPay.length}{' '}
+            {toPay.length === 1 ? 'payment' : 'payments'}
+            {brokerFilter ? ' for this broker' : ', all brokers'}. Amounts are after TDS.
+          </Typography>
+          <TableContainer>
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell>Broker</TableCell>
+                  <TableCell>Booking</TableCell>
+                  <TableCell>Pay</TableCell>
+                  <TableCell align="right">Amount</TableCell>
+                  <TableCell />
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {toPay.map(({ record, payout, index }) => {
+                  const billed = hasOpenBill(record);
+                  return (
+                    <TableRow key={`${record._id}-${index}`} hover>
+                      {brokerCell(record)}
+                      {bookingCell(record)}
+                      {paymentCell(record, payout)}
+                      <TableCell align="right">
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>{inr(payout.amount)}</Typography>
+                        {billed && (
+                          <Typography variant="caption" color="text.secondary">
+                            Broker sent a bill
+                          </Typography>
+                        )}
+                      </TableCell>
+                      <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                        {canChangeBrokers && (
+                          <Button size="small" onClick={() => openEditDialog(record)}>
+                            Change brokers
+                          </Button>
+                        )}
+                        {canPay && (
+                          billed ? (
+                            <Button size="small" variant="outlined" sx={{ ml: 1 }} onClick={() => setTab('bills')}>
+                              See bill
+                            </Button>
+                          ) : (
+                            <Button
+                              size="small"
+                              variant="contained"
+                              sx={{ ml: 1 }}
+                              onClick={() => setPayTarget({ record, payout, index })}
+                            >
+                              Mark paid
+                            </Button>
+                          )
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </>
+      )}
+    </Box>
+  );
+
+  const renderPaid = () => (
+    <Box>
+      {brokerFilterField}
+      {paid.length === 0 ? (
+        <Alert severity="info">No commission paid yet.</Alert>
+      ) : (
+        <>
+          <Typography variant="body2" sx={{ mb: 1 }}>
+            <strong>{inr(sum(paid))}</strong> paid in {paid.length}{' '}
+            {paid.length === 1 ? 'payment' : 'payments'}
+            {brokerFilter ? ' for this broker' : ', all brokers'}. Amounts are after TDS.
+          </Typography>
+          <TableContainer>
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell>Broker</TableCell>
+                  <TableCell>Booking</TableCell>
+                  <TableCell>Paid for</TableCell>
+                  <TableCell>Paid on</TableCell>
+                  <TableCell align="right">Amount</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {paid.map(({ record, payout, index }) => (
+                  <TableRow key={`${record._id}-${index}`} hover>
+                    {brokerCell(record)}
+                    {bookingCell(record)}
+                    {paymentCell(record, payout)}
+                    <TableCell>{payout.paidOn ? fmtDate(payout.paidOn) : 'Not set'}</TableCell>
+                    <TableCell align="right">{inr(payout.amount)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        </>
+      )}
+    </Box>
+  );
+
+  const payBooking = payTarget ? bookingLines(payTarget.record, buyerBySale).first : '';
 
   return (
     <Box sx={{ p: 3 }}>
-      <Typography variant="h4" sx={{ fontWeight: 700, mb: 3 }}>
-        Commission paid and due
-      </Typography>
+      <PageHeader title="Commission" subtitle="What you owe brokers, what you have paid, and the rules." />
 
-      <Stack direction="row" spacing={2} sx={{ mb: 2 }}>
-        <TextField
-          size="small"
-          select
-          label="Status"
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          sx={{ minWidth: 180 }}
-        >
-          <MenuItem value="">All</MenuItem>
-          <MenuItem value="accrued">Due</MenuItem>
-          <MenuItem value="partially_paid">Part paid</MenuItem>
-          <MenuItem value="paid">Paid</MenuItem>
-          <MenuItem value="cancelled">Cancelled</MenuItem>
-        </TextField>
-      </Stack>
+      <Tabs value={tab} onChange={(e, v) => setTab(v)} sx={{ mb: 2 }} variant="scrollable" scrollButtons="auto">
+        <Tab value="topay" label={toPay.length ? `To pay (${toPay.length})` : 'To pay'} />
+        <Tab value="paid" label="Paid" />
+        {showBills && <Tab value="bills" label="Bills from brokers" />}
+        <Tab value="rules" label="Rules" />
+      </Tabs>
 
-      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      {error && tab !== 'rules' && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      {actionError && (
+        <Alert severity="error" sx={{ mb: 2 }} onClose={() => setActionError('')}>{actionError}</Alert>
+      )}
 
-      {loading ? (
+      {tab === 'rules' && <CommissionRulesPanel />}
+
+      {tab !== 'rules' && loading && (
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
           <CircularProgress />
         </Box>
-      ) : records.length === 0 ? (
-        <Alert severity="info">
-          No commission yet. It shows here when a booking has a broker.
-        </Alert>
-      ) : (
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              <TableCell />
-              <TableCell>Broker</TableCell>
-              <TableCell>Project</TableCell>
-              <TableCell align="right">Share</TableCell>
-              <TableCell align="right">Commission</TableCell>
-              <TableCell align="right">After TDS</TableCell>
-              <TableCell>Status</TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {records.map((r) => (
-              <RecordRow
-                key={r._id}
-                record={r}
-                onPay={handlePay}
-                payingKey={payingKey}
-                onEditAttribution={openEditDialog}
-              />
-            ))}
-          </TableBody>
-        </Table>
+      )}
+      {tab === 'topay' && !loading && !error && renderToPay()}
+      {tab === 'paid' && !loading && !error && renderPaid()}
+      {tab === 'bills' && !loading && (
+        <CommissionBillsPanel bills={bills} onChanged={() => loadAll(false)} />
       )}
 
-      <Dialog open={Boolean(editSale)} onClose={() => setEditSale(null)} fullWidth maxWidth="sm">
-        <DialogTitle>
-          Change brokers{editSale?.projectName ? ` — ${editSale.projectName}` : ''}
-        </DialogTitle>
+      <ConfirmDialog
+        open={Boolean(payTarget)}
+        variant="info"
+        title="Mark as paid"
+        message={payTarget
+          ? `Mark ${inr(payTarget.payout.amount)} to ${payTarget.record.channelPartner?.firmName || 'this broker'} as paid (${payBooking})? Do this only after the money is sent. It cannot be changed back here.`
+          : ''}
+        confirmLabel="Mark paid"
+        onConfirm={confirmPay}
+        onCancel={() => setPayTarget(null)}
+        loading={paying}
+      />
+
+      <Dialog open={Boolean(editSale)} onClose={() => !savingEdit && setEditSale(null)} fullWidth maxWidth="sm">
+        <DialogTitle>Change brokers{editSale?.title ? ` — ${editSale.title}` : ''}</DialogTitle>
         <DialogContent>
-          <Box sx={{ mt: 1 }}>
-            {editError && <Alert severity="error" sx={{ mb: 1 }}>{editError}</Alert>}
+          <Stack spacing={1} sx={{ mt: 1 }}>
+            {editError && <Alert severity="error">{editError}</Alert>}
+            <Typography variant="body2" color="text.secondary">
+              Commission not yet paid is worked out again from the rule in use now.
+            </Typography>
             <ChannelPartnerAttributionFields value={editValue} onChange={setEditValue} />
-          </Box>
+          </Stack>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setEditSale(null)} disabled={savingEdit}>Cancel</Button>

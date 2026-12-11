@@ -18,7 +18,8 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import CardBuilderDialog from './CardBuilderDialog';
 import SharingSettings from './SharingSettings';
 import InsightCardView from './InsightCardView';
-import { getModuleCatalog, detailRouteFor } from './catalogCache';
+import { getModuleCatalog, detailRouteFor, moduleLabel } from './catalogCache';
+import { leadStageLabel } from '../../constants/statusConfig';
 
 const WorkspaceCardView = ({ card, size = 'md', dragHandleProps }) => {
   const navigate = useNavigate();
@@ -44,7 +45,7 @@ const WorkspaceCardView = ({ card, size = 'md', dragHandleProps }) => {
       setResult(res.data?.data || null);
     } catch (err) {
       setResult(isInsight ? null : isMetric ? { value: 0 } : { rows: [], total: 0 });
-      enqueueSnackbar(`"${card.title}" failed to load`, { variant: 'error' });
+      enqueueSnackbar(`We could not open "${card.title}". Try again.`, { variant: 'error' });
     } finally {
       setLoading(false);
     }
@@ -85,12 +86,13 @@ const WorkspaceCardView = ({ card, size = 'md', dragHandleProps }) => {
         const labelVal = row?.[`${f.key}_label`];
         const resolved = (labelVal !== undefined && labelVal !== null && labelVal !== '') ? labelVal : val;
         if (resolved === null || resolved === undefined || resolved === '') return '—';
-        if (f.type === 'date') return new Date(resolved).toLocaleDateString();
+        if (f.type === 'date') return new Date(resolved).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+        if (card.module === 'leads' && f.key === 'status' && typeof resolved === 'string') return leadStageLabel(resolved);
         if (typeof resolved === 'object') return resolved.name || resolved.title || resolved.firmName || '—';
         return String(resolved);
       },
     }));
-  }, [catalog, card.columns]);
+  }, [catalog, card.columns, card.module]);
 
   const handleRowClick = (row) => {
     const route = detailRouteFor(card.module, row);
@@ -103,7 +105,7 @@ const WorkspaceCardView = ({ card, size = 'md', dragHandleProps }) => {
     <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <CardHeader
         avatar={
-          <Tooltip title="Drag to reorder">
+          <Tooltip title="Drag to move">
             <IconButton size="small" sx={{ cursor: 'grab', touchAction: 'none' }} {...(dragHandleProps || {})}>
               <DragIndicator fontSize="small" />
             </IconButton>
@@ -116,7 +118,7 @@ const WorkspaceCardView = ({ card, size = 'md', dragHandleProps }) => {
             <Chip
               size="small"
               icon={isInsight ? <Insights sx={{ fontSize: 14 }} /> : isMetric ? <ShowChart sx={{ fontSize: 14 }} /> : <ListAlt sx={{ fontSize: 14 }} />}
-              label={isInsight ? 'insight' : card.module}
+              label={isInsight ? 'Summary' : moduleLabel(card.module)}
               sx={{ height: 20, fontSize: '0.65rem' }}
             />
             {!isMetric && !isInsight && total !== undefined && (
@@ -162,8 +164,8 @@ const WorkspaceCardView = ({ card, size = 'md', dragHandleProps }) => {
               loading={loading}
               onRowClick={handleRowClick}
               emptyState={{
-                title: 'No matching records',
-                description: 'Nothing matches this card right now.',
+                title: 'Nothing here right now',
+                description: 'Nothing matches this card today.',
               }}
               elevation={0}
               sx={{ boxShadow: 'none', border: 'none' }}
@@ -183,7 +185,7 @@ const WorkspaceCardView = ({ card, size = 'md', dragHandleProps }) => {
         </MenuItem>
         <MenuItem onClick={() => { removeFromBoard(card._id); setMenuEl(null); }}>
           <ListItemIcon><RemoveCircleOutline fontSize="small" /></ListItemIcon>
-          <ListItemText>Remove from board</ListItemText>
+          <ListItemText>Remove from my view</ListItemText>
         </MenuItem>
         <Divider />
         <MenuItem
@@ -200,7 +202,7 @@ const WorkspaceCardView = ({ card, size = 'md', dragHandleProps }) => {
       <ConfirmDialog
         open={confirmDeleteOpen}
         title="Delete card?"
-        message={`Delete "${card.title}"? This removes it for everyone it's shared with.`}
+        message={`Delete "${card.title}"? Everyone you shared it with will lose it too.`}
         confirmLabel="Delete"
         variant="danger"
         onConfirm={() => { deleteCard(card._id); setConfirmDeleteOpen(false); }}

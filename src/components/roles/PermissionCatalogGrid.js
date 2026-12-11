@@ -12,6 +12,7 @@ import {
   AccordionDetails,
 } from '@mui/material';
 import { ExpandMore, CheckCircle } from '@mui/icons-material';
+import { permissionAreaLabel, permissionLabel } from '../../utils/permissions';
 
 /**
  * Grouped checkbox grid for selecting permissions.
@@ -97,7 +98,7 @@ const PermissionCatalogGrid = ({
           }}
         />
         <Typography variant="body2" color="text.secondary">
-          {selectedPermissions.length} of {totalPermissions} permissions selected
+          {selectedPermissions.length} of {totalPermissions} ticked
         </Typography>
       </Box>
 
@@ -140,12 +141,13 @@ const PermissionCatalogGrid = ({
                 checked={allSelected}
                 indeterminate={someSelected}
                 disabled={disabled}
+                inputProps={{ 'aria-label': `Tick everything under ${permissionAreaLabel(group.module || group.label)}` }}
                 onClick={(e) => e.stopPropagation()}
                 onChange={() => toggleModule(group)}
                 sx={{ p: 0.5 }}
               />
               <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                {group.label}
+                {permissionAreaLabel(group.module || group.label)}
               </Typography>
               <Chip
                 label={`${selectedCount}/${keys.length}`}
@@ -186,13 +188,13 @@ const PermissionCatalogGrid = ({
                     }
                     label={
                       <Typography variant="body2" sx={{ fontSize: '0.813rem' }}>
-                        {perm.label}
+                        {permissionLabel(perm.key)}
                       </Typography>
                     }
                     sx={{
                       mr: 2,
                       ml: 0,
-                      minWidth: 160,
+                      minWidth: 220,
                       '& .MuiFormControlLabel-label': { userSelect: 'none' },
                     }}
                   />

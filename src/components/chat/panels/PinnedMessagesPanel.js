@@ -33,7 +33,7 @@ const PinnedMessagesPanel = ({ open, conversationId, onClose }) => {
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', px: 3, py: 2, borderBottom: `1px solid ${theme.palette.divider}` }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           <PushPin sx={{ fontSize: 20, color: 'primary.main' }} />
-          <Typography variant="h6" fontWeight={600}>Pinned Messages</Typography>
+          <Typography variant="h6" fontWeight={600}>Pinned messages</Typography>
         </Box>
         <IconButton size="small" onClick={onClose}><Close /></IconButton>
       </Box>
@@ -47,7 +47,7 @@ const PinnedMessagesPanel = ({ open, conversationId, onClose }) => {
           <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', py: 6, px: 3 }}>
             <PushPin sx={{ fontSize: 40, color: 'text.disabled', mb: 1 }} />
             <Typography variant="body2" color="text.secondary" textAlign="center">
-              No pinned messages in this conversation
+              No pinned messages in this chat.
             </Typography>
           </Box>
         ) : (
@@ -58,7 +58,7 @@ const PinnedMessagesPanel = ({ open, conversationId, onClose }) => {
                   primary={
                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 0.5 }}>
                       <Typography variant="caption" fontWeight={600} color="primary.main">
-                        {msg.sender ? `${msg.sender.firstName} ${msg.sender.lastName}` : 'System'}
+                        {msg.sender ? `${msg.sender.firstName} ${msg.sender.lastName}` : 'Update'}
                       </Typography>
                       <Typography variant="caption" color="text.secondary">
                         {formatRelativeTime(msg.pinnedAt || msg.createdAt)}
@@ -67,7 +67,7 @@ const PinnedMessagesPanel = ({ open, conversationId, onClose }) => {
                   }
                   secondary={
                     <Typography variant="body2" color="text.primary">
-                      {truncateText(msg.content?.text || 'Attachment', 120)}
+                      {truncateText(msg.content?.text || 'File', 120)}
                     </Typography>
                   }
                 />

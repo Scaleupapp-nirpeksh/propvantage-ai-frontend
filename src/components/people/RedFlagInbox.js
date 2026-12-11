@@ -3,12 +3,12 @@ import { Box, Typography, Chip, List, ListItem, ListItemText, ListItemIcon, alph
 import { Warning } from '@mui/icons-material';
 
 const FLAG_LABELS = {
-  staleLeads:       'Stale leads (no interaction >7d)',
-  noMovementLeads:  'Leads with no status movement >14d',
-  overdueFollowUps: 'Overdue follow-ups',
-  overdueTasks:     'Overdue tasks',
-  agingPipeline:    'Aging pipeline (>30d open)',
-  lowActivity:      'Low activity (<5 interactions / 7d)',
+  staleLeads:       'Leads not contacted for over 7 days',
+  noMovementLeads:  'Leads at the same stage for over 14 days',
+  overdueFollowUps: 'Late follow-ups',
+  overdueTasks:     'Late tasks',
+  agingPipeline:    'Leads open for over 30 days',
+  lowActivity:      'Fewer than 5 calls or notes in 7 days',
 };
 
 const RedFlagInbox = ({ flags = {} }) => {
@@ -21,7 +21,7 @@ const RedFlagInbox = ({ flags = {} }) => {
   if (entries.length === 0) {
     return (
       <Box sx={{ p: 2, textAlign: 'center' }}>
-        <Typography variant="body2" color="text.secondary">No red flags — looking good!</Typography>
+        <Typography variant="body2" color="text.secondary">No warnings.</Typography>
       </Box>
     );
   }
@@ -29,7 +29,7 @@ const RedFlagInbox = ({ flags = {} }) => {
   return (
     <Box>
       <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
-        Needs Attention
+        Needs attention
       </Typography>
       <List dense disablePadding>
         {entries.map(([key, val]) => {
@@ -50,10 +50,8 @@ const RedFlagInbox = ({ flags = {} }) => {
                 <Warning sx={{ fontSize: 16, color: 'error.main' }} />
               </ListItemIcon>
               <ListItemText
-                primary={FLAG_LABELS[key] || key}
-                secondary={`${count} item${count !== 1 ? 's' : ''}`}
+                primary={FLAG_LABELS[key] || 'Other warnings'}
                 primaryTypographyProps={{ fontSize: '0.813rem' }}
-                secondaryTypographyProps={{ fontSize: '0.688rem' }}
               />
               <Chip label={count} size="small" color="error" sx={{ height: 20, fontSize: '0.625rem' }} />
             </ListItem>
