@@ -22,6 +22,7 @@ import {
   applyLevel,
   levelsForArea,
   levelText,
+  levelNote,
   togglePermission,
   unknownPermissions,
 } from './roleAccess';
@@ -62,7 +63,7 @@ const PermissionCatalogGrid = ({
   const toggleOpen = (id) => setOpenAreas((prev) => ({ ...prev, [id]: !prev[id] }));
 
   const handleLevel = (area, level) => {
-    if (!canEdit || level === LEVELS.CUSTOM) return;
+    if (!canEdit || level === LEVELS.CUSTOM || level === LEVELS.ALMOST) return;
     onChange(applyLevel(area, level, selectedPermissions));
   };
 
@@ -76,8 +77,9 @@ const PermissionCatalogGrid = ({
       {!readOnly && (
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
           Choose one level for each area. "Can view" is looking only. "Can view and change" adds
-          everyday adding and updating. "Full control" also allows deleting, cancelling, approving
-          and set-up.
+          the everyday work in that area. "Full control" gives everything in the area, including
+          deleting, cancelling, set-up and its reports. Open "Fine-tune" to see exactly what a
+          level gives, or to tick single permissions.
         </Typography>
       )}
 
@@ -90,6 +92,9 @@ const PermissionCatalogGrid = ({
       >
         {areas.map((area, index) => {
           const state = areaLevel(area, selectedSet);
+          // "Plus: ...", "Everything except: ..." or "Only: ..." when the level is not the whole story.
+          const note = levelNote(state, permissionLabel);
+          const describesOnly = state.level === LEVELS.CUSTOM || state.level === LEVELS.ALMOST;
           const isOpen = Boolean(openAreas[area.id]);
           const hasAccess = state.level !== LEVELS.NONE;
           const covers = area.groups.map((g) => permissionAreaLabel(g.module)).join(', ');
@@ -122,6 +127,16 @@ const PermissionCatalogGrid = ({
                       {covers}
                     </Typography>
                   )}
+                  {note && (
+                    <Typography
+                      variant="caption"
+                      color="text.primary"
+                      sx={{ display: 'block', mt: 0.25 }}
+                      data-testid={`role-area-note-${area.id}`}
+                    >
+                      {note}
+                    </Typography>
+                  )}
                 </Box>
 
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
@@ -151,8 +166,8 @@ const PermissionCatalogGrid = ({
                           {LEVEL_LABELS[level]}
                         </MenuItem>
                       ))}
-                      {state.level === LEVELS.CUSTOM && (
-                        <MenuItem value={LEVELS.CUSTOM} disabled>
+                      {describesOnly && (
+                        <MenuItem value={state.level} disabled>
                           {levelText(state)}
                         </MenuItem>
                       )}

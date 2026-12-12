@@ -1,11 +1,29 @@
 /**
- * Coach mark flow definitions.
- * Each flow is an array of steps with target selectors, titles, and descriptions.
- * Targets use `data-coach` attributes added to key UI elements.
+ * The short tours shown the first time a person opens a page.
+ *
+ * Each step points at one thing on screen through a `data-coach` attribute:
+ *   sidebar-nav      the menu                (components/layout/DashboardLayout.js)
+ *   search-shortcut  the search box          (components/layout/DashboardLayout.js)
+ *   view-switch      Today / Ask / My dashboard, new look only (pages/today/ViewSwitch.js)
+ *   filter-bar       filters above a list    (components/common/FilterBar.js)
+ *   data-table       a list                  (components/common/DataTable.js)
+ *
+ * A step whose target is not on screen (a phone, a narrow menu, a page that
+ * has changed) is left out, and a tour with nothing to point at does not
+ * start. See CoachMarkProvider. onboarding.test.js checks every target above still
+ * exists in the code, and that the text names nothing the pages do not have.
  */
 
+const SEARCH_STEP = {
+  target: '[data-coach="search-shortcut"]',
+  title: 'Search',
+  description:
+    'Click here, or press Ctrl+K (Cmd+K on a Mac), to find a lead, a unit, a project, a person or a page.',
+  placement: 'right',
+};
+
 const FLOWS = {
-  // Dashboard onboarding flow
+  // Home, old look: the Ask page and My dashboard.
   dashboard: {
     id: 'dashboard',
     name: 'Quick tour',
@@ -13,31 +31,37 @@ const FLOWS = {
       {
         target: '[data-coach="sidebar-nav"]',
         title: 'Menu',
-        description: 'Use this menu to move between pages. You can make it narrow to get more room.',
+        description:
+          'Every page is in this menu. Click a name to open that page. Some names open a short list of pages under them.',
         placement: 'right',
       },
-      {
-        target: '[data-coach="search-shortcut"]',
-        title: 'Search',
-        description: 'Press Ctrl+K (Cmd+K on a Mac) to find any page.',
-        placement: 'right',
-      },
-      {
-        target: '[data-coach="kpi-cards"]',
-        title: 'Your main numbers',
-        description: 'These boxes show your main numbers. Click a box to see more.',
-        placement: 'bottom',
-      },
-      {
-        target: '[data-coach="quick-create"]',
-        title: 'Add something',
-        description: 'Use the + button to add a lead, a booking or a payment from any page.',
-        placement: 'bottom',
-      },
+      SEARCH_STEP,
     ],
   },
 
-  // Leads management flow
+  // Home, new look: Today, Ask and My dashboard.
+  today: {
+    id: 'today',
+    name: 'Quick tour',
+    steps: [
+      {
+        target: '[data-coach="view-switch"]',
+        title: 'Three ways to see your work',
+        description:
+          'Today shows what needs you now. Ask is where you type a question. My dashboard shows the numbers you picked. The app opens on the one you used last.',
+        placement: 'bottom',
+      },
+      {
+        target: '[data-coach="sidebar-nav"]',
+        title: 'Menu',
+        description: 'The pages you use most are here. Click More to see every page.',
+        placement: 'right',
+      },
+      SEARCH_STEP,
+    ],
+  },
+
+  // All leads
   leads: {
     id: 'leads',
     name: 'Leads tour',
@@ -45,69 +69,53 @@ const FLOWS = {
       {
         target: '[data-coach="filter-bar"]',
         title: 'Find leads',
-        description: 'Show only the leads you want, by stage, priority, source or project. Or type a name to search.',
+        description:
+          'Type a name to search, or choose a stage or priority. More filters has source, project and channel partner.',
         placement: 'bottom',
       },
       {
         target: '[data-coach="data-table"]',
         title: 'Lead list',
-        description: 'Click a lead to open it. Use the three dots to call, email or change the lead.',
+        description:
+          'Click a lead to open it. The three dots at the end of a row let you call, send an email, set a follow-up or edit the lead.',
         placement: 'top',
-      },
-      {
-        target: '[data-coach="kpi-cards"]',
-        title: 'Lead numbers',
-        description: 'See all leads, high-score leads, overdue follow-ups and leads added today.',
-        placement: 'bottom',
       },
     ],
   },
 
-  // Sales flow
+  // All bookings
   sales: {
     id: 'sales',
     name: 'Bookings tour',
     steps: [
       {
-        target: '[data-coach="kpi-cards"]',
-        title: 'Booking numbers',
-        description: 'See how many bookings you have, their value, and this month. Click a box to see more.',
-        placement: 'bottom',
-      },
-      {
         target: '[data-coach="filter-bar"]',
         title: 'Find bookings',
-        description: 'Show only the bookings you want, by status, payment, project or salesperson.',
+        description:
+          'Type a customer name, booking number or unit to search. Or choose a status, project, salesperson or channel partner.',
         placement: 'bottom',
       },
       {
         target: '[data-coach="data-table"]',
         title: 'Booking list',
-        description: 'Each row shows the customer, project, amount and status. Use the three dots to open, change, or see the payment plan.',
+        description:
+          'Click a booking to open it. The three dots at the end of a row let you edit it, see the payment plan, or call or email the customer.',
         placement: 'top',
       },
     ],
   },
+};
 
-  // Analytics flow
-  analytics: {
-    id: 'analytics',
-    name: 'Analytics tour',
-    steps: [
-      {
-        target: '[data-coach="period-selector"]',
-        title: 'Dates',
-        description: 'Pick the dates you want to see: a month, three months, or your own dates.',
-        placement: 'bottom',
-      },
-      {
-        target: '[data-coach="chart-card"]',
-        title: 'Charts',
-        description: 'Point at a chart to see the exact numbers. Click a name under the chart to hide or show it.',
-        placement: 'bottom',
-      },
-    ],
-  },
+/**
+ * Which tour belongs to a page, or null. `simple` is the new look
+ * (see pages/today/simpleMode.js): its home is Today / Ask / My dashboard,
+ * the old look's home is the Ask page and My dashboard.
+ */
+export const flowForPath = (pathname, simple) => {
+  if (pathname === '/leads') return 'leads';
+  if (pathname === '/sales') return 'sales';
+  if (simple) return ['/today', '/ask', '/workspace'].includes(pathname) ? 'today' : null;
+  return ['/', '/workspace'].includes(pathname) ? 'dashboard' : null;
 };
 
 export default FLOWS;

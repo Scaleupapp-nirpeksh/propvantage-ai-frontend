@@ -1,6 +1,5 @@
 // File: src/pages/dashboard/FinanceHeadDashboard.js
-// Description: Finance Head Dashboard with REAL backend data integration (NO MOCK DATA)
-// Version: 3.0 - All mock data removed, uses real backend APIs only
+// Description: Finance Head Dashboard - booking value, collections and shortcuts
 // Location: src/pages/dashboard/FinanceHeadDashboard.js
 
 import React, { useState, useEffect, useCallback } from 'react';
@@ -15,27 +14,17 @@ import {
   Button,
   IconButton,
   Avatar,
-  Chip,
   Paper,
   Stack,
   Alert,
   CircularProgress,
   Tooltip,
   Fade,
-  Badge,
-  List,
-  ListItem,
-  ListItemIcon,
-  ListItemText,
-  ListItemSecondaryAction,
-  Divider,
 } from '@mui/material';
 import {
   AttachMoney,
   Assessment,
   Analytics,
-  Warning,
-  CheckCircle,
   AccountBalance,
   Receipt,
   Payment,
@@ -43,15 +32,12 @@ import {
   ShowChart,
   Speed,
   CompareArrows,
-  NotificationsActive,
-  ArrowUpward,
-  ArrowDownward,
   Timeline,
 } from '@mui/icons-material';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer } from 'recharts';
 
 import { useAuth } from '../../context/AuthContext';
-import { analyticsAPI, leadAPI, paymentAPI } from '../../services/api';
+import { analyticsAPI, paymentAPI } from '../../services/api';
 
 // =============================================================================
 // CONSTANTS & HELPERS
@@ -72,12 +58,20 @@ const formatPercentage = (value) => {
   return `${value.toFixed(1)}%`;
 };
 
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+// '2026-11' -> 'Nov 2026'
+const monthLabel = (period) => {
+  const [year, month] = String(period).split('-');
+  return `${MONTH_NAMES[Number(month) - 1] || ''} ${year}`.trim();
+};
+
 // =============================================================================
 // COMPONENTS
 // =============================================================================
 
 // Financial KPI Card Component
-const FinancialKPICard = ({ title, value, subtitle, change, icon: Icon, color = 'primary', isLoading, onClick }) => {
+const FinancialKPICard = ({ title, value, subtitle, icon: Icon, color = 'primary', isLoading, onClick }) => {
   if (isLoading) {
     return (
       <Card sx={{ cursor: onClick ? 'pointer' : 'default' }}>
@@ -118,22 +112,6 @@ const FinancialKPICard = ({ title, value, subtitle, change, icon: Icon, color = 
               <Typography variant="caption" color="text.secondary">
                 {subtitle}
               </Typography>
-            )}
-            {change !== undefined && (
-              <Box sx={{ display: 'flex', alignItems: 'center', mt: 1 }}>
-                {change >= 0 ? (
-                  <ArrowUpward sx={{ fontSize: 16, color: 'success.main', mr: 0.5 }} />
-                ) : (
-                  <ArrowDownward sx={{ fontSize: 16, color: 'error.main', mr: 0.5 }} />
-                )}
-                <Typography
-                  variant="caption"
-                  color={change >= 0 ? 'success.main' : 'error.main'}
-                  sx={{ fontWeight: 600 }}
-                >
-                  {formatPercentage(Math.abs(change))}
-                </Typography>
-              </Box>
             )}
           </Box>
           <Avatar sx={{ bgcolor: `${color}.main`, width: 56, height: 56 }}>
@@ -199,73 +177,6 @@ const QuickActionsCard = ({ navigate }) => (
   </Card>
 );
 
-// Financial Alerts Component - Now uses real data
-const FinancialAlertsCard = ({ alerts, isLoading }) => (
-  <Card>
-    <CardHeader 
-      title={
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Typography variant="h6" sx={{ fontWeight: 600 }}>
-            Finance alerts
-          </Typography>
-          {alerts.length > 0 && (
-            <Badge badgeContent={alerts.length} color="error">
-              <NotificationsActive color="error" />
-            </Badge>
-          )}
-        </Box>
-      }
-    />
-    <CardContent>
-      {isLoading ? (
-        <Box>
-          {[1, 2, 3].map((i) => (
-            <Box key={i} sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-              <CircularProgress size={20} sx={{ mr: 1 }} />
-              <Typography variant="body2">Checking...</Typography>
-            </Box>
-          ))}
-        </Box>
-      ) : alerts.length === 0 ? (
-        <Box sx={{ textAlign: 'center', py: 3 }}>
-          <CheckCircle sx={{ fontSize: 48, color: 'success.main', mb: 1 }} />
-          <Typography variant="body2" color="text.secondary">
-            Nothing to worry about right now
-          </Typography>
-        </Box>
-      ) : (
-        <List>
-          {alerts.slice(0, 5).map((alert, index) => (
-            <React.Fragment key={index}>
-              <ListItem sx={{ px: 0 }}>
-                <ListItemIcon>
-                  <Warning color={alert.severity || 'warning'} />
-                </ListItemIcon>
-                <ListItemText
-                  primary={alert.title}
-                  secondary={alert.description}
-                  primaryTypographyProps={{ variant: 'body2', fontWeight: 600 }}
-                  secondaryTypographyProps={{ variant: 'caption' }}
-                />
-                {alert.amount && (
-                  <ListItemSecondaryAction>
-                    <Chip 
-                      label={formatCurrency(alert.amount)} 
-                      size="small" 
-                      color={alert.severity || 'warning'}
-                    />
-                  </ListItemSecondaryAction>
-                )}
-              </ListItem>
-              {index < alerts.length - 1 && <Divider />}
-            </React.Fragment>
-          ))}
-        </List>
-      )}
-    </CardContent>
-  </Card>
-);
-
 // Revenue Trend Chart Component
 const RevenueTrendChart = ({ data, isLoading }) => {
   if (isLoading) {
@@ -310,9 +221,9 @@ const RevenueTrendChart = ({ data, isLoading }) => {
         <ResponsiveContainer width="100%" height={300}>
           <LineChart data={data}>
             <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="period" />
+            <XAxis dataKey="period" tickFormatter={monthLabel} />
             <YAxis tickFormatter={(value) => `₹${(value / 100000).toFixed(0)} lakh`} />
-            <RechartsTooltip formatter={(value) => [formatCurrency(value), 'Booking value']} />
+            <RechartsTooltip labelFormatter={monthLabel} formatter={(value) => [formatCurrency(value), 'Booking value']} />
             <Line type="monotone" dataKey="revenue" stroke="#8884d8" strokeWidth={3} />
           </LineChart>
         </ResponsiveContainer>
@@ -339,13 +250,11 @@ const FinanceHeadDashboard = () => {
       dueToDate: null,
     },
     revenueTrends: [],
-    alerts: [],
   });
 
   const [loading, setLoading] = useState({
     kpis: true,
     trends: true,
-    alerts: true,
   });
 
   const [error, setError] = useState(null);
@@ -356,15 +265,18 @@ const FinanceHeadDashboard = () => {
     try {
       setLoading(prev => ({ ...prev, kpis: true }));
       
-      console.log('🔄 Fetching real financial KPIs...');
-      
       // Revenue comes from the sales report; every collections figure comes from
       // the payment statistics endpoint (instalments actually due / paid).
       // Nothing on this dashboard is estimated.
+      // The sales report filters only by startDate/endDate (it ignores `period`),
+      // so the dates are what make these "this month" figures.
+      const now = new Date();
       const [salesResponse, paymentResponse] = await Promise.all([
         analyticsAPI.getSalesReport({
           period: 'current_month',
-          include: 'detailed'
+          include: 'detailed',
+          startDate: new Date(now.getFullYear(), now.getMonth(), 1).toISOString(),
+          endDate: now.toISOString(),
         }),
         // A user without payment-report permission still sees revenue.
         paymentAPI.getPaymentStatistics({ period: 30 }).catch(() => null),
@@ -391,7 +303,7 @@ const FinanceHeadDashboard = () => {
       }));
 
     } catch (error) {
-      console.error('❌ Error fetching financial KPIs:', error);
+      console.error('Error fetching financial KPIs:', error);
       setError('We could not get the finance figures. Check your internet and try again.');
     } finally {
       setLoading(prev => ({ ...prev, kpis: false }));
@@ -403,20 +315,22 @@ const FinanceHeadDashboard = () => {
     try {
       setLoading(prev => ({ ...prev, trends: true }));
       
-      console.log('🔄 Fetching real revenue trends...');
-      
+      // This month and the five before it. The report ignores `period`, so the
+      // dates do the filtering.
+      const now = new Date();
       const response = await analyticsAPI.getSalesReport({ 
         period: 'last_6_months',
-        include: 'trends,monthly'
+        include: 'trends,monthly',
+        startDate: new Date(now.getFullYear(), now.getMonth() - 5, 1).toISOString(),
+        endDate: now.toISOString(),
       });
-      
-      console.log('✅ Revenue Trends Response:', response.data);
       
       const salesData = response.data?.sales || [];
       
       // Group sales by month to create trends
       const monthlyRevenue = salesData.reduce((acc, sale) => {
         const saleDate = new Date(sale.bookingDate);
+        if (isNaN(saleDate.getTime())) return acc;
         const monthKey = `${saleDate.getFullYear()}-${String(saleDate.getMonth() + 1).padStart(2, '0')}`;
         
         if (!acc[monthKey]) {
@@ -438,15 +352,13 @@ const FinanceHeadDashboard = () => {
         .sort((a, b) => a.period.localeCompare(b.period))
         .slice(-6); // Last 6 months
 
-      console.log('✅ Processed Revenue Trends:', trendsData);
-
       setDashboardData(prev => ({
         ...prev,
         revenueTrends: trendsData
       }));
 
     } catch (error) {
-      console.error('❌ Error fetching revenue trends:', error);
+      console.error('Error fetching revenue trends:', error);
       setDashboardData(prev => ({
         ...prev,
         revenueTrends: []
@@ -456,154 +368,24 @@ const FinanceHeadDashboard = () => {
     }
   }, []);
 
-  // Fetch financial alerts from real data analysis
-  const fetchFinancialAlerts = useCallback(async () => {
-    try {
-      setLoading(prev => ({ ...prev, alerts: true }));
-      
-      console.log('🔄 Generating real financial alerts...');
-      
-      // Get real sales and lead data for alert generation
-      const [salesResponse, leadsResponse] = await Promise.all([
-        analyticsAPI.getSalesReport({ 
-          period: 'current_month',
-          include: 'detailed'
-        }),
-        leadAPI.getLeads({ 
-          limit: 1000 
-        }).catch(() => ({ data: { data: [] } }))
-      ]);
-
-      const summary = salesResponse.data?.summary || {};
-
-      // Extract leads data safely
-      let leadsData = [];
-      if (leadsResponse.data) {
-        if (Array.isArray(leadsResponse.data)) {
-          leadsData = leadsResponse.data;
-        } else if (leadsResponse.data.data && Array.isArray(leadsResponse.data.data)) {
-          leadsData = leadsResponse.data.data;
-        }
-      }
-
-      // Generate real alerts based on actual data
-      const realAlerts = [];
-
-      // Revenue milestone alerts
-      const totalRevenue = summary.totalRevenue || 0;
-      if (totalRevenue > 500000000) { // 50 Crores+
-        realAlerts.push({
-          title: 'Big month',
-          description: `Booking value this month crossed ₹${(totalRevenue / 10000000).toFixed(0)} Cr`,
-          severity: 'success',
-          amount: totalRevenue
-        });
-      }
-
-      // Low sales volume alert
-      const totalSales = summary.totalSales || 0;
-      if (totalSales < 5 && totalSales > 0) {
-        realAlerts.push({
-          title: 'Few bookings',
-          description: `Only ${totalSales} ${totalSales === 1 ? 'booking' : 'bookings'} so far this month`,
-          severity: 'warning',
-          amount: totalRevenue
-        });
-      }
-
-      // High performing sales period
-      if (totalSales >= 20) {
-        realAlerts.push({
-          title: 'Many bookings',
-          description: `${totalSales} bookings this month`,
-          severity: 'success',
-          amount: totalRevenue
-        });
-      }
-
-      // Lead conversion insights
-      const bookedLeads = leadsData.filter(lead => lead.status === 'Booked').length;
-      const totalLeads = leadsData.length;
-      
-      if (totalLeads > 0) {
-        const conversionRate = (bookedLeads / totalLeads) * 100;
-        
-        if (conversionRate < 10) {
-          realAlerts.push({
-            title: 'Low conversion',
-            description: `Conversion is ${conversionRate.toFixed(1)}%`,
-            severity: 'warning'
-          });
-        } else if (conversionRate > 15) {
-          realAlerts.push({
-            title: 'High conversion',
-            description: `Conversion is ${conversionRate.toFixed(1)}%`,
-            severity: 'success'
-          });
-        }
-      }
-
-      // Average deal size analysis
-      const avgDealSize = summary.averageSalePrice || 0;
-      if (avgDealSize > 35000000) { // 3.5 Crores+
-        realAlerts.push({
-          title: 'High value bookings',
-          description: `Average booking is ₹${(avgDealSize / 10000000).toFixed(1)} Cr`,
-          severity: 'info',
-          amount: avgDealSize
-        });
-      }
-
-      // If no alerts generated, create a neutral status
-      if (realAlerts.length === 0) {
-        realAlerts.push({
-          title: 'All normal',
-          description: 'Nothing needs attention this month',
-          severity: 'info'
-        });
-      }
-
-      console.log('✅ Generated Real Financial Alerts:', realAlerts);
-
-      setDashboardData(prev => ({
-        ...prev,
-        alerts: realAlerts.slice(0, 5) // Limit to top 5 alerts
-      }));
-
-    } catch (error) {
-      console.error('❌ Error generating financial alerts:', error);
-      setDashboardData(prev => ({
-        ...prev,
-        alerts: []
-      }));
-    } finally {
-      setLoading(prev => ({ ...prev, alerts: false }));
-    }
-  }, []);
-
   // Fetch all dashboard data
   const fetchDashboardData = useCallback(async (showRefreshing = false) => {
     try {
       if (showRefreshing) setRefreshing(true);
       setError(null);
       
-      console.log('🔄 Starting Finance Head Dashboard data fetch...');
-      
       await Promise.all([
         fetchFinancialKPIs(),
-        fetchRevenueTrends(),
-        fetchFinancialAlerts()
+        fetchRevenueTrends()
       ]);
-      
-      console.log('✅ Finance Head Dashboard data fetch completed');
 
     } catch (error) {
-      console.error('❌ Error fetching Finance Head dashboard data:', error);
+      console.error('Error fetching Finance Head dashboard data:', error);
       setError('We could not get the finance figures. Check your internet and try again.');
     } finally {
       if (showRefreshing) setRefreshing(false);
     }
-  }, [fetchFinancialKPIs, fetchRevenueTrends, fetchFinancialAlerts]);
+  }, [fetchFinancialKPIs, fetchRevenueTrends]);
 
   // Initial data load
   useEffect(() => {
@@ -737,12 +519,6 @@ const FinanceHeadDashboard = () => {
           <Stack spacing={3}>
             {/* Quick Actions */}
             <QuickActionsCard navigate={navigate} />
-            
-            {/* Financial Alerts */}
-            <FinancialAlertsCard 
-              alerts={dashboardData.alerts}
-              isLoading={loading.alerts}
-            />
           </Stack>
         </Grid>
 

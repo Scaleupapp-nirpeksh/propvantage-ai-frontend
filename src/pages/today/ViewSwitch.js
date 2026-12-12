@@ -19,6 +19,7 @@ const ViewSwitch = ({ current }) => {
       fullWidth
       value={current}
       aria-label="Choose how to see the app"
+      data-coach="view-switch"
       onChange={(_, id) => {
         const view = VIEWS.find((v) => v.id === id);
         if (view && id !== current) navigate(view.path);

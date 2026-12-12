@@ -14,6 +14,7 @@ import WorkspaceBoard from './WorkspaceBoard';
 import CardBuilderDialog from './CardBuilderDialog';
 import SharedWithMeTray from './SharedWithMeTray';
 import RoleDashboard from './RoleDashboard';
+import { isSimpleMode } from '../today/simpleMode';
 import SuggestedCardsDialog from './SuggestedCardsDialog';
 
 // ---------------------------------------------------------------------------
@@ -21,6 +22,8 @@ import SuggestedCardsDialog from './SuggestedCardsDialog';
 // ---------------------------------------------------------------------------
 
 const getInitialViewMode = (searchParams) => {
+  // New look: "Standard" (the old role dashboard) is replaced by the Today page.
+  if (isSimpleMode()) return 'my';
   const param = searchParams.get('view');
   if (param === 'my' || param === 'standard') return param;
   const stored = localStorage.getItem('pv.viewMode');
@@ -48,6 +51,7 @@ const WorkspacePage = () => {
   // Sync viewMode when the ?view= param changes after mount (e.g. /dashboard
   // redirect, nav clicks, or browser back/forward).
   useEffect(() => {
+    if (isSimpleMode()) return;
     const param = searchParams.get('view');
     if ((param === 'my' || param === 'standard') && param !== viewMode) {
       setViewMode(param);
@@ -57,6 +61,11 @@ const WorkspacePage = () => {
   // Channel-partner-org guard — mirror the old DashboardRouter guard.
   if (isChannelPartnerOrg) {
     return <Navigate to="/partner/dashboard" replace />;
+  }
+
+  // New look: a link or bookmark that asks for the old role dashboard opens Today.
+  if (isSimpleMode() && searchParams.get('view') === 'standard') {
+    return <Navigate to="/today" replace />;
   }
 
   const boardCount = (layout.items || []).length;
@@ -94,7 +103,9 @@ const WorkspacePage = () => {
   // ---------------------------------------------------------------------------
   // Segmented toggle bar — visible in both modes
   // ---------------------------------------------------------------------------
-  const toggleBar = (
+  // Old look only. In the new look the Today / Ask / My dashboard switch above
+  // the page does this job, and there is no "Standard" to switch to.
+  const toggleBar = isSimpleMode() ? null : (
     <Box sx={{ mb: 2 }}>
       <ToggleButtonGroup
         value={viewMode}

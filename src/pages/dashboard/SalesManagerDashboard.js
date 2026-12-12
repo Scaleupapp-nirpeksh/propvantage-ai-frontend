@@ -1,6 +1,5 @@
 // File: src/pages/dashboard/SalesManagerDashboard.js
-// Description: Sales Manager Dashboard with REAL backend data integration (NO MOCK DATA)
-// Version: 3.2 - Fixed array type checking errors and robust data extraction
+// Description: Sales Manager Dashboard - team bookings this month, pipeline and shortcuts
 // Location: src/pages/dashboard/SalesManagerDashboard.js
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
@@ -15,21 +14,12 @@ import {
   Button,
   IconButton,
   Avatar,
-  Chip,
-  LinearProgress,
   Paper,
   Stack,
   Alert,
   CircularProgress,
   Tooltip,
   Fade,
-  Badge,
-  List,
-  ListItem,
-  ListItemIcon,
-  ListItemText,
-  ListItemSecondaryAction,
-  Divider,
   Table,
   TableBody,
   TableCell,
@@ -42,26 +32,17 @@ import {
   TrendingUp,
   People,
   Timeline,
-  Star,
-  StarBorder,
-  ThumbUp,
-  ThumbDown,
-  Warning,
-  CheckCircle,
   Refresh,
   AttachMoney,
   PersonAdd,
   Assessment,
-  NotificationsActive,
-  ArrowUpward,
-  ArrowDownward,
   Leaderboard,
   EmojiEvents,
 } from '@mui/icons-material';
 import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, Legend } from 'recharts';
 
 import { useAuth } from '../../context/AuthContext';
-import { analyticsAPI, leadAPI, userAPI } from '../../services/api';
+import { analyticsAPI, leadAPI } from '../../services/api';
 import { leadStageLabel } from '../../constants/statusConfig';
 
 // =============================================================================
@@ -85,28 +66,12 @@ const formatPercentage = (value) => {
   return `${value.toFixed(1)}%`;
 };
 
-const getPerformanceIcon = (achievement) => {
-  if (achievement >= 120) return <EmojiEvents sx={{ color: '#FFD700' }} />; // Gold
-  if (achievement >= 100) return <Star color="success" />;
-  if (achievement >= 80) return <ThumbUp color="info" />;
-  if (achievement >= 60) return <StarBorder color="warning" />;
-  return <ThumbDown color="error" />;
-};
-
-const getPerformanceColor = (achievement) => {
-  if (achievement >= 120) return '#FFD700'; // Gold
-  if (achievement >= 100) return '#4CAF50'; // Green
-  if (achievement >= 80) return '#2196F3'; // Blue
-  if (achievement >= 60) return '#FF9800'; // Orange
-  return '#F44336'; // Red
-};
-
 // =============================================================================
 // COMPONENTS
 // =============================================================================
 
 // Sales KPI Card Component
-const SalesKPICard = ({ title, value, subtitle, change, icon: Icon, color = 'primary', isLoading, onClick, target, progress }) => {
+const SalesKPICard = ({ title, value, subtitle, icon: Icon, color = 'primary', isLoading, onClick }) => {
   if (isLoading) {
     return (
       <Card sx={{ cursor: onClick ? 'pointer' : 'default' }}>
@@ -147,40 +112,6 @@ const SalesKPICard = ({ title, value, subtitle, change, icon: Icon, color = 'pri
               <Typography variant="caption" color="text.secondary">
                 {subtitle}
               </Typography>
-            )}
-            {target && (
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-                Target: {target}
-              </Typography>
-            )}
-            {change !== undefined && (
-              <Box sx={{ display: 'flex', alignItems: 'center', mt: 1 }}>
-                {change >= 0 ? (
-                  <ArrowUpward sx={{ fontSize: 16, color: 'success.main', mr: 0.5 }} />
-                ) : (
-                  <ArrowDownward sx={{ fontSize: 16, color: 'error.main', mr: 0.5 }} />
-                )}
-                <Typography
-                  variant="caption"
-                  color={change >= 0 ? 'success.main' : 'error.main'}
-                  sx={{ fontWeight: 600 }}
-                >
-                  {formatPercentage(Math.abs(change))}
-                </Typography>
-              </Box>
-            )}
-            {progress !== undefined && (
-              <Box sx={{ mt: 2 }}>
-                <LinearProgress 
-                  variant="determinate" 
-                  value={progress} 
-                  color={color}
-                  sx={{ height: 6, borderRadius: 3 }}
-                />
-                <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
-                  {formatPercentage(progress)} of target
-                </Typography>
-              </Box>
             )}
           </Box>
           <Avatar sx={{ bgcolor: `${color}.main`, width: 56, height: 56 }}>
@@ -241,7 +172,7 @@ const TeamPerformanceTable = ({ teamData, isLoading, navigate }) => {
     );
   }
 
-  const sortedTeamData = teamData.sort((a, b) => (b.totalRevenue || 0) - (a.totalRevenue || 0));
+  const sortedTeamData = [...teamData].sort((a, b) => (b.totalRevenue || 0) - (a.totalRevenue || 0));
   const displayedTeam = sortedTeamData.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
 
   return (
@@ -270,15 +201,12 @@ const TeamPerformanceTable = ({ teamData, isLoading, navigate }) => {
                 <TableCell align="right">Bookings</TableCell>
                 <TableCell align="right">Booking value</TableCell>
                 <TableCell align="right">Conversion</TableCell>
-                <TableCell align="center">Of target</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
               {displayedTeam.map((member, index) => {
                 const actualRank = page * rowsPerPage + index + 1;
-                const achievement = member.target > 0 ? (member.totalRevenue / member.target) * 100 : 0;
-                const conversionRate = member.totalAssignedLeads > 0 ? (member.totalSales / member.totalAssignedLeads) * 100 : 0;
-                
+
                 return (
                   <TableRow key={member._id} hover>
                     <TableCell>
@@ -298,17 +226,12 @@ const TeamPerformanceTable = ({ teamData, isLoading, navigate }) => {
                     </TableCell>
                     <TableCell>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                        <Avatar sx={{ bgcolor: getPerformanceColor(achievement), width: 32, height: 32 }}>
-                          {member.salesPersonName?.charAt(0) || 'U'}
+                        <Avatar sx={{ bgcolor: 'primary.main', width: 32, height: 32 }}>
+                          {member.salesPersonName?.charAt(0) || ''}
                         </Avatar>
-                        <Box>
-                          <Typography variant="body2" fontWeight={600}>
-                            {member.salesPersonName || 'Name not set'}
-                          </Typography>
-                          <Typography variant="caption" color="text.secondary">
-                            {member.role || 'Salesperson'}
-                          </Typography>
-                        </Box>
+                        <Typography variant="body2" fontWeight={600}>
+                          {member.salesPersonName || 'Name not set'}
+                        </Typography>
                       </Box>
                     </TableCell>
                     <TableCell align="right">
@@ -323,31 +246,20 @@ const TeamPerformanceTable = ({ teamData, isLoading, navigate }) => {
                       <Typography variant="body2" fontWeight={600}>
                         {formatCurrency(member.totalRevenue || 0)}
                       </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        Target: {formatCurrency(member.target || 0)}
-                      </Typography>
                     </TableCell>
                     <TableCell align="right">
-                      <Typography variant="body2" fontWeight={600}>
-                        {formatPercentage(conversionRate)}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        {member.totalAssignedLeads || 0} leads
-                      </Typography>
-                    </TableCell>
-                    <TableCell align="center">
-                      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
-                        {getPerformanceIcon(achievement)}
-                        <Typography 
-                          variant="caption" 
-                          sx={{ 
-                            fontWeight: 600,
-                            color: getPerformanceColor(achievement)
-                          }}
-                        >
-                          {formatPercentage(achievement)}
-                        </Typography>
-                      </Box>
+                      {typeof member.conversionRate === 'number' ? (
+                        <>
+                          <Typography variant="body2" fontWeight={600}>
+                            {formatPercentage(member.conversionRate)}
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            {member.convertedLeads} of {member.totalAssignedLeads} leads booked
+                          </Typography>
+                        </>
+                      ) : (
+                        <Typography variant="body2" color="text.secondary">—</Typography>
+                      )}
                     </TableCell>
                   </TableRow>
                 );
@@ -394,6 +306,11 @@ const SalesPipelineChart = ({ pipelineData, isLoading }) => {
         titleTypographyProps={{ variant: 'h6', fontWeight: 600 }}
       />
       <CardContent>
+        {pipelineData.length === 0 ? (
+          <Typography variant="body2" color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>
+            No leads yet
+          </Typography>
+        ) : (
         <ResponsiveContainer width="100%" height={300}>
           <RechartsPieChart>
             <Pie
@@ -414,6 +331,7 @@ const SalesPipelineChart = ({ pipelineData, isLoading }) => {
             <Legend />
           </RechartsPieChart>
         </ResponsiveContainer>
+        )}
       </CardContent>
     </Card>
   );
@@ -473,98 +391,27 @@ const QuickActionsCard = ({ navigate }) => (
   </Card>
 );
 
-// Team Alerts Component
-const TeamAlertsCard = ({ alerts, isLoading }) => (
-  <Card>
-    <CardHeader 
-      title={
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-          <Typography variant="h6" sx={{ fontWeight: 600 }}>
-            Team alerts
-          </Typography>
-          {alerts.length > 0 && (
-            <Badge badgeContent={alerts.length} color="error">
-              <NotificationsActive color="error" />
-            </Badge>
-          )}
-        </Box>
-      }
-    />
-    <CardContent>
-      {isLoading ? (
-        <Box>
-          {[1, 2, 3].map((i) => (
-            <Box key={i} sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-              <CircularProgress size={20} sx={{ mr: 1 }} />
-              <Typography variant="body2">Checking...</Typography>
-            </Box>
-          ))}
-        </Box>
-      ) : alerts.length === 0 ? (
-        <Box sx={{ textAlign: 'center', py: 3 }}>
-          <CheckCircle sx={{ fontSize: 48, color: 'success.main', mb: 1 }} />
-          <Typography variant="body2" color="text.secondary">
-            Nothing to worry about right now
-          </Typography>
-        </Box>
-      ) : (
-        <List>
-          {alerts.slice(0, 5).map((alert, index) => (
-            <React.Fragment key={index}>
-              <ListItem sx={{ px: 0 }}>
-                <ListItemIcon>
-                  <Warning color={alert.severity || 'warning'} />
-                </ListItemIcon>
-                <ListItemText
-                  primary={alert.title}
-                  secondary={alert.description}
-                  primaryTypographyProps={{ variant: 'body2', fontWeight: 600 }}
-                  secondaryTypographyProps={{ variant: 'caption' }}
-                />
-                {alert.member && (
-                  <ListItemSecondaryAction>
-                    <Chip 
-                      label={alert.member} 
-                      size="small" 
-                      color={alert.severity || 'warning'}
-                    />
-                  </ListItemSecondaryAction>
-                )}
-              </ListItem>
-              {index < alerts.length - 1 && <Divider />}
-            </React.Fragment>
-          ))}
-        </List>
-      )}
-    </CardContent>
-  </Card>
-);
-
 // Main Sales Manager Dashboard Component
 const SalesManagerDashboard = () => {
   const { getOrganizationDisplayName } = useAuth();
   const navigate = useNavigate();
 
-  // State management
   const [dashboardData, setDashboardData] = useState({
     kpis: {
       totalTeamSales: 0,
       totalTeamRevenue: 0,
-      teamTarget: 0,
-      averageConversion: 0,
-      activeLeads: 0,
-      hotLeads: 0,
+      totalLeads: 0,
+      bookedLeads: 0,
+      negotiatingLeads: 0,
     },
     teamPerformance: [],
     pipelineData: [],
-    alerts: [],
   });
 
   const [loading, setLoading] = useState({
     kpis: true,
     team: true,
     pipeline: true,
-    alerts: true,
   });
 
   const [error, setError] = useState(null);
@@ -574,208 +421,101 @@ const SalesManagerDashboard = () => {
   const fetchTeamPerformance = useCallback(async () => {
     try {
       setLoading(prev => ({ ...prev, team: true, kpis: true }));
-      
-      console.log('🔄 Fetching team performance data...');
-      
-      // Get real sales data and aggregate by salesperson
-      const [salesResponse, leadsResponse, usersResponse] = await Promise.all([
+
+      // The sales report filters only by startDate/endDate (it ignores `period`),
+      // so the dates are what make these "this month" figures.
+      const now = new Date();
+      const [salesResponse, leadsResponse] = await Promise.all([
         analyticsAPI.getSalesReport({ 
           period: 'current_month',
-          include: 'detailed'
+          include: 'detailed',
+          startDate: new Date(now.getFullYear(), now.getMonth(), 1).toISOString(),
+          endDate: now.toISOString(),
         }),
         leadAPI.getLeads({ 
-          limit: 1000 // Get all leads - remove assignedTo: 'all' which causes ObjectId cast error
+          limit: 1000
         }).catch((error) => {
-          console.warn('⚠️ Leads API failed:', error.message);
-          return { data: { data: [] } };
-        }), // Fallback if leads API fails
-        userAPI.getUsers({ 
-          role: 'Sales Executive,Sales Manager,Sales Head',
-          isActive: true 
-        }).catch((error) => {
-          console.warn('⚠️ Users API failed:', error.message);
-          return { data: { data: [] } };
-        }) // Get user data for roles and targets
+          console.warn('Leads API failed:', error.message);
+          return null;
+        }),
       ]);
-      
-      console.log('🔄 Raw Sales Response:', salesResponse.data);
-      console.log('🔄 Raw Leads Response Structure:', {
-        hasData: !!leadsResponse.data,
-        dataKeys: leadsResponse.data ? Object.keys(leadsResponse.data) : [],
-        isArray: Array.isArray(leadsResponse.data),
-        dataDataIsArray: leadsResponse.data?.data ? Array.isArray(leadsResponse.data.data) : false,
-        leadsIsArray: leadsResponse.data?.leads ? Array.isArray(leadsResponse.data.leads) : false
-      });
-      console.log('🔄 Raw Users Response Structure:', {
-        hasData: !!usersResponse.data,
-        dataKeys: usersResponse.data ? Object.keys(usersResponse.data) : [],
-        isArray: Array.isArray(usersResponse.data),
-        dataDataIsArray: usersResponse.data?.data ? Array.isArray(usersResponse.data.data) : false,
-        usersIsArray: usersResponse.data?.users ? Array.isArray(usersResponse.data.users) : false
-      });
-      
-      const salesData = salesResponse.data?.sales || [];
-      
-      // Fix leads data extraction - handle different response structures
+
+      const summary = salesResponse.data?.summary || {};
+      const salesData = Array.isArray(salesResponse.data?.sales) ? salesResponse.data.sales : [];
+
+      // The lead list comes back as { data: { leads, pagination } }.
+      const leadsBody = leadsResponse?.data;
       let leadsData = [];
-      if (leadsResponse.data) {
-        if (Array.isArray(leadsResponse.data)) {
-          leadsData = leadsResponse.data;
-        } else if (leadsResponse.data.data && Array.isArray(leadsResponse.data.data)) {
-          leadsData = leadsResponse.data.data;
-        } else if (leadsResponse.data.leads && Array.isArray(leadsResponse.data.leads)) {
-          leadsData = leadsResponse.data.leads;
-        }
-      }
-      
-      // Fix users data extraction - handle different response structures
-      let usersData = [];
-      if (usersResponse.data) {
-        if (Array.isArray(usersResponse.data)) {
-          usersData = usersResponse.data;
-        } else if (usersResponse.data.data && Array.isArray(usersResponse.data.data)) {
-          usersData = usersResponse.data.data;
-        } else if (usersResponse.data.users && Array.isArray(usersResponse.data.users)) {
-          usersData = usersResponse.data.users;
-        }
-      }
-      
-      console.log('📊 Extracted Arrays:', {
-        salesCount: salesData.length,
-        leadsCount: leadsData.length,
-        usersCount: usersData.length,
-        salesDataType: Array.isArray(salesData) ? 'array' : typeof salesData,
-        leadsDataType: Array.isArray(leadsData) ? 'array' : typeof leadsData,
-        usersDataType: Array.isArray(usersData) ? 'array' : typeof usersData
-      });
-      
-      // Create user lookup for roles and targets - only if usersData is an array
-      const userLookup = Array.isArray(usersData) ? usersData.reduce((acc, user) => {
-        const fullName = `${user.firstName} ${user.lastName}`;
-        acc[fullName] = {
-          role: user.role || 'Sales Executive',
-          target: user.monthlyTarget || user.salesTarget || 0, // Use real target if available
-          email: user.email
-        };
-        return acc;
-      }, {}) : {};
-      
+      if (Array.isArray(leadsBody?.data?.leads)) leadsData = leadsBody.data.leads;
+      else if (Array.isArray(leadsBody?.leads)) leadsData = leadsBody.leads;
+      else if (Array.isArray(leadsBody?.data)) leadsData = leadsBody.data;
+      else if (Array.isArray(leadsBody)) leadsData = leadsBody;
+
+      // Per-person conversion is shown only when every lead was received.
+      // With a partial list the percentage would be wrong, so it is left blank.
+      const totalLeadCount = leadsBody?.data?.pagination?.total;
+      const haveAllLeads = !!leadsResponse
+        && (typeof totalLeadCount === 'number' ? totalLeadCount <= leadsData.length : leadsData.length < 1000);
+
       // Aggregate sales data by salesperson
       const salesByPerson = salesData.reduce((acc, sale) => {
-        const salesPerson = sale.salesPersonName || 'Unknown';
+        const salesPerson = sale.salesPersonName || '';
         if (!acc[salesPerson]) {
           acc[salesPerson] = {
             salesPersonName: salesPerson,
             totalSales: 0,
             totalRevenue: 0,
-            sales: []
           };
         }
         acc[salesPerson].totalSales += 1;
         acc[salesPerson].totalRevenue += Number(sale.salePrice || 0);
-        acc[salesPerson].sales.push(sale);
         return acc;
       }, {});
-      
-      // Aggregate leads data by assigned user for conversion calculation - only if leadsData is an array
-      const leadsByPerson = Array.isArray(leadsData) ? leadsData.reduce((acc, lead) => {
-        // Handle various ways the assigned user name might be stored
-        let assignedName = 'Unknown';
-        
-        if (lead.assignedToName) {
-          assignedName = lead.assignedToName;
-        } else if (lead.assignedUser && lead.assignedUser.firstName) {
-          assignedName = `${lead.assignedUser.firstName} ${lead.assignedUser.lastName || ''}`.trim();
-        } else if (lead.assignedTo && typeof lead.assignedTo === 'object' && lead.assignedTo.firstName) {
-          assignedName = `${lead.assignedTo.firstName} ${lead.assignedTo.lastName || ''}`.trim();
-        }
-        
+
+      // Leads by assigned person: how many they have and how many are Booked
+      const leadsByPerson = leadsData.reduce((acc, lead) => {
+        if (!lead.assignedTo || typeof lead.assignedTo !== 'object' || !lead.assignedTo.firstName) return acc;
+        const assignedName = `${lead.assignedTo.firstName} ${lead.assignedTo.lastName || ''}`.trim();
+
         if (!acc[assignedName]) {
-          acc[assignedName] = {
-            totalAssignedLeads: 0,
-            convertedLeads: 0
-          };
+          acc[assignedName] = { totalAssignedLeads: 0, convertedLeads: 0 };
         }
         acc[assignedName].totalAssignedLeads += 1;
-        
-        // Count converted leads (Booked status)
         if (lead.status === 'Booked' || lead.status === 'Converted') {
           acc[assignedName].convertedLeads += 1;
         }
         return acc;
-      }, {}) : {};
-      
-      console.log('📊 Aggregated Sales by Person:', salesByPerson);
-      console.log('📊 Aggregated Leads by Person:', leadsByPerson);
-      
-      // Create team performance array
-      const teamData = Object.values(salesByPerson).map(member => {
-        const leadData = leadsByPerson[member.salesPersonName] || { totalAssignedLeads: 0, convertedLeads: 0 };
-        const userData = userLookup[member.salesPersonName] || {};
-        const conversionRate = leadData.totalAssignedLeads > 0 ? (leadData.convertedLeads / leadData.totalAssignedLeads) * 100 : 0;
-        
-        // Calculate a reasonable default target if none exists (based on average deal size)
-        const avgDealSize = member.totalSales > 0 ? member.totalRevenue / member.totalSales : 30000000; // 3 crore default
-        const defaultTarget = avgDealSize * 3; // Target of 3 sales per month as default
-        
-        return {
-          _id: member.salesPersonName.replace(/\s+/g, ''), // Create an ID from name
-          salesPersonName: member.salesPersonName,
-          role: userData.role || 'Sales Executive',
-          totalSales: member.totalSales,
-          totalRevenue: member.totalRevenue,
-          averageSalePrice: member.totalSales > 0 ? member.totalRevenue / member.totalSales : 0,
-          totalAssignedLeads: leadData.totalAssignedLeads,
-          conversionRate: conversionRate,
-          target: userData.target || defaultTarget, // Use real target or calculated default
-          email: userData.email || null,
-        };
-      });
-      
-      console.log('✅ Final Team Performance Data:', teamData);
-      
-      // Calculate team KPIs
-      const totalTeamSales = teamData.reduce((sum, member) => sum + (member.totalSales || 0), 0);
-      const totalTeamRevenue = teamData.reduce((sum, member) => sum + (member.totalRevenue || 0), 0);
-      const teamTarget = teamData.reduce((sum, member) => sum + (member.target || 0), 0);
-      const totalLeads = teamData.reduce((sum, member) => sum + (member.totalAssignedLeads || 0), 0);
-      const averageConversion = totalLeads > 0 ? (totalTeamSales / totalLeads) * 100 : 0;
+      }, {});
 
-      // Set fallback team data if no sales found
-      if (teamData.length === 0) {
-        console.log('⚠️ No sales data found, using fallback data');
-        setDashboardData(prev => ({
-          ...prev,
-          kpis: {
-            ...prev.kpis,
-            totalTeamSales: 0,
-            totalTeamRevenue: 0,
-            teamTarget: 0,
-            averageConversion: 0,
-          },
-          teamPerformance: []
-        }));
-      } else {
-        setDashboardData(prev => ({
-          ...prev,
-          kpis: {
-            ...prev.kpis,
-            totalTeamSales,
-            totalTeamRevenue,
-            teamTarget,
-            averageConversion,
-          },
-          teamPerformance: teamData
-        }));
-      }
+      const teamData = Object.values(salesByPerson)
+        .map(member => {
+          const leadData = haveAllLeads ? leadsByPerson[member.salesPersonName.trim()] : null;
+          return {
+            _id: member.salesPersonName.replace(/\s+/g, '') || 'no-name',
+            salesPersonName: member.salesPersonName,
+            totalSales: member.totalSales,
+            totalRevenue: member.totalRevenue,
+            totalAssignedLeads: leadData ? leadData.totalAssignedLeads : null,
+            convertedLeads: leadData ? leadData.convertedLeads : null,
+            conversionRate: leadData && leadData.totalAssignedLeads > 0
+              ? (leadData.convertedLeads / leadData.totalAssignedLeads) * 100
+              : null,
+          };
+        })
+        .sort((a, b) => b.totalRevenue - a.totalRevenue);
+
+      setDashboardData(prev => ({
+        ...prev,
+        kpis: {
+          ...prev.kpis,
+          totalTeamSales: summary.totalSales || 0,
+          totalTeamRevenue: summary.totalRevenue || 0,
+        },
+        teamPerformance: teamData
+      }));
 
     } catch (error) {
-      console.error('❌ Error fetching team performance:', error);
-      console.error('Error details:', {
-        message: error.message,
-        stack: error.stack,
-        response: error.response?.data
-      });
+      console.error('Error fetching team performance:', error);
       setError('We could not get your team numbers. Check your internet and try again.');
     } finally {
       setLoading(prev => ({ ...prev, team: false, kpis: false }));
@@ -786,259 +526,54 @@ const SalesManagerDashboard = () => {
   const fetchPipelineData = useCallback(async () => {
     try {
       setLoading(prev => ({ ...prev, pipeline: true }));
-      
-      console.log('🔄 Fetching pipeline data...');
-      
+
       const response = await analyticsAPI.getLeadConversion({ 
         focus: 'conversion'
-        // Removed groupBy: 'status' as it might not be supported
       });
-      
-      console.log('🔄 Lead Pipeline Response:', response.data);
-      
-      // Handle the actual response format: { "Booked": 23, "Contacted": 60, ... }
+
+      // Response format: { "Booked": 23, "Qualified": 60, ... }
       const statusData = response.data || {};
-      
-      // Check if response is in expected format
+
       if (typeof statusData !== 'object' || Array.isArray(statusData)) {
-        console.warn('⚠️ Unexpected pipeline data format:', statusData);
-        throw new Error('Invalid pipeline data format');
+        throw new Error('Unexpected pipeline data format');
       }
-      
-      // Transform to pipeline chart format
+
       const pipelineData = Object.entries(statusData).map(([status, count]) => ({
         name: leadStageLabel(status),
         value: Number(count) || 0,
-        percentage: 0 // Will calculate after we have total
       }));
-      
-      // Calculate total and percentages
+
       const totalLeads = pipelineData.reduce((sum, item) => sum + item.value, 0);
       const pipelineDataWithPercentages = pipelineData.map(item => ({
         ...item,
         percentage: totalLeads > 0 ? ((item.value / totalLeads) * 100).toFixed(1) : '0'
       }));
 
-      // Calculate active and hot leads
-      const activeLeads = totalLeads;
-      const hotLeads = statusData['Negotiating'] || 0; // Consider negotiating leads as "hot"
-
-      console.log('✅ Processed Pipeline Data:', pipelineDataWithPercentages);
-
       setDashboardData(prev => ({
         ...prev,
         kpis: {
           ...prev.kpis,
-          activeLeads,
-          hotLeads,
+          totalLeads,
+          bookedLeads: Number(statusData['Booked']) || 0,
+          negotiatingLeads: Number(statusData['Negotiating']) || 0,
         },
         pipelineData: pipelineDataWithPercentages
       }));
 
     } catch (error) {
-      console.error('❌ Error fetching pipeline data:', error);
-      console.error('Pipeline error details:', {
-        message: error.message,
-        stack: error.stack,
-        response: error.response?.data
-      });
-      // Set fallback data if API fails
+      console.error('Error fetching pipeline data:', error);
       setDashboardData(prev => ({
         ...prev,
         kpis: {
           ...prev.kpis,
-          activeLeads: 0,
-          hotLeads: 0,
+          totalLeads: 0,
+          bookedLeads: 0,
+          negotiatingLeads: 0,
         },
         pipelineData: []
       }));
     } finally {
       setLoading(prev => ({ ...prev, pipeline: false }));
-    }
-  }, []);
-
-  // Fetch team alerts from real backend data
-  const fetchTeamAlerts = useCallback(async () => {
-    try {
-      setLoading(prev => ({ ...prev, alerts: true }));
-      
-      console.log('🔄 Fetching team alerts data...');
-      
-      // Get real alerts based on actual team performance data
-      const [salesResponse, leadsResponse] = await Promise.all([
-        analyticsAPI.getSalesReport({ 
-          period: 'current_month',
-          include: 'detailed'
-        }),
-        leadAPI.getLeads({ 
-          limit: 1000 // Get all leads - remove assignedTo: 'all' which causes ObjectId cast error
-        }).catch((error) => {
-          console.warn('⚠️ Leads API failed in alerts:', error.message);
-          return { data: { data: [] } };
-        })
-      ]);
-      
-      const salesData = salesResponse.data?.sales || [];
-      
-      // Fix leads data extraction - handle different response structures
-      let leadsData = [];
-      if (leadsResponse.data) {
-        if (Array.isArray(leadsResponse.data)) {
-          leadsData = leadsResponse.data;
-        } else if (leadsResponse.data.data && Array.isArray(leadsResponse.data.data)) {
-          leadsData = leadsResponse.data.data;
-        } else if (leadsResponse.data.leads && Array.isArray(leadsResponse.data.leads)) {
-          leadsData = leadsResponse.data.leads;
-        }
-      }
-      
-      console.log('📊 Alerts - Extracted Arrays:', {
-        salesCount: salesData.length,
-        leadsCount: leadsData.length,
-        leadsDataType: Array.isArray(leadsData) ? 'array' : typeof leadsData
-      });
-      
-      // Generate real alerts based on actual data
-      const realAlerts = [];
-      
-      // Aggregate performance data by salesperson - only if salesData is an array
-      const performanceByPerson = Array.isArray(salesData) ? salesData.reduce((acc, sale) => {
-        const salesPerson = sale.salesPersonName || 'Unknown';
-        if (!acc[salesPerson]) {
-          acc[salesPerson] = {
-            name: salesPerson,
-            sales: 0,
-            revenue: 0,
-            lastSaleDate: null
-          };
-        }
-        acc[salesPerson].sales += 1;
-        acc[salesPerson].revenue += Number(sale.salePrice || 0);
-        
-        const saleDate = new Date(sale.bookingDate);
-        if (!acc[salesPerson].lastSaleDate || saleDate > acc[salesPerson].lastSaleDate) {
-          acc[salesPerson].lastSaleDate = saleDate;
-        }
-        return acc;
-      }, {}) : {};
-      
-      // Calculate conversion rates and overdue follow-ups - only if leadsData is an array
-      const leadsByPerson = Array.isArray(leadsData) ? leadsData.reduce((acc, lead) => {
-        // Handle various ways the assigned user name might be stored
-        let assignedName = 'Unknown';
-        
-        if (lead.assignedToName) {
-          assignedName = lead.assignedToName;
-        } else if (lead.assignedUser && lead.assignedUser.firstName) {
-          assignedName = `${lead.assignedUser.firstName} ${lead.assignedUser.lastName || ''}`.trim();
-        } else if (lead.assignedTo && typeof lead.assignedTo === 'object' && lead.assignedTo.firstName) {
-          assignedName = `${lead.assignedTo.firstName} ${lead.assignedTo.lastName || ''}`.trim();
-        }
-        
-        if (!acc[assignedName]) {
-          acc[assignedName] = {
-            totalLeads: 0,
-            overdueLeads: 0,
-            hotLeads: 0
-          };
-        }
-        acc[assignedName].totalLeads += 1;
-        
-        // Check for overdue follow-ups (leads not contacted in 7+ days)
-        const lastContact = lead.lastContactDate ? new Date(lead.lastContactDate) : new Date(lead.createdAt);
-        const daysSinceContact = Math.floor((new Date() - lastContact) / (1000 * 60 * 60 * 24));
-        
-        if (daysSinceContact > 7 && lead.status !== 'Booked' && lead.status !== 'Lost') {
-          acc[assignedName].overdueLeads += 1;
-        }
-        
-        if (lead.status === 'Negotiating' || lead.score > 80) {
-          acc[assignedName].hotLeads += 1;
-        }
-        
-        return acc;
-      }, {}) : {};
-      
-      // Generate alerts based on real performance data
-      Object.entries(performanceByPerson).forEach(([name, data]) => {
-        const leadData = leadsByPerson[name] || { totalLeads: 0, overdueLeads: 0, hotLeads: 0 };
-        const conversionRate = leadData.totalLeads > 0 ? (data.sales / leadData.totalLeads) * 100 : 0;
-        
-        // Low conversion rate alert
-        if (conversionRate > 0 && conversionRate < 20 && leadData.totalLeads >= 5) {
-          realAlerts.push({
-            title: `${name}: low conversion`,
-            description: `Conversion is ${conversionRate.toFixed(1)}% this month`,
-            severity: 'warning',
-            member: name.split(' ')[0] + ' ' + (name.split(' ')[1] || '').charAt(0) + '.'
-          });
-        }
-        
-        // High performance alert
-        if (data.sales >= 5) {
-          realAlerts.push({
-            title: `${name}: doing very well`,
-            description: `${data.sales} bookings this month`,
-            severity: 'success',
-            member: name.split(' ')[0] + ' ' + (name.split(' ')[1] || '').charAt(0) + '.'
-          });
-        }
-        
-        // Overdue follow-ups alert
-        if (leadData.overdueLeads > 0) {
-          realAlerts.push({
-            title: `${name}: overdue follow-ups`,
-            description: `${leadData.overdueLeads} leads not contacted for over 7 days`,
-            severity: 'error',
-            member: name.split(' ')[0] + ' ' + (name.split(' ')[1] || '').charAt(0) + '.'
-          });
-        }
-        
-        // No recent sales alert
-        const daysSinceLastSale = data.lastSaleDate ? 
-          Math.floor((new Date() - data.lastSaleDate) / (1000 * 60 * 60 * 24)) : 999;
-        
-        if (daysSinceLastSale > 14 && leadData.totalLeads > 0) {
-          realAlerts.push({
-            title: `${name}: no recent bookings`,
-            description: `No bookings in the last ${daysSinceLastSale} days`,
-            severity: 'warning',
-            member: name.split(' ')[0] + ' ' + (name.split(' ')[1] || '').charAt(0) + '.'
-          });
-        }
-      });
-      
-      // If no real alerts, create a positive message
-      if (realAlerts.length === 0) {
-        realAlerts.push({
-          title: 'All good',
-          description: 'No problems found this month',
-          severity: 'success',
-          member: 'Team'
-        });
-      }
-      
-      console.log('✅ Generated Real Alerts:', realAlerts);
-
-      setDashboardData(prev => ({
-        ...prev,
-        alerts: realAlerts.slice(0, 5) // Limit to top 5 alerts
-      }));
-
-    } catch (error) {
-      console.error('❌ Error fetching team alerts:', error);
-      console.error('Alert error details:', {
-        message: error.message,
-        stack: error.stack,
-        response: error.response?.data
-      });
-      // Fallback to no alerts rather than fake data
-      setDashboardData(prev => ({
-        ...prev,
-        alerts: []
-      }));
-    } finally {
-      setLoading(prev => ({ ...prev, alerts: false }));
     }
   }, []);
 
@@ -1048,23 +583,18 @@ const SalesManagerDashboard = () => {
       if (showRefreshing) setRefreshing(true);
       setError(null);
       
-      console.log('🔄 Starting Sales Manager Dashboard data fetch...');
-      
       await Promise.all([
         fetchTeamPerformance(),
-        fetchPipelineData(),
-        fetchTeamAlerts()
+        fetchPipelineData()
       ]);
-      
-      console.log('✅ Sales Manager Dashboard data fetch completed');
 
     } catch (error) {
-      console.error('❌ Error fetching Sales Manager dashboard data:', error);
+      console.error('Error fetching Sales Manager dashboard data:', error);
       setError('We could not get your team numbers. Check your internet and try again.');
     } finally {
       if (showRefreshing) setRefreshing(false);
     }
-  }, [fetchTeamPerformance, fetchPipelineData, fetchTeamAlerts]);
+  }, [fetchTeamPerformance, fetchPipelineData]);
 
   // Initial data load
   useEffect(() => {
@@ -1081,10 +611,11 @@ const SalesManagerDashboard = () => {
     const { kpis, teamPerformance } = dashboardData;
     
     return {
-      targetAchievement: kpis.teamTarget > 0 ? (kpis.totalTeamRevenue / kpis.teamTarget) * 100 : 0,
-      topPerformer: teamPerformance.length > 0 ? teamPerformance[0]?.salesPersonName : '-',
+      // teamPerformance is already sorted by booking value, highest first
+      topPerformer: teamPerformance[0]?.salesPersonName || '—',
       teamSize: teamPerformance.length,
       averageDealSize: kpis.totalTeamSales > 0 ? kpis.totalTeamRevenue / kpis.totalTeamSales : 0,
+      conversion: kpis.totalLeads > 0 ? (kpis.bookedLeads / kpis.totalLeads) * 100 : null,
     };
   }, [dashboardData]);
 
@@ -1152,9 +683,6 @@ const SalesManagerDashboard = () => {
           <SalesKPICard
             title="Booking value this month"
             value={formatCurrency(dashboardData.kpis.totalTeamRevenue)}
-            target={formatCurrency(dashboardData.kpis.teamTarget)}
-            progress={derivedMetrics.targetAchievement}
-            change={derivedMetrics.targetAchievement - 100}
             icon={AttachMoney}
             color="success"
             isLoading={loading.kpis}
@@ -1175,11 +703,11 @@ const SalesManagerDashboard = () => {
         <Grid item xs={12} sm={6} md={4}>
           <SalesKPICard
             title="Conversion"
-            value={formatPercentage(dashboardData.kpis.averageConversion)}
-            subtitle={`Out of ${dashboardData.kpis.activeLeads} leads`}
+            value={derivedMetrics.conversion === null ? '—' : formatPercentage(derivedMetrics.conversion)}
+            subtitle={`${dashboardData.kpis.bookedLeads} of ${dashboardData.kpis.totalLeads} leads booked`}
             icon={Timeline}
             color="info"
-            isLoading={loading.kpis}
+            isLoading={loading.pipeline}
             onClick={() => navigate('/leads/pipeline')}
           />
         </Grid>
@@ -1187,7 +715,7 @@ const SalesManagerDashboard = () => {
 
       {/* Secondary KPIs */}
       <Grid container spacing={3} sx={{ mb: 4 }}>
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid item xs={12} sm={6} md={4}>
           <Paper sx={{ p: 2, textAlign: 'center' }}>
             <Typography variant="h6" color="primary">
               {derivedMetrics.teamSize}
@@ -1197,33 +725,23 @@ const SalesManagerDashboard = () => {
             </Typography>
           </Paper>
         </Grid>
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid item xs={12} sm={6} md={4}>
           <Paper sx={{ p: 2, textAlign: 'center' }}>
             <Typography variant="h6" color="success.main">
-              {dashboardData.kpis.hotLeads}
+              {dashboardData.kpis.negotiatingLeads}
             </Typography>
             <Typography variant="caption" color="text.secondary">
               Leads negotiating
             </Typography>
           </Paper>
         </Grid>
-        <Grid item xs={12} sm={6} md={3}>
-          <Paper sx={{ p: 2, textAlign: 'center' }}>
-            <Typography variant="h6" color="warning.main">
-              {formatPercentage(derivedMetrics.targetAchievement)}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              Of target reached
-            </Typography>
-          </Paper>
-        </Grid>
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid item xs={12} sm={6} md={4}>
           <Paper sx={{ p: 2, textAlign: 'center' }}>
             <Typography variant="h6" color="info.main">
               {derivedMetrics.topPerformer}
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              Most bookings by value
+              Highest booking value this month
             </Typography>
           </Paper>
         </Grid>
@@ -1251,12 +769,6 @@ const SalesManagerDashboard = () => {
             
             {/* Quick Actions */}
             <QuickActionsCard navigate={navigate} />
-            
-            {/* Team Alerts */}
-            <TeamAlertsCard 
-              alerts={dashboardData.alerts}
-              isLoading={loading.alerts}
-            />
           </Stack>
         </Grid>
       </Grid>

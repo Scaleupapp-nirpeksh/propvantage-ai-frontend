@@ -5,9 +5,41 @@ import {
 } from '@mui/material';
 import { Close, ArrowForward, ArrowBack, Check } from '@mui/icons-material';
 
+const TOOLTIP_WIDTH = 320;
+const EDGE = 8;
+
+const isOnScreen = (el) => {
+  if (!el) return false;
+  const r = el.getBoundingClientRect();
+  if (r.width <= 0 || r.height <= 0) return false;
+  // Off to the side (a closed drawer). Above or below is fine: it can be scrolled to.
+  if (r.right <= 0 || r.left >= window.innerWidth) return false;
+  const style = window.getComputedStyle(el);
+  return style.visibility !== 'hidden' && style.display !== 'none';
+};
+
+/**
+ * The first element matching the selector that a person can actually see, or
+ * null. (The menu is in the page twice, once for phones and once for
+ * computers; only one of them is showing.)
+ */
+export const findVisibleTarget = (selector) => {
+  if (!selector || typeof document === 'undefined') return null;
+  try {
+    return Array.from(document.querySelectorAll(selector)).find(isOnScreen) || null;
+  } catch {
+    return null; // a selector the browser cannot read
+  }
+};
+
+const clamp = (value, min, max) => Math.max(min, Math.min(value, Math.max(min, max)));
+
 /**
  * CoachMark — spotlight overlay that highlights a target element
  * with an attached tooltip/popover providing guidance.
+ *
+ * If the target is not on screen it draws nothing and calls `onMissing`, so
+ * the tour can move on or end. It never leaves a dark layer with no way out.
  *
  * @param {object}   props
  * @param {string}   props.target      - CSS selector for the element to highlight
@@ -20,6 +52,7 @@ import { Close, ArrowForward, ArrowBack, Check } from '@mui/icons-material';
  * @param {Function} props.onPrev      - Previous step callback
  * @param {Function} props.onSkip      - Skip all callback
  * @param {Function} props.onComplete  - Final step complete callback
+ * @param {Function} [props.onMissing] - Called when the target is not on screen
  * @param {boolean}  props.open        - Whether this coach mark is visible
  */
 const CoachMark = ({
@@ -33,73 +66,84 @@ const CoachMark = ({
   onPrev,
   onSkip,
   onComplete,
+  onMissing,
   open,
 }) => {
   const theme = useTheme();
   const [rect, setRect] = useState(null);
   const tooltipRef = useRef(null);
+  const scrolledRef = useRef(false);
+  const onMissingRef = useRef(onMissing);
+  onMissingRef.current = onMissing;
   const isLast = step === totalSteps;
   const isFirst = step === 1;
 
   // Measure the target element
   const measureTarget = useCallback(() => {
     if (!target || !open) return;
-    const el = document.querySelector(target);
-    if (el) {
-      const r = el.getBoundingClientRect();
-      setRect({
-        top: r.top + window.scrollY,
-        left: r.left + window.scrollX,
-        width: r.width,
-        height: r.height,
-        clientTop: r.top,
-        clientLeft: r.left,
-      });
-      // Scroll into view if needed
-      if (r.top < 0 || r.bottom > window.innerHeight) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
+    const el = findVisibleTarget(target);
+    if (!el) {
+      setRect(null);
+      if (onMissingRef.current) onMissingRef.current();
+      return;
+    }
+    const r = el.getBoundingClientRect();
+    setRect({
+      width: r.width,
+      height: r.height,
+      clientTop: r.top,
+      clientLeft: r.left,
+    });
+    // Bring it into view once. (Not on every scroll, or the page could not be scrolled.)
+    if (!scrolledRef.current && (r.top < 0 || r.top > window.innerHeight - 80)) {
+      scrolledRef.current = true;
+      if (el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   }, [target, open]);
 
   useEffect(() => {
     measureTarget();
     window.addEventListener('resize', measureTarget);
-    window.addEventListener('scroll', measureTarget);
+    // Capture: the page scrolls inside the layout, not the window.
+    window.addEventListener('scroll', measureTarget, true);
     return () => {
       window.removeEventListener('resize', measureTarget);
-      window.removeEventListener('scroll', measureTarget);
+      window.removeEventListener('scroll', measureTarget, true);
     };
   }, [measureTarget]);
 
   if (!open || !rect) return null;
 
-  // Calculate tooltip position
+  // Where the tooltip goes. It is always kept inside the window, whatever the
+  // size of the target, so its buttons can always be reached.
   const padding = 12;
-  const tooltipStyle = {};
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const width = Math.min(TOOLTIP_WIDTH, vw - 2 * EDGE);
+  const centredLeft = clamp(rect.clientLeft + rect.width / 2 - width / 2, EDGE, vw - width - EDGE);
+  const tooltipStyle = { width };
 
-  switch (placement) {
-    case 'bottom':
-      tooltipStyle.top = rect.clientTop + rect.height + padding;
-      tooltipStyle.left = rect.clientLeft + rect.width / 2;
-      tooltipStyle.transform = 'translateX(-50%)';
-      break;
+  let side = placement;
+  if (side === 'right' && rect.clientLeft + rect.width + padding + width > vw - EDGE) side = 'bottom';
+  if (side === 'left' && rect.clientLeft - padding - width < EDGE) side = 'bottom';
+
+  switch (side) {
     case 'top':
-      tooltipStyle.bottom = window.innerHeight - rect.clientTop + padding;
-      tooltipStyle.left = rect.clientLeft + rect.width / 2;
-      tooltipStyle.transform = 'translateX(-50%)';
+      tooltipStyle.bottom = clamp(vh - rect.clientTop + padding, EDGE, vh - 220);
+      tooltipStyle.left = centredLeft;
       break;
     case 'right':
-      tooltipStyle.top = rect.clientTop + rect.height / 2;
+      tooltipStyle.top = clamp(rect.clientTop + rect.height / 2 - 90, EDGE, vh - 240);
       tooltipStyle.left = rect.clientLeft + rect.width + padding;
-      tooltipStyle.transform = 'translateY(-50%)';
       break;
     case 'left':
-      tooltipStyle.top = rect.clientTop + rect.height / 2;
-      tooltipStyle.right = window.innerWidth - rect.clientLeft + padding;
-      tooltipStyle.transform = 'translateY(-50%)';
+      tooltipStyle.top = clamp(rect.clientTop + rect.height / 2 - 90, EDGE, vh - 240);
+      tooltipStyle.left = rect.clientLeft - padding - width;
       break;
+    case 'bottom':
     default:
+      tooltipStyle.top = clamp(rect.clientTop + rect.height + padding, EDGE, vh - 240);
+      tooltipStyle.left = centredLeft;
       break;
   }
 
@@ -168,8 +212,8 @@ const CoachMark = ({
             position: 'fixed',
             ...tooltipStyle,
             zIndex: theme.zIndex.modal + 2,
-            maxWidth: 340,
-            minWidth: 280,
+            maxHeight: `calc(100vh - ${2 * EDGE}px)`,
+            overflowY: 'auto',
             p: 2.5,
             borderRadius: 3,
             border: '1px solid',
@@ -184,7 +228,7 @@ const CoachMark = ({
               color="primary"
               sx={{ height: 22, fontSize: '0.688rem', fontWeight: 600 }}
             />
-            <IconButton size="small" onClick={onSkip} aria-label="Close" sx={{ mt: -0.5, mr: -0.5 }}>
+            <IconButton size="small" onClick={onSkip} aria-label="Close tour" sx={{ mt: -0.5, mr: -0.5 }}>
               <Close sx={{ fontSize: 16 }} />
             </IconButton>
           </Box>
@@ -216,7 +260,7 @@ const CoachMark = ({
           {/* Actions */}
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <Button size="small" onClick={onSkip} sx={{ color: 'text.secondary', fontSize: '0.75rem' }}>
-              Skip
+              Skip tour
             </Button>
             <Box sx={{ display: 'flex', gap: 1 }}>
               {!isFirst && (

@@ -1,12 +1,17 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
-import CoachMark from './CoachMark';
+import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
+import CoachMark, { findVisibleTarget } from './CoachMark';
 
 const STORAGE_KEY = 'propvantage_coach_marks';
+
+// How long to wait for a page to finish drawing before giving up on a target.
+const FIRST_LOOK_MS = 800;
+const LOOK_AGAIN_MS = 400;
+const GIVE_UP_MS = 4000;
 
 // Get completed flows from localStorage
 const getCompletedFlows = () => {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
   } catch {
     return {};
   }
@@ -18,12 +23,13 @@ const markFlowComplete = (flowId) => {
     const completed = getCompletedFlows();
     completed[flowId] = Date.now();
     localStorage.setItem(STORAGE_KEY, JSON.stringify(completed));
-  } catch { /* silent */ }
+  } catch { /* private browsing: the tour may simply show again */ }
 };
 
 // Context
 const CoachMarkContext = createContext({
   startFlow: () => {},
+  stopFlow: () => {},
   resetFlow: () => {},
   resetAll: () => {},
   isFlowComplete: () => false,
@@ -33,16 +39,36 @@ const CoachMarkContext = createContext({
 export const useCoachMark = () => useContext(CoachMarkContext);
 
 /**
- * CoachMarkProvider — wraps the app and manages coach mark flows.
+ * CoachMarkProvider — wraps the app and runs one tour at a time.
+ *
+ * A tour can never hold the screen:
+ *  - only steps whose target is on screen are shown; a tour with none does not start
+ *    (and is not marked as seen, so it can show another day);
+ *  - if a target goes away mid-tour, that step is passed over, and the tour ends
+ *    when nothing is left;
+ *  - Skip, the close button, a click outside and the Esc key all end it;
+ *  - stopFlow() ends it without a trace (the layout calls it when the page changes).
  *
  * Usage:
- *   const { startFlow, isFlowComplete } = useCoachMark();
- *   useEffect(() => { if (!isFlowComplete('dashboard')) startFlow('dashboard'); }, []);
+ *   const { startFlow, stopFlow } = useCoachMark();
+ *   useEffect(() => { startFlow('leads'); return stopFlow; }, []);
  */
 const CoachMarkProvider = ({ children, flows = {} }) => {
-  const [activeFlow, setActiveFlow] = useState(null);
+  // { id, steps } — steps are only the ones that were on screen when the tour began.
+  const [active, setActive] = useState(null);
   const [currentStep, setCurrentStep] = useState(0);
   const [completedFlows, setCompletedFlows] = useState(getCompletedFlows);
+  const timerRef = useRef(null);
+  const activeRef = useRef(null);
+  activeRef.current = active;
+  const directionRef = useRef(1);
+
+  const clearTimer = () => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = null;
+  };
+
+  useEffect(() => clearTimer, []);
 
   const isFlowComplete = useCallback(
     (flowId) => !!completedFlows[flowId],
@@ -52,86 +78,126 @@ const CoachMarkProvider = ({ children, flows = {} }) => {
   const startFlow = useCallback(
     (flowId, force = false) => {
       const flow = flows[flowId];
-      if (!flow || (!force && isFlowComplete(flowId))) return;
-      // Delay to ensure DOM is ready
-      setTimeout(() => {
-        setActiveFlow(flowId);
+      const steps = flow?.steps || [];
+      if (steps.length === 0 || (!force && isFlowComplete(flowId))) return;
+
+      clearTimer();
+      const startedAt = Date.now();
+      // Pages load in pieces. Look until every target is there, or time is up,
+      // then go with whichever targets are on screen.
+      const look = () => {
+        const onScreen = steps.filter((s) => findVisibleTarget(s.target));
+        const timeUp = Date.now() - startedAt >= GIVE_UP_MS;
+        if (onScreen.length < steps.length && !timeUp) {
+          timerRef.current = setTimeout(look, LOOK_AGAIN_MS);
+          return;
+        }
+        timerRef.current = null;
+        if (onScreen.length === 0) return;
+        directionRef.current = 1;
         setCurrentStep(0);
-      }, 800);
+        setActive({ id: flowId, steps: onScreen });
+      };
+      timerRef.current = setTimeout(look, FIRST_LOOK_MS);
     },
     [flows, isFlowComplete],
   );
 
-  const endFlow = useCallback(
-    (complete = true) => {
-      if (activeFlow && complete) {
-        markFlowComplete(activeFlow);
-        setCompletedFlows(getCompletedFlows());
-      }
-      setActiveFlow(null);
-      setCurrentStep(0);
-    },
-    [activeFlow],
-  );
-
-  const handleNext = useCallback(() => {
-    const flow = flows[activeFlow];
-    if (!flow) return;
-    if (currentStep < flow.steps.length - 1) {
-      setCurrentStep(prev => prev + 1);
+  // End the tour. `seen` records it so it does not start by itself again.
+  const endFlow = useCallback((seen) => {
+    clearTimer();
+    const current = activeRef.current;
+    if (current && seen) {
+      markFlowComplete(current.id);
+      setCompletedFlows(getCompletedFlows());
     }
-  }, [activeFlow, currentStep, flows]);
+    setActive(null);
+    setCurrentStep(0);
+  }, []);
 
-  const handlePrev = useCallback(() => {
-    if (currentStep > 0) {
-      setCurrentStep(prev => prev - 1);
-    }
-  }, [currentStep]);
-
+  const stopFlow = useCallback(() => endFlow(false), [endFlow]);
   const handleSkip = useCallback(() => endFlow(true), [endFlow]);
   const handleComplete = useCallback(() => endFlow(true), [endFlow]);
+
+  const total = active ? active.steps.length : 0;
+
+  const handleNext = useCallback(() => {
+    directionRef.current = 1;
+    if (currentStep < total - 1) setCurrentStep(currentStep + 1);
+    else endFlow(true);
+  }, [currentStep, total, endFlow]);
+
+  const handlePrev = useCallback(() => {
+    directionRef.current = -1;
+    if (currentStep > 0) setCurrentStep(currentStep - 1);
+  }, [currentStep]);
+
+  // The target of the step on show is no longer on screen: pass over it, in
+  // the direction the person was going; turn round at the start; end when
+  // nothing is left to show.
+  const handleMissing = useCallback(() => {
+    const current = activeRef.current;
+    if (!current) return;
+    const steps = current.steps.filter((_, i) => i !== currentStep);
+    if (steps.length === 0) {
+      endFlow(true);
+      return;
+    }
+    const back = directionRef.current < 0 && currentStep > 0;
+    setCurrentStep(Math.min(back ? currentStep - 1 : currentStep, steps.length - 1));
+    setActive({ ...current, steps });
+  }, [currentStep, endFlow]);
+
+  // Esc always closes the tour.
+  useEffect(() => {
+    if (!active) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') endFlow(true); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [active, endFlow]);
 
   const resetFlow = useCallback((flowId) => {
     const completed = getCompletedFlows();
     delete completed[flowId];
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(completed));
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(completed)); } catch { /* not remembered */ }
     setCompletedFlows({ ...completed });
   }, []);
 
   const resetAll = useCallback(() => {
-    localStorage.removeItem(STORAGE_KEY);
+    try { localStorage.removeItem(STORAGE_KEY); } catch { /* not remembered */ }
     setCompletedFlows({});
   }, []);
 
-  // Current step data
-  const flow = activeFlow ? flows[activeFlow] : null;
-  const stepData = flow?.steps?.[currentStep];
+  const stepData = active ? active.steps[currentStep] : null;
 
   return (
     <CoachMarkContext.Provider
       value={{
         startFlow,
+        stopFlow,
         resetFlow,
         resetAll,
         isFlowComplete,
-        isActive: !!activeFlow,
+        isActive: !!active,
       }}
     >
       {children}
 
       {stepData && (
         <CoachMark
+          key={`${active.id}:${stepData.target}`}
           open
           target={stepData.target}
           title={stepData.title}
           description={stepData.description}
           placement={stepData.placement || 'bottom'}
           step={currentStep + 1}
-          totalSteps={flow.steps.length}
+          totalSteps={total}
           onNext={handleNext}
           onPrev={handlePrev}
           onSkip={handleSkip}
           onComplete={handleComplete}
+          onMissing={handleMissing}
         />
       )}
     </CoachMarkContext.Provider>

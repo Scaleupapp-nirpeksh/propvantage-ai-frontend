@@ -14,6 +14,7 @@ import {
 } from '@mui/icons-material';
 import { searchAPI } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import { isSimpleMode } from '../../pages/today/simpleMode';
 
 // Static page list — kept as a secondary "Go to page" group (navigating to a
 // page by name is search, not an action). The static quick-ACTIONS list was
@@ -22,7 +23,11 @@ import { useAuth } from '../../context/AuthContext';
 // guards in App.js): a page is only listed for people who can open it. Pages
 // with no `access` are open to everyone who is signed in.
 const PAGES = [
-  { label: 'Dashboard', path: '/dashboard', icon: Dashboard, section: 'Pages' },
+  // Old look: the dashboard for the person's role. New look: the Today page takes its place.
+  { label: 'Dashboard', path: '/dashboard', icon: Dashboard, section: 'Pages', look: 'old' },
+  { label: 'Today', path: '/today', icon: Dashboard, section: 'Pages', look: 'new' },
+  { label: 'Ask', path: '/ask', icon: Search, section: 'Pages', look: 'new' },
+  { label: 'My dashboard', path: '/workspace?view=my', icon: Dashboard, section: 'Pages', look: 'new' },
   { label: 'All projects', path: '/projects', icon: Business, section: 'Pages', access: (c) => c.viewAllProjects() },
   { label: 'All leads', path: '/leads', icon: People, section: 'Pages', access: (c) => c.leadManagement() },
   { label: 'Lead pipeline', path: '/leads/pipeline', icon: TrendingUp, section: 'Pages', access: (c) => c.leadManagement() },
@@ -113,7 +118,10 @@ const CommandPalette = ({ open, onClose }) => {
 
   // Only the pages this person is allowed to open.
   const allowedPages = useMemo(
-    () => PAGES.filter((p) => !p.access || p.access(canAccess)),
+    () => {
+      const look = isSimpleMode() ? 'new' : 'old';
+      return PAGES.filter((p) => (!p.look || p.look === look) && (!p.access || p.access(canAccess)));
+    },
     [canAccess]
   );
 

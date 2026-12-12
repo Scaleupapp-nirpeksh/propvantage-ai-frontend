@@ -40,8 +40,6 @@ import {
   Add,
   Timeline,
   Analytics,
-  ArrowUpward,
-  ArrowDownward,
   LocationOn,
   Construction,
 } from '@mui/icons-material';
@@ -72,6 +70,15 @@ const formatCurrency = (amount) => {
   return `₹${amount.toLocaleString()}`;
 };
 
+const PROJECT_TYPE_LABELS = { apartment: 'Apartment', villa: 'Villa', plot: 'Plot', commercial: 'Commercial' };
+const projectTypeLabel = (type) => PROJECT_TYPE_LABELS[type] || type || 'Type not set';
+
+const NoProjects = () => (
+  <Typography variant="body2" color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>
+    No projects yet
+  </Typography>
+);
+
 const formatNumber = (num) => {
   if (!num && num !== 0) return '0';
   if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`;
@@ -84,8 +91,6 @@ const ExecutiveMetricCard = ({
   title,
   value,
   subtitle,
-  trend,
-  trendDirection,
   icon: Icon,
   color = 'primary',
   onClick,
@@ -94,13 +99,6 @@ const ExecutiveMetricCard = ({
 }) => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-
-  const getTrendColor = () => {
-    if (trendDirection === 'up') return theme.palette.success.main;
-    if (trendDirection === 'down') return theme.palette.error.main;
-    return theme.palette.warning.main;
-  };
-  const TrendIcon = trendDirection === 'up' ? ArrowUpward : ArrowDownward;
 
   return (
     <Zoom in={animate} timeout={300}>
@@ -127,14 +125,6 @@ const ExecutiveMetricCard = ({
             >
               {isLoading ? <CircularProgress size={20} /> : <Icon sx={{ fontSize: isMobile ? 20 : 24 }} />}
             </Avatar>
-            {trend && (
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                <TrendIcon sx={{ fontSize: 14, color: getTrendColor() }} />
-                <Typography variant="caption" sx={{ color: getTrendColor(), fontWeight: 600 }}>
-                  {trend}
-                </Typography>
-              </Box>
-            )}
           </Box>
 
           <Typography
@@ -178,13 +168,13 @@ const ProjectStatusChart = ({ projects, isLoading }) => {
   }
 
   const statusCounts = projects.reduce((acc, project) => {
-    const status = project.status || 'unknown';
+    const status = project.status || '';
     acc[status] = (acc[status] || 0) + 1;
     return acc;
   }, {});
 
   const chartData = Object.entries(statusCounts).map(([status, count]) => ({
-    name: getStatusConfig('project', status).label,
+    name: status ? getStatusConfig('project', status).label : 'Status not set',
     value: count,
     percentage: ((count / projects.length) * 100).toFixed(0),
   }));
@@ -198,7 +188,9 @@ const ProjectStatusChart = ({ projects, isLoading }) => {
           Projects by status
         </Typography>
 
-        <Box sx={{ width: '100%', minHeight: isMobile ? 200 : 240 }}>
+        {projects.length === 0 && <NoProjects />}
+
+        <Box sx={{ width: '100%', minHeight: isMobile ? 200 : 240, display: projects.length === 0 ? 'none' : 'block' }}>
           <ResponsiveContainer width="100%" height={isMobile ? 200 : 240}>
             <PieChart>
               <Pie
@@ -297,6 +289,8 @@ const ProjectPerformanceTable = ({ projects, isLoading, navigate }) => {
             </Button>
           </Box>
 
+          {projects.length === 0 && <NoProjects />}
+
           <Stack spacing={1.5}>
             {projects.map((project) => (
               <Card
@@ -339,7 +333,7 @@ const ProjectPerformanceTable = ({ projects, isLoading, navigate }) => {
                       <Typography variant="caption" color="text.secondary">
                         Type
                       </Typography>
-                      <Typography variant="body2">{project.type}</Typography>
+                      <Typography variant="body2">{projectTypeLabel(project.type)}</Typography>
                     </Box>
                   </Box>
                 </CardContent>
@@ -377,6 +371,13 @@ const ProjectPerformanceTable = ({ projects, isLoading, navigate }) => {
               </TableRow>
             </TableHead>
             <TableBody>
+              {projects.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={7} sx={{ border: 0 }}>
+                    <NoProjects />
+                  </TableCell>
+                </TableRow>
+              )}
               {projects.map((project) => (
                 <TableRow key={project._id} hover sx={{ '&:last-child td': { border: 0 } }}>
                   <TableCell>
@@ -385,7 +386,7 @@ const ProjectPerformanceTable = ({ projects, isLoading, navigate }) => {
                     </Typography>
                   </TableCell>
                   <TableCell>
-                    <Chip label={project.type} size="small" variant="outlined" />
+                    <Chip label={projectTypeLabel(project.type)} size="small" variant="outlined" />
                   </TableCell>
                   <TableCell>
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, whiteSpace: 'nowrap' }}>
@@ -442,7 +443,7 @@ const RevenueAnalyticsCard = ({ projects, isLoading }) => {
   }
 
   const revenueByType = projects.reduce((acc, project) => {
-    const type = project.type || 'Type not set';
+    const type = projectTypeLabel(project.type);
     if (!acc[type]) acc[type] = { type, revenue: 0, projects: 0 };
     acc[type].revenue += project.targetRevenue || 0;
     acc[type].projects += 1;
@@ -458,7 +459,9 @@ const RevenueAnalyticsCard = ({ projects, isLoading }) => {
           Target value by project type
         </Typography>
 
-        <Box sx={{ width: '100%', minHeight: isMobile ? 200 : 250 }}>
+        {projects.length === 0 && <NoProjects />}
+
+        <Box sx={{ width: '100%', minHeight: isMobile ? 200 : 250, display: projects.length === 0 ? 'none' : 'block' }}>
           <ResponsiveContainer width="100%" height={isMobile ? 200 : 250}>
             <BarChart data={chartData} margin={{ top: 5, right: 5, left: 5, bottom: isMobile ? 40 : 50 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} />
@@ -786,7 +789,7 @@ const BusinessHeadDashboard = () => {
             icon={Timeline}
             color="warning"
             isLoading={loading.kpis}
-            onClick={() => navigate('/analytics/projects')}
+            onClick={() => navigate('/projects')}
           />
         </Grid>
       </Grid>

@@ -34,6 +34,15 @@ const getScoreLabel = (score) => {
   return 'Cold';
 };
 
+const FOLLOW_UP_LABELS = {
+  call: 'Call',
+  email: 'Email',
+  meeting: 'Meeting',
+  site_visit: 'Site visit',
+  whatsapp: 'WhatsApp',
+  text: 'Text message',
+};
+
 // My Hot Leads Component
 const MyHotLeads = ({ leads, isLoading }) => {
   const navigate = useNavigate();
@@ -72,12 +81,14 @@ const MyHotLeads = ({ leads, isLoading }) => {
                         <Typography variant="body2" sx={{ fontWeight: 500 }} noWrap>
                           {lead.firstName} {lead.lastName}
                         </Typography>
-                        <Chip label={getScoreLabel(lead.score)} size="small" color={getScoreColor(lead.score)} sx={{ height: 18, fontSize: '0.625rem' }} />
+                        {typeof lead.score === 'number' && (
+                          <Chip label={getScoreLabel(lead.score)} size="small" color={getScoreColor(lead.score)} sx={{ height: 18, fontSize: '0.625rem' }} />
+                        )}
                       </Box>
                     }
                     secondary={
                       <Typography variant="caption" color="text.secondary" noWrap>
-                        {lead.project?.name} · Score {lead.score}
+                        {[lead.project?.name, typeof lead.score === 'number' ? `Score ${lead.score}` : null].filter(Boolean).join(' · ')}
                         {lead.followUpSchedule?.isOverdue && (
                           <Chip label={`${lead.followUpSchedule.overdueBy} days overdue`} size="small" color="error" sx={{ ml: 0.5, height: 16, fontSize: '0.6rem' }} />
                         )}
@@ -116,7 +127,7 @@ const TodaysActivities = ({ leads, isLoading }) => {
     .slice(0, 8)
     .map(lead => ({
       id: lead._id,
-      title: `${lead.followUpSchedule.followUpType}: ${lead.firstName} ${lead.lastName}`,
+      title: `${FOLLOW_UP_LABELS[lead.followUpSchedule.followUpType] || 'Follow-up'}: ${[lead.firstName, lead.lastName].filter(Boolean).join(' ')}`,
       type: lead.followUpSchedule.followUpType || 'call',
       time: lead.followUpSchedule.isOverdue
         ? `${lead.followUpSchedule.overdueBy} days overdue`
@@ -280,7 +291,7 @@ const SalesExecutiveDashboard = () => {
   const navigate = useNavigate();
 
   const [dashboardData, setDashboardData] = useState({
-    personalMetrics: { leadsAssigned: 0, leadsConverted: 0, monthlyTarget: 15, overdueFollowUps: 0 },
+    personalMetrics: { leadsAssigned: 0, leadsConverted: 0, overdueFollowUps: 0 },
     myLeads: [],
   });
   const [loading, setLoading] = useState({ metrics: true, leads: true });
@@ -292,7 +303,9 @@ const SalesExecutiveDashboard = () => {
       if (showRefreshing) setRefreshing(true);
       setError(null);
 
-      const [leadsResult] = await Promise.allSettled([leadAPI.getLeads()]);
+      // Without a limit the server returns only the first 10 leads, which made
+      // every count on this page wrong.
+      const [leadsResult] = await Promise.allSettled([leadAPI.getLeads({ limit: 1000 })]);
 
       let myLeads = [];
       if (leadsResult.status === 'fulfilled') {
@@ -318,7 +331,7 @@ const SalesExecutiveDashboard = () => {
       const overdue = myLeads.filter(l => l.followUpSchedule?.isOverdue).length;
 
       setDashboardData({
-        personalMetrics: { leadsAssigned: leadsThisMonth.length, leadsConverted: converted.length, monthlyTarget: 15, overdueFollowUps: overdue },
+        personalMetrics: { leadsAssigned: leadsThisMonth.length, leadsConverted: converted.length, overdueFollowUps: overdue },
         myLeads: myLeads.sort((a, b) => (b.score || 0) - (a.score || 0)),
       });
       setLoading({ metrics: false, leads: false });
@@ -378,7 +391,7 @@ const SalesExecutiveDashboard = () => {
             value={personalMetrics.leadsConverted}
             icon={GpsFixed} color="success"
             loading={loading.metrics}
-            onClick={() => navigate('/leads?status=booked')}
+            onClick={() => navigate('/leads?status=Booked')}
           />
         </Grid>
         <Grid item xs={6} sm={6} md={3}>
@@ -398,7 +411,7 @@ const SalesExecutiveDashboard = () => {
             subtitle="Call these first"
             icon={Warning} color="warning"
             loading={loading.metrics}
-            onClick={() => navigate('/leads?filter=overdue')}
+            onClick={() => navigate('/leads')}
           />
         </Grid>
       </Grid>

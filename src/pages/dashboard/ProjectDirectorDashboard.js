@@ -1,9 +1,8 @@
 // File: src/pages/dashboard/ProjectDirectorDashboard.js
-// Description: Comprehensive Project Director Dashboard with construction progress and project management
-// Version: 2.0 - Full implementation with all project management features
+// Description: Project Director Dashboard - project list, status split and shortcuts
 // Location: src/pages/dashboard/ProjectDirectorDashboard.js
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Box,
@@ -16,8 +15,6 @@ import {
   IconButton,
   Avatar,
   Chip,
-  LinearProgress,
-  Paper,
   Stack,
   Alert,
   CircularProgress,
@@ -32,7 +29,6 @@ import {
   TablePagination,
 } from '@mui/material';
 import {
-  Construction,
   Business,
   Timeline,
   Assessment,
@@ -40,8 +36,6 @@ import {
   Visibility,
   Domain,
   Apartment,
-  ArrowUpward,
-  ArrowDownward,
   LocationOn,
 } from '@mui/icons-material';
 import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, Legend } from 'recharts';
@@ -57,24 +51,9 @@ import { getStatusConfig } from '../../constants/statusConfig';
 
 const COLORS = ['#8884d8', '#82ca9d', '#ffc658', '#ff7300', '#8dd1e1', '#0088fe'];
 
-const formatCurrency = (amount) => {
-  if (typeof amount !== 'number' || isNaN(amount)) return '₹0';
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(amount);
-};
-
 const formatNumber = (num) => {
   if (typeof num !== 'number' || isNaN(num)) return '0';
   return new Intl.NumberFormat('en-IN').format(num);
-};
-
-const formatPercentage = (value) => {
-  if (typeof value !== 'number' || isNaN(value)) return '0%';
-  return `${value.toFixed(1)}%`;
 };
 
 const getStatusColor = (status) => {
@@ -85,11 +64,6 @@ const getStatusColor = (status) => {
     'under-construction': 'primary',
     'completed': 'success',
     'on-hold': 'error',
-    'not_started': 'default',
-    'foundation': 'info',
-    'structure': 'warning',
-    'finishing': 'primary',
-    'mep': 'primary',
   };
   return statusColors[status] || 'default';
 };
@@ -99,7 +73,7 @@ const getStatusColor = (status) => {
 // =============================================================================
 
 // Project KPI Card Component
-const ProjectKPICard = ({ title, value, subtitle, change, icon: Icon, color = 'primary', isLoading, onClick, progress }) => {
+const ProjectKPICard = ({ title, value, subtitle, icon: Icon, color = 'primary', isLoading, onClick }) => {
   if (isLoading) {
     return (
       <Card sx={{ cursor: onClick ? 'pointer' : 'default' }}>
@@ -141,35 +115,6 @@ const ProjectKPICard = ({ title, value, subtitle, change, icon: Icon, color = 'p
                 {subtitle}
               </Typography>
             )}
-            {change !== undefined && (
-              <Box sx={{ display: 'flex', alignItems: 'center', mt: 1 }}>
-                {change >= 0 ? (
-                  <ArrowUpward sx={{ fontSize: 16, color: 'success.main', mr: 0.5 }} />
-                ) : (
-                  <ArrowDownward sx={{ fontSize: 16, color: 'error.main', mr: 0.5 }} />
-                )}
-                <Typography
-                  variant="caption"
-                  color={change >= 0 ? 'success.main' : 'error.main'}
-                  sx={{ fontWeight: 600 }}
-                >
-                  {formatPercentage(Math.abs(change))}
-                </Typography>
-              </Box>
-            )}
-            {progress !== undefined && (
-              <Box sx={{ mt: 2 }}>
-                <LinearProgress 
-                  variant="determinate" 
-                  value={progress} 
-                  color={color}
-                  sx={{ height: 6, borderRadius: 3 }}
-                />
-                <Typography variant="caption" color="text.secondary" sx={{ mt: 0.5, display: 'block' }}>
-                  {formatPercentage(progress)} complete
-                </Typography>
-              </Box>
-            )}
           </Box>
           <Avatar sx={{ bgcolor: `${color}.main`, width: 56, height: 56 }}>
             <Icon fontSize="large" />
@@ -197,13 +142,13 @@ const ProjectStatusChart = ({ projects, isLoading }) => {
 
   // Process project data for chart
   const statusCounts = projects.reduce((acc, project) => {
-    const status = project.status || 'unknown';
+    const status = project.status || '';
     acc[status] = (acc[status] || 0) + 1;
     return acc;
   }, {});
 
   const chartData = Object.entries(statusCounts).map(([status, count]) => ({
-    name: getStatusConfig('project', status).label,
+    name: status ? getStatusConfig('project', status).label : 'Status not set',
     value: count,
     percentage: ((count / projects.length) * 100).toFixed(1)
   }));
@@ -215,6 +160,11 @@ const ProjectStatusChart = ({ projects, isLoading }) => {
         titleTypographyProps={{ variant: 'h6', fontWeight: 600 }}
       />
       <CardContent>
+        {projects.length === 0 ? (
+          <Typography variant="body2" color="text.secondary" sx={{ py: 4, textAlign: 'center' }}>
+            No projects yet
+          </Typography>
+        ) : (
         <ResponsiveContainer width="100%" height={300}>
           <RechartsPieChart>
             <Pie
@@ -235,6 +185,7 @@ const ProjectStatusChart = ({ projects, isLoading }) => {
             <Legend />
           </RechartsPieChart>
         </ResponsiveContainer>
+        )}
       </CardContent>
     </Card>
   );
@@ -288,19 +239,23 @@ const ProjectListTable = ({ projects, isLoading, navigate }) => {
               <TableRow>
                 <TableCell>Project</TableCell>
                 <TableCell>Status</TableCell>
-                <TableCell>Construction progress</TableCell>
-                <TableCell>Units booked</TableCell>
-                <TableCell>Booking value</TableCell>
+                <TableCell align="right">Units</TableCell>
                 <TableCell>Open</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
+              {projects.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={4} sx={{ border: 0 }}>
+                    <Typography variant="body2" color="text.secondary" sx={{ py: 3, textAlign: 'center' }}>
+                      No projects yet
+                    </Typography>
+                  </TableCell>
+                </TableRow>
+              )}
               {displayedProjects.map((project) => {
-                const progress = project.constructionProgress || 0;
-                const totalUnits = project.totalUnits || 0;
-                const soldUnits = project.soldUnits || 0;
-                const revenue = project.revenueAchieved || 0;
-                
+                const place = [project.location?.area, project.location?.city].filter(Boolean).join(', ');
+
                 return (
                   <TableRow key={project._id} hover>
                     <TableCell>
@@ -308,10 +263,12 @@ const ProjectListTable = ({ projects, isLoading, navigate }) => {
                         <Typography variant="body2" fontWeight={600}>
                           {project.name}
                         </Typography>
-                        <Typography variant="caption" color="text.secondary">
-                          <LocationOn sx={{ fontSize: 12, mr: 0.5 }} />
-                          {project.location}
-                        </Typography>
+                        {place && (
+                          <Typography variant="caption" color="text.secondary">
+                            <LocationOn sx={{ fontSize: 12, mr: 0.5 }} />
+                            {place}
+                          </Typography>
+                        )}
                       </Box>
                     </TableCell>
                     <TableCell>
@@ -321,29 +278,9 @@ const ProjectListTable = ({ projects, isLoading, navigate }) => {
                         color={getStatusColor(project.status)}
                       />
                     </TableCell>
-                    <TableCell>
-                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                        <LinearProgress 
-                          variant="determinate" 
-                          value={progress} 
-                          sx={{ flex: 1, height: 6, borderRadius: 3 }}
-                        />
-                        <Typography variant="caption">
-                          {formatPercentage(progress)}
-                        </Typography>
-                      </Box>
-                    </TableCell>
-                    <TableCell>
+                    <TableCell align="right">
                       <Typography variant="body2">
-                        {soldUnits}/{totalUnits}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        {totalUnits > 0 ? formatPercentage((soldUnits / totalUnits) * 100) : '0%'} booked
-                      </Typography>
-                    </TableCell>
-                    <TableCell>
-                      <Typography variant="body2" fontWeight={600}>
-                        {formatCurrency(revenue)}
+                        {formatNumber(project.totalUnits)}
                       </Typography>
                     </TableCell>
                     <TableCell>
@@ -439,27 +376,12 @@ const ProjectDirectorDashboard = () => {
 
   const [allProjects, setAllProjects] = useState([]);
 
-  // State management
   const [dashboardData, setDashboardData] = useState({
-    kpis: {
-      totalProjects: 0,
-      activeProjects: 0,
-      totalUnits: 0,
-      totalRevenue: 0,
-      averageProgress: 0,
-      completionRate: 0,
-    },
+    kpis: { totalProjects: 0, totalUnits: 0 },
     projects: [],
-    alerts: [],
-    milestones: [],
   });
 
-  const [loading, setLoading] = useState({
-    kpis: true,
-    projects: true,
-    alerts: true,
-    milestones: true,
-  });
+  const [loading, setLoading] = useState({ kpis: true, projects: true });
 
   const [error, setError] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -478,73 +400,13 @@ const ProjectDirectorDashboard = () => {
     }
   }, []);
 
-  // Fetch construction alerts from API
-  const fetchConstructionAlerts = useCallback(async () => {
-    try {
-      setLoading(prev => ({ ...prev, alerts: true }));
-      
-      // Replace with actual API call when available
-      // const alertsResponse = await alertsAPI.getConstructionAlerts();
-      // const alerts = alertsResponse.data?.data || alertsResponse.data || [];
-      
-      // For now, set empty array - replace with actual API integration
-      const alerts = [];
-
-      setDashboardData(prev => ({
-        ...prev,
-        alerts: alerts
-      }));
-
-    } catch (error) {
-      console.error('Error fetching construction alerts:', error);
-      setDashboardData(prev => ({
-        ...prev,
-        alerts: []
-      }));
-    } finally {
-      setLoading(prev => ({ ...prev, alerts: false }));
-    }
-  }, []);
-
-  // Fetch upcoming milestones from API
-  const fetchUpcomingMilestones = useCallback(async () => {
-    try {
-      setLoading(prev => ({ ...prev, milestones: true }));
-      
-      // Replace with actual API call when available
-      // const milestonesResponse = await projectAPI.getUpcomingMilestones();
-      // const milestones = milestonesResponse.data?.data || milestonesResponse.data || [];
-      
-      // For now, set empty array - replace with actual API integration
-      const milestones = [];
-
-      setDashboardData(prev => ({
-        ...prev,
-        milestones: milestones
-      }));
-
-    } catch (error) {
-      console.error('Error fetching upcoming milestones:', error);
-      setDashboardData(prev => ({
-        ...prev,
-        milestones: []
-      }));
-    } finally {
-      setLoading(prev => ({ ...prev, milestones: false }));
-    }
-  }, []);
-
   // Fetch all dashboard data
   const fetchDashboardData = useCallback(async (showRefreshing = false) => {
     try {
       if (showRefreshing) setRefreshing(true);
       setError(null);
       
-      await Promise.all([
-        fetchProjectData(),
-        fetchConstructionAlerts(),
-        fetchUpcomingMilestones()
-      ]);
+      await fetchProjectData();
 
     } catch (error) {
       console.error('Error fetching dashboard data:', error);
@@ -552,7 +414,7 @@ const ProjectDirectorDashboard = () => {
     } finally {
       if (showRefreshing) setRefreshing(false);
     }
-  }, [fetchProjectData, fetchConstructionAlerts, fetchUpcomingMilestones]);
+  }, [fetchProjectData]);
 
   // Initial data load
   useEffect(() => {
@@ -565,38 +427,17 @@ const ProjectDirectorDashboard = () => {
       ? allProjects.filter((p) => p._id === activeProjectId)
       : allProjects;
     const totalProjects = projects.length;
-    const activeProjects = projects.filter(p => p.status === 'active').length;
     const totalUnits = projects.reduce((sum, p) => sum + (p.totalUnits || 0), 0);
-    const totalRevenue = projects.reduce((sum, p) => sum + (p.revenueAchieved || 0), 0);
-    const projectsWithProgress = projects.filter(p => (p.constructionProgress || 0) > 0);
-    const averageProgress = projectsWithProgress.length > 0
-      ? projectsWithProgress.reduce((sum, p) => sum + (p.constructionProgress || 0), 0) / projectsWithProgress.length
-      : 0;
-    const completedProjects = projects.filter(p => p.status === 'completed').length;
-    const completionRate = totalProjects > 0 ? (completedProjects / totalProjects) * 100 : 0;
-    setDashboardData(prev => ({
-      ...prev,
-      kpis: { totalProjects, activeProjects, totalUnits, totalRevenue, averageProgress, completionRate },
+    setDashboardData({
+      kpis: { totalProjects, totalUnits },
       projects,
-    }));
+    });
   }, [allProjects, activeProjectId]);
 
   // Handle refresh
   const handleRefresh = () => {
     fetchDashboardData(true);
   };
-
-  // Calculate derived metrics
-  const derivedMetrics = useMemo(() => {
-    const { projects, milestones } = dashboardData;
-
-    return {
-      onTimeProjects: projects.filter(p => (p.constructionProgress || 0) >= 80).length,
-      delayedProjects: projects.filter(p => p.status === 'active' && (p.constructionProgress || 0) < 50).length,
-      upcomingMilestones: milestones.length,
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dashboardData.projects, dashboardData.milestones]);
 
   return (
     <Box>
@@ -658,29 +499,17 @@ const ProjectDirectorDashboard = () => {
 
       {/* Project KPIs */}
       <Grid container spacing={3} sx={{ mb: 4 }}>
-        <Grid item xs={12} sm={6} md={4}>
+        <Grid item xs={12} sm={6}>
           <ProjectKPICard
             title="Projects"
             value={dashboardData.kpis.totalProjects}
-            subtitle={`${dashboardData.kpis.activeProjects} active`}
             icon={Business}
             color="primary"
             isLoading={loading.kpis}
             onClick={() => navigate('/projects')}
           />
         </Grid>
-        <Grid item xs={12} sm={6} md={4}>
-          <ProjectKPICard
-            title="Construction progress"
-            value={formatPercentage(dashboardData.kpis.averageProgress)}
-            subtitle="Average of all projects"
-            progress={dashboardData.kpis.averageProgress}
-            icon={Construction}
-            color="warning"
-            isLoading={loading.kpis}
-          />
-        </Grid>
-        <Grid item xs={12} sm={6} md={4}>
+        <Grid item xs={12} sm={6}>
           <ProjectKPICard
             title="Total units"
             value={formatNumber(dashboardData.kpis.totalUnits)}
@@ -690,40 +519,6 @@ const ProjectDirectorDashboard = () => {
             isLoading={loading.kpis}
             onClick={() => navigate('/projects')}
           />
-        </Grid>
-      </Grid>
-
-      {/* Secondary KPIs */}
-      <Grid container spacing={3} sx={{ mb: 4 }}>
-        <Grid item xs={12} sm={6} md={4}>
-          <Paper sx={{ p: 2, textAlign: 'center' }}>
-            <Typography variant="h6" color="primary">
-              {dashboardData.kpis.activeProjects}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              Active projects
-            </Typography>
-          </Paper>
-        </Grid>
-        <Grid item xs={12} sm={6} md={4}>
-          <Paper sx={{ p: 2, textAlign: 'center' }}>
-            <Typography variant="h6" color="success.main">
-              {derivedMetrics.onTimeProjects}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              Projects over 80% complete
-            </Typography>
-          </Paper>
-        </Grid>
-        <Grid item xs={12} sm={6} md={4}>
-          <Paper sx={{ p: 2, textAlign: 'center' }}>
-            <Typography variant="h6" color="error.main">
-              {derivedMetrics.delayedProjects}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              Active projects under 50% complete
-            </Typography>
-          </Paper>
         </Grid>
       </Grid>
 

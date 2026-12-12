@@ -364,6 +364,13 @@ const ChannelPartnerRoute = ({ children }) => {
 // DashboardRouter removed — /dashboard now redirects to /workspace?view=standard.
 // Role-dashboard selection lives in src/pages/workspace/RoleDashboard.js.
 
+// The five old role dashboards belong to the old look only. In the new look
+// (see pages/today/simpleMode.js) the Today page replaces them, so every way
+// of reaching one of them goes to Today instead.
+// REMOVE WITH THE OLD LOOK: delete this guard, the five /dashboards/* routes
+// and the five lazy imports above, and point /dashboard straight at /today.
+const OldLookOnly = ({ children }) => (isSimpleMode() ? <Navigate to="/today" replace /> : children);
+
 // =============================================================================
 // PUBLIC ROUTE COMPONENT - UNCHANGED
 // =============================================================================
@@ -571,33 +578,35 @@ const AppRoutes = () => {
       {/* DASHBOARD ROUTE — redirect to workspace Standard mode */}
       {/* ========================================= */}
 
-      <Route path="/dashboard" element={<Navigate to="/workspace?view=standard" replace />} />
+      <Route path="/dashboard" element={
+        <OldLookOnly><Navigate to="/workspace?view=standard" replace /></OldLookOnly>
+      } />
 
-      {/* The 5 role dashboards — reachable directly (nav "Dashboards" group). */}
+      {/* The 5 role dashboards — old look only; in the new look they open Today. */}
       <Route path="/dashboards/business-head" element={
-        <ProtectedRoute><DashboardLayout>
+        <ProtectedRoute><OldLookOnly><DashboardLayout>
           <Suspense fallback={<LoadingFallback />}><BusinessHeadDashboard /></Suspense>
-        </DashboardLayout></ProtectedRoute>
+        </DashboardLayout></OldLookOnly></ProtectedRoute>
       } />
       <Route path="/dashboards/project-director" element={
-        <ProtectedRoute><DashboardLayout>
+        <ProtectedRoute><OldLookOnly><DashboardLayout>
           <Suspense fallback={<LoadingFallback />}><ProjectDirectorDashboard /></Suspense>
-        </DashboardLayout></ProtectedRoute>
+        </DashboardLayout></OldLookOnly></ProtectedRoute>
       } />
       <Route path="/dashboards/sales-manager" element={
-        <ProtectedRoute><DashboardLayout>
+        <ProtectedRoute><OldLookOnly><DashboardLayout>
           <Suspense fallback={<LoadingFallback />}><SalesManagerDashboard /></Suspense>
-        </DashboardLayout></ProtectedRoute>
+        </DashboardLayout></OldLookOnly></ProtectedRoute>
       } />
       <Route path="/dashboards/finance-head" element={
-        <ProtectedRoute><DashboardLayout>
+        <ProtectedRoute><OldLookOnly><DashboardLayout>
           <Suspense fallback={<LoadingFallback />}><FinanceHeadDashboard /></Suspense>
-        </DashboardLayout></ProtectedRoute>
+        </DashboardLayout></OldLookOnly></ProtectedRoute>
       } />
       <Route path="/dashboards/sales-executive" element={
-        <ProtectedRoute><DashboardLayout>
+        <ProtectedRoute><OldLookOnly><DashboardLayout>
           <Suspense fallback={<LoadingFallback />}><SalesExecutiveDashboard /></Suspense>
-        </DashboardLayout></ProtectedRoute>
+        </DashboardLayout></OldLookOnly></ProtectedRoute>
       } />
 
       {/* ========================================= */}

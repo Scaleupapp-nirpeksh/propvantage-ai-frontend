@@ -1,7 +1,7 @@
 // src/pages/workspace/WorkspacePage.test.js
 import React from 'react';
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import WorkspacePage from './WorkspacePage';
 
 // Mock the API module so no network calls fire.
@@ -55,5 +55,42 @@ describe('WorkspacePage', () => {
     // Empty-state heading + suggested-cards CTA.
     expect(screen.getByText('Build your view')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /add suggested cards/i })).toBeInTheDocument();
+  });
+
+  // The old role dashboard ("Standard") belongs to the old look only.
+  describe('old role dashboard', () => {
+    const open = (url) =>
+      render(
+        <MemoryRouter initialEntries={[url]}>
+          <Routes>
+            <Route path="/workspace" element={<WorkspacePage />} />
+            <Route path="/today" element={<div data-testid="today-page" />} />
+          </Routes>
+        </MemoryRouter>,
+      );
+
+    afterEach(() => localStorage.clear());
+
+    it('old look: Standard shows the role dashboard, and the switch to it is there', () => {
+      open('/workspace?view=standard');
+      expect(screen.getByTestId('role-dashboard')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Standard' })).toBeInTheDocument();
+    });
+
+    it('new look: a link to Standard opens Today instead', () => {
+      localStorage.setItem('pv.simpleMode', '1');
+      open('/workspace?view=standard');
+      expect(screen.getByTestId('today-page')).toBeInTheDocument();
+      expect(screen.queryByTestId('role-dashboard')).not.toBeInTheDocument();
+    });
+
+    it('new look: a remembered choice of Standard is ignored, and there is no switch to it', () => {
+      localStorage.setItem('pv.simpleMode', '1');
+      localStorage.setItem('pv.viewMode', 'standard');
+      open('/workspace');
+      expect(screen.queryByTestId('role-dashboard')).not.toBeInTheDocument();
+      expect(screen.getByText('Build your view')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Standard' })).not.toBeInTheDocument();
+    });
   });
 });

@@ -6,12 +6,17 @@
 // from the server catalog and go back to the server unchanged. A string this
 // file does not recognise is never added or removed by any helper here.
 
-/** Access levels, lowest to highest. 'custom' means the ticks match no level. */
+/**
+ * Access levels, lowest to highest.
+ * 'almost' means everything in the area except one to three permissions.
+ * 'custom' means the ticks match no level.
+ */
 export const LEVELS = {
   NONE: 'none',
   VIEW: 'view',
   CHANGE: 'change',
   FULL: 'full',
+  ALMOST: 'almost',
   CUSTOM: 'custom',
 };
 
@@ -20,6 +25,7 @@ export const LEVEL_LABELS = {
   view: 'Can view',
   change: 'Can view and change',
   full: 'Full control',
+  almost: 'Almost full control',
   custom: 'Custom',
 };
 
@@ -27,6 +33,12 @@ export const LEVEL_LABELS = {
  * Areas of work, in the order they are shown. Each area gathers one or more
  * server modules (the part of a permission before the colon).
  * `phrase` is how the area reads inside a sentence.
+ *
+ * The grouping follows how the built-in roles are really cut: units are given
+ * out separately from projects and towers, commission separately from the
+ * channel partner list, the assistant separately from chat, and company
+ * set-up separately from the team. Kept together, those areas matched no level
+ * for most built-in roles.
  */
 export const AREA_DEFINITIONS = [
   { id: 'leads', label: 'Leads', phrase: 'leads', modules: ['leads'] },
@@ -38,17 +50,19 @@ export const AREA_DEFINITIONS = [
     modules: ['payments', 'invoices', 'project_payments'],
   },
   {
-    id: 'inventory',
-    label: 'Projects and units',
-    phrase: 'projects and units',
-    modules: ['projects', 'towers', 'units', 'project_access'],
+    id: 'projects',
+    label: 'Projects and towers',
+    phrase: 'projects and towers',
+    modules: ['projects', 'towers', 'project_access'],
   },
+  { id: 'units', label: 'Units', phrase: 'units', modules: ['units'] },
   {
     id: 'channel_partners',
-    label: 'Channel partners and commission',
+    label: 'Channel partners',
     phrase: 'channel partners',
-    modules: ['channel_partners', 'commissions', 'commission_invoices'],
+    modules: ['channel_partners', 'commission_invoices'],
   },
+  { id: 'commission', label: 'Commission', phrase: 'commission', modules: ['commissions'] },
   { id: 'construction', label: 'Construction', phrase: 'construction', modules: ['construction', 'contractors'] },
   { id: 'documents', label: 'Documents', phrase: 'documents', modules: ['documents', 'files'] },
   {
@@ -58,52 +72,110 @@ export const AREA_DEFINITIONS = [
     modules: ['analytics', 'dashboard', 'reports', 'budgets', 'competitive_analysis'],
   },
   { id: 'tasks', label: 'Tasks and approvals', phrase: 'tasks and approvals', modules: ['tasks', 'approvals'] },
-  { id: 'chat', label: 'Chat and assistant', phrase: 'chat', modules: ['chat', 'ai'] },
+  { id: 'chat', label: 'Chat', phrase: 'chat', modules: ['chat'] },
+  { id: 'assistant', label: 'Assistant', phrase: 'the assistant', modules: ['ai'] },
+  { id: 'team', label: 'Team and roles', phrase: 'team and roles', modules: ['users', 'roles'] },
   {
-    id: 'settings',
-    label: 'Team and settings',
-    phrase: 'team and settings',
-    modules: ['users', 'roles', 'portfolio', 'data', 'voice', 'integrations', 'support'],
+    id: 'setup',
+    label: 'Company set-up',
+    phrase: 'company set-up',
+    modules: ['portfolio', 'data', 'voice', 'integrations', 'support'],
   },
 ];
 
 const OTHER_AREA = { id: 'other', label: 'Other', phrase: 'other areas', modules: [] };
 
 // ---------------------------------------------------------------------------
-// Which level a permission belongs to, read from the action after the colon.
-//   view   — looking only
-//   change — everyday adding and updating
-//   full   — deleting, cancelling, approving, money decisions, set-up
-// An action that is not listed counts as 'full', so a permission this file has
-// never seen is only handed out with "Full control".
+// Which level a permission belongs to.
+//   view   — the basic looking every person with access to the area has
+//   change — the everyday work in the area
+//   full   — everything else: deleting, cancelling, money decisions, set-up,
+//            and the area's own reports and analytics
+//
+// The table below is written against the permission sets the built-in roles
+// really have (Sales Executive, Sales Manager, Finance Manager and so on), so
+// those roles read as a level instead of "Custom". Two rules keep it honest:
+//   - a permission only ever moves UP a level compared with what its name
+//     says, never down, so a level never gives more than its label claims;
+//   - reading a role never rounds up: a role is shown at the highest level it
+//     holds completely, and whatever it has beyond that is listed.
+//
+// A permission that is not in the table is placed by its action word, and an
+// action this file has never seen counts as 'full'.
 // ---------------------------------------------------------------------------
 
+const tiers = (view, change) => {
+  const table = {};
+  view.forEach((p) => { table[p] = LEVELS.VIEW; });
+  change.forEach((p) => { table[p] = LEVELS.CHANGE; });
+  return table;
+};
+
+// Only 'view' and 'change' are listed. Every other permission of these
+// modules is 'full'.
+const PERMISSION_TIERS = tiers(
+  [
+    'leads:view',
+    'sales:view',
+    'payments:view', 'project_payments:view_templates', 'project_payments:calculate',
+    'projects:view', 'towers:view', 'project_access:view',
+    'units:view', 'units:statistics',
+    'channel_partners:view',
+    'commissions:view',
+    'construction:view', 'construction:timeline',
+    'documents:view', 'files:view',
+    'analytics:basic', 'analytics:advanced', 'analytics:budget_vs_actual',
+    'budgets:view', 'budgets:variance_view', 'budgets:dashboard',
+    'competitive_analysis:view',
+    'tasks:view', 'approvals:view',
+    'chat:view',
+    'users:view',
+  ],
+  [
+    'leads:create', 'leads:update', 'leads:scoring_view',
+    'sales:create', 'sales:update', 'sales:documents', 'pricing:cost_sheet',
+    'payments:create_plan', 'payments:update_plan', 'payments:record', 'payments:reports',
+    'project_payments:view_config',
+    'invoices:view', 'invoices:create', 'invoices:statistics', 'invoices:export',
+    'projects:update', 'towers:create', 'towers:update',
+    'units:create', 'units:update',
+    'channel_partners:attribute', 'channel_partners:create', 'channel_partners:update',
+    'commission_invoices:view',
+    'commissions:create',
+    'construction:create', 'construction:update', 'construction:progress',
+    'construction:quality_control', 'construction:issues', 'construction:upload_photos',
+    'contractors:view', 'contractors:create', 'contractors:update',
+    'contractors:documents', 'contractors:reviews',
+    'documents:upload', 'documents:update', 'documents:version_control', 'documents:share',
+    'files:upload',
+    'analytics:reports', 'dashboard:leadership', 'reports:view', 'reports:manage',
+    'competitive_analysis:ai_research', 'competitive_analysis:ai_recommendations',
+    'tasks:create', 'tasks:update', 'tasks:view_team', 'tasks:assign',
+    'approvals:approve', 'approvals:reject',
+    'chat:send', 'chat:create_group',
+    'users:update', 'users:invite', 'roles:view',
+  ],
+);
+
+// Modules the table above covers completely: anything else in them is 'full'.
+const TABLED_MODULES = new Set([
+  ...Object.keys(PERMISSION_TIERS).map((p) => p.split(':')[0]),
+  'ai', 'portfolio', 'data', 'voice', 'integrations', 'support',
+]);
+
+// For permissions of modules this file has never seen.
 const VIEW_ACTIONS = new Set([
   'view', 'view_team', 'view_all', 'view_config', 'view_templates',
-  'scoring_view', 'variance_view',
-  'analytics', 'statistics', 'reports', 'dashboard', 'timeline', 'pipeline',
-  'basic', 'advanced', 'predictive', 'budget_vs_actual', 'marketing_roi',
-  'leadership', 'insights', 'export', 'calculate', 'dynamic_pricing',
-  'ai_recommendations', 'copilot', 'conversation',
+  'analytics', 'statistics', 'reports', 'dashboard', 'timeline', 'export',
 ]);
 
-const CHANGE_ACTIONS = new Set([
-  'create', 'update', 'upload', 'record', 'record_payment', 'send', 'assign',
-  'progress', 'quality_control', 'issues', 'upload_photos', 'attribute',
-  'cost_sheet', 'create_plan', 'update_plan', 'create_group', 'reviews',
-  'share', 'version_control', 'hold', 'ai_research', 'invite', 'documents',
-]);
-
-// Cases where the action word alone gives the wrong answer.
-const TIER_OVERRIDES = {
-  'sales:documents': LEVELS.VIEW, // downloading booking documents
-  'roles:assign': LEVELS.FULL, // deciding who gets which role
-};
+const CHANGE_ACTIONS = new Set(['create', 'update', 'upload', 'record', 'send', 'share']);
 
 /** The lowest level that includes this permission: 'view', 'change' or 'full'. */
 export const tierOf = (permission) => {
-  if (TIER_OVERRIDES[permission]) return TIER_OVERRIDES[permission];
-  const action = String(permission || '').split(':')[1] || '';
+  if (PERMISSION_TIERS[permission]) return PERMISSION_TIERS[permission];
+  const [module, action = ''] = String(permission || '').split(':');
+  if (TABLED_MODULES.has(module)) return LEVELS.FULL;
   if (VIEW_ACTIONS.has(action)) return LEVELS.VIEW;
   if (CHANGE_ACTIONS.has(action)) return LEVELS.CHANGE;
   return LEVELS.FULL;
@@ -177,23 +249,52 @@ export const levelsForArea = (area) => {
   return levels;
 };
 
+// "Almost full control" is for a role missing at most this many permissions,
+// and never more than a quarter of the area.
+const ALMOST_FULL_MAX = 3;
+
 /**
  * Read the level of one area from the role's permissions.
- * @returns {{ level: string, count: number, total: number }}
+ *
+ * The level is never rounded up. A role is shown at the highest level it holds
+ * completely; what it holds beyond that level is returned in `extras`.
+ * When only a few permissions are missing, and naming them is shorter than
+ * naming the extras, the area reads 'almost' and `missing` lists them.
+ * For 'custom', `extras` is everything the role holds in the area.
+ * 'custom' is left for a role that does not even hold the whole view level.
+ *
+ * @returns {{ level: string, count: number, total: number, extras: string[], missing: string[] }}
  */
 export const areaLevel = (area, selectedPermissions = []) => {
   const selected = selectedPermissions instanceof Set ? selectedPermissions : new Set(selectedPermissions);
   const total = area.permissions.length;
-  const count = area.permissions.filter((p) => selected.has(p)).length;
-  if (count === 0) return { level: LEVELS.NONE, count, total };
-  if (count === total) return { level: LEVELS.FULL, count, total };
+  const held = area.permissions.filter((p) => selected.has(p));
+  const count = held.length;
+  const result = (level, extras = [], missing = []) => ({ level, count, total, extras, missing });
+  if (count === 0) return result(LEVELS.NONE);
+  if (count === total) return result(LEVELS.FULL);
 
-  const match = levelsForArea(area).find((level) => {
-    if (level === LEVELS.NONE || level === LEVELS.FULL) return false;
+  // Highest view/change level the role holds completely.
+  let floor = null;
+  let floorSet = new Set();
+  levelsForArea(area).forEach((level) => {
+    if (level === LEVELS.NONE || level === LEVELS.FULL) return;
     const wanted = permissionsForLevel(area, level);
-    return wanted.length === count && wanted.every((p) => selected.has(p));
+    if (wanted.every((p) => selected.has(p))) {
+      floor = level;
+      floorSet = new Set(wanted);
+    }
   });
-  return { level: match || LEVELS.CUSTOM, count, total };
+
+  const extras = held.filter((p) => !floorSet.has(p));
+  if (floor && extras.length === 0) return result(floor);
+
+  const missing = area.permissions.filter((p) => !selected.has(p));
+  const fewMissing = missing.length <= ALMOST_FULL_MAX && missing.length * 4 <= total;
+  if (fewMissing && (!floor || missing.length < extras.length)) {
+    return result(LEVELS.ALMOST, [], missing);
+  }
+  return result(floor || LEVELS.CUSTOM, extras);
 };
 
 /**
@@ -227,6 +328,43 @@ export const unknownPermissions = (areas = [], selectedPermissions = []) => {
 export const levelText = ({ level, count, total }) =>
   level === LEVELS.CUSTOM ? `${LEVEL_LABELS.custom} (${count} of ${total})` : LEVEL_LABELS[level];
 
+const lowerFirst = (text) => {
+  const t = String(text || '');
+  return t.charAt(0).toLowerCase() + t.slice(1);
+};
+
+const nameSome = (permissions, labelFor, max) => {
+  const names = permissions.map((p) => lowerFirst(labelFor(p)));
+  if (names.length <= max) return names.join(', ');
+  const shown = names.slice(0, max - 1);
+  return `${shown.join(', ')} and ${names.length - shown.length} more`;
+};
+
+/**
+ * The short line that goes with a level when the level alone is not the whole
+ * story. '' when the level says it all.
+ *   "Plus: assign leads to people, change many leads at once"
+ *   "Everything except: delete roles"
+ *   "Only: view budgets"
+ *
+ * @param {object} state - what areaLevel returned
+ * @param {(permission: string) => string} [labelFor] - plain words for a permission
+ * @param {number} [max=3] - name at most this many, then "and n more"
+ */
+export const levelNote = (state, labelFor = (p) => p, max = 3) => {
+  const { level, extras = [], missing = [] } = state || {};
+  if (level === LEVELS.ALMOST && missing.length > 0) {
+    return `Everything except: ${nameSome(missing, labelFor, max)}`;
+  }
+  if (level === LEVELS.CUSTOM) {
+    return extras.length > 0 && extras.length <= max ? `Only: ${nameSome(extras, labelFor, max)}` : '';
+  }
+  if ((level === LEVELS.VIEW || level === LEVELS.CHANGE) && extras.length > 0) {
+    return `Plus: ${nameSome(extras, labelFor, max)}`;
+  }
+  return '';
+};
+
 /** One entry per area with its level, for read-only screens. */
 export const describeAreas = (areas = [], selectedPermissions = []) => {
   const selected = new Set(selectedPermissions);
@@ -241,39 +379,43 @@ const joinWords = (words, last = 'and') => {
 
 /**
  * What the role can do, in words.
- * "Full control of leads. Can view and change bookings. Can view payments.
- *  Can view and change parts of documents. No access to construction."
+ * "Full control of leads. Almost full control of team and roles. Can view and
+ *  change bookings. Can view payments. A little more in bookings. Some access
+ *  to reports. No access to construction."
  *
- * An area whose ticks match no level is described by the most it can do,
- * with "parts of" so the sentence never claims more than the role has.
+ * Every area is named at the level it holds completely, so the sentence never
+ * claims more than the role has. "A little more in ..." names the areas where
+ * the role has something beyond that level. An area that matches no level
+ * reads "Some access to ...".
  *
  * @param {object} [options]
  * @param {boolean} [options.includeNone=true] - also list the areas with no access
  */
 export const summarizeAccess = (areas = [], selectedPermissions = [], { includeNone = true } = {}) => {
-  const selected = new Set(selectedPermissions);
   const rows = describeAreas(areas, selectedPermissions);
   if (rows.length === 0) return '';
   if (rows.every((r) => r.level === LEVELS.NONE)) return 'No access to anything yet.';
   if (rows.every((r) => r.level === LEVELS.FULL)) return 'Full control of everything.';
 
-  const changesSomething = (row) =>
-    row.area.permissions.some((p) => selected.has(p) && tierOf(p) !== LEVELS.VIEW);
   const phrases = (test) => rows.filter(test).map((r) => r.area.phrase);
 
   const full = phrases((r) => r.level === LEVELS.FULL);
+  const almost = phrases((r) => r.level === LEVELS.ALMOST);
   const change = phrases((r) => r.level === LEVELS.CHANGE);
   const view = phrases((r) => r.level === LEVELS.VIEW);
-  const changeParts = phrases((r) => r.level === LEVELS.CUSTOM && changesSomething(r));
-  const viewParts = phrases((r) => r.level === LEVELS.CUSTOM && !changesSomething(r));
+  const some = phrases((r) => r.level === LEVELS.CUSTOM);
+  const more = phrases(
+    (r) => (r.level === LEVELS.VIEW || r.level === LEVELS.CHANGE) && r.extras.length > 0,
+  );
   const none = phrases((r) => r.level === LEVELS.NONE);
 
   const parts = [];
   if (full.length) parts.push(`Full control of ${joinWords(full)}.`);
+  if (almost.length) parts.push(`Almost full control of ${joinWords(almost)}.`);
   if (change.length) parts.push(`Can view and change ${joinWords(change)}.`);
   if (view.length) parts.push(`Can view ${joinWords(view)}.`);
-  if (changeParts.length) parts.push(`Can view and change parts of ${joinWords(changeParts)}.`);
-  if (viewParts.length) parts.push(`Can view parts of ${joinWords(viewParts)}.`);
+  if (more.length) parts.push(`A little more in ${joinWords(more)}.`);
+  if (some.length) parts.push(`Some access to ${joinWords(some)}.`);
   if (includeNone && none.length) parts.push(`No access to ${joinWords(none, 'or')}.`);
   return parts.join(' ');
 };

@@ -93,7 +93,7 @@ import { useChat } from '../../context/ChatContext';
 import CommandPalette from '../navigation/CommandPalette';
 import NotificationBell from '../notifications/NotificationBell';
 import CopilotFAB from '../copilot/CopilotFAB';
-import { useCoachMark } from '../onboarding';
+import { useCoachMark, flowForPath } from '../onboarding';
 import ProjectSwitcher from './ProjectSwitcher';
 import { useProjectContext } from '../../context/ProjectContext';
 import { isSimpleMode } from '../../pages/today/simpleMode';
@@ -651,7 +651,7 @@ const DashboardLayout = ({ children }) => {
   const location = useLocation();
   const { user, canAccess, isOwner, checkPerm, roleRef, roleLevel, permissions } = useAuth();
   const { totalUnreadCount } = useChat();
-  const { startFlow, isFlowComplete } = useCoachMark();
+  const { startFlow, stopFlow, isFlowComplete } = useCoachMark();
   const { activeProjectId } = useProjectContext();
 
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -727,12 +727,14 @@ const DashboardLayout = ({ children }) => {
     return () => window.removeEventListener('keydown', handler);
   }, []);
 
-  // Auto-start dashboard coach marks for first-time users
+  // Show a page's short tour the first time a person opens it. Which tour
+  // belongs to which page, in each look, is decided in onboarding/flows.js.
+  // Leaving the page always ends a tour that is still open.
   useEffect(() => {
-    if (location.pathname === '/dashboard' && !isFlowComplete('dashboard')) {
-      startFlow('dashboard');
-    }
-  }, [location.pathname, isFlowComplete, startFlow]);
+    const flowId = flowForPath(location.pathname, isSimpleMode());
+    if (flowId && !isFlowComplete(flowId)) startFlow(flowId);
+    return stopFlow;
+  }, [location.pathname, isFlowComplete, startFlow, stopFlow]);
 
   const handleCollapse = () => {
     const next = !collapsed;
