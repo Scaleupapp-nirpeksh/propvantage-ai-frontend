@@ -9,14 +9,25 @@ import {
   Box, Card, CardContent, Typography, Grid, Stack, Chip, Skeleton, Alert, Button,
 } from '@mui/material';
 import { cpAnalyticsAPI } from '../../services/api';
-import { fmtMoneyIN, fmtPct, CONTEXT_LABEL } from '../../components/cp-portal/cpFormat';
+import { useAuth } from '../../context/AuthContext';
+import { fmtMoneyIN, fmtPct, CONTEXT_LABEL, useIsPhone } from '../../components/cp-portal/cpFormat';
+import { cpCan, CP_PERMS } from '../../components/cp-portal/cpAccess';
 
-const Stat = ({ label, value }) => (
+// Desktop: figures side by side. Phone: one figure per line, label on the
+// left and the number on the right, so nothing is squeezed.
+const Stat = ({ label, value, isPhone }) => (isPhone ? (
+  <Grid item xs={12}>
+    <Stack direction="row" justifyContent="space-between" alignItems="baseline" spacing={2}>
+      <Typography variant="body2" color="text.secondary">{label}</Typography>
+      <Typography variant="body1" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>{value}</Typography>
+    </Stack>
+  </Grid>
+) : (
   <Grid item xs={6} sm={3}>
     <Typography variant="caption" color="text.secondary">{label}</Typography>
     <Typography variant="body1" sx={{ fontWeight: 600 }}>{value}</Typography>
   </Grid>
-);
+));
 
 const compare = (delta) => {
   if (typeof delta !== 'number' || Math.round(Math.abs(delta) * 100) === 0) return { text: 'Same as your average', color: 'text.secondary' };
@@ -27,6 +38,8 @@ const compare = (delta) => {
 
 const DeveloperPerformanceDetailPage = () => {
   const navigate = useNavigate();
+  const isPhone = useIsPhone();
+  const canAdd = cpCan(useAuth())(CP_PERMS.PROSPECTS_MANAGE);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -46,8 +59,8 @@ const DeveloperPerformanceDetailPage = () => {
       <Box sx={{ mb: 2 }}>
         <Typography variant="h5" sx={{ fontWeight: 700 }}>Developer performance</Typography>
         <Typography variant="body2" color="text.secondary">
-          How your prospects are doing with each developer.
-          {!loading && developers.length > 0 && ` Across all developers, ${fmtPct(data?.overallConversion ?? 0)} of your prospects booked.`}
+          How your clients are doing with each developer.
+          {!loading && developers.length > 0 && ` Across all developers, ${fmtPct(data?.overallConversion ?? 0)} of your clients booked.`}
         </Typography>
       </Box>
 
@@ -62,9 +75,12 @@ const DeveloperPerformanceDetailPage = () => {
       ) : developers.length === 0 && !failed ? (
         <Card variant="outlined"><CardContent>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-            You have no prospects with any developer yet.
+            You have no clients with any developer yet.
           </Typography>
-          <Button variant="contained" onClick={() => navigate('/partner/prospects?new=1')}>Add prospect</Button>
+          {canAdd && (
+            <Button variant="contained" fullWidth={isPhone} size={isPhone ? 'large' : 'medium'}
+              onClick={() => navigate('/partner/prospects?new=1')}>Add client</Button>
+          )}
         </CardContent></Card>
       ) : (
         <Stack spacing={2}>
@@ -78,13 +94,13 @@ const DeveloperPerformanceDetailPage = () => {
                     <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{d.name || 'Developer'}</Typography>
                     <Chip size="small" variant="outlined" label={CONTEXT_LABEL[d.context] || 'Developer'} />
                   </Stack>
-                  <Grid container spacing={2}>
-                    <Stat label="Prospects" value={d.prospects ?? 0} />
-                    <Stat label="Booked" value={fmtPct(d.conversionRate)} />
-                    <Stat label="Commission paid" value={fmtMoneyIN(d.commissionRealised)} />
-                    {booked && <Stat label="Average days to booking" value={Math.round(d.avgTimeToBookingDays)} />}
+                  <Grid container spacing={isPhone ? 1 : 2}>
+                    <Stat isPhone={isPhone} label="Clients" value={d.prospects ?? 0} />
+                    <Stat isPhone={isPhone} label="Share of clients booked" value={fmtPct(d.conversionRate)} />
+                    <Stat isPhone={isPhone} label="Commission paid" value={fmtMoneyIN(d.commissionRealised)} />
+                    {booked && <Stat isPhone={isPhone} label="Average days to booking" value={Math.round(d.avgTimeToBookingDays)} />}
                     {d.context === 'platform' && typeof d.leadAcceptanceRate === 'number' && (
-                      <Stat label="Registered leads booked" value={fmtPct(d.leadAcceptanceRate)} />
+                      <Stat isPhone={isPhone} label="Registered leads booked" value={fmtPct(d.leadAcceptanceRate)} />
                     )}
                   </Grid>
                   {developers.length > 1 && (

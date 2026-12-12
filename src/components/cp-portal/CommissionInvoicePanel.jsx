@@ -9,6 +9,10 @@
 //   • one open invoice (draft / submitted / approved) per booking
 //   • only a draft or rejected invoice can be edited; only a draft can be sent
 //   • a draft or submitted invoice can be cancelled
+//   • the developer can pay an invoice in parts; each payment comes with its
+//     date, mode and reference, and the invoice says what is still to come
+//   • the invoice carries the developer's own figure for this commission and
+//     one sentence on how it was worked out (commissionRecord.rateUsed.label)
 
 import React, { useEffect, useState, useCallback } from 'react';
 import {
@@ -18,10 +22,13 @@ import {
 import { Add, ExpandMore, ExpandLess } from '@mui/icons-material';
 import { useSnackbar } from 'notistack';
 import { cpCommissionInvoicesAPI } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 import { serverReason } from '../../utils/plainError';
 import {
-  fmtMoney, fmtDate, INVOICE_STATUS_LABEL, INVOICE_STATUS_COLOR, INVOICE_STATUS_HINT, useIsPhone,
+  fmtMoney, fmtDate, INVOICE_STATUS_HINT, METHOD_LABEL, useIsPhone,
+  invoiceMoney, invoiceChip, partPaidLine,
 } from './cpFormat';
+import { cpCan, CP_PERMS } from './cpAccess';
 
 const EMPTY_PARTY = {
   legalName: '', gstin: '', pan: '',
@@ -34,6 +41,8 @@ const round2 = (n) => Math.round(n * 100) / 100;
 const CommissionInvoicePanel = ({ prospect, onChanged }) => {
   const { enqueueSnackbar } = useSnackbar();
   const isPhone = useIsPhone();
+  // Raising, editing, sending and cancelling need cp_commission_invoices:manage.
+  const canManage = cpCan(useAuth())(CP_PERMS.INVOICES_MANAGE);
   const [invoices, setInvoices] = useState(null);
   const [loading, setLoading] = useState(true);
   const [openForm, setOpenForm] = useState(false);
@@ -193,9 +202,9 @@ const CommissionInvoicePanel = ({ prospect, onChanged }) => {
   const openInvoice = (invoices || []).find((i) => ['draft', 'submitted', 'approved', 'rejected'].includes(i.status));
 
   const whyNot = !isPlatform
-    ? 'Commission invoices are for developers on PropVantage. For an off-platform developer, record the payments you receive under Payments received.'
+    ? 'Commission invoices are for developers on PropVantage. For a developer who is not on PropVantage, record the payments you receive under Payments received.'
     : !isRegistered
-      ? 'Register this prospect with the developer first. You can raise the invoice after the developer books a unit.'
+      ? 'Register this client with the developer first. You can raise the invoice after the developer books a unit.'
       : 'You can raise the invoice after the developer books a unit for this customer.';
 
   return (
@@ -205,7 +214,7 @@ const CommissionInvoicePanel = ({ prospect, onChanged }) => {
           <Typography variant="subtitle1" sx={{ fontWeight: 700, flexGrow: 1 }}>
             Commission invoice
           </Typography>
-          {canRaise && !openInvoice && !loading && (
+          {canManage && canRaise && !openInvoice && !loading && (
             <Button size="small" variant="contained" startIcon={<Add />} onClick={openCreate}>
               Raise invoice
             </Button>
@@ -221,27 +230,38 @@ const CommissionInvoicePanel = ({ prospect, onChanged }) => {
         ) : (invoices || []).length === 0 ? (
           canRaise && (
             <Typography variant="body2" color="text.secondary">
-              No invoice yet. Raise one to claim your commission from the developer.
+              {canManage
+                ? 'No invoice yet. Raise one to claim your commission from the developer.'
+                : 'No invoice has been raised yet.'}
             </Typography>
           )
         ) : (
           <Stack spacing={1.5} divider={<Divider flexItem />}>
             {invoices.map((inv) => {
               const working = rowBusy === inv._id;
+              const money = invoiceMoney(inv);
+              const chip = invoiceChip(inv);
+              const payments = Array.isArray(inv.payments) ? inv.payments : [];
+              const record = inv.commissionRecord && typeof inv.commissionRecord === 'object' ? inv.commissionRecord : null;
+              const rateSentence = record?.rateUsed?.label || '';
               return (
                 <Box key={inv._id}>
                   <Stack direction="row" alignItems="center" spacing={1} flexWrap="wrap" useFlexGap>
                     <Typography variant="body1" sx={{ fontWeight: 600 }}>
                       {inv.invoiceNumber || 'Draft invoice'}
                     </Typography>
-                    <Chip size="small" label={INVOICE_STATUS_LABEL[inv.status] || 'Not set'}
-                      color={INVOICE_STATUS_COLOR[inv.status] || 'default'} />
+                    <Chip size="small" label={chip.label} color={chip.color} />
                   </Stack>
                   <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-                    {INVOICE_STATUS_HINT[inv.status] || ''}
+                    {money.partlyPaid
+                      ? 'Approved. The developer has paid part of it.'
+                      : (INVOICE_STATUS_HINT[inv.status] || '')}
                     {inv.status === 'submitted' && inv.submittedAt ? ` Sent on ${fmtDate(inv.submittedAt)}.` : ''}
                     {inv.status === 'paid' && inv.paidAt ? ` Paid on ${fmtDate(inv.paidAt)}.` : ''}
                   </Typography>
+                  {money.partlyPaid && (
+                    <Alert severity="warning" icon={false} sx={{ mt: 1 }}>{partPaidLine(inv)}</Alert>
+                  )}
                   {inv.status === 'rejected' && inv.decisionNote && (
                     <Alert severity="error" sx={{ mt: 1 }}>Developer’s reason: {inv.decisionNote}</Alert>
                   )}
@@ -263,12 +283,50 @@ const CommissionInvoicePanel = ({ prospect, onChanged }) => {
                       <Typography variant="body2" sx={{ fontWeight: 700 }}>{fmtMoney(inv.netPayable, inv.currency)}</Typography>
                     </Grid>
                   </Grid>
-                  {inv.status === 'paid' && inv.paymentReference && (
+                  {(rateSentence || record) && (
+                    <Box sx={{ mt: 1.5 }}>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                        How this commission is worked out
+                      </Typography>
+                      {rateSentence && <Typography variant="body2">{rateSentence}</Typography>}
+                      {record && Number(record.grossAmount) > 0 && (
+                        <Typography variant="body2" color="text.secondary">
+                          Developer’s figure: {fmtMoney(record.grossAmount, inv.currency)}
+                          {Number(record.sharePct) > 0 && Number(record.sharePct) < 100 ? ` (your ${record.sharePct}% share of this booking)` : ''}
+                          {Number(record.tdsAmount) > 0 ? `, less TDS ${fmtMoney(record.tdsAmount, inv.currency)} = ${fmtMoney(record.netAmount, inv.currency)}` : ''}
+                          .
+                        </Typography>
+                      )}
+                    </Box>
+                  )}
+                  {payments.length > 0 ? (
+                    <Box sx={{ mt: 1.5 }}>
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                        Payments from the developer
+                      </Typography>
+                      <Stack spacing={0.5} sx={{ mt: 0.5 }}>
+                        {payments.map((pay, i) => (
+                          <Box key={i} sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                              {fmtMoney(pay.amount, inv.currency)}
+                            </Typography>
+                            <Typography variant="body2" color="text.secondary">
+                              {[
+                                pay.paidAt && fmtDate(pay.paidAt),
+                                METHOD_LABEL[pay.method],
+                                pay.reference && `Ref. ${pay.reference}`,
+                              ].filter(Boolean).join(' · ')}
+                            </Typography>
+                          </Box>
+                        ))}
+                      </Stack>
+                    </Box>
+                  ) : inv.status === 'paid' && inv.paymentReference && (
                     <Typography variant="caption" color="success.main" sx={{ display: 'block', mt: 0.5 }}>
                       Payment reference: {inv.paymentReference}
                     </Typography>
                   )}
-                  {['draft', 'rejected', 'submitted'].includes(inv.status) && (
+                  {canManage && ['draft', 'rejected', 'submitted'].includes(inv.status) && (
                     <Stack direction="row" spacing={1} sx={{ mt: 1 }} flexWrap="wrap" useFlexGap>
                       {inv.status === 'draft' && (
                         <Button size="small" variant="contained" disabled={working} onClick={() => send(inv)}>
@@ -278,7 +336,7 @@ const CommissionInvoicePanel = ({ prospect, onChanged }) => {
                       {(inv.status === 'draft' || inv.status === 'rejected') && (
                         <Button size="small" variant={inv.status === 'rejected' ? 'contained' : 'outlined'}
                           disabled={working} onClick={() => openEdit(inv)}>
-                          {inv.status === 'rejected' ? 'Correct and resend' : 'Edit'}
+                          {inv.status === 'rejected' ? 'Correct and resend' : 'Edit invoice'}
                         </Button>
                       )}
                       {(inv.status === 'draft' || inv.status === 'submitted') && (

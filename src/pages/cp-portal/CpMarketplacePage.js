@@ -1,3 +1,12 @@
+// File: src/pages/cp-portal/CpMarketplacePage.js
+// /partner/marketplace — developers on PropVantage and their projects.
+//
+// What a project shows depends on what the server sends (utils/cpProjectAccess.js):
+//   • a developer you have an active partnership with (access 'partner'): the
+//     projects opened to your firm, with available units per configuration
+//   • any other developer (access 'summary'): name, area, configurations and
+//     price range only — no availability — and the way to apply for a partnership
+
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Box, Typography, Card, CardContent, CardActionArea, Grid, Avatar, Chip, Alert,
@@ -6,8 +15,10 @@ import {
 } from '@mui/material';
 import { Search } from '@mui/icons-material';
 import { marketplaceAPI, partnershipAPI, portfolioAPI } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 import { serverReason } from '../../utils/plainError';
-import { useIsPhone } from '../../components/cp-portal/cpFormat';
+import { useIsPhone, fmtMoneyIN, fmtDate } from '../../components/cp-portal/cpFormat';
+import { cpCan, CP_PERMS } from '../../components/cp-portal/cpAccess';
 
 // The project type and status values the server stores (models/projectModel.js).
 const PROJECT_TYPE_OPTIONS = ['apartment', 'villa', 'plot', 'commercial'];
@@ -21,7 +32,28 @@ const PROJECT_WORDS = {
 };
 const projectWord = (v) => PROJECT_WORDS[v] || v;
 
-const fmt = (n) => (n == null ? '—' : `₹${(Number(n) / 10000000).toFixed(2)} Cr`);
+// "₹1.20 Cr – ₹2.40 Cr", or one figure when both ends are the same. Empty when
+// the server sent no usable price.
+const priceText = (range) => {
+  const min = Number(range?.min);
+  const max = Number(range?.max);
+  const hasMin = range?.min != null && Number.isFinite(min) && min > 0;
+  const hasMax = range?.max != null && Number.isFinite(max) && max > 0;
+  if (hasMin && hasMax) return min === max ? fmtMoneyIN(min) : `${fmtMoneyIN(min)} – ${fmtMoneyIN(max)}`;
+  if (hasMin) return `From ${fmtMoneyIN(min)}`;
+  if (hasMax) return `Up to ${fmtMoneyIN(max)}`;
+  return '';
+};
+const sizeText = (range) => {
+  const min = Number(range?.min);
+  const max = Number(range?.max);
+  if (!(min > 0) && !(max > 0)) return '';
+  if (min > 0 && max > 0) {
+    return min === max ? `${Math.round(min).toLocaleString('en-IN')} sq ft`
+      : `${Math.round(min).toLocaleString('en-IN')} – ${Math.round(max).toLocaleString('en-IN')} sq ft`;
+  }
+  return `${Math.round(min > 0 ? min : max).toLocaleString('en-IN')} sq ft`;
+};
 
 const STATUS_CHIP = {
   none: { label: 'Not connected', color: 'default' },
@@ -39,6 +71,8 @@ const StatusBadge = ({ status }) => {
 
 const CpMarketplacePage = () => {
   const isPhone = useIsPhone();
+  // Applying for a partnership needs cp_partnerships:manage (owners and managers).
+  const canApply = cpCan(useAuth())(CP_PERMS.PARTNERSHIPS_MANAGE);
   const [filters, setFilters] = useState({
     q: '', city: '', projectType: '', projectStatus: '', priceMin: '', priceMax: '',
   });
@@ -72,7 +106,7 @@ const CpMarketplacePage = () => {
         const d = res.data?.data || {};
         setData({ developers: d.developers || [], total: d.total || 0 });
       })
-      .catch(() => setError('We could not show the developers. Check your internet and try again.'))
+      .catch((err) => setError(serverReason(err, 'We could not show the developers. Check your internet and try again.')))
       .finally(() => setLoading(false));
   }, [filters, page]);
 
@@ -91,7 +125,7 @@ const CpMarketplacePage = () => {
     setApplyOk('');
     portfolioAPI.getPortfolio(dev.organizationId)
       .then((res) => setPortfolio(res.data?.data || null))
-      .catch(() => setPortfolioError('We could not show this developer’s projects. Try again.'))
+      .catch((err) => setPortfolioError(serverReason(err, 'We could not show this developer’s projects. Try again.')))
       .finally(() => setPortfolioLoading(false));
   };
 
@@ -273,39 +307,120 @@ const CpMarketplacePage = () => {
                   </Box>
                   <Divider sx={{ mb: 2 }} />
                   <Typography variant="subtitle2" sx={{ mb: 1 }}>Projects</Typography>
+                  {portfolio.access === 'summary' && (
+                    <Alert severity="info" sx={{ mb: 2 }}>
+                      Partner with this developer to see availability.
+                      {selected.partnershipStatus === 'pending' && ' Your application is with the developer.'}
+                      {selected.partnershipStatus === 'none' && !canApply
+                        && ' Ask your firm’s owner or manager to apply for a partnership.'}
+                    </Alert>
+                  )}
                   {(portfolio.projects || []).length === 0 ? (
-                    <Alert severity="info">This developer has not published any projects yet.</Alert>
+                    <Alert severity="info">
+                      {portfolio.access === 'partner'
+                        ? 'No projects are open to you with this developer yet.'
+                        : 'This developer has not published any projects yet.'}
+                    </Alert>
                   ) : (
                     <Grid container spacing={2}>
-                      {portfolio.projects.map((p) => (
-                        <Grid item xs={12} sm={6} key={p.id}>
-                          <Card variant="outlined" sx={{ height: '100%' }}>
-                            {p.coverImageUrl ? (
-                              <Box component="img" src={p.coverImageUrl} alt={p.name}
-                                sx={{ width: '100%', height: 140, objectFit: 'cover' }}
-                                onError={(e) => { e.target.style.display = 'none'; }} />
-                            ) : null}
-                            <CardContent>
-                              <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>{p.name}</Typography>
-                              <Box sx={{ display: 'flex', gap: 0.5, my: 1, flexWrap: 'wrap' }}>
-                                {p.type && <Chip size="small" label={projectWord(p.type)} />}
-                                {p.status && <Chip size="small" label={projectWord(p.status)} />}
-                              </Box>
-                              <Typography variant="body2" color="text.secondary">
-                                {[p.location?.area, p.location?.city].filter(Boolean).join(', ')}
-                              </Typography>
-                              {p.description && (
-                                <Typography variant="body2" sx={{ mt: 1 }}>{p.description}</Typography>
-                              )}
-                              {p.priceRange && (
-                                <Typography variant="body2" sx={{ mt: 1 }}>
-                                  Price range: {fmt(p.priceRange.min)} – {fmt(p.priceRange.max)}
+                      {portfolio.projects.map((p) => {
+                        const summaryOnly = portfolio.access === 'summary';
+                        // Partner view: one row per configuration with available units.
+                        const configs = Array.isArray(p.configurationSummary) ? p.configurationSummary : [];
+                        // Summary view: configuration names only.
+                        const configNames = Array.isArray(p.configurations) ? p.configurations : [];
+                        const price = priceText(p.priceRange);
+                        const amenities = Array.isArray(p.amenities) ? p.amenities.filter(Boolean) : [];
+                        return (
+                          <Grid item xs={12} sm={summaryOnly ? 6 : 12} md={6} key={p.id}>
+                            <Card variant="outlined" sx={{ height: '100%' }}>
+                              {p.coverImageUrl ? (
+                                <Box component="img" src={p.coverImageUrl} alt={p.name}
+                                  sx={{ width: '100%', height: 140, objectFit: 'cover' }}
+                                  onError={(e) => { e.target.style.display = 'none'; }} />
+                              ) : null}
+                              <CardContent>
+                                <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>{p.name}</Typography>
+                                <Box sx={{ display: 'flex', gap: 0.5, my: 1, flexWrap: 'wrap' }}>
+                                  {p.type && <Chip size="small" label={projectWord(p.type)} />}
+                                  {p.status && <Chip size="small" label={projectWord(p.status)} />}
+                                </Box>
+                                <Typography variant="body2" color="text.secondary">
+                                  {[p.location?.area, p.location?.city].filter(Boolean).join(', ')}
                                 </Typography>
-                              )}
-                            </CardContent>
-                          </Card>
-                        </Grid>
-                      ))}
+                                {p.description && (
+                                  <Typography variant="body2" sx={{ mt: 1 }}>{p.description}</Typography>
+                                )}
+                                {price && (
+                                  <Typography variant="body2" sx={{ mt: 1 }}>
+                                    Price range: <strong>{price}</strong>
+                                  </Typography>
+                                )}
+
+                                {summaryOnly && configNames.length > 0 && (
+                                  <Box sx={{ mt: 1 }}>
+                                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                                      Configurations
+                                    </Typography>
+                                    <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap', mt: 0.5 }}>
+                                      {configNames.map((c) => <Chip key={c} size="small" variant="outlined" label={c} />)}
+                                    </Box>
+                                  </Box>
+                                )}
+
+                                {!summaryOnly && Array.isArray(p.configurationSummary) && (
+                                  <Box sx={{ mt: 1.5 }}>
+                                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                                      Available units now
+                                    </Typography>
+                                    {configs.length === 0 ? (
+                                      <Typography variant="body2">No units are available right now.</Typography>
+                                    ) : (
+                                      <Box sx={{ mt: 0.5 }}>
+                                        {configs.map((c) => (
+                                          <Box key={c.type} sx={{ py: 0.75, borderTop: 1, borderColor: 'divider' }}>
+                                            <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1 }}>
+                                              <Typography variant="body2" sx={{ fontWeight: 600 }}>{c.type}</Typography>
+                                              <Typography variant="body2" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                                                {c.availableCount} available
+                                              </Typography>
+                                            </Box>
+                                            <Typography variant="caption" color="text.secondary">
+                                              {[sizeText(c.sizeRange), priceText(c.priceRange)].filter(Boolean).join(' · ')}
+                                            </Typography>
+                                          </Box>
+                                        ))}
+                                      </Box>
+                                    )}
+                                  </Box>
+                                )}
+
+                                {!summaryOnly && (p.reraNumber || p.expectedCompletionDate || p.totalUnits > 0) && (
+                                  <Box sx={{ mt: 1.5 }}>
+                                    {p.reraNumber && (
+                                      <Typography variant="body2">RERA number: {p.reraNumber}</Typography>
+                                    )}
+                                    {p.expectedCompletionDate && (
+                                      <Typography variant="body2">Expected completion: {fmtDate(p.expectedCompletionDate)}</Typography>
+                                    )}
+                                    {p.totalUnits > 0 && (
+                                      <Typography variant="body2">Total units in the project: {p.totalUnits}</Typography>
+                                    )}
+                                  </Box>
+                                )}
+                                {!summaryOnly && amenities.length > 0 && (
+                                  <Box sx={{ mt: 1.5 }}>
+                                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                                      Amenities
+                                    </Typography>
+                                    <Typography variant="body2">{amenities.join(', ')}</Typography>
+                                  </Box>
+                                )}
+                              </CardContent>
+                            </Card>
+                          </Grid>
+                        );
+                      })}
                     </Grid>
                   )}
                 </Box>
@@ -318,7 +433,7 @@ const CpMarketplacePage = () => {
                 <StatusBadge status={selected.partnershipStatus} />
               </Box>
               <Button onClick={closeDetail}>Close</Button>
-              {selected.partnershipStatus === 'none' && (
+              {selected.partnershipStatus === 'none' && canApply && (
                 <Button variant="contained" onClick={openApply}>Apply for partnership</Button>
               )}
             </DialogActions>
@@ -327,7 +442,7 @@ const CpMarketplacePage = () => {
       </Dialog>
 
       {/* Apply dialog */}
-      <Dialog open={applyOpen} onClose={() => !applying && setApplyOpen(false)} maxWidth="sm" fullWidth>
+      <Dialog open={applyOpen} onClose={() => !applying && setApplyOpen(false)} maxWidth="sm" fullWidth fullScreen={isPhone}>
         <DialogTitle>Apply to work with {selected?.name}</DialogTitle>
         <DialogContent dividers>
           {applyError && <Alert severity="error" sx={{ mb: 2 }}>{applyError}</Alert>}

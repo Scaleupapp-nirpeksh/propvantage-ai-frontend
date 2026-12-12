@@ -307,6 +307,7 @@ export const PERMISSION_LABELS = {
   'channel_partners:attribute': 'Say which channel partner brought a lead',
   'channel_partners:edit_booking_attribution': 'Change the channel partner on a booking',
   'channel_partners:manage_commissions': 'Approve and pay channel partner commission',
+  'channel_partners:write_off_commission_recovery': 'Write off commission that could not be recovered',
 
   'portfolio:manage': 'Change the public page',
   'data:import': 'Import data from Excel',

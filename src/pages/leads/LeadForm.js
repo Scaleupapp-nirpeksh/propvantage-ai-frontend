@@ -474,14 +474,25 @@ const LeadForm = ({ lead = null, onSaved }) => {
     setErrors({});
     try {
       const payload = buildPayload();
+      // The lead is saved, but the server may add a caution, for example a
+      // channel partner who is not approved for this project. Keep it on
+      // screen long enough to read.
+      const showWarnings = (response) => {
+        const warnings = response?.data?.warnings;
+        (Array.isArray(warnings) ? warnings : []).forEach((w) => {
+          if (w?.message) enqueueSnackbar(w.message, { variant: 'warning', autoHideDuration: 12000 });
+        });
+      };
       if (isEdit) {
-        await leadAPI.updateLead(lead._id, payload);
+        const response = await leadAPI.updateLead(lead._id, payload);
         enqueueSnackbar('Lead saved', { variant: 'success' });
+        showWarnings(response);
         onSaved(lead._id);
       } else {
         const response = await leadAPI.createLead(allowDuplicate ? { ...payload, allowDuplicate: true } : payload);
         const created = response.data?.data || response.data;
         enqueueSnackbar('Lead added', { variant: 'success' });
+        showWarnings(response);
         onSaved(created?._id || created?.id);
       }
     } catch (error) {

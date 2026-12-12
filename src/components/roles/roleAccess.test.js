@@ -341,7 +341,7 @@ describe('built-in roles', () => {
       payments: 'Full control',
       projects: 'Full control',
       units: 'Full control',
-      channel_partners: 'Full control',
+      channel_partners: 'Almost full control | Everything except: channel_partners:write_off_commission_recovery',
       commission: 'Full control',
       construction: 'Full control',
       documents: 'Full control',
@@ -358,7 +358,7 @@ describe('built-in roles', () => {
       payments: 'Can view and change',
       projects: 'Can view | Plus: project_access:manage',
       units: 'Full control',
-      channel_partners: 'Full control',
+      channel_partners: 'Almost full control | Everything except: channel_partners:write_off_commission_recovery',
       commission: 'Almost full control | Everything except: commissions:record_payment',
       construction: 'Almost full control | Everything except: contractors:analytics',
       documents: 'Almost full control | Everything except: documents:analytics',
@@ -533,9 +533,9 @@ describe('built-in roles', () => {
     'Business Head':
       'Full control of leads, bookings, payments, projects and towers, units, channel partners, commission, construction, documents, reports, tasks and approvals, chat, the assistant and company set-up. Almost full control of team and roles.',
     'Project Director':
-      'Full control of leads, bookings, payments, projects and towers, units, channel partners, commission, construction, documents, reports, chat and the assistant. Almost full control of tasks and approvals and team and roles. Some access to company set-up.',
+      'Full control of leads, bookings, payments, projects and towers, units, commission, construction, documents, reports, chat and the assistant. Almost full control of channel partners, tasks and approvals and team and roles. Some access to company set-up.',
     'Sales Head':
-      'Full control of units, channel partners and the assistant. Almost full control of leads, bookings, commission, construction and documents. Can view and change payments, reports, tasks and approvals, chat and team and roles. Can view projects and towers. A little more in projects and towers, reports and tasks and approvals. No access to company set-up.',
+      'Full control of units and the assistant. Almost full control of leads, bookings, channel partners, commission, construction and documents. Can view and change payments, reports, tasks and approvals, chat and team and roles. Can view projects and towers. A little more in projects and towers, reports and tasks and approvals. No access to company set-up.',
     'Marketing Head':
       'Full control of units, documents and the assistant. Can view and change leads, reports, tasks and approvals, chat and team and roles. Can view bookings, projects and towers and construction. A little more in bookings, projects and towers, reports and tasks and approvals. Some access to company set-up. No access to payments, channel partners or commission.',
     'Finance Head':

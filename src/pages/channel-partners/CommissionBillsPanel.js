@@ -1,18 +1,19 @@
 // File: src/pages/channel-partners/CommissionBillsPanel.js
-// Description: "Bills from brokers" tab of the Commission screen. Brokers who
-//   use the app send a bill for their commission; here you approve it, send it
-//   back with a reason, or enter the payment.
+// Description: "Invoices" tab of the Commission screen. Channel partners who
+//   use the app send an invoice for their commission; here you approve it,
+//   send it back with a reason, or enter a payment (in full or in part).
 //   Server: /api/commission-invoices (approve, reject, payment).
 
 import React, { useState } from 'react';
 import {
   Box, Typography, Table, TableBody, TableCell, TableHead, TableRow, Alert,
-  Button, TextField, MenuItem, Stack, Dialog, DialogTitle, DialogContent,
+  Button, TextField, Stack, Dialog, DialogTitle, DialogContent,
   DialogActions, TableContainer, Chip,
 } from '@mui/material';
 import { devCommissionInvoicesAPI } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
+import CommissionPaymentDialog, { PAY_METHOD_LABEL } from '../../components/channel-partners/CommissionPaymentDialog';
 import { serverReason } from '../../utils/plainError';
 import { inr, fmtDate, personName } from './commissionText';
 
@@ -29,14 +30,11 @@ const BILL_STATUS_LABEL = {
 
 const BILL_STATUS_COLOR = { submitted: 'warning', approved: 'info', rejected: 'default', paid: 'success' };
 
-// Values the server accepts for how a bill was paid.
-const PAY_METHODS = [
-  { value: 'bank_transfer', label: 'Bank transfer' },
-  { value: 'upi', label: 'UPI' },
-  { value: 'cheque', label: 'Cheque' },
-  { value: 'cash', label: 'Cash' },
-  { value: 'other', label: 'Other' },
-];
+export const PAYOUT_DETAILS_HINT = 'The bank account number, PAN and GSTIN are shown in part. People who handle commission payments see them in full.';
+
+// What is still to be paid on an invoice. Older invoices carry no figure.
+const outstandingOn = (bill) =>
+  typeof bill.outstandingAmount === 'number' ? bill.outstandingAmount : Number(bill.netPayable) || 0;
 
 const brokerName = (bill) => bill.cpOrg?.name || bill.cpParty?.legalName || 'Channel partner';
 
@@ -53,8 +51,6 @@ const CommissionBillsPanel = ({ bills, onChanged }) => {
   const [rejectReason, setRejectReason] = useState('');
   const [rejectError, setRejectError] = useState('');
   const [payTarget, setPayTarget] = useState(null);
-  const [payForm, setPayForm] = useState({ reference: '', method: 'bank_transfer' });
-  const [payError, setPayError] = useState('');
 
   const approve = async () => {
     setBusy(true);
@@ -91,31 +87,27 @@ const CommissionBillsPanel = ({ bills, onChanged }) => {
     }
   };
 
-  const pay = async () => {
-    const reference = payForm.reference.trim();
-    if (!reference) {
-      setPayError('Enter the payment reference, for example the UTR or cheque number.');
-      return;
-    }
-    setBusy(true);
-    setPayError('');
-    try {
-      await devCommissionInvoicesAPI.recordPayment(payTarget._id, { reference, method: payForm.method });
-      setPayTarget(null);
-      setPayForm({ reference: '', method: 'bank_transfer' });
-      await onChanged();
-    } catch (e) {
-      setPayError(serverReason(e, 'We could not save this payment. Try again.'));
-    } finally {
-      setBusy(false);
-    }
+  // A payment settles this invoice's share of the commission. Errors show in the form.
+  const pay = async ({ amount, date, method, reference }) => {
+    await devCommissionInvoicesAPI.recordPayment(payTarget._id, { amount, paidAt: date, method, reference });
+    setPayTarget(null);
+    await onChanged();
   };
+
+  const payParty = payTarget?.cpParty || {};
+  const payTo = [
+    payParty.bankAccountName,
+    payParty.bankAccountNumber ? `A/c ${payParty.bankAccountNumber}` : '',
+    payParty.bankIfsc ? `IFSC ${payParty.bankIfsc}` : '',
+    payParty.bankName,
+  ].filter(Boolean).join(' · ');
 
   return (
     <Box>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-        Invoices sent by channel partners who use the app. When you enter the payment for an invoice,
-        the next unpaid payment of that commission is also marked paid.
+        Invoices sent by channel partners who use the app. A payment you enter on an invoice settles
+        that invoice's share of the commission. You can enter part of the amount; the invoice stays
+        open until nothing is outstanding.
       </Typography>
 
       {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
@@ -162,11 +154,29 @@ const CommissionBillsPanel = ({ bills, onChanged }) => {
                       Reason: {bill.decisionNote}
                     </Typography>
                   )}
-                  {bill.status === 'paid' && bill.paidAt && (
-                    <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-                      {fmtDate(bill.paidAt)}
-                      {bill.paymentReference ? ` · Ref ${bill.paymentReference}` : ''}
+                  {bill.paymentStatus === 'partly_paid' && (
+                    <Typography variant="caption" sx={{ display: 'block', fontWeight: 600 }}>
+                      Partly paid: {inr(bill.amountPaid)} paid, {inr(bill.outstandingAmount)} outstanding
                     </Typography>
+                  )}
+                  {(bill.payments || []).length > 0 ? (
+                    bill.payments.map((line, i) => (
+                      <Typography key={i} variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                        {[
+                          fmtDate(line.paidAt),
+                          inr(line.amount),
+                          PAY_METHOD_LABEL[line.method] || '',
+                          line.reference ? `Ref ${line.reference}` : '',
+                        ].filter(Boolean).join(' · ')}
+                      </Typography>
+                    ))
+                  ) : (
+                    bill.status === 'paid' && bill.paidAt && (
+                      <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                        {fmtDate(bill.paidAt)}
+                        {bill.paymentReference ? ` · Ref ${bill.paymentReference}` : ''}
+                      </Typography>
+                    )
                   )}
                 </TableCell>
                 <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
@@ -187,7 +197,7 @@ const CommissionBillsPanel = ({ bills, onChanged }) => {
                     <Button
                       size="small"
                       variant="contained"
-                      onClick={() => { setPayError(''); setPayTarget(bill); }}
+                      onClick={() => setPayTarget(bill)}
                     >
                       Enter payment
                     </Button>
@@ -238,41 +248,23 @@ const CommissionBillsPanel = ({ bills, onChanged }) => {
         </DialogActions>
       </Dialog>
 
-      <Dialog open={Boolean(payTarget)} onClose={() => !busy && setPayTarget(null)} fullWidth maxWidth="xs">
-        <DialogTitle>
-          Enter payment{payTarget ? ` — ${inr(payTarget.netPayable)} to ${brokerName(payTarget)}` : ''}
-        </DialogTitle>
-        <DialogContent>
-          <Stack spacing={2} sx={{ mt: 1 }}>
-            {payError && <Alert severity="error">{payError}</Alert>}
-            <TextField
-              select
-              fullWidth
-              label="Paid by"
-              value={payForm.method}
-              onChange={(e) => setPayForm((p) => ({ ...p, method: e.target.value }))}
-            >
-              {PAY_METHODS.map((m) => (
-                <MenuItem key={m.value} value={m.value}>{m.label}</MenuItem>
-              ))}
-            </TextField>
-            <TextField
-              fullWidth
-              required
-              label="Payment reference"
-              helperText="UTR, cheque number or receipt number."
-              value={payForm.reference}
-              onChange={(e) => setPayForm((p) => ({ ...p, reference: e.target.value }))}
-            />
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setPayTarget(null)} disabled={busy}>Cancel</Button>
-          <Button variant="contained" onClick={pay} disabled={busy}>
-            {busy ? 'Saving…' : 'Save payment'}
-          </Button>
-        </DialogActions>
-      </Dialog>
+      <CommissionPaymentDialog
+        open={Boolean(payTarget)}
+        title={`Enter payment${payTarget ? ` — ${brokerName(payTarget)}` : ''}`}
+        intro={payTarget ? (
+          <>
+            {payTarget.invoiceNumber ? `Invoice ${payTarget.invoiceNumber}. ` : ''}
+            This payment settles this invoice's share of the commission.
+            {payTo && <Box component="span" sx={{ display: 'block', mt: 0.5 }}>Pay to: {payTo}</Box>}
+            {payTo && (payTarget.payoutDetailsHidden || payParty.payoutDetailsHidden) && (
+              <Box component="span" sx={{ display: 'block' }}>{PAYOUT_DETAILS_HINT}</Box>
+            )}
+          </>
+        ) : ''}
+        outstanding={payTarget ? outstandingOn(payTarget) : 0}
+        onSave={pay}
+        onClose={() => setPayTarget(null)}
+      />
     </Box>
   );
 };

@@ -1,9 +1,18 @@
+// File: src/pages/cp-portal/CpPortalProfilePage.js
+// /partner/profile — the firm's own details and what developers see about it.
+// Everyone in the firm can read it (cp_org:view); only people who may change
+// it (cp_org:manage — owners and managers) get boxes they can type in and the
+// Save button. On a phone it is one column with a full-width Save button.
+
 import React, { useEffect, useState } from 'react';
 import {
   Box, Typography, TextField, MenuItem, Button, Grid, Alert, CircularProgress,
 } from '@mui/material';
 import { cpPortalAPI } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 import { serverReason } from '../../utils/plainError';
+import { useIsPhone } from '../../components/cp-portal/cpFormat';
+import { cpCan, CP_PERMS } from '../../components/cp-portal/cpAccess';
 import { CP_CATEGORY_OPTIONS } from '../../constants/channelPartnerCategories';
 
 const CpPortalProfilePage = () => {
@@ -11,11 +20,15 @@ const CpPortalProfilePage = () => {
   const [error, setError] = useState('');
   const [ok, setOk] = useState('');
   const [saving, setSaving] = useState(false);
+  const isPhone = useIsPhone();
+  const canEdit = cpCan(useAuth())(CP_PERMS.ORG_MANAGE);
+  // Boxes are locked while saving, and always for someone who may not change them.
+  const locked = saving || !canEdit;
 
   useEffect(() => {
     cpPortalAPI.getOrgProfile()
       .then((res) => setOrg(res.data?.data || null))
-      .catch(() => setError('We could not show your firm profile. Check your internet and try again.'));
+      .catch((err) => setError(serverReason(err, 'We could not show your firm profile. Check your internet and try again.')));
   }, []);
 
   const setField = (k) => (e) => setOrg((o) => ({ ...o, [k]: e.target.value }));
@@ -68,15 +81,20 @@ const CpPortalProfilePage = () => {
 
   return (
     <Box sx={{ maxWidth: 640 }}>
-      <Typography variant="h5" sx={{ fontWeight: 700, mb: 2 }}>Firm profile</Typography>
+      <Typography variant="h5" sx={{ fontWeight: 700, mb: canEdit ? 2 : 1 }}>Firm profile</Typography>
+      {!canEdit && (
+        <Alert severity="info" sx={{ mb: 2 }}>
+          Only your firm’s owner or a manager can change these details.
+        </Alert>
+      )}
       <Grid container spacing={2}>
         <Grid item xs={12}>
           <TextField fullWidth label="Firm name" value={org.name || ''} onChange={setField('name')}
-            disabled={saving} />
+            disabled={locked} />
         </Grid>
         <Grid item xs={12} sm={6}>
           <TextField fullWidth select label="Type of firm" value={org.category || ''} onChange={setField('category')}
-            disabled={saving}>
+            disabled={locked}>
             {CP_CATEGORY_OPTIONS.map((c) => <MenuItem key={c.value} value={c.value}>{c.label}</MenuItem>)}
           </TextField>
         </Grid>
@@ -87,23 +105,23 @@ const CpPortalProfilePage = () => {
         </Grid>
         <Grid item xs={12} sm={6}>
           <TextField fullWidth label="Country" value={org.country || ''} onChange={setField('country')}
-            disabled={saving} />
+            disabled={locked} />
         </Grid>
         <Grid item xs={12} sm={6}>
           <TextField fullWidth label="City" value={org.city || ''} onChange={setField('city')}
-            disabled={saving} />
+            disabled={locked} />
         </Grid>
         <Grid item xs={12} sm={6}>
           <TextField fullWidth label="Phone" value={org.contactInfo?.phone || ''} onChange={setContact('phone')}
-            disabled={saving} />
+            disabled={locked} />
         </Grid>
         <Grid item xs={12} sm={6}>
           <TextField fullWidth label="Website" value={org.contactInfo?.website || ''} onChange={setContact('website')}
-            disabled={saving} />
+            disabled={locked} />
         </Grid>
         <Grid item xs={12}>
           <TextField fullWidth label="Address" value={org.contactInfo?.address || ''} onChange={setContact('address')}
-            disabled={saving} />
+            disabled={locked} />
         </Grid>
       </Grid>
 
@@ -116,31 +134,34 @@ const CpPortalProfilePage = () => {
       <Grid container spacing={2}>
         <Grid item xs={12}>
           <TextField fullWidth label="Link to your logo" value={cpp.logoUrl || ''}
-            onChange={setMarketing('logoUrl')} disabled={saving}
+            onChange={setMarketing('logoUrl')} disabled={locked}
             placeholder="https://…" />
         </Grid>
         <Grid item xs={12}>
           <TextField fullWidth multiline minRows={3} label="About your firm"
-            value={cpp.about || ''} onChange={setMarketing('about')} disabled={saving} />
+            value={cpp.about || ''} onChange={setMarketing('about')} disabled={locked} />
         </Grid>
         <Grid item xs={12}>
           <TextField fullWidth label="Areas served" value={areasServedValue}
-            onChange={setMarketing('areasServed')} disabled={saving}
+            onChange={setMarketing('areasServed')} disabled={locked}
             helperText="Put a comma between areas, e.g. Bandra, Andheri, Powai" />
         </Grid>
         <Grid item xs={12}>
           <TextField fullWidth multiline minRows={3} label="Track record"
             value={cpp.trackRecord || ''} onChange={setMarketing('trackRecord')}
-            disabled={saving}
+            disabled={locked}
             helperText="Projects you have sold and how many bookings." />
         </Grid>
       </Grid>
 
       {error && <Alert severity="error" sx={{ mt: 3 }}>{error}</Alert>}
       {ok && <Alert severity="success" sx={{ mt: 3 }} onClose={() => setOk('')}>{ok}</Alert>}
-      <Button variant="contained" sx={{ mt: 2 }} onClick={save} disabled={saving || !String(org.name || '').trim()}>
-        {saving ? 'Saving…' : 'Save firm profile'}
-      </Button>
+      {canEdit && (
+        <Button variant="contained" sx={{ mt: 2 }} onClick={save} fullWidth={isPhone} size={isPhone ? 'large' : 'medium'}
+          disabled={saving || !String(org.name || '').trim()}>
+          {saving ? 'Saving…' : 'Save firm profile'}
+        </Button>
+      )}
     </Box>
   );
 };

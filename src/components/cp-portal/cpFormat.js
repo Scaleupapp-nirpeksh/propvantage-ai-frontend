@@ -81,7 +81,7 @@ export const STATUS_COLOR = {
 export const PRIORITIES = ['Low', 'Medium', 'High'];
 
 // Where the developer is: on PropVantage, or kept only in your own list.
-export const CONTEXT_LABEL = { platform: 'On PropVantage', external: 'Off-platform' };
+export const CONTEXT_LABEL = { platform: 'On PropVantage', external: 'Not on PropVantage' };
 
 // ─── Commission ─────────────────────────────────────────────────────────────
 export const COMMISSION_STATUS_LABEL = {
@@ -131,9 +131,19 @@ export const RECON_EXPLAIN = {
   matched: 'Your commission figures and the developer’s figures agree.',
   mismatched: 'Your figures and the developer’s figures are different. Check the agreed commission and the payments on both sides.',
   cp_only: 'You have recorded commission for this booking, but the developer has not recorded any yet. Follow up with the developer.',
-  dev_only: 'The developer has recorded commission, but you have not set the agreed commission for this prospect.',
+  dev_only: 'The developer has recorded commission, but you have not set the agreed commission for this client.',
   pending_trigger: 'The developer records commission once the unit is booked. Nothing to compare yet.',
-  no_record: 'Neither you nor the developer has recorded commission for this prospect yet.',
+  no_record: 'Neither you nor the developer has recorded commission for this client yet.',
+};
+
+// What the developer has paid on one part of a commission. A part marked paid
+// counts in full; otherwise whatever has been paid on it so far (paidAmount).
+// Same rule as the server (utils/commissionMoney.js payoutPaidAmount).
+export const partPaidAmount = (part) => {
+  if (!part) return 0;
+  if (part.status === 'paid') return Number(part.amount) || 0;
+  const paid = Number(part.paidAmount);
+  return Number.isFinite(paid) && paid > 0 ? paid : 0;
 };
 
 // Totals from the developer's commission records, worked out the same way the
@@ -142,12 +152,49 @@ export const devTotals = (records) => {
   const list = Array.isArray(records) ? records : [];
   const expected = list.reduce((s, r) => s + (Number(r.grossAmount) || 0), 0);
   const paid = list.reduce(
-    (s, r) => s + (r.payouts || [])
-      .filter((p) => p.status === 'paid')
-      .reduce((q, p) => q + (Number(p.amount) || 0), 0),
+    (s, r) => s + (r.payouts || []).reduce((q, p) => q + partPaidAmount(p), 0),
     0,
   );
   return { expected, paid, count: list.length };
+};
+
+// ─── Invoice payments ───────────────────────────────────────────────────────
+// An invoice can be paid in parts. The server sends amountPaid,
+// outstandingAmount and paymentStatus (unpaid / partly_paid / paid) with every
+// invoice; an older reply without them is read from the invoice status.
+export const invoiceMoney = (inv) => {
+  const net = Number(inv?.netPayable) || 0;
+  const closed = ['cancelled', 'rejected'].includes(inv?.status);
+  let paid = Number(inv?.amountPaid);
+  if (!Number.isFinite(paid)) paid = inv?.status === 'paid' ? net : 0;
+  let outstanding = Number(inv?.outstandingAmount);
+  if (!Number.isFinite(outstanding)) outstanding = closed ? 0 : Math.max(0, net - paid);
+  let paymentStatus = inv?.paymentStatus;
+  if (!['unpaid', 'partly_paid', 'paid'].includes(paymentStatus)) {
+    paymentStatus = paid <= 0 ? 'unpaid' : (outstanding <= 0 ? 'paid' : 'partly_paid');
+  }
+  return { net, paid, outstanding, paymentStatus, partlyPaid: paymentStatus === 'partly_paid' && !closed };
+};
+
+// The chip for an invoice: its status, or "Partly paid" while money is still to come.
+export const invoiceChip = (inv) => (invoiceMoney(inv).partlyPaid
+  ? { label: 'Partly paid', color: 'warning' }
+  : { label: INVOICE_STATUS_LABEL[inv?.status] || 'Not set', color: INVOICE_STATUS_COLOR[inv?.status] || 'default' });
+
+// "Partly paid: ₹X received, ₹Y still to come" — empty unless partly paid.
+export const partPaidLine = (inv) => {
+  const m = invoiceMoney(inv);
+  if (!m.partlyPaid) return '';
+  return `Partly paid: ${fmtMoney(m.paid, inv?.currency)} received, ${fmtMoney(m.outstanding, inv?.currency)} still to come`;
+};
+
+// ─── Commission to return after a cancelled booking ─────────────────────────
+// Status values are the server's (models/commissionRecoveryModel.js).
+export const RECOVERY_STATUS_LABEL = {
+  to_recover: 'To be returned', recovered: 'Returned', written_off: 'Written off by developer',
+};
+export const RECOVERY_STATUS_COLOR = {
+  to_recover: 'warning', recovered: 'success', written_off: 'default',
 };
 
 // ─── Who is signed in ───────────────────────────────────────────────────────

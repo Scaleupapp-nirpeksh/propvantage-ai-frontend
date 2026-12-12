@@ -25,11 +25,12 @@ import {
   PROSPECT_STATUSES, CLOSED_STATUSES, PRIORITIES, STATUS_COLOR, CONTEXT_LABEL,
   statusLabel, fmtDate, fmtRelative, fullName, isCpManagerOrOwner, useIsPhone,
 } from '../../components/cp-portal/cpFormat';
+import { cpCan, CP_PERMS } from '../../components/cp-portal/cpAccess';
 
 // "Show" choices. These narrow the list on this screen; they are not sent to
 // the server.
 const SHOW_OPTIONS = [
-  { value: '', label: 'All prospects' },
+  { value: '', label: 'All clients' },
   { value: 'followups', label: 'Follow-up due' },
   { value: 'not_registered', label: 'Not registered with developer' },
   { value: 'registered', label: 'Registered with developer' },
@@ -89,8 +90,16 @@ const FACING_OPTIONS = [
 const ProspectsListPage = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { user, isOwner, roleRef } = useAuth();
-  const canPickAgent = isCpManagerOrOwner(user, roleRef, isOwner);
+  const auth = useAuth();
+  const { user, isOwner, roleRef } = auth;
+  const can = cpCan(auth);
+  // What this person may do (server: routes/prospectRoutes.js, cpPortalRoutes.js,
+  // externalDeveloperRoutes.js). An agent cannot read the team list or the
+  // off-platform developers, so neither is asked for or offered.
+  const canAdd = can(CP_PERMS.PROSPECTS_MANAGE);
+  const canSeeTeam = can(CP_PERMS.TEAM_VIEW);
+  const canUseExternal = can(CP_PERMS.EXTERNAL_DEVELOPERS);
+  const canPickAgent = isCpManagerOrOwner(user, roleRef, isOwner) && canSeeTeam;
   const isPhone = useIsPhone();
 
   const [items, setItems] = useState([]);
@@ -129,6 +138,7 @@ const ProspectsListPage = () => {
   const [externalDevelopers, setExternalDevelopers] = useState([]);
   const [projectsForPartnership, setProjectsForPartnership] = useState([]);
   const [loadingProjects, setLoadingProjects] = useState(false);
+  const [projectsNote, setProjectsNote] = useState('');
   const [refsLoaded, setRefsLoaded] = useState(false);
 
   // Quick-create external developer sub-dialog
@@ -159,7 +169,7 @@ const ProspectsListPage = () => {
         const data = res.data?.data || res.data || [];
         setItems(Array.isArray(data) ? data : (data.items || []));
       })
-      .catch((err) => setError(serverReason(err, 'We could not show your prospects. Check your internet and try again.')))
+      .catch((err) => setError(serverReason(err, 'We could not show your clients. Check your internet and try again.')))
       .finally(() => setLoading(false));
   }, [filterStatus, filterAgent, filterContext, filterPriority, filterSearch]);
 
@@ -167,6 +177,7 @@ const ProspectsListPage = () => {
 
   // Load team for filter + assigned-agent picker
   useEffect(() => {
+    if (!canSeeTeam) return;
     cpPortalAPI.getTeam()
       .then((res) => {
         const data = res.data?.data || res.data || [];
@@ -174,13 +185,15 @@ const ProspectsListPage = () => {
         setTeam(list);
       })
       .catch(() => setTeam([]));
-  }, []);
+  }, [canSeeTeam]);
 
   const loadRefs = useCallback(() => {
     setRefsLoaded(false);
     Promise.all([
       partnershipAPI.list({ status: 'active' }).catch(() => ({ data: { data: [] } })),
-      cpExternalDevelopersAPI.list().catch(() => ({ data: { data: [] } })),
+      canUseExternal
+        ? cpExternalDevelopersAPI.list().catch(() => ({ data: { data: [] } }))
+        : Promise.resolve({ data: { data: [] } }),
     ]).then(([pRes, eRes]) => {
       const partnerships = pRes.data?.data || pRes.data || [];
       const externals = eRes.data?.data || eRes.data || [];
@@ -188,7 +201,7 @@ const ProspectsListPage = () => {
       setExternalDevelopers(Array.isArray(externals) ? externals : []);
       setRefsLoaded(true);
     });
-  }, []);
+  }, [canUseExternal]);
 
   const openCreateDialog = () => {
     setForm({
@@ -216,12 +229,17 @@ const ProspectsListPage = () => {
       return;
     }
     setLoadingProjects(true);
+    setProjectsNote('');
+    // The server sends only the projects this developer has opened to your firm.
     portfolioAPI.getPortfolio(developerOrgId)
       .then((res) => {
         const portfolio = res.data?.data || res.data || {};
         setProjectsForPartnership(portfolio.projects || []);
       })
-      .catch(() => setProjectsForPartnership([]))
+      .catch((err) => {
+        setProjectsForPartnership([]);
+        setProjectsNote(serverReason(err, 'We could not show this developer’s projects. Check your internet and try again.'));
+      })
       .finally(() => setLoadingProjects(false));
   }, [form.partnership, form.contextType, activePartnerships, openCreate]);
 
@@ -282,7 +300,7 @@ const ProspectsListPage = () => {
     }
     const assignedAgent = canPickAgent ? form.assignedAgent : (user?._id || '');
     if (!assignedAgent) {
-      setCreateError('Pick who will handle this prospect.');
+      setCreateError('Pick who will handle this client.');
       return;
     }
     setCreating(true);
@@ -356,7 +374,8 @@ const ProspectsListPage = () => {
       if (newId) navigate(`/partner/prospects/${newId}`);
       else loadList();
     } catch (err) {
-      setCreateError(serverReason(err, 'We could not save this prospect. Check your internet and try again.'));
+      // The server's own reason is shown — for example when the project is not open to this firm.
+      setCreateError(serverReason(err, 'We could not save this client. Check your internet and try again.'));
     } finally {
       setCreating(false);
     }
@@ -365,7 +384,7 @@ const ProspectsListPage = () => {
   // Open the form straight away when the dashboard's Add prospect sent us here.
   useEffect(() => {
     if (searchParams.get('new') !== '1') return;
-    openCreateDialog();
+    if (canAdd) openCreateDialog();
     const next = new URLSearchParams(searchParams);
     next.delete('new');
     setSearchParams(next, { replace: true });
@@ -442,7 +461,7 @@ const ProspectsListPage = () => {
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexWrap: 'wrap', gap: 1 }}>
         <Box>
-          <Typography variant="h5" sx={{ fontWeight: 700 }}>Prospects</Typography>
+          <Typography variant="h5" sx={{ fontWeight: 700 }}>Clients</Typography>
           <Typography variant="body2" color="text.secondary">
             Your customers for every developer, and where each one stands.
           </Typography>
@@ -451,9 +470,11 @@ const ProspectsListPage = () => {
           <Tooltip title="Show latest">
             <IconButton aria-label="Show latest" onClick={loadList}><Refresh /></IconButton>
           </Tooltip>
-          <Button variant="contained" startIcon={<Add />} onClick={openCreateDialog}>
-            Add prospect
-          </Button>
+          {canAdd && (
+            <Button variant="contained" startIcon={<Add />} onClick={openCreateDialog}>
+              Add client
+            </Button>
+          )}
         </Stack>
       </Box>
 
@@ -538,8 +559,8 @@ const ProspectsListPage = () => {
         <Paper variant="outlined" sx={{ p: 4, textAlign: 'center' }}>
           <Typography color="text.secondary">
             {filtersOn
-              ? 'No prospects match. Clear the filters to see all of them.'
-              : 'You have no prospects yet. Press Add prospect to start.'}
+              ? 'No clients match. Clear the filters to see all of them.'
+              : canAdd ? 'You have no clients yet. Press Add client to start.' : 'You have no clients yet.'}
           </Typography>
         </Paper>
       ) : isPhone ? (
@@ -626,9 +647,9 @@ const ProspectsListPage = () => {
         </Paper>
       )}
 
-      {/* Add prospect */}
+      {/* Add client */}
       <Dialog open={openCreate} onClose={() => !creating && setOpenCreate(false)} maxWidth="sm" fullWidth fullScreen={isPhone}>
-        <DialogTitle>Add prospect</DialogTitle>
+        <DialogTitle>Add client</DialogTitle>
         <DialogContent dividers>
           {createError && <Alert severity="error" sx={{ mb: 2 }}>{createError}</Alert>}
 
@@ -647,11 +668,13 @@ const ProspectsListPage = () => {
             </Grid>
           </Grid>
 
-          <Typography variant="subtitle2" sx={{ mt: 3 }}>Which developer is this for?</Typography>
-          <RadioGroup value={form.contextType} onChange={setField('contextType')} sx={{ mb: 1 }}>
-            <FormControlLabel value="platform" control={<Radio />} label="A developer you work with on PropVantage" />
-            <FormControlLabel value="external" control={<Radio />} label="An off-platform developer" />
-          </RadioGroup>
+          <Typography variant="subtitle2" sx={{ mt: 3, mb: canUseExternal ? 0 : 1 }}>Which developer is this for?</Typography>
+          {canUseExternal && (
+            <RadioGroup value={form.contextType} onChange={setField('contextType')} sx={{ mb: 1 }}>
+              <FormControlLabel value="platform" control={<Radio />} label="A developer you work with on PropVantage" />
+              <FormControlLabel value="external" control={<Radio />} label="A developer not on PropVantage" />
+            </RadioGroup>
+          )}
 
           {form.contextType === 'platform' && (
             <Grid container spacing={2}>
@@ -676,9 +699,11 @@ const ProspectsListPage = () => {
                 <TextField select fullWidth size="small" required label="Project"
                   value={form.platformProject} onChange={setField('platformProject')}
                   disabled={!form.partnership || loadingProjects}
-                  helperText={loadingProjects ? 'Getting projects…' : ''}>
+                  helperText={loadingProjects ? 'Getting projects…'
+                    : projectsNote || (form.partnership && projectsForPartnership.length === 0
+                      ? 'No projects are open to you with this developer yet.' : '')}>
                   {projectsForPartnership.length === 0 && (
-                    <MenuItem value="" disabled>This developer has no published projects</MenuItem>
+                    <MenuItem value="" disabled>No projects are open to you with this developer yet.</MenuItem>
                   )}
                   {projectsForPartnership.map((pr) => {
                     // Project.location is an object {city, area, …}, not text.
@@ -730,7 +755,7 @@ const ProspectsListPage = () => {
             </TextField>
           ) : (
             <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>
-              This prospect will be handled by you.
+              This client will be handled by you.
             </Typography>
           )}
 
@@ -853,7 +878,7 @@ const ProspectsListPage = () => {
         <DialogActions sx={{ px: 3, py: 2 }}>
           <Button onClick={() => setOpenCreate(false)} disabled={creating}>Cancel</Button>
           <Button variant="contained" onClick={handleCreate} disabled={creating}>
-            {creating ? 'Saving…' : 'Save prospect'}
+            {creating ? 'Saving…' : 'Save client'}
           </Button>
         </DialogActions>
       </Dialog>
@@ -868,7 +893,7 @@ const ProspectsListPage = () => {
           <TextField fullWidth size="small" label="City"
             value={quickExtCity} onChange={(e) => setQuickExtCity(e.target.value)} />
           <Typography variant="caption" color="text.secondary" sx={{ mt: 1, display: 'block' }}>
-            You can add contact details and projects later under Off-platform developers.
+            You can add contact details and projects later under Other developers.
           </Typography>
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 2 }}>

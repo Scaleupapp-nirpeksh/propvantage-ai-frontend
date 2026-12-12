@@ -16,13 +16,14 @@ import { cpPortalAPI, cpAnalyticsAPI } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { serverReason } from '../../utils/plainError';
 import { fmtMoneyIN, fmtPct, fullName, useIsPhone } from '../../components/cp-portal/cpFormat';
+import { cpCan, CP_PERMS } from '../../components/cp-portal/cpAccess';
 
 // Role values the server accepts for an invite (controllers/cpPortalController.js).
 const INVITE_ROLES = ['CP Manager', 'CP Agent'];
 const ROLE_LABEL = { 'CP Owner': 'Owner', 'CP Manager': 'Manager', 'CP Agent': 'Agent' };
 const ROLE_HINT = {
-  'CP Manager': 'Sees every prospect of the firm and the team’s performance.',
-  'CP Agent': 'Sees and works only on their own prospects.',
+  'CP Manager': 'Sees every client of the firm and the team’s performance.',
+  'CP Agent': 'Sees and works only on their own clients.',
 };
 const EMPTY_INVITE = { firstName: '', lastName: '', email: '', role: 'CP Agent' };
 
@@ -32,7 +33,10 @@ const accessOf = (m) => {
 };
 
 const CpPortalTeamPage = () => {
-  const { user, checkPerm } = useAuth();
+  const auth = useAuth();
+  const { user, checkPerm } = auth;
+  // Inviting and deactivating need cp_team:manage (owners and managers).
+  const canManageTeam = cpCan(auth)(CP_PERMS.TEAM_MANAGE);
   const isPhone = useIsPhone();
   const [team, setTeam] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -47,7 +51,7 @@ const CpPortalTeamPage = () => {
   const load = useCallback(() => {
     cpPortalAPI.getTeam()
       .then((res) => setTeam(res.data?.data || []))
-      .catch(() => setError('We could not show your team. Check your internet and try again.'))
+      .catch((err) => setError(serverReason(err, 'We could not show your team. Check your internet and try again.')))
       .finally(() => setLoading(false));
   }, []);
   useEffect(() => { load(); }, [load]);
@@ -96,7 +100,7 @@ const CpPortalTeamPage = () => {
     try { await cpPortalAPI.deactivateMember(m._id); load(); }
     catch (err) { setError(serverReason(err, 'We could not deactivate this person. Try again.')); }
   };
-  const canDeactivate = (m) => !m.roleRef?.isOwnerRole && m.isActive && String(m._id) !== String(user?._id);
+  const canDeactivate = (m) => canManageTeam && !m.roleRef?.isOwnerRole && m.isActive && String(m._id) !== String(user?._id);
 
   // Performance is for owners and managers (permission cp_analytics:view_team).
   const canViewTeamPerf = typeof checkPerm === 'function' && checkPerm('cp_analytics:view_team');
@@ -119,9 +123,11 @@ const CpPortalTeamPage = () => {
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexWrap: 'wrap', gap: 1 }}>
         <Typography variant="h5" sx={{ fontWeight: 700 }}>My team</Typography>
-        <Button variant="contained" startIcon={<PersonAdd />} onClick={openInvite}>
-          Invite team member
-        </Button>
+        {canManageTeam && (
+          <Button variant="contained" startIcon={<PersonAdd />} onClick={openInvite}>
+            Invite team member
+          </Button>
+        )}
       </Box>
       {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError('')}>{error}</Alert>}
 
@@ -134,7 +140,7 @@ const CpPortalTeamPage = () => {
 
       {tab === 1 && canViewTeamPerf ? (
         agentsLoading ? <Skeleton variant="rectangular" height={240} /> : agentRows.length === 0 ? (
-          <Typography variant="body2" color="text.secondary">Your team has no prospects yet.</Typography>
+          <Typography variant="body2" color="text.secondary">Your team has no clients yet.</Typography>
         ) : isPhone ? (
           <Stack spacing={1}>
             {agentRows.map((a) => (
@@ -156,7 +162,7 @@ const CpPortalTeamPage = () => {
             <Table size="small">
               <TableHead><TableRow>
                 <TableCell>Name</TableCell>
-                <TableCell align="right">Active prospects</TableCell>
+                <TableCell align="right">Active clients</TableCell>
                 <TableCell align="right">Booked</TableCell>
                 <TableCell align="right">Conversion</TableCell>
                 <TableCell align="right">Activities, last 30 days</TableCell>

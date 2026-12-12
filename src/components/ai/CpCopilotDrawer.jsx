@@ -19,7 +19,7 @@ const STARTER_PROMPTS = [
   'How is my pipeline this month?',
   'Which developer should I send more leads to?',
   'How much of my commission have I received this quarter?',
-  'Show me prospects to follow up today.',
+  'Show me clients to follow up today.',
 ];
 
 const CpCopilotDrawer = () => {

@@ -11,12 +11,13 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import AIInsightCard from '../../components/ai/AIInsightCard';
 import AIQuotaIndicator from '../../components/ai/AIQuotaIndicator';
+import { useIsPhone } from '../../components/cp-portal/cpFormat';
 
 // value = the summary name the server knows.
 const TOPICS = [
   { value: 'weekly_digest', label: 'This week' },
   { value: 'monthly_digest', label: 'This month' },
-  { value: 'pipeline_health', label: 'Prospects' },
+  { value: 'pipeline_health', label: 'Clients' },
   { value: 'commission_overview', label: 'Commission' },
   { value: 'commission_reconciliation', label: 'Reconciliation' },
   { value: 'developer_performance', label: 'Developers' },
@@ -28,6 +29,7 @@ const CpInsightsPage = () => {
   const canViewTeam = typeof checkPerm === 'function' && checkPerm('cp_analytics:view_team');
   const topics = TOPICS.filter((t) => !t.teamOnly || canViewTeam);
   const [topic, setTopic] = useState('weekly_digest');
+  const isPhone = useIsPhone();
 
   return (
     <Box sx={{ maxWidth: 860 }}>
@@ -42,8 +44,9 @@ const CpInsightsPage = () => {
         <AIQuotaIndicator />
       </Stack>
 
-      <TextField select size="small" label="Summary of" value={topic}
-        onChange={(e) => setTopic(e.target.value)} sx={{ mb: 2, minWidth: 220 }} fullWidth={false}>
+      {/* One full-width, finger-sized picker on a phone. */}
+      <TextField select size={isPhone ? 'medium' : 'small'} label="Summary of" value={topic}
+        onChange={(e) => setTopic(e.target.value)} sx={{ mb: 2, minWidth: 220 }} fullWidth={isPhone}>
         {topics.map((t) => <MenuItem key={t.value} value={t.value}>{t.label}</MenuItem>)}
       </TextField>
 

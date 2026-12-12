@@ -211,7 +211,7 @@ const ExternalDevelopersListPage = () => {
       showOk('Developer deleted.');
       load();
     } catch (err) {
-      showErr(serverReason(err, 'We could not delete this developer. A developer who has joined PropVantage or has prospects cannot be deleted.'));
+      showErr(serverReason(err, 'We could not delete this developer. A developer who has joined PropVantage or has clients cannot be deleted.'));
     } finally {
       setDeleteBusy(false);
     }
@@ -277,7 +277,7 @@ const ExternalDevelopersListPage = () => {
     <Box>
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2, flexWrap: 'wrap', gap: 1 }}>
         <Box>
-          <Typography variant="h5" sx={{ fontWeight: 700 }}>Off-platform developers</Typography>
+          <Typography variant="h5" sx={{ fontWeight: 700 }}>Other developers</Typography>
           <Typography variant="body2" color="text.secondary">
             Developers you work with who are not on PropVantage yet. Keep their details here and invite them to join.
           </Typography>
@@ -303,7 +303,7 @@ const ExternalDevelopersListPage = () => {
         <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}><CircularProgress /></Box>
       ) : items.length === 0 ? (
         <Alert severity="info">
-          {search ? 'No developers match your search.' : 'No off-platform developers yet. Add the first one.'}
+          {search ? 'No developers match your search.' : 'No other developers yet. Add the first one.'}
         </Alert>
       ) : (
         <Grid container spacing={2}>

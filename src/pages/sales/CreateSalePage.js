@@ -10,6 +10,7 @@
 
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSnackbar } from 'notistack';
 import {
   Box,
   Card,
@@ -923,6 +924,7 @@ const PaymentPlanCard = ({ plans, plansLoading, plan, onChoose, schedule, onNewP
 
 const CreateSalePage = () => {
   const navigate = useNavigate();
+  const { enqueueSnackbar } = useSnackbar();
   const { canAccess, user } = useAuth();
   const [searchParams] = useSearchParams();
   const topRef = useRef(null);
@@ -1300,6 +1302,13 @@ const CreateSalePage = () => {
       const response = await salesAPI.createSale(saleData);
       const responseData = response.data;
       const createdSale = responseData.data || responseData;
+
+      // The booking is saved, but the server may add a caution, for example a
+      // channel partner who is not approved for this project. These stay on
+      // screen after the page changes, long enough to read.
+      (Array.isArray(responseData.warnings) ? responseData.warnings : []).forEach((w) => {
+        if (w?.message) enqueueSnackbar(w.message, { variant: 'warning', autoHideDuration: 15000 });
+      });
 
       // A discount above the person's limit goes for approval first.
       if (responseData.pendingApproval) {

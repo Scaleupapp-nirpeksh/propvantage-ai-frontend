@@ -1,3 +1,10 @@
+// File: src/pages/cp-portal/CpPartnershipsPage.js
+// /partner/partnerships — the developers this firm is a channel partner for,
+// and its applications and invitations. Everyone can read the list
+// (cp_partnerships:view); accepting, declining, ending and applying again need
+// cp_partnerships:manage (owners and managers), so only they get those buttons.
+// On a phone each partnership is one full-width card with full-width buttons.
+
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -6,7 +13,10 @@ import {
   Divider,
 } from '@mui/material';
 import { partnershipAPI } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
 import { serverReason } from '../../utils/plainError';
+import { useIsPhone } from '../../components/cp-portal/cpFormat';
+import { cpCan, CP_PERMS } from '../../components/cp-portal/cpAccess';
 
 const STATUS_META = {
   pending: { label: 'Pending', color: 'warning' },
@@ -34,6 +44,8 @@ const fmtCommission = (c) => {
 
 const CpPartnershipsPage = () => {
   const navigate = useNavigate();
+  const isPhone = useIsPhone();
+  const canManage = cpCan(useAuth())(CP_PERMS.PARTNERSHIPS_MANAGE);
   const [tab, setTab] = useState(0);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -53,7 +65,7 @@ const CpPartnershipsPage = () => {
     setError('');
     partnershipAPI.list()
       .then((res) => setItems(res.data?.data || []))
-      .catch(() => setError('We could not show your partnerships. Check your internet and try again.'))
+      .catch((err) => setError(serverReason(err, 'We could not show your partnerships. Check your internet and try again.')))
       .finally(() => setLoading(false));
   }, []);
 
@@ -62,10 +74,10 @@ const CpPartnershipsPage = () => {
   // What to ask before an action that is hard to undo, and what to say after.
   const ACTION_CONFIRM = {
     decline: 'Decline this developer’s invitation?',
-    terminate: 'Terminate this partnership? New prospects need an active partnership with the developer.',
+    terminate: 'Terminate this partnership? You will stop seeing this developer’s status for the clients you registered with them, and you cannot register new clients with them.',
   };
   const ACTION_DONE = {
-    accept: 'Partnership accepted. You can now add prospects for this developer.',
+    accept: 'Partnership accepted. You can now add clients for this developer.',
     decline: 'Invitation declined.',
     terminate: 'Partnership terminated.',
   };
@@ -121,7 +133,7 @@ const CpPartnershipsPage = () => {
       {actionError && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setActionError('')}>{actionError}</Alert>}
 
       <Tabs value={tab} onChange={(e, v) => setTab(v)} sx={{ mb: 2 }}
-        variant="scrollable" scrollButtons="auto">
+        variant="scrollable" scrollButtons="auto" allowScrollButtonsMobile>
         {TABS.map((t) => <Tab key={t.key} label={t.label} sx={{ textTransform: 'none' }} />)}
       </Tabs>
 
@@ -132,10 +144,12 @@ const CpPartnershipsPage = () => {
       ) : filtered.length === 0 ? (
         <Alert severity="info"
           action={activeKey === 'all'
-            ? <Button color="inherit" size="small" onClick={() => navigate('/partner/marketplace')}>Open Marketplace</Button>
+            ? <Button color="inherit" size={isPhone ? 'medium' : 'small'} onClick={() => navigate('/partner/marketplace')}>Open Marketplace</Button>
             : undefined}>
           {activeKey === 'all'
-            ? 'You have no partnerships yet. Find developers in Marketplace and apply.'
+            ? (canManage
+              ? 'You have no partnerships yet. Find developers in Marketplace and apply.'
+              : 'Your firm has no partnerships yet. Your firm’s owner or manager can apply to developers in Marketplace.')
             : `No ${TABS[tab].label.toLowerCase()} partnerships.`}
         </Alert>
       ) : (
@@ -143,9 +157,10 @@ const CpPartnershipsPage = () => {
           {filtered.map((p) => {
             const dev = p.developerOrg || {};
             const meta = STATUS_META[p.status] || { label: 'Not set', color: 'default' };
-            const canAcceptDecline = p.status === 'pending' && p.initiatedBy === 'developer';
-            const canTerminate = p.status === 'active' || p.status === 'suspended';
-            const canReapply = p.status === 'rejected' || p.status === 'terminated';
+            const canAcceptDecline = canManage && p.status === 'pending' && p.initiatedBy === 'developer';
+            const canTerminate = canManage && (p.status === 'active' || p.status === 'suspended');
+            const canReapply = canManage && (p.status === 'rejected' || p.status === 'terminated');
+            const btnSize = isPhone ? 'large' : 'small';
             const commission = fmtCommission(p.commissionTerms);
             const busy = busyId === p._id;
             return (
@@ -182,22 +197,27 @@ const CpPartnershipsPage = () => {
                     {p.commissionTerms?.notes && (
                       <Typography variant="body2" sx={{ mt: 1 }}>{p.commissionTerms.notes}</Typography>
                     )}
+                    {!canManage && p.status === 'pending' && p.initiatedBy === 'developer' && (
+                      <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>
+                        Your firm’s owner or a manager can accept this invitation.
+                      </Typography>
+                    )}
                     {(canAcceptDecline || canTerminate || canReapply) && (
-                      <Box sx={{ display: 'flex', gap: 1, mt: 2, flexWrap: 'wrap' }}>
+                      <Box sx={{ display: 'flex', gap: 1, mt: 2, flexWrap: 'wrap', flexDirection: { xs: 'column', sm: 'row' } }}>
                         {canAcceptDecline && (
                           <>
-                            <Button size="small" variant="contained" disabled={busy}
-                              onClick={() => transition(p._id, 'accept')}>Accept</Button>
-                            <Button size="small" color="error" disabled={busy}
-                              onClick={() => transition(p._id, 'decline')}>Decline</Button>
+                            <Button size={btnSize} variant="contained" disabled={busy}
+                              onClick={() => transition(p._id, 'accept')}>Accept invitation</Button>
+                            <Button size={btnSize} variant={isPhone ? 'outlined' : 'text'} color="error" disabled={busy}
+                              onClick={() => transition(p._id, 'decline')}>Decline invitation</Button>
                           </>
                         )}
                         {canTerminate && (
-                          <Button size="small" color="error" disabled={busy}
+                          <Button size={btnSize} variant={isPhone ? 'outlined' : 'text'} color="error" disabled={busy}
                             onClick={() => transition(p._id, 'terminate')}>Terminate partnership</Button>
                         )}
                         {canReapply && (
-                          <Button size="small" variant="contained" disabled={busy}
+                          <Button size={btnSize} variant="contained" disabled={busy}
                             onClick={() => { setReapply(p); setReapplyMessage(''); setReapplyError(''); }}>
                             Apply again
                           </Button>
@@ -213,7 +233,7 @@ const CpPartnershipsPage = () => {
       )}
 
       {/* Re-apply dialog */}
-      <Dialog open={!!reapply} onClose={() => !reapplying && setReapply(null)} maxWidth="sm" fullWidth>
+      <Dialog open={!!reapply} onClose={() => !reapplying && setReapply(null)} maxWidth="sm" fullWidth fullScreen={isPhone}>
         <DialogTitle>Apply again to {reapply?.developerOrg?.name}</DialogTitle>
         <DialogContent dividers>
           {reapplyError && <Alert severity="error" sx={{ mb: 2 }}>{reapplyError}</Alert>}

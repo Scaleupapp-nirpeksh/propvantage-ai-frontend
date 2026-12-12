@@ -3,6 +3,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useSnackbar } from 'notistack';
 import {
   Box, Typography, TextField, MenuItem, Button, Grid, Card, CardContent,
   Stack, Collapse, Table, TableBody, TableCell, TableHead, TableRow, Alert,
@@ -21,11 +22,14 @@ const emptyForm = {
   agreementNotes: '',
 };
 
+const PAYOUT_DETAILS_HINT = 'The bank account number, PAN and GSTIN are shown in part. People who handle commission payments see them in full.';
+
 const AGENT_STATUS_LABEL = { active: 'Active', inactive: 'Inactive', suspended: 'Suspended', blacklisted: 'Blacklisted' };
 
 const ChannelPartnerFormPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { enqueueSnackbar } = useSnackbar();
   const isEdit = Boolean(id);
 
   const [form, setForm] = useState(emptyForm);
@@ -88,7 +92,14 @@ const ChannelPartnerFormPage = () => {
     setError('');
     try {
       if (isEdit) {
-        await channelPartnerAPI.updateChannelPartner(id, form);
+        const res = await channelPartnerAPI.updateChannelPartner(id, form);
+        // The rest was saved, but bank and tax details were left as they were.
+        if (res?.data?.payoutDetailsNotChanged) {
+          enqueueSnackbar(
+            res.data.message || 'Bank and tax details can only be changed by someone who handles commission payments.',
+            { variant: 'warning', autoHideDuration: 12000 }
+          );
+        }
         navigate(`/channel-partners/${id}`);
       } else {
         const res = await channelPartnerAPI.createChannelPartner(form);
@@ -113,6 +124,11 @@ const ChannelPartnerFormPage = () => {
       setError(serverReason(e, 'We could not add this agent. Check the details and try again.'));
     }
   };
+
+  // PAN, GSTIN and bank account arrive partly hidden for people who do not
+  // handle commission payments. They can read them but not change them.
+  const payoutHidden = isEdit && Boolean(form.payoutDetailsHidden);
+  const payoutFieldProps = payoutHidden ? { InputProps: { readOnly: true } } : {};
 
   if (loading) {
     return (
@@ -144,6 +160,11 @@ const ChannelPartnerFormPage = () => {
             <Grid item xs={12} sm={6}>
               <TextField fullWidth label="Phone" value={form.primaryContact.phone}
                 onChange={(e) => setField('primaryContact.phone', e.target.value)} />
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <TextField fullWidth label="RERA registration no." value={form.reraRegistrationNumber}
+                onChange={(e) => setField('reraRegistrationNumber', e.target.value)}
+                helperText="The firm's RERA agent registration number, as on its certificate." />
             </Grid>
             <Grid item xs={12}>
               <Autocomplete
@@ -195,15 +216,11 @@ const ChannelPartnerFormPage = () => {
                   onChange={(e) => setField('primaryContact.email', e.target.value)} />
               </Grid>
               <Grid item xs={12} sm={6}>
-                <TextField fullWidth label="RERA registration no." value={form.reraRegistrationNumber}
-                  onChange={(e) => setField('reraRegistrationNumber', e.target.value)} />
-              </Grid>
-              <Grid item xs={12} sm={6}>
-                <TextField fullWidth label="PAN" value={form.pan}
+                <TextField fullWidth label="PAN" value={form.pan} {...payoutFieldProps}
                   onChange={(e) => setField('pan', e.target.value)} />
               </Grid>
               <Grid item xs={12} sm={6}>
-                <TextField fullWidth label="GSTIN" value={form.gstin}
+                <TextField fullWidth label="GSTIN" value={form.gstin} {...payoutFieldProps}
                   onChange={(e) => setField('gstin', e.target.value)} />
               </Grid>
               <Grid item xs={12}>
@@ -212,21 +229,26 @@ const ChannelPartnerFormPage = () => {
               </Grid>
               <Grid item xs={12}>
                 <Typography variant="subtitle2">Bank details (to pay commission)</Typography>
+                {payoutHidden && (
+                  <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                    {PAYOUT_DETAILS_HINT} PAN, GSTIN and bank details cannot be changed here.
+                  </Typography>
+                )}
               </Grid>
               <Grid item xs={12} sm={6}>
-                <TextField fullWidth label="Account holder name" value={form.bankDetails.accountName}
+                <TextField fullWidth label="Account holder name" value={form.bankDetails.accountName} {...payoutFieldProps}
                   onChange={(e) => setField('bankDetails.accountName', e.target.value)} />
               </Grid>
               <Grid item xs={12} sm={6}>
-                <TextField fullWidth label="Account number" value={form.bankDetails.accountNumber}
+                <TextField fullWidth label="Account number" value={form.bankDetails.accountNumber} {...payoutFieldProps}
                   onChange={(e) => setField('bankDetails.accountNumber', e.target.value)} />
               </Grid>
               <Grid item xs={12} sm={6}>
-                <TextField fullWidth label="IFSC code" value={form.bankDetails.ifsc}
+                <TextField fullWidth label="IFSC code" value={form.bankDetails.ifsc} {...payoutFieldProps}
                   onChange={(e) => setField('bankDetails.ifsc', e.target.value)} />
               </Grid>
               <Grid item xs={12} sm={6}>
-                <TextField fullWidth label="Bank name" value={form.bankDetails.bankName}
+                <TextField fullWidth label="Bank name" value={form.bankDetails.bankName} {...payoutFieldProps}
                   onChange={(e) => setField('bankDetails.bankName', e.target.value)} />
               </Grid>
               <Grid item xs={12}>

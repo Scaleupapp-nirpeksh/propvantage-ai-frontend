@@ -11,55 +11,41 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import NotificationBell from '../notifications/NotificationBell';
 import CpCopilotDrawer from '../ai/CpCopilotDrawer';
+import { cpCan, cpNavFor, CP_PERMS } from '../cp-portal/cpAccess';
 
 const DRAWER_WIDTH = 248;
 
 // Grouped nav. Order: Workspace → Insights → Commission → Network → Settings.
 // Each group renders a small uppercase caption above its items. Flat (not
 // collapsible) so every item stays one click away.
-const NAV_SECTIONS = [
-  {
-    section: 'Workspace',
-    items: [
-      { label: 'Dashboard', icon: Dashboard,    path: '/partner/dashboard' },
-      { label: 'Prospects', icon: PersonSearch, path: '/partner/prospects' },
-    ],
-  },
-  {
-    section: 'Insights',
-    items: [
-      { label: 'Summaries',             icon: AutoAwesome,  path: '/partner/insights' },
-      { label: 'Developer Performance', icon: InsightsIcon, path: '/partner/developers/performance' },
-    ],
-  },
-  {
-    section: 'Commission',
-    items: [
-      { label: 'Overview',       icon: Payments,  path: '/partner/commission' },
-      { label: 'Reconciliation', icon: FactCheck, path: '/partner/commission/reconciliation' },
-    ],
-  },
-  {
-    section: 'Network',
-    items: [
-      { label: 'Marketplace',             icon: Storefront, path: '/partner/marketplace' },
-      { label: 'Partnerships',            icon: Handshake,  path: '/partner/partnerships' },
-      { label: 'Off-Platform Developers', icon: Domain,     path: '/partner/external-developers' },
-    ],
-  },
-  {
-    section: 'Settings',
-    items: [
-      { label: 'My Team',             icon: Groups,   path: '/partner/team' },
-      { label: 'Organization Profile', icon: Business, path: '/partner/profile' },
-    ],
-  },
-];
+//
+// The items and the permission each one needs live in
+// components/cp-portal/cpAccess.js. A person only sees the items their role
+// can open — a CP Agent, for example, does not see Other developers or
+// My Team, which the server refuses to agents.
+const NAV_ICONS = {
+  dashboard: Dashboard,
+  prospects: PersonSearch,
+  summaries: AutoAwesome,
+  performance: InsightsIcon,
+  commission: Payments,
+  reconciliation: FactCheck,
+  marketplace: Storefront,
+  partnerships: Handshake,
+  external: Domain,
+  team: Groups,
+  profile: Business,
+};
 
 const ChannelPartnerLayout = ({ children }) => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, organization, logout } = useAuth();
+  const auth = useAuth();
+  const { user, organization, logout } = auth;
+  const can = cpCan(auth);
+  const navSections = cpNavFor(can);
+  // The assistant answers from the firm's numbers (server: cp_analytics:view).
+  const canUseAssistant = can(CP_PERMS.ANALYTICS_VIEW);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [anchorEl, setAnchorEl] = useState(null);
 
@@ -74,7 +60,7 @@ const ChannelPartnerLayout = ({ children }) => {
         </Typography>
       </Box>
       <Box sx={{ mt: 0.5 }}>
-        {NAV_SECTIONS.map((section, idx) => (
+        {navSections.map((section, idx) => (
           <Box key={section.section} sx={{ mt: idx === 0 ? 0.5 : 1.5 }}>
             <Typography
               variant="overline"
@@ -92,6 +78,7 @@ const ChannelPartnerLayout = ({ children }) => {
             </Typography>
             <List dense disablePadding>
               {section.items.map((item) => {
+                const ItemIcon = NAV_ICONS[item.icon] || Dashboard;
                 const isActive =
                   location.pathname === item.path ||
                   // Treat /partner/commission as also "active" when on /reconciliation
@@ -103,10 +90,11 @@ const ChannelPartnerLayout = ({ children }) => {
                     key={item.path}
                     selected={isActive}
                     onClick={() => { navigate(item.path); setMobileOpen(false); }}
-                    sx={{ py: 0.5, pl: 2.5 }}
+                    // Taller rows in the phone drawer, so each is easy to tap.
+                    sx={{ py: { xs: 1.25, sm: 0.5 }, pl: 2.5 }}
                   >
                     <ListItemIcon sx={{ minWidth: 36 }}>
-                      <item.icon fontSize="small" />
+                      <ItemIcon fontSize="small" />
                     </ListItemIcon>
                     <ListItemText
                       primary={item.label}
@@ -126,16 +114,16 @@ const ChannelPartnerLayout = ({ children }) => {
     <Box sx={{ display: 'flex' }}>
       <AppBar position="fixed" sx={{ zIndex: (t) => t.zIndex.drawer + 1 }}>
         <Toolbar>
-          <IconButton color="inherit" edge="start" onClick={() => setMobileOpen(!mobileOpen)}
+          <IconButton color="inherit" edge="start" aria-label="Open menu" onClick={() => setMobileOpen(!mobileOpen)}
             sx={{ mr: 2, display: { sm: 'none' } }}>
             <MenuIcon />
           </IconButton>
-          <Typography variant="h6" sx={{ flexGrow: 1 }}>Channel Partner Portal</Typography>
+          <Typography variant="h6" noWrap sx={{ flexGrow: 1 }}>Channel partner portal</Typography>
           {/* SP4 — CP-side notification surface (bell + dropdown panel) */}
           <Box sx={{ color: 'inherit', mr: 1 }}>
             <NotificationBell />
           </Box>
-          <IconButton onClick={(e) => setAnchorEl(e.currentTarget)} color="inherit">
+          <IconButton aria-label="Your account" onClick={(e) => setAnchorEl(e.currentTarget)} color="inherit">
             <Avatar sx={{ width: 32, height: 32 }}>
               {user?.firstName?.[0]}{user?.lastName?.[0]}
             </Avatar>
@@ -160,13 +148,13 @@ const ChannelPartnerLayout = ({ children }) => {
           {drawer}
         </Drawer>
       </Box>
-      <Box component="main" sx={{ flexGrow: 1, p: 3, width: { sm: `calc(100% - ${DRAWER_WIDTH}px)` } }}>
+      <Box component="main" sx={{ flexGrow: 1, minWidth: 0, p: { xs: 2, sm: 3 }, width: { sm: `calc(100% - ${DRAWER_WIDTH}px)` } }}>
         <Toolbar />
         {children}
       </Box>
       {/* SP5 — CP-side AI Copilot floating button + drawer. Always mounted
           on every CP portal page; toggled via ⌘J or the FAB. */}
-      <CpCopilotDrawer />
+      {canUseAssistant && <CpCopilotDrawer />}
     </Box>
   );
 };

@@ -103,7 +103,7 @@ const ReconciliationDashboardPage = () => {
         <Typography variant="h5" sx={{ fontWeight: 700 }}>Reconciliation</Typography>
         <Typography variant="body2" color="text.secondary">
           Reconciliation compares the commission in your records with what each developer has recorded,
-          for every prospect registered with a developer on PropVantage. Open a row to see both sides.
+          for every client registered with a developer on PropVantage. Open a row to see both sides.
         </Typography>
       </Box>
 
@@ -128,7 +128,7 @@ const ReconciliationDashboardPage = () => {
           ) : filteredRows.length === 0 ? (
             <Typography variant="body2" color="text.secondary" sx={{ py: 3, textAlign: 'center' }}>
               {rows.length === 0
-                ? 'Nothing to compare yet. Prospects appear here once they are registered with a developer.'
+                ? 'Nothing to compare yet. Clients appear here once they are registered with a developer.'
                 : 'Nothing in this group.'}
             </Typography>
           ) : isPhone ? (
@@ -159,7 +159,7 @@ const ReconciliationDashboardPage = () => {
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  <TableCell>Prospect</TableCell>
+                  <TableCell>Client</TableCell>
                   <TableCell>Result</TableCell>
                   <TableCell>Developer’s status</TableCell>
                   <TableCell align="right">Your commission</TableCell>
@@ -206,7 +206,7 @@ const ReconciliationDashboardPage = () => {
           {detailLoading ? (
             <><Skeleton height={40} /><Skeleton height={120} /><Skeleton height={120} /></>
           ) : !detail ? (
-            <Typography variant="body2" color="text.secondary">Nothing to show for this prospect.</Typography>
+            <Typography variant="body2" color="text.secondary">Nothing to show for this client.</Typography>
           ) : (
             <>
               <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>{detail.prospect?.name}</Typography>
@@ -239,7 +239,7 @@ const ReconciliationDashboardPage = () => {
               <Typography variant="subtitle2" sx={{ mb: 0.5 }}>Developer’s records</Typography>
               {dev.count === 0 ? (
                 <Typography variant="body2" color="text.secondary">
-                  The developer has not recorded any commission for this prospect yet.
+                  The developer has not recorded any commission for this client yet.
                 </Typography>
               ) : (
                 <Stack spacing={0.5}>
@@ -258,7 +258,7 @@ const ReconciliationDashboardPage = () => {
               <Stack spacing={1} sx={{ mt: 3 }}>
                 <Button variant="outlined" fullWidth
                   onClick={() => navigate(`/partner/prospects/${drawerId}?tab=commission`)}>
-                  Open this prospect’s commission
+                  Open this client’s commission
                 </Button>
                 {detail.reviewedAt ? (
                   <Typography variant="body2" color="success.main">Reviewed on {fmtDate(detail.reviewedAt)}</Typography>

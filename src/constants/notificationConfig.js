@@ -33,6 +33,11 @@ export const NOTIFICATION_TYPES = {
   lead_status_proposal_accepted:     { label: 'Proposal Accepted',     icon: ThumbUp,  color: '#43a047' },
   lead_status_proposal_rejected:     { label: 'Proposal Rejected',     icon: ThumbDown, color: '#e53935' },
   external_developer_claimed:        { label: 'Developer Joined',      icon: Verified, color: '#43a047' },
+
+  // Commission paid on a booking that was later cancelled, or that the
+  // channel partner was later removed from
+  commission_recovery_created:       { label: 'Commission to recover', icon: CurrencyRupee, color: '#fb8c00' },
+  commission_recovery_updated:       { label: 'Commission recovery updated', icon: CurrencyRupee, color: '#1e88e5' },
 };
 
 // Priority → color mapping for dots/badges
@@ -67,6 +72,22 @@ export const NOTIFICATION_CATEGORIES = [
       { key: 'lead_follow_up_due',  label: 'Lead follow-up due',   description: 'When a lead follow-up date is today' },
       { key: 'milestone_delayed',   label: 'Milestone delayed',    description: 'When a construction milestone is past planned end' },
       { key: 'sale_booked',         label: 'Sale booked',          description: 'When a new sale is booked' },
+    ],
+  },
+  {
+    // Sent to the developer's commission team and to the channel partner.
+    label: 'Commission',
+    types: [
+      {
+        key: 'commission_recovery_created',
+        label: 'Commission to recover',
+        description: 'When commission that was already paid has to come back, because the booking was cancelled or the channel partner was removed from it',
+      },
+      {
+        key: 'commission_recovery_updated',
+        label: 'Commission recovered or written off',
+        description: 'When a recovery is recorded, or the amount is written off',
+      },
     ],
   },
 ];

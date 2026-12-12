@@ -4,7 +4,9 @@
 //   it stands, then the split by developer and by team member.
 //
 // Data: GET /cp/analytics/commission (totals are all-time; the server does not
-// narrow them by date) and GET /cp/commission-invoices.
+// narrow them by date), GET /cp/commission-invoices and, only when there is
+// any, GET /cp/commission-recoveries (commission to return after a cancelled
+// booking).
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -16,15 +18,19 @@ import {
   LineChart, Line, ResponsiveContainer, XAxis, YAxis, Tooltip as ReTooltip,
 } from 'recharts';
 import { cpAnalyticsAPI, cpCommissionInvoicesAPI } from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
+import CommissionRecoveriesCard from '../../components/cp-portal/CommissionRecoveriesCard';
 import {
   fmtMoneyIN, fmtMoney, fmtDate, fullName, CONTEXT_LABEL,
-  INVOICE_STATUS_LABEL, INVOICE_STATUS_COLOR, useIsPhone,
+  invoiceChip, invoiceMoney, partPaidLine, useIsPhone,
 } from '../../components/cp-portal/cpFormat';
+import { cpCan, CP_PERMS } from '../../components/cp-portal/cpAccess';
 
 // Invoice groups shown as quick filters. The statuses are the server's.
 const INVOICE_GROUPS = [
   { key: 'all', label: 'All', statuses: null },
   { key: 'to_send', label: 'To send', statuses: ['draft', 'rejected'] },
+  // An approved invoice stays here while it is partly paid.
   { key: 'awaiting', label: 'Awaiting payment', statuses: ['submitted', 'approved'] },
   { key: 'paid', label: 'Paid', statuses: ['paid'] },
 ];
@@ -45,6 +51,7 @@ const CommissionDashboardPage = () => {
   const navigate = useNavigate();
   const theme = useTheme();
   const isPhone = useIsPhone();
+  const canSeeInvoices = cpCan(useAuth())(CP_PERMS.INVOICES_VIEW);
   const [data, setData] = useState(null);
   const [invoices, setInvoices] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -114,7 +121,7 @@ const CommissionDashboardPage = () => {
       <Grid container spacing={2} sx={{ mb: 3 }}>
         <Grid item xs={6} md={3}>
           <Figure loading={loading} label="Earned" value={fmtMoneyIN(inr?.expected ?? 0)}
-            hint="From the agreed commission on your prospects" />
+            hint="From the agreed commission on your clients" />
         </Grid>
         <Grid item xs={6} md={3}>
           <Figure loading={loading} label="Invoiced" value={invoices ? fmtMoneyIN(invoiced) : '—'}
@@ -136,7 +143,7 @@ const CommissionDashboardPage = () => {
         <CardContent>
           <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Commission invoices</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-            To raise an invoice, open a booked prospect and go to its Commission tab.
+            To raise an invoice, open a booked client and go to its Commission tab.
           </Typography>
           <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
             {INVOICE_GROUPS.map((g) => (
@@ -147,7 +154,7 @@ const CommissionDashboardPage = () => {
                 onClick={() => setGroup(g.key)} />
             ))}
             <Button size="small" onClick={() => navigate('/partner/prospects?status=Booked')}>
-              See booked prospects
+              See booked clients
             </Button>
           </Stack>
 
@@ -174,26 +181,32 @@ const CommissionDashboardPage = () => {
                             {inv.developerOrg?.name || 'Developer'} · {inv.invoiceNumber || 'Draft'}
                           </Typography>
                         </Box>
-                        <Chip size="small" label={INVOICE_STATUS_LABEL[inv.status] || 'Not set'} color={INVOICE_STATUS_COLOR[inv.status] || 'default'} />
+                        <Chip size="small" label={invoiceChip(inv).label} color={invoiceChip(inv).color} />
                       </Stack>
                       <Typography variant="body2" sx={{ mt: 0.5 }}>
                         Net payable <strong>{fmtMoney(inv.netPayable, inv.currency)}</strong>
                       </Typography>
+                      {invoiceMoney(inv).partlyPaid && (
+                        <Typography variant="body2" color="warning.main">{partPaidLine(inv)}</Typography>
+                      )}
                     </CardContent>
                   </CardActionArea>
                 </Card>
               ))}
             </Stack>
           ) : (
+            <Box sx={{ overflowX: 'auto' }}>
             <Table size="small">
               <TableHead>
                 <TableRow>
                   <TableCell>Invoice no.</TableCell>
-                  <TableCell>Prospect</TableCell>
+                  <TableCell>Client</TableCell>
                   <TableCell>Developer</TableCell>
                   <TableCell>Status</TableCell>
                   <TableCell align="right">Commission</TableCell>
                   <TableCell align="right">Net payable</TableCell>
+                  <TableCell align="right">Received</TableCell>
+                  <TableCell align="right">Still to come</TableCell>
                   <TableCell>Sent on</TableCell>
                 </TableRow>
               </TableHead>
@@ -203,17 +216,25 @@ const CommissionDashboardPage = () => {
                     <TableCell>{inv.invoiceNumber || 'Draft'}</TableCell>
                     <TableCell>{fullName(inv.prospect) || '—'}</TableCell>
                     <TableCell>{inv.developerOrg?.name || '—'}</TableCell>
-                    <TableCell><Chip size="small" label={INVOICE_STATUS_LABEL[inv.status] || 'Not set'} color={INVOICE_STATUS_COLOR[inv.status] || 'default'} /></TableCell>
+                    <TableCell><Chip size="small" label={invoiceChip(inv).label} color={invoiceChip(inv).color} /></TableCell>
                     <TableCell align="right">{fmtMoney(inv.baseAmount, inv.currency)}</TableCell>
                     <TableCell align="right"><strong>{fmtMoney(inv.netPayable, inv.currency)}</strong></TableCell>
+                    <TableCell align="right">{invoiceMoney(inv).paid > 0 ? fmtMoney(invoiceMoney(inv).paid, inv.currency) : '—'}</TableCell>
+                    <TableCell align="right">
+                      {['submitted', 'approved'].includes(inv.status) ? fmtMoney(invoiceMoney(inv).outstanding, inv.currency) : '—'}
+                    </TableCell>
                     <TableCell>{inv.submittedAt ? fmtDate(inv.submittedAt) : '—'}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
+            </Box>
           )}
         </CardContent>
       </Card>
+
+      {/* ── Commission to return after cancelled bookings (only when there is any) ── */}
+      {canSeeInvoices && <CommissionRecoveriesCard sx={{ mb: 3 }} />}
 
       <Grid container spacing={2}>
         {/* ── By developer ── */}

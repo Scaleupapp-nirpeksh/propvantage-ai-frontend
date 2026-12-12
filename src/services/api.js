@@ -906,47 +906,6 @@ export const paymentAPI = {
 };
 
 // =============================================================================
-// 17. COMMISSION SERVICES - UNCHANGED
-// =============================================================================
-export const commissionAPI = {
-  // Basic commission operations
-  getCommissions: (params = {}) => api.get('/commissions', { params }),
-  getCommission: (id) => api.get(`/commissions/${id}`),
-  calculateCommission: (calculationData) => api.post('/commissions/calculate', calculationData),
-  
-  // Commission approval operations
-  approveCommission: (id) => api.put(`/commissions/${id}/approve`),
-  rejectCommission: (id, data) => api.put(`/commissions/${id}/reject`, data),
-  putCommissionOnHold: (id) => api.put(`/commissions/${id}/hold`),
-  releaseCommissionHold: (id) => api.put(`/commissions/${id}/release-hold`),
-  recalculateCommission: (id) => api.post(`/commissions/${id}/recalculate`),
-  
-  // Commission payment operations
-  recordCommissionPayment: (id, paymentData) => api.post(`/commissions/${id}/payment`, paymentData),
-  processBulkCommissionPayments: (paymentData) => api.post('/commissions/bulk-payment', paymentData),
-  
-  // Commission structure management
-  getCommissionStructures: (params = {}) => api.get('/commissions/structures', { params }),
-  getCommissionStructure: (id) => api.get(`/commissions/structures/${id}`),
-  createCommissionStructure: (structureData) => api.post('/commissions/structures', structureData),
-  updateCommissionStructure: (id, structureData) => api.put(`/commissions/structures/${id}`, structureData),
-  deleteCommissionStructure: (id) => api.delete(`/commissions/structures/${id}`),
-  deactivateCommissionStructure: (id, data = {}) => api.delete(`/commissions/structures/${id}`, { data }),
-  
-  // Commission creation for sales
-  createCommissionForSale: (saleData) => api.post('/commissions/create-for-sale', saleData),
-  
-  // Commission reports and analytics
-  getCommissionReport: (params = {}) => api.get('/commissions/reports/detailed', { params }),
-  getCommissionAnalytics: (params = {}) => api.get('/commissions/analytics', { params }),
-  getOverdueCommissions: (params = {}) => api.get('/commissions/reports/overdue', { params }),
-  getPartnerPerformance: (partnerId, params = {}) => api.get(`/commissions/partners/${partnerId}/performance`, { params }),
-  
-  // Bulk operations
-  bulkApproveCommissions: (commissionIds) => api.post('/commissions/bulk-approve', { commissionIds }),
-};
-
-// =============================================================================
 // CHANNEL PARTNER SERVICES (/api/channel-partners)
 // =============================================================================
 export const channelPartnerAPI = {
@@ -966,8 +925,17 @@ export const channelPartnerAPI = {
   updateCommissionRule: (id, data) => api.put(`/channel-partners/commission-rules/${id}`, data),
   // Commission records
   getCommissionRecords: (params = {}) => api.get('/channel-partners/commission-records', { params }),
-  markPayoutPaid: (recordId, index) =>
-    api.put(`/channel-partners/commission-records/${recordId}/payouts/${index}/pay`),
+  // Pay one part of a commission directly. data: { method, reference, amount?, paidAt?, note? }
+  markPayoutPaid: (recordId, index, data) =>
+    api.put(`/channel-partners/commission-records/${recordId}/payouts/${index}/pay`, data),
+  // Commission to recover (paid, then the booking was cancelled)
+  getCommissionRecoveries: (params = {}) => api.get('/channel-partners/commission-recoveries', { params }),
+  // data: { amount, recoveredOn?, method, reference, note? }
+  recordCommissionRecovery: (id, data) =>
+    api.post(`/channel-partners/commission-recoveries/${id}/recover`, data),
+  // data: { reason }
+  writeOffCommissionRecovery: (id, data) =>
+    api.post(`/channel-partners/commission-recoveries/${id}/write-off`, data),
   // Booking attribution edit (UI wired in Plan 3 — see channel-partner spec)
   editSaleAttribution: (saleId, data) =>
     api.put(`/channel-partners/sales/${saleId}/attribution`, data),
@@ -1099,6 +1067,12 @@ export const cpCommissionInvoicesAPI = {
   update:  (id, data) => api.put(`/cp/commission-invoices/${id}`, data),
   submit:  (id)       => api.post(`/cp/commission-invoices/${id}/submit`),
   cancel:  (id)       => api.post(`/cp/commission-invoices/${id}/cancel`),
+};
+
+// CP-side: commission to return after a cancelled booking (read only).
+// params: { status, prospectId, limit }
+export const cpCommissionRecoveriesAPI = {
+  list: (params) => api.get('/cp/commission-recoveries', { params }),
 };
 
 // Dev-side: approve/reject submitted invoices; record payment on approved.
@@ -1924,7 +1898,6 @@ const apiServices = {
   budgetVsActual: budgetVsActualAPI, // ENHANCED
   predictive: predictiveAPI,
   payment: paymentAPI,
-  commission: commissionAPI,
   channelPartner: channelPartnerAPI,
   portfolio: portfolioAPI,
   document: documentAPI,

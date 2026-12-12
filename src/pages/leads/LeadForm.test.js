@@ -20,7 +20,8 @@ jest.mock('../../context/AuthContext', () => ({
 jest.mock('../../context/ProjectContext', () => ({
   useProjectContext: () => ({ activeProjectId: null }),
 }));
-jest.mock('notistack', () => ({ useSnackbar: () => ({ enqueueSnackbar: jest.fn() }) }));
+const mockEnqueueSnackbar = jest.fn();
+jest.mock('notistack', () => ({ useSnackbar: () => ({ enqueueSnackbar: mockEnqueueSnackbar }) }));
 jest.mock('../../components/channel-partners/ChannelPartnerAttributionFields', () => () => null);
 
 const { projectAPI, amenityAPI, userAPI } = jest.requireMock('../../services/api');
@@ -75,6 +76,29 @@ describe('LeadForm (shared by Add lead and Edit lead)', () => {
     expect(payload.budget.min).toBeUndefined();
     expect(payload.email).toBeUndefined();
     await waitFor(() => expect(onSaved).toHaveBeenCalledWith('new1'));
+  });
+
+  it('Add lead: shows the server warning about a channel partner not approved for the project', async () => {
+    const message = 'Shree Realty is not approved for Green Park. The lead is saved; check before paying commission.';
+    leadAPI.createLead.mockResolvedValue({
+      data: { data: { _id: 'new2' }, warnings: [{ code: 'CP_PROJECT_NOT_APPROVED', message }] },
+    });
+    const onSaved = jest.fn();
+    renderForm({ onSaved });
+    await waitFor(() => expect(screen.getByLabelText('Project')).toHaveValue('Green Park'));
+
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Asha Rao' } });
+    fireEvent.change(screen.getByLabelText('Phone number'), { target: { value: '9876543210' } });
+    fireEvent.mouseDown(screen.getByLabelText('Source'));
+    fireEvent.click(await screen.findByRole('option', { name: 'Referral' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save lead' }));
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalledWith('new2'));
+    expect(mockEnqueueSnackbar).toHaveBeenCalledWith('Lead added', expect.objectContaining({ variant: 'success' }));
+    expect(mockEnqueueSnackbar).toHaveBeenCalledWith(
+      message,
+      expect.objectContaining({ variant: 'warning', autoHideDuration: 12000 })
+    );
   });
 
   it('Add lead: when the server finds the same phone number, asks before adding anyway', async () => {

@@ -18,7 +18,11 @@ import {
 import { Add, ChevronRight } from '@mui/icons-material';
 import { useAuth } from '../../context/AuthContext';
 import { cpAnalyticsAPI, cpProspectsAPI, cpCommissionInvoicesAPI } from '../../services/api';
-import { fmtMoneyIN, fullName, statusLabel } from '../../components/cp-portal/cpFormat';
+import {
+  fmtMoneyIN, fullName, statusLabel, invoiceMoney, useIsPhone,
+} from '../../components/cp-portal/cpFormat';
+import { cpCan, CP_PERMS } from '../../components/cp-portal/cpAccess';
+import { readInviteClaim, writeInviteClaim, INVITE_CLAIM_EVENT } from '../../components/cp-portal/inviteClaimNotice';
 
 const settled = (r) => (r.status === 'fulfilled' ? r.value : null);
 const names = (list, get) => {
@@ -29,7 +33,20 @@ const names = (list, get) => {
 
 const CpPortalDashboardPage = () => {
   const navigate = useNavigate();
-  const { user, organization } = useAuth();
+  const auth = useAuth();
+  const { user, organization } = auth;
+  const can = cpCan(auth);
+  const canAdd = can(CP_PERMS.PROSPECTS_MANAGE);
+  const isPhone = useIsPhone();
+
+  // How accepting a developer's invite went, right after sign-up.
+  const [inviteClaim, setInviteClaim] = useState(() => readInviteClaim());
+  useEffect(() => {
+    const onChange = () => setInviteClaim(readInviteClaim());
+    window.addEventListener(INVITE_CLAIM_EVENT, onChange);
+    return () => window.removeEventListener(INVITE_CLAIM_EVENT, onChange);
+  }, []);
+  const dismissInviteClaim = () => writeInviteClaim(null);
 
   const [loading, setLoading] = useState(true);
   const [pipeline, setPipeline] = useState(null);
@@ -142,7 +159,8 @@ const CpPortalDashboardPage = () => {
     || (commission?.summary?.byCurrency || [])[0]
     || null;
   const awaiting = (invoices || []).filter((i) => i.status === 'submitted' || i.status === 'approved');
-  const awaitingAmount = awaiting.reduce((s, i) => s + (Number(i.netPayable) || 0), 0);
+  // What is still to come on each: an approved invoice may be partly paid.
+  const awaitingAmount = awaiting.reduce((s, i) => s + invoiceMoney(i).outstanding, 0);
 
   const funnel = pipeline?.breakdowns?.funnel || [];
 
@@ -157,11 +175,30 @@ const CpPortalDashboardPage = () => {
             <Typography variant="body2" color="text.secondary">{organization.name}</Typography>
           )}
         </Box>
-        <Button variant="contained" size="large" startIcon={<Add />}
-          onClick={() => navigate('/partner/prospects?new=1')}>
-          Add prospect
-        </Button>
+        {canAdd && (
+          <Button variant="contained" size="large" startIcon={<Add />} fullWidth={isPhone}
+            onClick={() => navigate('/partner/prospects?new=1')}>
+            Add client
+          </Button>
+        )}
       </Stack>
+
+      {inviteClaim?.state === 'failed' && (
+        <Alert severity="warning" sx={{ mb: 2 }} onClose={dismissInviteClaim}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            Your account is ready, but you are not yet linked to {inviteClaim.developerName || 'the developer'}.
+          </Typography>
+          <Typography variant="body2">
+            {inviteClaim.message ? `${inviteClaim.message} ` : ''}
+            Ask the developer to invite you again. Until then you will not see their projects here.
+          </Typography>
+        </Alert>
+      )}
+      {inviteClaim?.state === 'joined' && (
+        <Alert severity="success" sx={{ mb: 2 }} onClose={dismissInviteClaim}>
+          You are now a channel partner of {inviteClaim.developerName || 'the developer'}. You can add your clients for their projects.
+        </Alert>
+      )}
 
       {nothingLoaded && (
         <Alert severity="error" sx={{ mb: 2 }}>
@@ -186,7 +223,7 @@ const CpPortalDashboardPage = () => {
                   {tasks.map((t, i) => (
                     <React.Fragment key={t.key}>
                       {i > 0 && <Divider component="li" />}
-                      <ListItemButton onClick={() => navigate(t.to)} sx={{ px: 0.5 }}>
+                      <ListItemButton onClick={() => navigate(t.to)} sx={{ px: 0.5, minHeight: 56 }}>
                         <ListItemText
                           primary={t.title}
                           secondary={t.detail}
@@ -211,21 +248,21 @@ const CpPortalDashboardPage = () => {
                 <Skeleton variant="rectangular" height={120} sx={{ mt: 1 }} />
               ) : !inr ? (
                 <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                  No commission yet. It appears here once a prospect is booked and the commission is agreed.
+                  No commission yet. It appears here once a client is booked and the commission is agreed.
                 </Typography>
               ) : (
                 <Grid container spacing={2} sx={{ mt: 0 }}>
                   <Grid item xs={4}>
                     <Typography variant="caption" color="text.secondary">Earned</Typography>
-                    <Typography variant="h6" sx={{ fontWeight: 700 }}>{fmtMoneyIN(inr.expected)}</Typography>
+                    <Typography variant={isPhone ? 'subtitle1' : 'h6'} sx={{ fontWeight: 700 }}>{fmtMoneyIN(inr.expected)}</Typography>
                   </Grid>
                   <Grid item xs={4}>
                     <Typography variant="caption" color="text.secondary">Paid</Typography>
-                    <Typography variant="h6" sx={{ fontWeight: 700, color: 'success.main' }}>{fmtMoneyIN(inr.received)}</Typography>
+                    <Typography variant={isPhone ? 'subtitle1' : 'h6'} sx={{ fontWeight: 700, color: 'success.main' }}>{fmtMoneyIN(inr.received)}</Typography>
                   </Grid>
                   <Grid item xs={4}>
                     <Typography variant="caption" color="text.secondary">Pending</Typography>
-                    <Typography variant="h6" sx={{ fontWeight: 700, color: inr.outstanding > 0 ? 'warning.main' : 'text.primary' }}>
+                    <Typography variant={isPhone ? 'subtitle1' : 'h6'} sx={{ fontWeight: 700, color: inr.outstanding > 0 ? 'warning.main' : 'text.primary' }}>
                       {fmtMoneyIN(inr.outstanding)}
                     </Typography>
                   </Grid>
@@ -238,30 +275,31 @@ const CpPortalDashboardPage = () => {
                     : 'No invoices are awaiting payment.'}
                 </Typography>
               )}
-              <Button sx={{ mt: 1.5 }} onClick={() => navigate('/partner/commission')}>
+              <Button sx={{ mt: 1.5 }} variant={isPhone ? 'outlined' : 'text'} fullWidth={isPhone}
+                size={isPhone ? 'large' : 'medium'} onClick={() => navigate('/partner/commission')}>
                 See commission and invoices
               </Button>
             </CardContent>
           </Card>
         </Grid>
 
-        {/* ── Prospects by status ── */}
+        {/* ── Clients by status ── */}
         <Grid item xs={12}>
           <Card variant="outlined">
             <CardContent>
               <Stack direction="row" alignItems="center" sx={{ mb: 1 }}>
-                <Typography variant="subtitle1" sx={{ fontWeight: 700, flexGrow: 1 }}>Your prospects</Typography>
-                <Button size="small" onClick={() => navigate('/partner/prospects')}>All prospects</Button>
+                <Typography variant="subtitle1" sx={{ fontWeight: 700, flexGrow: 1 }}>Your clients</Typography>
+                <Button size="small" onClick={() => navigate('/partner/prospects')}>All clients</Button>
               </Stack>
               {loading ? (
                 <Skeleton height={40} />
               ) : !pipeline ? (
                 <Typography variant="body2" color="text.secondary">
-                  We could not show your prospects here. Open All prospects to see them.
+                  We could not show your clients here. Open All clients to see them.
                 </Typography>
               ) : (pipeline.summary?.totalProspects || 0) === 0 ? (
                 <Typography variant="body2" color="text.secondary">
-                  You have no prospects yet. Press Add prospect to start.
+                  {canAdd ? 'You have no clients yet. Press Add client to start.' : 'You have no clients yet.'}
                 </Typography>
               ) : (
                 <>
@@ -272,6 +310,7 @@ const CpPortalDashboardPage = () => {
                     {funnel.map((f) => (
                       <Chip
                         key={f.status}
+                        sx={isPhone ? { height: 40, borderRadius: 20, fontSize: '0.875rem' } : undefined}
                         variant="outlined"
                         label={`${statusLabel(f.status)}: ${f.count}`}
                         onClick={() => navigate(`/partner/prospects?status=${encodeURIComponent(f.status)}`)}

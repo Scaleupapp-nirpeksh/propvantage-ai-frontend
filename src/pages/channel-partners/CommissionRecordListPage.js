@@ -1,12 +1,14 @@
 // File: src/pages/channel-partners/CommissionRecordListPage.js
-// Description: The one Commission screen. Tabs: To pay, Paid, Bills from
-//   brokers (only when brokers have sent bills) and Rules.
-//   Data: /api/channel-partners/commission-records (one row per payment of a
-//   commission), /api/commission-invoices (bills) and
-//   /api/channel-partners/commission-rules.
+// Description: The one Commission screen. Tabs: To pay, Paid, To recover
+//   (commission paid on bookings that were later cancelled), Invoices (only
+//   when channel partners have sent invoices) and Rules.
+//   Data: /api/channel-partners/commission-records (one row per part of a
+//   commission), /api/channel-partners/commission-recoveries,
+//   /api/commission-invoices and /api/channel-partners/commission-rules.
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useSnackbar } from 'notistack';
 import {
   Box, Typography, Table, TableBody, TableCell, TableHead, TableRow,
   CircularProgress, Alert, Button, MenuItem, TextField, Stack, Tabs, Tab,
@@ -16,13 +18,21 @@ import { channelPartnerAPI, devCommissionInvoicesAPI } from '../../services/api'
 import { useAuth } from '../../context/AuthContext';
 import ChannelPartnerAttributionFields from '../../components/channel-partners/ChannelPartnerAttributionFields';
 import PageHeader from '../../components/common/PageHeader';
-import ConfirmDialog from '../../components/common/ConfirmDialog';
+import CommissionPaymentDialog, { PAY_METHOD_LABEL } from '../../components/channel-partners/CommissionPaymentDialog';
 import { serverReason } from '../../utils/plainError';
 import CommissionBillsPanel, { OPEN_BILL_STATUSES, SHOWN_BILL_STATUSES } from './CommissionBillsPanel';
 import CommissionRulesPanel from './CommissionRulesPanel';
+import CommissionRecoveriesPanel from './CommissionRecoveriesPanel';
 import { inr, fmtDate, TRIGGER_LABEL, personName } from './commissionText';
 
-const TAB_KEYS = ['topay', 'paid', 'bills', 'rules'];
+const TAB_KEYS = ['topay', 'paid', 'recover', 'bills', 'rules'];
+
+const roundMoney = (n) => Math.round((Number(n) || 0) * 100) / 100;
+
+// What has been paid on one part of a commission. A part is 'paid' only when
+// paid in full; a part payment shows in paidAmount.
+const paidOnPart = (payout) =>
+  payout?.status === 'paid' ? Number(payout.amount) || 0 : roundMoney(payout?.paidAmount);
 
 // What tells two bookings apart. The server sends the project, the booking
 // date and the booking price. Buyer and flat are shown when they are present
@@ -43,19 +53,20 @@ const bookingLines = (record, buyerBySale) => {
 const CommissionRecordListPage = ({ initialTab = 'topay' }) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { checkPerm } = useAuth();
+  const { enqueueSnackbar } = useSnackbar();
   const canSeeBills = checkPerm('commission_invoices:view');
   const canPay = checkPerm('channel_partners:manage_commissions');
   const canChangeBrokers = checkPerm('channel_partners:edit_booking_attribution');
 
   const [records, setRecords] = useState([]);
   const [bills, setBills] = useState([]);
+  const [recoveries, setRecoveries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [actionError, setActionError] = useState('');
+  const [notice, setNotice] = useState('');
   const [brokerFilter, setBrokerFilter] = useState(searchParams.get('broker') || '');
 
-  const [payTarget, setPayTarget] = useState(null); // { record, payout, index }
-  const [paying, setPaying] = useState(false);
+  const [payTarget, setPayTarget] = useState(null); // { record, payout, index, outstanding }
 
   const [editSale, setEditSale] = useState(null); // { saleId, title }
   const [editValue, setEditValue] = useState({ viaChannelPartner: false, partners: [] });
@@ -72,6 +83,12 @@ const CommissionRecordListPage = ({ initialTab = 'topay' }) => {
       setError('We could not load commission. Check your internet and try again.');
     } finally {
       if (showSpinner) setLoading(false);
+    }
+    try {
+      const res = await channelPartnerAPI.getCommissionRecoveries({ limit: 200 });
+      setRecoveries(Array.isArray(res.data?.data) ? res.data.data : []);
+    } catch (e) {
+      setRecoveries([]);
     }
     if (canSeeBills) {
       try {
@@ -138,10 +155,22 @@ const CommissionRecordListPage = ({ initialTab = 'topay' }) => {
     const rows = [];
     records.forEach((record) => {
       if (brokerFilter && String(record.channelPartner?._id) !== String(brokerFilter)) return;
-      (record.payouts || []).forEach((payout, index) => rows.push({ record, payout, index }));
+      (record.payouts || []).forEach((payout, index) => {
+        const paidAmount = paidOnPart(payout);
+        const outstanding = Math.max(0, roundMoney((Number(payout.amount) || 0) - paidAmount));
+        rows.push({ record, payout, index, paidAmount, outstanding });
+      });
     });
     return rows;
   }, [records, brokerFilter]);
+
+  const shownRecoveries = useMemo(
+    () => recoveries.filter(
+      (e) => !brokerFilter || String(e.channelPartner?._id || e.channelPartner) === String(brokerFilter)
+    ),
+    [recoveries, brokerFilter]
+  );
+  const toRecoverCount = shownRecoveries.filter((e) => e.status === 'to_recover').length;
 
   const toPay = useMemo(
     () => payments.filter((x) => x.payout.status === 'pending' && x.record.status !== 'cancelled'),
@@ -149,27 +178,24 @@ const CommissionRecordListPage = ({ initialTab = 'topay' }) => {
   );
   const paid = useMemo(
     () => payments
-      .filter((x) => x.payout.status === 'paid')
+      .filter((x) => x.paidAmount > 0 || x.payout.status === 'paid')
       .sort((a, b) => new Date(b.payout.paidOn || 0) - new Date(a.payout.paidOn || 0)),
     [payments]
   );
-  const sum = (rows) => rows.reduce((a, x) => a + (Number(x.payout.amount) || 0), 0);
-  const noAmountCount = toPay.filter((x) => !x.record.commissionRule && !Number(x.record.netAmount)).length;
+  const sumOutstanding = (rows) => rows.reduce((a, x) => a + x.outstanding, 0);
+  const sumPaid = (rows) => rows.reduce((a, x) => a + x.paidAmount, 0);
+  // The server says where the rate came from; 'none' means no rate was found.
+  const noAmountCount = toPay.filter((x) => x.record.rateSource === 'none').length;
 
-  const confirmPay = async () => {
-    if (!payTarget) return;
-    setPaying(true);
-    setActionError('');
-    try {
-      await channelPartnerAPI.markPayoutPaid(payTarget.record._id, payTarget.index);
-      setPayTarget(null);
-      await loadAll(false);
-    } catch (e) {
-      setPayTarget(null);
-      setActionError(serverReason(e, 'We could not mark this payment as paid. Try again.'));
-    } finally {
-      setPaying(false);
-    }
+  // Save a payment for one part of a commission. Errors (for example, the
+  // channel partner already has an invoice for it) show inside the form.
+  const savePayment = async ({ amount, date, method, reference }) => {
+    const res = await channelPartnerAPI.markPayoutPaid(payTarget.record._id, payTarget.index, {
+      amount, paidAt: date, method, reference,
+    });
+    setPayTarget(null);
+    setNotice(res?.data?.alreadyPaid ? 'This part was already paid in full. Nothing new was saved.' : '');
+    await loadAll(false);
   };
 
   // Open the "change brokers" dialog for a booking, filled from that booking's
@@ -204,7 +230,7 @@ const CommissionRecordListPage = ({ initialTab = 'topay' }) => {
     setSavingEdit(true);
     setEditError('');
     try {
-      await channelPartnerAPI.editSaleAttribution(editSale.saleId, {
+      const res = await channelPartnerAPI.editSaleAttribution(editSale.saleId, {
         viaChannelPartner: editValue.viaChannelPartner,
         partners: validPartners.map((p) => ({
           channelPartner: p.channelPartner,
@@ -214,6 +240,9 @@ const CommissionRecordListPage = ({ initialTab = 'topay' }) => {
       });
       await loadAll(false);
       setEditSale(null);
+      (Array.isArray(res?.data?.warnings) ? res.data.warnings : []).forEach((w) => {
+        if (w?.message) enqueueSnackbar(w.message, { variant: 'warning', autoHideDuration: 12000 });
+      });
     } catch (e) {
       setEditError(serverReason(e, 'We could not save the channel partners for this booking. Try again.'));
     } finally {
@@ -241,7 +270,16 @@ const CommissionRecordListPage = ({ initialTab = 'topay' }) => {
       <TableCell>
         <Typography variant="body2">{lines.first}</Typography>
         {lines.second && (
-          <Typography variant="caption" color="text.secondary">{lines.second}</Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{lines.second}</Typography>
+        )}
+        {record.rateUsed?.label && (
+          <Typography
+            variant="caption"
+            color={record.rateSource === 'none' ? 'warning.main' : 'text.secondary'}
+            sx={{ display: 'block' }}
+          >
+            {record.rateSource === 'none' ? record.rateUsed.label : `Commission: ${record.rateUsed.label}`}
+          </Typography>
         )}
       </TableCell>
     );
@@ -282,7 +320,7 @@ const CommissionRecordListPage = ({ initialTab = 'topay' }) => {
       {noAmountCount > 0 && (
         <Alert severity="warning" sx={{ mb: 2 }}>
           {noAmountCount === 1 ? '1 payment shows' : `${noAmountCount} payments show`} ₹0 because
-          no commission rule matched the booking. Add a rule in Rules. Then choose Change channel partners
+          no commission rate was found for the booking. Add a rule in Rules. Then choose Change channel partners
           on the booking and save, and the amount is worked out again.
         </Alert>
       )}
@@ -293,7 +331,7 @@ const CommissionRecordListPage = ({ initialTab = 'topay' }) => {
       ) : (
         <>
           <Typography variant="body2" sx={{ mb: 1 }}>
-            <strong>{inr(sum(toPay))}</strong> to pay in {toPay.length}{' '}
+            <strong>{inr(sumOutstanding(toPay))}</strong> to pay in {toPay.length}{' '}
             {toPay.length === 1 ? 'payment' : 'payments'}
             {brokerFilter ? ' for this channel partner' : ', all channel partners'}. Amounts are after TDS.
           </Typography>
@@ -309,7 +347,7 @@ const CommissionRecordListPage = ({ initialTab = 'topay' }) => {
                 </TableRow>
               </TableHead>
               <TableBody>
-                {toPay.map(({ record, payout, index }) => {
+                {toPay.map(({ record, payout, index, paidAmount, outstanding }) => {
                   const billed = hasOpenBill(record);
                   return (
                     <TableRow key={`${record._id}-${index}`} hover>
@@ -317,9 +355,14 @@ const CommissionRecordListPage = ({ initialTab = 'topay' }) => {
                       {bookingCell(record)}
                       {paymentCell(record, payout)}
                       <TableCell align="right">
-                        <Typography variant="body2" sx={{ fontWeight: 600 }}>{inr(payout.amount)}</Typography>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>{inr(outstanding)}</Typography>
+                        {paidAmount > 0 && (
+                          <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                            Partly paid: {inr(paidAmount)} paid, {inr(outstanding)} outstanding
+                          </Typography>
+                        )}
                         {billed && (
-                          <Typography variant="caption" color="text.secondary">
+                          <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
                             Channel partner sent an invoice
                           </Typography>
                         )}
@@ -340,7 +383,7 @@ const CommissionRecordListPage = ({ initialTab = 'topay' }) => {
                               size="small"
                               variant="contained"
                               sx={{ ml: 1 }}
-                              onClick={() => setPayTarget({ record, payout, index })}
+                              onClick={() => { setNotice(''); setPayTarget({ record, payout, index, outstanding }); }}
                             >
                               Mark paid
                             </Button>
@@ -366,7 +409,7 @@ const CommissionRecordListPage = ({ initialTab = 'topay' }) => {
       ) : (
         <>
           <Typography variant="body2" sx={{ mb: 1 }}>
-            <strong>{inr(sum(paid))}</strong> paid in {paid.length}{' '}
+            <strong>{inr(sumPaid(paid))}</strong> paid in {paid.length}{' '}
             {paid.length === 1 ? 'payment' : 'payments'}
             {brokerFilter ? ' for this channel partner' : ', all channel partners'}. Amounts are after TDS.
           </Typography>
@@ -378,19 +421,42 @@ const CommissionRecordListPage = ({ initialTab = 'topay' }) => {
                   <TableCell>Booking</TableCell>
                   <TableCell>Paid for</TableCell>
                   <TableCell>Paid on</TableCell>
-                  <TableCell align="right">Amount</TableCell>
+                  <TableCell align="right">Amount paid</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
-                {paid.map(({ record, payout, index }) => (
-                  <TableRow key={`${record._id}-${index}`} hover>
-                    {brokerCell(record)}
-                    {bookingCell(record)}
-                    {paymentCell(record, payout)}
-                    <TableCell>{payout.paidOn ? fmtDate(payout.paidOn) : 'Not set'}</TableCell>
-                    <TableCell align="right">{inr(payout.amount)}</TableCell>
-                  </TableRow>
-                ))}
+                {paid.map(({ record, payout, index, paidAmount, outstanding }) => {
+                  // How each payment on this part was made, when the server kept it.
+                  const lines = (record.payments || []).filter((p) => p.payoutIndex === index);
+                  return (
+                    <TableRow key={`${record._id}-${index}`} hover>
+                      {brokerCell(record)}
+                      {bookingCell(record)}
+                      {paymentCell(record, payout)}
+                      <TableCell>
+                        <Typography variant="body2">{payout.paidOn ? fmtDate(payout.paidOn) : 'Not set'}</Typography>
+                        {lines.map((line, i) => (
+                          <Typography key={i} variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                            {[
+                              lines.length > 1 ? fmtDate(line.paidOn) : '',
+                              lines.length > 1 ? inr(line.amount) : '',
+                              PAY_METHOD_LABEL[line.method] || '',
+                              line.reference ? `Ref ${line.reference}` : '',
+                            ].filter(Boolean).join(' · ')}
+                          </Typography>
+                        ))}
+                      </TableCell>
+                      <TableCell align="right">
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>{inr(paidAmount)}</Typography>
+                        {outstanding > 0 && payout.status !== 'paid' && (
+                          <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                            Partly paid: {inr(paidAmount)} paid, {inr(outstanding)} outstanding
+                          </Typography>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           </TableContainer>
@@ -403,18 +469,19 @@ const CommissionRecordListPage = ({ initialTab = 'topay' }) => {
 
   return (
     <Box sx={{ p: 3 }}>
-      <PageHeader title="Commission" subtitle="What you owe channel partners, what you have paid, and the rules." />
+      <PageHeader title="Commission" subtitle="What you owe channel partners, what you have paid, what is to be recovered, and the rules." />
 
       <Tabs value={tab} onChange={(e, v) => setTab(v)} sx={{ mb: 2 }} variant="scrollable" scrollButtons="auto">
         <Tab value="topay" label={toPay.length ? `To pay (${toPay.length})` : 'To pay'} />
         <Tab value="paid" label="Paid" />
+        <Tab value="recover" label={toRecoverCount ? `To recover (${toRecoverCount})` : 'To recover'} />
         {showBills && <Tab value="bills" label="Invoices" />}
         <Tab value="rules" label="Rules" />
       </Tabs>
 
       {error && tab !== 'rules' && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-      {actionError && (
-        <Alert severity="error" sx={{ mb: 2 }} onClose={() => setActionError('')}>{actionError}</Alert>
+      {notice && (
+        <Alert severity="info" sx={{ mb: 2 }} onClose={() => setNotice('')}>{notice}</Alert>
       )}
 
       {tab === 'rules' && <CommissionRulesPanel />}
@@ -426,21 +493,27 @@ const CommissionRecordListPage = ({ initialTab = 'topay' }) => {
       )}
       {tab === 'topay' && !loading && !error && renderToPay()}
       {tab === 'paid' && !loading && !error && renderPaid()}
+      {tab === 'recover' && !loading && !error && (
+        <Box>
+          {brokerFilterField}
+          <CommissionRecoveriesPanel recoveries={shownRecoveries} onChanged={() => loadAll(false)} />
+        </Box>
+      )}
       {tab === 'bills' && !loading && (
         <CommissionBillsPanel bills={bills} onChanged={() => loadAll(false)} />
       )}
 
-      <ConfirmDialog
+      <CommissionPaymentDialog
         open={Boolean(payTarget)}
-        variant="info"
         title="Mark as paid"
-        message={payTarget
-          ? `Mark ${inr(payTarget.payout.amount)} to ${payTarget.record.channelPartner?.firmName || 'this broker'} as paid (${payBooking})? Do this only after the money is sent. It cannot be changed back here.`
+        intro={payTarget
+          ? `Commission paid to ${payTarget.record.channelPartner?.firmName || 'this channel partner'} (${payBooking}). Do this only after the money is sent. It cannot be changed back here.`
           : ''}
-        confirmLabel="Mark paid"
-        onConfirm={confirmPay}
-        onCancel={() => setPayTarget(null)}
-        loading={paying}
+        outstanding={payTarget?.outstanding}
+        saveLabel="Mark paid"
+        fallbackError="We could not mark this payment as paid. Check your internet and try again."
+        onSave={savePayment}
+        onClose={() => setPayTarget(null)}
       />
 
       <Dialog open={Boolean(editSale)} onClose={() => !savingEdit && setEditSale(null)} fullWidth maxWidth="sm">

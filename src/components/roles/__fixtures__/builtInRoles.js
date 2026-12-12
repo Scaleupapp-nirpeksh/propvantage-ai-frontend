@@ -32,7 +32,7 @@ const MODULES = [
   ['approvals', ['view', 'view_all', 'approve', 'reject', 'manage_policies']],
   ['competitive_analysis', ['view', 'manage_data', 'ai_research', 'ai_recommendations', 'manage_providers']],
   ['tasks', ['view', 'view_team', 'view_all', 'create', 'update', 'delete', 'assign', 'manage_templates', 'analytics', 'bulk_operations']],
-  ['channel_partners', ['view', 'create', 'update', 'manage_commission_rules', 'attribute', 'edit_booking_attribution', 'manage_commissions']],
+  ['channel_partners', ['view', 'create', 'update', 'manage_commission_rules', 'attribute', 'edit_booking_attribution', 'manage_commissions', 'write_off_commission_recovery']],
   ['portfolio', ['manage']],
   ['data', ['import']],
   ['voice', ['manage_playbooks']],

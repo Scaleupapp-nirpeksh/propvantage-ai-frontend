@@ -192,8 +192,17 @@ const ChannelPartnerListPage = ({ initialSort = 'name' }) => {
                     <TableCell>
                       <Typography variant="body2" sx={{ fontWeight: 600 }}>{p.firmName}</Typography>
                       {p.primaryContact?.name && (
-                        <Typography variant="caption" color="text.secondary">{p.primaryContact.name}</Typography>
+                        <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                          {p.primaryContact.name}
+                        </Typography>
                       )}
+                      <Typography
+                        variant="caption"
+                        color={p.reraRegistrationNumber ? 'text.secondary' : 'warning.main'}
+                        sx={{ display: 'block' }}
+                      >
+                        {p.reraRegistrationNumber ? `RERA no. ${p.reraRegistrationNumber}` : 'RERA no. not added'}
+                      </Typography>
                     </TableCell>
                     <TableCell>{p.primaryContact?.phone || '—'}</TableCell>
                     <TableCell align="right">{figure(p, 'leadsTagged')}</TableCell>

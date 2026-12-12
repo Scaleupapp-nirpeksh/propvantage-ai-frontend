@@ -1,12 +1,12 @@
 // File: src/components/leads/DevCommissionInvoiceCard.jsx
 // Description: SP5+ — dev-side card on LeadDetail showing CP-submitted
 //   commission invoices for this lead. Lets the dev approve / reject /
-//   record payment.
+//   enter a payment (in full or in part).
 
 import React, { useEffect, useState, useCallback } from 'react';
 import {
-  Box, Card, CardContent, Typography, Stack, Chip, Button, Skeleton, Alert,
-  Dialog, DialogTitle, DialogContent, DialogActions, TextField, MenuItem,
+  Card, CardContent, Typography, Stack, Chip, Button, Skeleton, Alert,
+  Dialog, DialogTitle, DialogContent, DialogActions, TextField,
   Table, TableBody, TableCell, TableHead, TableRow,
   Accordion, AccordionSummary, AccordionDetails,
 } from '@mui/material';
@@ -16,6 +16,7 @@ import {
 import { useSnackbar } from 'notistack';
 import { devCommissionInvoicesAPI } from '../../services/api';
 import { serverReason } from '../../utils/plainError';
+import CommissionPaymentDialog, { PAY_METHOD_LABEL } from '../channel-partners/CommissionPaymentDialog';
 
 const fmtMoney = (v, ccy = 'INR') => {
   if (typeof v !== 'number' || !Number.isFinite(v)) return '—';
@@ -28,15 +29,12 @@ const STATUS_COLOR = {
   rejected: 'error', paid: 'success', cancelled: 'default',
 };
 
-const PAYMENT_METHODS = ['bank_transfer', 'cheque', 'cash', 'upi', 'other'];
+const PAYOUT_DETAILS_HINT = 'The bank account number, PAN and GSTIN are shown in part. People who handle commission payments see them in full.';
 
 // Plain words for values the server uses.
 const STATUS_LABELS = {
   draft: 'Draft', submitted: 'Pending approval', approved: 'Approved',
   rejected: 'Rejected', paid: 'Paid', cancelled: 'Cancelled',
-};
-const METHOD_LABELS = {
-  bank_transfer: 'Bank transfer', cheque: 'Cheque', cash: 'Cash', upi: 'UPI', other: 'Other',
 };
 const fmtDate = (d) => {
   const date = new Date(d);
@@ -53,8 +51,6 @@ const DevCommissionInvoiceCard = ({ leadId, onChanged }) => {
   const [decideNote, setDecideNote] = useState('');
   const [decideBusy, setDecideBusy] = useState(false);
   const [paymentTarget, setPaymentTarget] = useState(null); // invoice
-  const [paymentForm, setPaymentForm] = useState({ reference: '', method: 'bank_transfer', paidAt: '' });
-  const [paymentBusy, setPaymentBusy] = useState(false);
 
   const load = useCallback(async () => {
     if (!leadId) return;
@@ -97,31 +93,13 @@ const DevCommissionInvoiceCard = ({ leadId, onChanged }) => {
     }
   };
 
-  const openPayment = (invoice) => {
-    setPaymentTarget(invoice);
-    setPaymentForm({
-      reference: '',
-      method: 'bank_transfer',
-      paidAt: new Date().toISOString().slice(0, 10),
-    });
-  };
-  const submitPayment = async () => {
-    if (!paymentForm.reference.trim()) {
-      enqueueSnackbar('Enter the UTR or cheque number.', { variant: 'warning' });
-      return;
-    }
-    setPaymentBusy(true);
-    try {
-      await devCommissionInvoicesAPI.recordPayment(paymentTarget._id, paymentForm);
-      enqueueSnackbar('Payment saved', { variant: 'success' });
-      setPaymentTarget(null);
-      load();
-      if (onChanged) onChanged();
-    } catch (err) {
-      enqueueSnackbar(serverReason(err, 'We could not save this payment. Check your internet and try again.'), { variant: 'error' });
-    } finally {
-      setPaymentBusy(false);
-    }
+  // A payment settles this invoice's share of the commission. Errors show in the form.
+  const submitPayment = async ({ amount, date, method, reference }) => {
+    await devCommissionInvoicesAPI.recordPayment(paymentTarget._id, { amount, paidAt: date, method, reference });
+    enqueueSnackbar('Payment saved', { variant: 'success' });
+    setPaymentTarget(null);
+    load();
+    if (onChanged) onChanged();
   };
 
   // Don't render the card at all if the lead has no invoices (avoids
@@ -187,7 +165,7 @@ const DevCommissionInvoiceCard = ({ leadId, onChanged }) => {
                         </>
                       )}
                       {inv.status === 'approved' && (
-                        <Button size="small" variant="contained" startIcon={<Payment />} onClick={() => openPayment(inv)}>
+                        <Button size="small" variant="contained" startIcon={<Payment />} onClick={() => setPaymentTarget(inv)}>
                           Enter payment
                         </Button>
                       )}
@@ -213,6 +191,9 @@ const DevCommissionInvoiceCard = ({ leadId, onChanged }) => {
                                   Bank: <strong>{inv.cpParty.bankAccountName}</strong> · {inv.cpParty.bankAccountNumber} · {inv.cpParty.bankIfsc} ({inv.cpParty.bankName})
                                 </Typography>
                               )}
+                              {(inv.payoutDetailsHidden || inv.cpParty?.payoutDetailsHidden) && (
+                                <Typography variant="caption" color="text.secondary">{PAYOUT_DETAILS_HINT}</Typography>
+                              )}
                             </Stack>
                           </AccordionDetails>
                         </Accordion>
@@ -228,7 +209,28 @@ const DevCommissionInvoiceCard = ({ leadId, onChanged }) => {
                       </TableCell>
                     </TableRow>
                   )}
-                  {inv.status === 'paid' && (
+                  {(inv.paymentStatus === 'partly_paid' || (inv.payments || []).length > 0) && (
+                    <TableRow>
+                      <TableCell colSpan={6} sx={{ py: 1, borderBottom: 0 }}>
+                        {inv.paymentStatus === 'partly_paid' && (
+                          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                            Partly paid: {fmtMoney(inv.amountPaid, inv.currency)} paid, {fmtMoney(inv.outstandingAmount, inv.currency)} outstanding
+                          </Typography>
+                        )}
+                        {(inv.payments || []).map((line, i) => (
+                          <Typography key={i} variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                            {[
+                              fmtDate(line.paidAt),
+                              fmtMoney(line.amount, inv.currency),
+                              PAY_METHOD_LABEL[line.method] || '',
+                              line.reference ? `UTR or cheque no. ${line.reference}` : '',
+                            ].filter(Boolean).join(' · ')}
+                          </Typography>
+                        ))}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                  {inv.status === 'paid' && (inv.payments || []).length === 0 && (
                     <TableRow>
                       <TableCell colSpan={6} sx={{ py: 1, borderBottom: 0 }}>
                         <Typography variant="caption" color="success.main">
@@ -277,36 +279,17 @@ const DevCommissionInvoiceCard = ({ leadId, onChanged }) => {
         </DialogActions>
       </Dialog>
 
-      {/* Record Payment dialog */}
-      <Dialog open={!!paymentTarget} onClose={() => !paymentBusy && setPaymentTarget(null)} maxWidth="sm" fullWidth>
-        <DialogTitle>Enter payment{paymentTarget?.invoiceNumber ? ` for invoice ${paymentTarget.invoiceNumber}` : ''}</DialogTitle>
-        <DialogContent dividers>
-          <Stack spacing={2} sx={{ pt: 1 }}>
-            <Box sx={{ bgcolor: 'action.hover', p: 1.5, borderRadius: 1 }}>
-              <Typography variant="caption" color="text.secondary">Amount to pay</Typography>
-              <Typography variant="h6" sx={{ fontWeight: 700 }}>
-                {fmtMoney(paymentTarget?.netPayable, paymentTarget?.currency)}
-              </Typography>
-            </Box>
-            <TextField label="UTR or cheque number" required fullWidth size="small"
-              value={paymentForm.reference}
-              onChange={(e) => setPaymentForm((f) => ({ ...f, reference: e.target.value }))} />
-            <TextField select label="How it was paid" fullWidth size="small" value={paymentForm.method}
-              onChange={(e) => setPaymentForm((f) => ({ ...f, method: e.target.value }))}>
-              {PAYMENT_METHODS.map((m) => <MenuItem key={m} value={m}>{METHOD_LABELS[m] || 'Other'}</MenuItem>)}
-            </TextField>
-            <TextField label="Paid on" type="date" fullWidth size="small" InputLabelProps={{ shrink: true }}
-              value={paymentForm.paidAt}
-              onChange={(e) => setPaymentForm((f) => ({ ...f, paidAt: e.target.value }))} />
-          </Stack>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setPaymentTarget(null)} disabled={paymentBusy}>Cancel</Button>
-          <Button variant="contained" onClick={submitPayment} disabled={paymentBusy || !paymentForm.reference.trim()}>
-            {paymentBusy ? 'Saving…' : 'Save payment'}
-          </Button>
-        </DialogActions>
-      </Dialog>
+      {/* Enter payment: amount, date, mode and reference */}
+      <CommissionPaymentDialog
+        open={!!paymentTarget}
+        title={`Enter payment${paymentTarget?.invoiceNumber ? ` for invoice ${paymentTarget.invoiceNumber}` : ''}`}
+        intro="This payment settles this invoice's share of the commission. Enter a smaller amount if only part of it was paid."
+        outstanding={paymentTarget
+          ? (typeof paymentTarget.outstandingAmount === 'number' ? paymentTarget.outstandingAmount : paymentTarget.netPayable)
+          : 0}
+        onSave={submitPayment}
+        onClose={() => setPaymentTarget(null)}
+      />
     </Card>
   );
 };

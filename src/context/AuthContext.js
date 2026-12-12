@@ -5,6 +5,7 @@
 
 import React, { createContext, useContext, useReducer, useEffect } from 'react';
 import { authAPI } from '../services/api';
+import { serverReason } from '../utils/plainError';
 
 // Initial authentication state
 const initialState = {
@@ -542,7 +543,13 @@ export const AuthProvider = ({ children }) => {
         claimWarning: responseData.claimWarning,
       };
     } catch (error) {
-      const errorMessage = error.message || 'Registration failed. Please try again.';
+      // The server's own reason when it gave one a person can act on (for
+      // example, this RERA number is already registered). Otherwise a plain
+      // sentence — never the "Request failed with status code 400" text.
+      const fallback = 'We could not create your account. Check the details and try again.';
+      const errorMessage = error?.response
+        ? serverReason(error, fallback)
+        : error?.message || fallback;
       dispatch({
         type: AuthActionTypes.REGISTER_FAILURE,
         payload: errorMessage,
