@@ -8,6 +8,7 @@ import {
 } from '@mui/material';
 import { AccountBalance, Edit, NetworkCheck, LinkOff } from '@mui/icons-material';
 import { useSnackbar } from 'notistack';
+import { Link as RouterLink } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 import { accountingAPI } from '../../../services/api';
 import { PageHeader } from '../../../components/common';
@@ -99,12 +100,20 @@ const AccountingSettingsPage = () => {
     />
   );
 
+  // Books in Tally: files instead of a connection (Settings > Accounting > Tally).
+  const tallyNote = (isOwner || (checkPerm && checkPerm('accounting:tally'))) ? (
+    <Alert severity="info" sx={{ mb: 2 }} action={<Button color="inherit" size="small" component={RouterLink} to="/settings/accounting/tally">Open Tally</Button>}>
+      Books in Tally Prime or Tally ERP 9? Use Tally files instead. No connection needed.
+    </Alert>
+  ) : null;
+
   if (loading) return <Box>{header}<FormSkeleton /></Box>;
 
   if (!canManage) {
     return (
       <Box>
         {header}
+        {tallyNote}
         <Alert severity="info">
           Only the owner, or a role allowed to manage "Integrations", can connect accounts software.
         </Alert>
@@ -137,6 +146,7 @@ const AccountingSettingsPage = () => {
   return (
     <Box>
       {header}
+      {tallyNote}
 
       <Paper variant="outlined" sx={{ p: 2, borderRadius: 2, mb: 2 }}>
         <Stepper activeStep={step} alternativeLabel>

@@ -1756,6 +1756,21 @@ export const leadSourcesAPI = {
   retryAdEvent: (id) => api.post(`/lead-capture/ad-reporting/events/${id}/retry`),
 };
 
+// Tally by files: make an import file for Tally, and compare a Tally export.
+export const tallyAPI = {
+  getSettings: () => api.get('/tally/settings'),
+  saveSettings: (settings) => api.put('/tally/settings', { settings }),
+  preview: (body) => api.post('/tally/preview', body, { timeout: 120000 }),
+  makeFile: (body) => api.post('/tally/exports', body, { timeout: 120000 }),
+  listFiles: () => api.get('/tally/exports'),
+  downloadFile: (id, part) => api.get(`/tally/exports/${id}/file`, { params: { part }, responseType: 'blob', timeout: 120000 }),
+  sendAgain: (id) => api.post(`/tally/exports/${id}/send-again`),
+  getAttention: () => api.get('/tally/attention'),
+  markFixed: (id) => api.post(`/tally/attention/${id}/done`),
+  sentStatus: (kind, keys) => api.get('/tally/sent', { params: { kind, keys: keys.join(',') } }),
+  compare: (formData) => api.post('/tally/compare', formData, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 180000 }),
+};
+
 export const voiceAPI = {
   createCall: (leadId, callReason, playbookId) => api.post('/voice/calls', { leadId, callReason, playbookId }),
   // Playbooks (when / for whom / to achieve what the agent calls)

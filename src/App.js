@@ -138,6 +138,7 @@ const VoiceAgentSettingsPage = React.lazy(() => import('./pages/settings/VoiceAg
 const AccountingSettingsPage = React.lazy(() => import('./pages/settings/accounting/AccountingSettingsPage'));
 const IdentityChecksSettingsPage = React.lazy(() => import('./pages/settings/kyc/IdentityChecksSettingsPage'));
 const WhatsAppSettingsPage = React.lazy(() => import('./pages/settings/whatsapp/WhatsAppSettingsPage'));
+const TallyPage = React.lazy(() => import('./pages/settings/tally/TallyPage'));
 const ImportDataPage = React.lazy(() => import('./pages/settings/ImportDataPage'));
 const LeadSourcesPage = React.lazy(() => import('./pages/settings/leadsources/LeadSourcesPage'));
 const SalesIntelligencePage = React.lazy(() => import('./pages/analytics/SalesIntelligencePage'));
@@ -1392,6 +1393,16 @@ const AppRoutes = () => {
           <DashboardLayout>
             <Suspense fallback={<LoadingFallback />}>
               <LeadSourcesPage />
+            </Suspense>
+          </DashboardLayout>
+        </ProtectedRoute>
+      } />
+
+      <Route path="/settings/accounting/tally" element={
+        <ProtectedRoute>
+          <DashboardLayout>
+            <Suspense fallback={<LoadingFallback />}>
+              <TallyPage />
             </Suspense>
           </DashboardLayout>
         </ProtectedRoute>
