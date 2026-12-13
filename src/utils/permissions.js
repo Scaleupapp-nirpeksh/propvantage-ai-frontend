@@ -116,6 +116,8 @@ export const PERMISSION_AREA_LABELS = {
   integrations: 'Accounting software',
   support: 'Support tickets',
   calendar: 'Calendar',
+  kyc: 'Identity checks',
+  cp_kyc: 'Identity checks',
   // Channel partner portal roles
   cp_team: 'Team',
   cp_org: 'Firm details',
@@ -316,6 +318,9 @@ export const PERMISSION_LABELS = {
   'integrations:manage': 'Connect accounting software',
   'support:configure': 'Set up support tickets',
   'calendar:feed': 'See my diary in my own calendar (private calendar link)',
+  'kyc:check': 'Check PAN, Aadhaar and GST',
+  'kyc:manage_provider': 'Connect the identity-check service',
+  'cp_kyc:check': "Check the firm's PAN and GST",
 
   // Channel partner portal roles
   'cp_team:view': 'View the team',

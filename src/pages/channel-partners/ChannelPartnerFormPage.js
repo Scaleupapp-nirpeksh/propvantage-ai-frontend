@@ -12,6 +12,7 @@ import {
 import { ExpandMore, ExpandLess } from '@mui/icons-material';
 import { channelPartnerAPI, projectAPI } from '../../services/api';
 import { serverReason } from '../../utils/plainError';
+import IdentityChecksCard from '../../components/kyc/IdentityChecksCard';
 
 const emptyForm = {
   firmName: '', reraRegistrationNumber: '', pan: '', gstin: '',
@@ -273,6 +274,13 @@ const ChannelPartnerFormPage = () => {
           </Stack>
         </CardContent>
       </Card>
+
+      {/* Papers checked: the firm's PAN and GST number */}
+      {isEdit && (
+        <Box sx={{ mb: 3 }}>
+          <IdentityChecksCard subject={{ type: 'channel_partner', id }} title="Papers checked" />
+        </Box>
+      )}
 
       {isEdit && (
         <Card>

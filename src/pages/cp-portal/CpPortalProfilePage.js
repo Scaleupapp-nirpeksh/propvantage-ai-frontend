@@ -14,6 +14,7 @@ import { serverReason } from '../../utils/plainError';
 import { useIsPhone } from '../../components/cp-portal/cpFormat';
 import { cpCan, CP_PERMS } from '../../components/cp-portal/cpAccess';
 import { CP_CATEGORY_OPTIONS } from '../../constants/channelPartnerCategories';
+import IdentityChecksCard from '../../components/kyc/IdentityChecksCard';
 
 const CpPortalProfilePage = () => {
   const [org, setOrg] = useState(null);
@@ -162,6 +163,11 @@ const CpPortalProfilePage = () => {
           {saving ? 'Saving…' : 'Save firm profile'}
         </Button>
       )}
+
+      {/* Your firm's PAN and GST number, checked (developers ask for these papers) */}
+      <Box sx={{ mt: 4 }}>
+        <IdentityChecksCard subject={{ type: 'my_firm' }} title="Papers checked" />
+      </Box>
     </Box>
   );
 };

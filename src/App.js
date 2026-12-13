@@ -136,6 +136,7 @@ const UserManagementPage = React.lazy(() => import('./pages/settings/UserManagem
 const SupportSettingsPage = React.lazy(() => import('./pages/settings/SupportSettingsPage'));
 const VoiceAgentSettingsPage = React.lazy(() => import('./pages/settings/VoiceAgentSettingsPage'));
 const AccountingSettingsPage = React.lazy(() => import('./pages/settings/accounting/AccountingSettingsPage'));
+const IdentityChecksSettingsPage = React.lazy(() => import('./pages/settings/kyc/IdentityChecksSettingsPage'));
 const ImportDataPage = React.lazy(() => import('./pages/settings/ImportDataPage'));
 const SalesIntelligencePage = React.lazy(() => import('./pages/analytics/SalesIntelligencePage'));
 const RolesListPage = React.lazy(() => import('./pages/settings/RolesListPage'));
@@ -1369,6 +1370,16 @@ const AppRoutes = () => {
           <DashboardLayout>
             <Suspense fallback={<LoadingFallback />}>
               <AccountingSettingsPage />
+            </Suspense>
+          </DashboardLayout>
+        </ProtectedRoute>
+      } />
+
+      <Route path="/settings/identity-checks" element={
+        <ProtectedRoute>
+          <DashboardLayout>
+            <Suspense fallback={<LoadingFallback />}>
+              <IdentityChecksSettingsPage />
             </Suspense>
           </DashboardLayout>
         </ProtectedRoute>

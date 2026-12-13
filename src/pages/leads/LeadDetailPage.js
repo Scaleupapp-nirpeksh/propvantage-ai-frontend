@@ -86,6 +86,7 @@ import ChangeStageDialog from './ChangeStageDialog';
 import LeadEnrichmentCard from '../../components/leads/LeadEnrichmentCard';
 import VoiceCallsPanel from '../../components/leads/VoiceCallsPanel';
 import { BuyerProfileCard } from '../../components/imported/SourceRecordCards';
+import IdentityChecksCard from '../../components/kyc/IdentityChecksCard';
 import ChannelPartnerAttributionSummary from '../../components/channel-partners/ChannelPartnerAttributionSummary';
 import DevCommissionInvoiceCard from '../../components/leads/DevCommissionInvoiceCard';
 import { serverReason } from '../../utils/plainError';
@@ -616,6 +617,13 @@ const LeadOverview = ({ lead }) => {
       {(lead?.profile?.company || lead?.profile?.category || lead?.profile?.dateOfBirth || lead?.kyc?.pan || lead?.kyc?.aadhaarLast4 || lead?.coApplicants?.length > 0 || lead?.address || lead?.lostReason) && (
         <Grid item xs={12}>
           <BuyerProfileCard lead={lead} />
+        </Grid>
+      )}
+
+      {/* Identity checks: PAN, Aadhaar and GST for the buyer and co-applicants */}
+      {lead?._id && (
+        <Grid item xs={12}>
+          <IdentityChecksCard subject={{ type: 'lead', id: lead._id }} />
         </Grid>
       )}
 
