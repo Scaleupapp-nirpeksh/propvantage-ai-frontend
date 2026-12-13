@@ -16,6 +16,7 @@ import ConfirmDialog from '../../components/common/ConfirmDialog';
 import CommissionPaymentDialog, { PAY_METHOD_LABEL } from '../../components/channel-partners/CommissionPaymentDialog';
 import { serverReason } from '../../utils/plainError';
 import { inr, fmtDate, personName } from './commissionText';
+import WhatsAppButton from '../../components/whatsapp/WhatsAppButton';
 
 // Drafts and cancelled bills belong to the broker; they are not shown here.
 export const SHOWN_BILL_STATUSES = ['submitted', 'approved', 'rejected', 'paid'];
@@ -201,6 +202,10 @@ const CommissionBillsPanel = ({ bills, onChanged }) => {
                     >
                       Enter payment
                     </Button>
+                  )}
+                  {/* Tell the channel partner the invoice is approved or paid */}
+                  {(bill.status === 'approved' || bill.status === 'paid') && (
+                    <WhatsAppButton type="commission_invoice" id={bill._id} variant="icon" size="small" sx={{ ml: 0.5 }} />
                   )}
                 </TableCell>
               </TableRow>

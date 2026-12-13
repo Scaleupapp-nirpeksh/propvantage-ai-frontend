@@ -77,6 +77,7 @@ import { formatCurrency, formatDate, formatDateTime, formatPercentage } from '..
 import { serverReason } from '../../utils/plainError';
 import PaymentEntryForm, { unpaidInOrder } from './PaymentEntryForm';
 import AddToCalendarButton from '../../components/calendar/AddToCalendarButton';
+import WhatsAppButton from '../../components/whatsapp/WhatsAppButton';
 
 // Constants
 const PAYMENT_METHODS = [
@@ -869,6 +870,10 @@ const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }
                           {['pending', 'due', 'overdue', 'partially_paid'].includes(installment.status) && (
                             <AddToCalendarButton type="payment" id={installment._id} compact label="Add this due date to my calendar" />
                           )}
+                          {/* Payment reminder for this instalment */}
+                          {!['paid', 'waived'].includes(installment.status) && (
+                            <WhatsAppButton type="installment" id={installment._id} variant="icon" size="small" />
+                          )}
                           {installment.canBeWaived && installment.status !== 'paid' && (
                             <Tooltip title="Waive instalment">
                               <IconButton 
@@ -1204,6 +1209,10 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, onR
                               </IconButton>
                             </Tooltip>
                           )}
+                          {/* Thank the buyer and share the receipt link */}
+                          {!['bounced', 'cancelled', 'refunded', 'failed'].includes(transaction.status) && (
+                            <WhatsAppButton type="transaction" id={transaction._id} variant="icon" size="small" />
+                          )}
                         </Box>
                       </TableCell>
                     </TableRow>
@@ -1480,6 +1489,7 @@ const PaymentPlanPage = () => {
           >
             See booking
           </Button>
+          <WhatsAppButton type="sale" id={saleId} />
           {paymentPlan && (
             <Button
               variant="outlined"

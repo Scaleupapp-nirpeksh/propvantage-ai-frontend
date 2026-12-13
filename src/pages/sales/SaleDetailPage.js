@@ -61,7 +61,6 @@ import {
   CheckCircle,
   Print,
   Share,
-  WhatsApp,
   Refresh,
   ContentCopy,
   LocationOn,
@@ -94,6 +93,8 @@ import { downloadFromApi, blobErrorMessage } from '../../utils/downloadFile';
 import { BookingTrackerCard } from '../../components/imported/SourceRecordCards';
 import IdentityChecksCard from '../../components/kyc/IdentityChecksCard';
 import { serverReason } from '../../utils/plainError';
+import WhatsAppButton from '../../components/whatsapp/WhatsAppButton';
+import WhatsAppActivityCard from '../../components/whatsapp/WhatsAppActivityCard';
 // LinearProgress already imported from '@mui/material' at line 32.
 
 // ============================================================================
@@ -372,7 +373,7 @@ const SaleOverviewCard = ({ sale, onEdit, onCancel, canEdit }) => {
 // ENHANCED CUSTOMER INFO CARD
 // ============================================================================
 
-const CustomerInfoCard = ({ sale }) => {
+const CustomerInfoCard = ({ sale, onWhatsAppPrepared }) => {
   const customerName = getCustomerName(sale);
   const leadData = sale.lead || {};
   const requirements = leadData.requirements || {};
@@ -402,17 +403,8 @@ const CustomerInfoCard = ({ sale }) => {
                 </IconButton>
               </Tooltip>
             )}
-            {leadData.phone && (
-              <Tooltip title="WhatsApp">
-                <IconButton 
-                  color="primary" 
-                  href={`https://wa.me/${leadData.phone?.replace(/\D/g, '')}`} 
-                  target="_blank"
-                >
-                  <WhatsApp />
-                </IconButton>
-              </Tooltip>
-            )}
+            {/* Opens the WhatsApp message dialog for this booking. */}
+            {sale?._id && <WhatsAppButton type="sale" id={sale._id} variant="icon" onPrepared={onWhatsAppPrepared} />}
           </Box>
         }
       />
@@ -1124,6 +1116,9 @@ const SaleDetailPage = () => {
   const [cancelDialog, setCancelDialog] = useState(false);
   const [actionMenu, setActionMenu] = useState(null);
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
+  // Bumped after a WhatsApp message is prepared, so the WhatsApp card reloads.
+  const [whatsAppKey, setWhatsAppKey] = useState(0);
+  const bumpWhatsApp = useCallback(() => setWhatsAppKey((n) => n + 1), []);
 
   // Check for success message from navigation state
   useEffect(() => {
@@ -1321,7 +1316,7 @@ const SaleDetailPage = () => {
         {/* Left Column */}
         <Grid item xs={12} lg={8}>
           <Stack spacing={3}>
-            <CustomerInfoCard sale={sale} />
+            <CustomerInfoCard sale={sale} onWhatsAppPrepared={bumpWhatsApp} />
             {/* Identity checks for the buyer and co-applicants (the booking's lead) */}
             {(sale.lead?._id || typeof sale.lead === 'string') && (
               <IdentityChecksCard subject={{ type: 'lead', id: sale.lead?._id || sale.lead }} />
@@ -1391,6 +1386,8 @@ const SaleDetailPage = () => {
                     Record payment
                   </Button>
 
+                  <WhatsAppButton type="sale" id={saleId} fullWidth onPrepared={bumpWhatsApp} />
+
                   <Button
                     variant="outlined"
                     startIcon={<AccountBalance />}
@@ -1437,6 +1434,9 @@ const SaleDetailPage = () => {
                 </Stack>
               </CardContent>
             </Card>
+
+            {/* Messages prepared on WhatsApp and the booking's share links */}
+            <WhatsAppActivityCard type="sale" id={saleId} showLinks showSendButton={false} refreshKey={whatsAppKey} />
           </Stack>
         </Grid>
       </Grid>

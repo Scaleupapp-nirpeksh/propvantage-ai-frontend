@@ -5,6 +5,7 @@ import { Box, Grid, Paper, Typography, Stack, Chip, ButtonBase } from '@mui/mate
 import {
   Settings, People, AdminPanelSettings, VpnKey, ConfirmationNumber,
   RecordVoiceOver, CloudUpload, Notifications, Person, ChevronRight, Business, AccountBalance, VerifiedUser,
+  WhatsApp,
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -21,6 +22,7 @@ const SettingsPage = () => {
     { title: 'Roles', description: 'Decide what each role can see and do.', icon: AdminPanelSettings, path: '/roles', allowed: canAccess.systemSettings() },
     { title: 'Who sees which project', description: 'Choose which projects each person can open.', icon: VpnKey, path: '/settings/project-access', allowed: canAccess.projectManagement() },
     { title: 'Help requests', description: 'Where help requests from your team are sent.', icon: ConfirmationNumber, path: '/settings/support', allowed: true },
+    { title: 'WhatsApp messages', description: 'The ready-made WhatsApp messages your team sends, in English and Hindi.', icon: WhatsApp, path: '/settings/whatsapp', allowed: true },
     { title: 'Automatic calls', description: 'Let the app phone leads for you: what it says and when it calls.', icon: RecordVoiceOver, path: '/settings/voice', allowed: true },
     { title: 'Accounts software', description: 'Keep customers, invoices and receipts in step with NetSuite.', icon: AccountBalance, path: '/settings/accounting', allowed: isOwner || (checkPerm && checkPerm('integrations:manage')) },
     { title: 'Identity checks', description: 'Check PAN, Aadhaar and GST; connect your Surepass, Signzy or Karza account.', icon: VerifiedUser, path: '/settings/identity-checks', allowed: isOwner || (checkPerm && checkPerm('kyc:manage_provider')) },

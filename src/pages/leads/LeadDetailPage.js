@@ -91,6 +91,7 @@ import ChannelPartnerAttributionSummary from '../../components/channel-partners/
 import DevCommissionInvoiceCard from '../../components/leads/DevCommissionInvoiceCard';
 import { serverReason } from '../../utils/plainError';
 import AddToCalendarButton from '../../components/calendar/AddToCalendarButton';
+import WhatsAppButton from '../../components/whatsapp/WhatsAppButton';
 
 // =============================================================================
 // UTILITY FUNCTIONS
@@ -405,6 +406,22 @@ const LeadHeader = ({ lead, onRefresh, isLoading }) => {
           </>
         ) : (
           <Typography variant="body2" color="text.secondary">No phone number</Typography>
+        )}
+
+        {/* WhatsApp opens with a ready message; the person presses Send. */}
+        {lead?._id && (
+          <WhatsAppButton type="lead" id={lead._id} onPrepared={() => onRefresh({ silent: true })} />
+        )}
+
+        {/* A lead sent by a channel partner and already accepted or refused:
+            tell the channel partner on WhatsApp. */}
+        {lead?._id && lead?.sourceProspect && lead?.status && lead.status !== 'pending' && (
+          <WhatsAppButton
+            type="cp_registration"
+            id={lead._id}
+            label="Message the channel partner"
+            variant="text"
+          />
         )}
 
         {canManage && (

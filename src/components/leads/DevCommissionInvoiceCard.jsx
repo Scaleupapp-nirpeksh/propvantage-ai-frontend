@@ -17,6 +17,7 @@ import { useSnackbar } from 'notistack';
 import { devCommissionInvoicesAPI } from '../../services/api';
 import { serverReason } from '../../utils/plainError';
 import CommissionPaymentDialog, { PAY_METHOD_LABEL } from '../channel-partners/CommissionPaymentDialog';
+import WhatsAppButton from '../whatsapp/WhatsAppButton';
 
 const fmtMoney = (v, ccy = 'INR') => {
   if (typeof v !== 'number' || !Number.isFinite(v)) return '—';
@@ -168,6 +169,9 @@ const DevCommissionInvoiceCard = ({ leadId, onChanged }) => {
                         <Button size="small" variant="contained" startIcon={<Payment />} onClick={() => setPaymentTarget(inv)}>
                           Enter payment
                         </Button>
+                      )}
+                      {(inv.status === 'approved' || inv.status === 'paid') && (
+                        <WhatsAppButton type="commission_invoice" id={inv._id} variant="icon" size="small" />
                       )}
                     </TableCell>
                   </TableRow>

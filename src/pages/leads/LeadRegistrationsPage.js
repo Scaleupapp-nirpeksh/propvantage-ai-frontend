@@ -11,6 +11,7 @@ import {
 import { Close, Refresh, Check, Cancel } from '@mui/icons-material';
 import { leadRegistrationsAPI } from '../../services/api';
 import { serverReason } from '../../utils/plainError';
+import WhatsAppButton from '../../components/whatsapp/WhatsAppButton';
 
 const fmtRelative = (d) => {
   if (!d) return '—';
@@ -44,6 +45,8 @@ const LeadRegistrationsPage = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [snack, setSnack] = useState({ ok: '', err: '' });
+  // Leads accepted or refused on this visit, so the channel partner can be told on WhatsApp.
+  const [decided, setDecided] = useState([]);
 
   const [drawerId, setDrawerId] = useState(null);
   const [rejectMode, setRejectMode] = useState(false);
@@ -74,7 +77,11 @@ const LeadRegistrationsPage = () => {
     setActionBusy(true);
     try {
       await leadRegistrationsAPI.decide(id, { action, note: note || undefined });
-      setSnack({ ok: action === 'accept' ? 'Lead accepted.' : 'Lead rejected.', err: '' });
+      const decidedLead = items.find((l) => l._id === id);
+      if (decidedLead) {
+        setDecided((prev) => [{ lead: decidedLead, action }, ...prev.filter((d) => d.lead._id !== id)]);
+      }
+      setSnack({ ok: action === 'accept' ? 'Lead accepted.' : 'Lead rejected.', err: '', leadId: id });
       closeDrawer();
       load();
     } catch (err) {
@@ -98,7 +105,17 @@ const LeadRegistrationsPage = () => {
         <Tooltip title="Refresh"><IconButton onClick={load}><Refresh /></IconButton></Tooltip>
       </Box>
 
-      {snack.ok && <Alert severity="success" sx={{ mb: 2 }} onClose={() => setSnack({ ok: '', err: '' })}>{snack.ok}</Alert>}
+      {snack.ok && (
+        <Alert severity="success" sx={{ mb: 2 }} onClose={() => setSnack({ ok: '', err: '' })}>
+          {snack.ok}
+          {snack.leadId && (
+            <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: 1 }}>
+              <Typography variant="body2">Let the channel partner know:</Typography>
+              <WhatsAppButton type="cp_registration" id={snack.leadId} size="small" />
+            </Stack>
+          )}
+        </Alert>
+      )}
       {snack.err && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setSnack({ ok: '', err: '' })}>{snack.err}</Alert>}
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
@@ -155,6 +172,30 @@ const LeadRegistrationsPage = () => {
           </TableContainer>
         )}
       </Paper>
+
+      {decided.length > 0 && (
+        <Paper variant="outlined" sx={{ mt: 2, p: 2 }}>
+          <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Decided just now</Typography>
+          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+            Let each channel partner know your answer on WhatsApp.
+          </Typography>
+          <Stack divider={<Divider flexItem />} spacing={1}>
+            {decided.map(({ lead, action }) => (
+              <Stack key={lead._id} direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems={{ sm: 'center' }} justifyContent="space-between">
+                <Box>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                    {`${lead.firstName || ''} ${lead.lastName || ''}`.trim() || '—'}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {[lead.cpOrgName, action === 'accept' ? 'Accepted' : 'Not accepted'].filter(Boolean).join(' · ')}
+                  </Typography>
+                </Box>
+                <WhatsAppButton type="cp_registration" id={lead._id} size="small" />
+              </Stack>
+            ))}
+          </Stack>
+        </Paper>
+      )}
 
       {/* Detail drawer */}
       <Drawer anchor="right" open={!!drawerId} onClose={closeDrawer}
