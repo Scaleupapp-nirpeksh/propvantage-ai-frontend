@@ -12,6 +12,8 @@ import {
 import { ExpandMore, ExpandLess } from '@mui/icons-material';
 import { channelPartnerAPI, projectAPI } from '../../services/api';
 import { serverReason } from '../../utils/plainError';
+import WhatsAppButton from '../../components/whatsapp/WhatsAppButton';
+import WhatsAppActivityCard from '../../components/whatsapp/WhatsAppActivityCard';
 
 const emptyForm = {
   firmName: '', reraRegistrationNumber: '', pan: '', gstin: '',
@@ -42,6 +44,7 @@ const ChannelPartnerFormPage = () => {
   const [agentForm, setAgentForm] = useState({ name: '', email: '', phone: '', reraAgentNumber: '' });
   const [projects, setProjects] = useState([]);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [whatsAppKey, setWhatsAppKey] = useState(0);
 
   useEffect(() => {
     projectAPI.getProjects()
@@ -140,9 +143,14 @@ const ChannelPartnerFormPage = () => {
 
   return (
     <Box sx={{ p: 3 }}>
-      <Typography variant="h4" sx={{ fontWeight: 700, mb: 3 }}>
-        {isEdit ? 'Edit channel partner' : 'Add channel partner'}
-      </Typography>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }} justifyContent="space-between" sx={{ mb: 3 }}>
+        <Typography variant="h4" sx={{ fontWeight: 700 }}>
+          {isEdit ? 'Edit channel partner' : 'Add channel partner'}
+        </Typography>
+        {isEdit && (
+          <WhatsAppButton type="channel_partner" id={id} onPrepared={() => setWhatsAppKey((n) => n + 1)} />
+        )}
+      </Stack>
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
@@ -311,6 +319,12 @@ const ChannelPartnerFormPage = () => {
             )}
           </CardContent>
         </Card>
+      )}
+
+      {isEdit && (
+        <Box sx={{ mt: 3 }}>
+          <WhatsAppActivityCard type="channel_partner" id={id} refreshKey={whatsAppKey} showSendButton={false} />
+        </Box>
       )}
 
       <Dialog open={agentDialog} onClose={() => setAgentDialog(false)} fullWidth maxWidth="sm">

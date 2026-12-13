@@ -21,13 +21,16 @@ import {
   Link,
   Snackbar,
 } from '@mui/material';
-import { Phone, Download, Add, Search, CheckCircleOutline } from '@mui/icons-material';
+import { Phone, Download, Add, Search, CheckCircleOutline, WhatsApp } from '@mui/icons-material';
 
 import { useAuth } from '../../context/AuthContext';
 import { PageHeader, EmptyState } from '../../components/common';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { downloadCsv } from '../../utils/exportCsv';
 import { loadWhoOwes, clearWhoOwes, amountLeft, daysLate, totalOf } from './whoOwesData';
+import WhatsAppButton from '../../components/whatsapp/WhatsAppButton';
+import WhatsAppRemindersDialog from '../../components/whatsapp/WhatsAppRemindersDialog';
+import { useCanMessage, WHATSAPP_GREEN } from '../../components/whatsapp/whatsappHelpers';
 
 const PAGE_SIZE = 50;
 
@@ -48,8 +51,15 @@ const fileStamp = () => {
   return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 };
 
+// The instalment a WhatsApp reminder is about: the oldest one still owed.
+const oldestInstalment = (row) =>
+  [...(row.installments || [])]
+    .filter((inst) => inst && inst._id)
+    .sort((a, b) => new Date(a.currentDueDate || 0) - new Date(b.currentDueDate || 0))[0] || null;
+
 const OwedRow = ({ row, tab, canEnterPayment }) => {
   const tel = telHref(row.phone);
+  const remindAbout = oldestInstalment(row);
   const count = row.installments.length;
   const where = [row.project, row.flat ? `Unit ${row.flat}` : ''].filter(Boolean).join(' · ');
   const single = count === 1 ? row.installments[0] : null;
@@ -99,7 +109,7 @@ const OwedRow = ({ row, tab, canEnterPayment }) => {
         )}
       </Box>
 
-      <Box sx={{ flex: '0 0 auto', display: 'flex', gap: 1 }}>
+      <Box sx={{ flex: '0 0 auto', display: 'flex', gap: 1, flexWrap: 'wrap' }}>
         {tel && (
           <Button
             component="a"
@@ -111,6 +121,9 @@ const OwedRow = ({ row, tab, canEnterPayment }) => {
           >
             Call
           </Button>
+        )}
+        {remindAbout && (
+          <WhatsAppButton type="installment" id={remindAbout._id} size="small" />
         )}
         {canEnterPayment && row.saleId && (
           <Button
@@ -141,6 +154,8 @@ const WhoOwesPage = ({ tab: wantedTab }) => {
   const [search, setSearch] = useState('');
   const [shown, setShown] = useState(PAGE_SIZE);
   const [message, setMessage] = useState('');
+  const [reminding, setReminding] = useState(false);
+  const canMessage = useCanMessage();
 
   const load = useCallback(() => {
     let cancelled = false;
@@ -286,6 +301,16 @@ const WhoOwesPage = ({ tab: wantedTab }) => {
                   {tab === 'late' ? ' overdue from ' : ' due today from '}
                   {plural(section.rows.length, 'customer', 'customers')}.
                 </Typography>
+                {canMessage('installment') && (
+                  <Button
+                    variant="outlined"
+                    startIcon={<WhatsApp sx={{ color: WHATSAPP_GREEN }} />}
+                    onClick={() => setReminding(true)}
+                    sx={{ textTransform: 'none', flex: '0 0 auto' }}
+                  >
+                    Remind each on WhatsApp
+                  </Button>
+                )}
                 <TextField
                   size="small"
                   placeholder="Find a customer or project"
@@ -334,6 +359,12 @@ const WhoOwesPage = ({ tab: wantedTab }) => {
           )}
         </Card>
       )}
+
+      <WhatsAppRemindersDialog
+        open={reminding}
+        kind={tab === 'late' ? 'overdue' : 'due'}
+        onClose={() => setReminding(false)}
+      />
 
       <Snackbar
         open={Boolean(message)}

@@ -86,6 +86,7 @@ import { invoiceAPI } from '../../services/api';
 import { downloadFromApi, blobErrorMessage } from '../../utils/downloadFile';
 import { formatCurrency, formatDate, formatDateTime } from '../../utils/formatters';
 import { serverReason } from '../../utils/plainError';
+import WhatsAppButton from '../../components/whatsapp/WhatsAppButton';
 
 // ============================================================================
 // CONSTANTS AND CONFIGURATIONS
@@ -975,7 +976,7 @@ const InvoiceDetailPage = () => {
               </Grid>
               
               <Grid item xs={12} md={6}>
-                <Box sx={{ display: 'flex', gap: 1, justifyContent: { xs: 'flex-start', md: 'flex-end' } }}>
+                <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: { xs: 'flex-start', md: 'flex-end' } }}>
                   {invoice.status !== 'paid' && invoice.status !== 'cancelled' && (
                     <Button
                       variant="contained"
@@ -994,6 +995,10 @@ const InvoiceDetailPage = () => {
                   >
                     Download PDF
                   </Button>
+
+                  {invoice.status !== 'cancelled' && invoice.status !== 'draft' && (
+                    <WhatsAppButton type="invoice" id={invoice._id || invoiceId} />
+                  )}
                 </Box>
               </Grid>
             </Grid>

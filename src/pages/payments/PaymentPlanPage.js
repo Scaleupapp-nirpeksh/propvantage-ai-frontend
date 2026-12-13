@@ -76,6 +76,7 @@ import { downloadFromApi, blobErrorMessage } from '../../utils/downloadFile';
 import { formatCurrency, formatDate, formatDateTime, formatPercentage } from '../../utils/formatters';
 import { serverReason } from '../../utils/plainError';
 import PaymentEntryForm, { unpaidInOrder } from './PaymentEntryForm';
+import WhatsAppButton from '../../components/whatsapp/WhatsAppButton';
 
 // Constants
 const PAYMENT_METHODS = [
@@ -865,6 +866,10 @@ const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }
                               <Edit fontSize="small" />
                             </IconButton>
                           </Tooltip>
+                          {/* Payment reminder for this instalment */}
+                          {!['paid', 'waived'].includes(installment.status) && (
+                            <WhatsAppButton type="installment" id={installment._id} variant="icon" size="small" />
+                          )}
                           {installment.canBeWaived && installment.status !== 'paid' && (
                             <Tooltip title="Waive instalment">
                               <IconButton 
@@ -1200,6 +1205,10 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, onR
                               </IconButton>
                             </Tooltip>
                           )}
+                          {/* Thank the buyer and share the receipt link */}
+                          {!['bounced', 'cancelled', 'refunded', 'failed'].includes(transaction.status) && (
+                            <WhatsAppButton type="transaction" id={transaction._id} variant="icon" size="small" />
+                          )}
                         </Box>
                       </TableCell>
                     </TableRow>
@@ -1476,6 +1485,7 @@ const PaymentPlanPage = () => {
           >
             See booking
           </Button>
+          <WhatsAppButton type="sale" id={saleId} />
           {paymentPlan && (
             <Button
               variant="outlined"
