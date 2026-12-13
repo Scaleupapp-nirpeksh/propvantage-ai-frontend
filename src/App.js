@@ -135,6 +135,7 @@ const UserManagementPage = React.lazy(() => import('./pages/settings/UserManagem
 const SupportSettingsPage = React.lazy(() => import('./pages/settings/SupportSettingsPage'));
 const VoiceAgentSettingsPage = React.lazy(() => import('./pages/settings/VoiceAgentSettingsPage'));
 const AccountingSettingsPage = React.lazy(() => import('./pages/settings/accounting/AccountingSettingsPage'));
+const WhatsAppSettingsPage = React.lazy(() => import('./pages/settings/whatsapp/WhatsAppSettingsPage'));
 const ImportDataPage = React.lazy(() => import('./pages/settings/ImportDataPage'));
 const SalesIntelligencePage = React.lazy(() => import('./pages/analytics/SalesIntelligencePage'));
 const RolesListPage = React.lazy(() => import('./pages/settings/RolesListPage'));
@@ -1368,6 +1369,16 @@ const AppRoutes = () => {
           <DashboardLayout>
             <Suspense fallback={<LoadingFallback />}>
               <VoiceAgentSettingsPage />
+            </Suspense>
+          </DashboardLayout>
+        </ProtectedRoute>
+      } />
+
+      <Route path="/settings/whatsapp" element={
+        <ProtectedRoute>
+          <DashboardLayout>
+            <Suspense fallback={<LoadingFallback />}>
+              <WhatsAppSettingsPage />
             </Suspense>
           </DashboardLayout>
         </ProtectedRoute>
