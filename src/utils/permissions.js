@@ -115,6 +115,8 @@ export const PERMISSION_AREA_LABELS = {
   voice: 'Automatic calls',
   integrations: 'Accounting software',
   support: 'Support tickets',
+  kyc: 'Identity checks',
+  cp_kyc: 'Identity checks',
   // Channel partner portal roles
   cp_team: 'Team',
   cp_org: 'Firm details',
@@ -314,6 +316,9 @@ export const PERMISSION_LABELS = {
   'voice:manage_playbooks': 'Set up automatic calls',
   'integrations:manage': 'Connect accounting software',
   'support:configure': 'Set up support tickets',
+  'kyc:check': 'Check PAN, Aadhaar and GST',
+  'kyc:manage_provider': 'Connect the identity-check service',
+  'cp_kyc:check': "Check the firm's PAN and GST",
 
   // Channel partner portal roles
   'cp_team:view': 'View the team',

@@ -92,6 +92,7 @@ import ChannelPartnerAttributionSummary from '../../components/channel-partners/
 import { paymentAPI, salesAPI as salesApiClient } from '../../services/api';
 import { downloadFromApi, blobErrorMessage } from '../../utils/downloadFile';
 import { BookingTrackerCard } from '../../components/imported/SourceRecordCards';
+import IdentityChecksCard from '../../components/kyc/IdentityChecksCard';
 import { serverReason } from '../../utils/plainError';
 // LinearProgress already imported from '@mui/material' at line 32.
 
@@ -1321,6 +1322,10 @@ const SaleDetailPage = () => {
         <Grid item xs={12} lg={8}>
           <Stack spacing={3}>
             <CustomerInfoCard sale={sale} />
+            {/* Identity checks for the buyer and co-applicants (the booking's lead) */}
+            {(sale.lead?._id || typeof sale.lead === 'string') && (
+              <IdentityChecksCard subject={{ type: 'lead', id: sale.lead?._id || sale.lead }} />
+            )}
             <PropertyDetailsCard sale={sale} />
             <BookingTrackerCard sale={sale} />
             <SaleTimeline sale={sale} />
