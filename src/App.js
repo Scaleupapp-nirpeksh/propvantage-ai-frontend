@@ -58,6 +58,13 @@ const TicketsListPage = React.lazy(() => import('./pages/support/TicketsListPage
 const TicketDetailPage = React.lazy(() => import('./pages/support/TicketDetailPage'));
 const PublicTicketPage = React.lazy(() => import('./pages/public/PublicTicketPage'));
 
+// Sign documents (e-sign)
+const SigningListPage = React.lazy(() => import('./pages/esign/SigningListPage'));
+const SigningDetailPage = React.lazy(() => import('./pages/esign/SigningDetailPage'));
+const PublicSigningPage = React.lazy(() => import('./pages/esign/PublicSigningPage'));
+const VerifyDocumentPage = React.lazy(() => import('./pages/esign/VerifyDocumentPage'));
+const EsignSettingsPage = React.lazy(() => import('./pages/esign/EsignSettingsPage'));
+
 // Project Management Pages - UNCHANGED
 const ProjectsListPage = React.lazy(() => import('./pages/projects/ProjectsListPage'));
 const ProjectDetailPage = React.lazy(() => import('./pages/projects/ProjectDetailPage'));
@@ -433,6 +440,18 @@ const AppRoutes = () => {
         </Suspense>
       } />
 
+      {/* PUBLIC SIGNING — fully public, private link; and "check a signed document" */}
+      <Route path="/sign/:token" element={
+        <Suspense fallback={<LoadingFallback message="Loading document..." />}>
+          <PublicSigningPage />
+        </Suspense>
+      } />
+      <Route path="/verify-document" element={
+        <Suspense fallback={<LoadingFallback message="Loading..." />}>
+          <VerifyDocumentPage />
+        </Suspense>
+      } />
+
       {/* ========================================= */}
       {/* PUBLIC ROUTES - ENHANCED WITH INVITATION */}
       {/* ========================================= */}
@@ -681,6 +700,16 @@ const AppRoutes = () => {
       <Route path="/partner/commission" element={
         <ChannelPartnerRoute><ChannelPartnerLayout>
           <Suspense fallback={<LoadingFallback />}><CommissionDashboardPage /></Suspense>
+        </ChannelPartnerLayout></ChannelPartnerRoute>
+      } />
+      <Route path="/partner/signing" element={
+        <ChannelPartnerRoute><ChannelPartnerLayout>
+          <Suspense fallback={<LoadingFallback />}><SigningListPage /></Suspense>
+        </ChannelPartnerLayout></ChannelPartnerRoute>
+      } />
+      <Route path="/partner/signing/:id" element={
+        <ChannelPartnerRoute><ChannelPartnerLayout>
+          <Suspense fallback={<LoadingFallback />}><SigningDetailPage /></Suspense>
         </ChannelPartnerLayout></ChannelPartnerRoute>
       } />
       <Route path="/partner/commission/reconciliation" element={
@@ -1411,6 +1440,16 @@ const AppRoutes = () => {
         </ProtectedRoute>
       } />
 
+      <Route path="/settings/esign" element={
+        <ProtectedRoute>
+          <DashboardLayout>
+            <Suspense fallback={<LoadingFallback />}>
+              <EsignSettingsPage />
+            </Suspense>
+          </DashboardLayout>
+        </ProtectedRoute>
+      } />
+
       <Route path="/settings/lead-sources" element={
         <ProtectedRoute requiredPermission="lead_sources:view">
           <DashboardLayout>
@@ -1426,6 +1465,26 @@ const AppRoutes = () => {
           <DashboardLayout>
             <Suspense fallback={<LoadingFallback />}>
               <TallyPage />
+            </Suspense>
+          </DashboardLayout>
+        </ProtectedRoute>
+      } />
+
+      <Route path="/documents/signing" element={
+        <ProtectedRoute>
+          <DashboardLayout>
+            <Suspense fallback={<LoadingFallback message="Loading signing..." />}>
+              <SigningListPage />
+            </Suspense>
+          </DashboardLayout>
+        </ProtectedRoute>
+      } />
+
+      <Route path="/documents/signing/:id" element={
+        <ProtectedRoute>
+          <DashboardLayout>
+            <Suspense fallback={<LoadingFallback message="Loading signing..." />}>
+              <SigningDetailPage />
             </Suspense>
           </DashboardLayout>
         </ProtectedRoute>

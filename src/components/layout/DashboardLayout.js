@@ -87,6 +87,7 @@ import {
   Home as HomeIcon,
   RecordVoiceOver,
   CloudUpload,
+  Draw,
 } from '@mui/icons-material';
 import { MoveToInbox } from '@mui/icons-material';
 import { useAuth } from '../../context/AuthContext';
@@ -182,6 +183,7 @@ const getNavigationItems = (userRole, canAccess, isOwner, checkPerm) => {
             { id: 'sales-pipeline', title: 'Pipeline', icon: Timeline, path: '/sales/pipeline', requiredAccess: () => canAccess.salesPipeline() },
             { id: 'sales-reports', title: 'Sales reports', icon: BarChart, path: '/sales/reports', requiredAccess: () => canAccess.salesReports() },
             { id: 'invoices', title: 'Invoices', icon: Receipt, path: '/sales/invoices', requiredAccess: () => canAccess.salesReports() },
+            { id: 'esign', title: 'Signing', icon: Draw, path: '/documents/signing', requiredAccess: () => isOwner || checkPerm('esign:send') },
           ],
         },
         {
@@ -355,6 +357,7 @@ const getNavigationItems = (userRole, canAccess, isOwner, checkPerm) => {
             { id: 'voice-settings', title: 'Automatic calls', icon: RecordVoiceOver, path: '/settings/voice', requiredAccess: () => true },
             { id: 'accounting', title: 'Accounts software', icon: AccountBalance, path: '/settings/accounting', requiredAccess: () => isOwner || canAccess.integrations() },
             { id: 'tally', title: 'Tally', icon: AccountBalance, path: '/settings/accounting/tally', requiredAccess: () => isOwner || checkPerm('accounting:tally') },
+            { id: 'esign-settings', title: 'Sign documents', icon: Draw, path: '/settings/esign', requiredAccess: () => isOwner || checkPerm('esign:manage_provider') },
             { id: 'import-data', title: 'Bring in data', icon: CloudUpload, path: '/settings/import-data', requiredAccess: () => isOwner || userRole === 'Business Head' },
             { id: 'notification-settings', title: 'Alerts', icon: Notifications, path: '/settings/notifications' },
           ],

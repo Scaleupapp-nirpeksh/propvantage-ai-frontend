@@ -15,6 +15,7 @@ import { useAuth } from '../../context/AuthContext';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import CommissionPaymentDialog, { PAY_METHOD_LABEL } from '../../components/channel-partners/CommissionPaymentDialog';
 import { serverReason } from '../../utils/plainError';
+import SendForSigningButton from '../../components/esign/SendForSigningButton';
 import { inr, fmtDate, personName } from './commissionText';
 import WhatsAppButton from '../../components/whatsapp/WhatsAppButton';
 
@@ -206,6 +207,10 @@ const CommissionBillsPanel = ({ bills, onChanged }) => {
                   {/* Tell the channel partner the invoice is approved or paid */}
                   {(bill.status === 'approved' || bill.status === 'paid') && (
                     <WhatsAppButton type="commission_invoice" id={bill._id} variant="icon" size="small" sx={{ ml: 0.5 }} />
+                  )}
+                  {/* Brokerage invoice acceptance — shows only with esign:send */}
+                  {bill.status !== 'draft' && bill.status !== 'cancelled' && (
+                    <SendForSigningButton linkedKind="commission_invoice" linkedId={bill._id} sx={{ ml: 1 }} />
                   )}
                 </TableCell>
               </TableRow>

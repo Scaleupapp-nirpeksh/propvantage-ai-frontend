@@ -15,6 +15,7 @@ import { serverReason } from '../../utils/plainError';
 import IdentityChecksCard from '../../components/kyc/IdentityChecksCard';
 import WhatsAppButton from '../../components/whatsapp/WhatsAppButton';
 import WhatsAppActivityCard from '../../components/whatsapp/WhatsAppActivityCard';
+import SigningPanel from '../../components/esign/SigningPanel';
 
 const emptyForm = {
   firmName: '', reraRegistrationNumber: '', pan: '', gstin: '',
@@ -334,6 +335,8 @@ const ChannelPartnerFormPage = () => {
           <WhatsAppActivityCard type="channel_partner" id={id} refreshKey={whatsAppKey} showSendButton={false} />
         </Box>
       )}
+      {/* Sign documents: empanelment / channel partner agreement */}
+      {isEdit && <SigningPanel linkedKind="channel_partner" linkedId={id} sx={{ mt: 3 }} />}
 
       <Dialog open={agentDialog} onClose={() => setAgentDialog(false)} fullWidth maxWidth="sm">
         <DialogTitle>Add agent</DialogTitle>

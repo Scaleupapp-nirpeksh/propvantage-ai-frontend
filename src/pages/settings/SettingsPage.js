@@ -4,7 +4,7 @@ import React from 'react';
 import { Box, Grid, Paper, Typography, Stack, Chip, ButtonBase } from '@mui/material';
 import {
   Settings, People, AdminPanelSettings, VpnKey, ConfirmationNumber,
-  RecordVoiceOver, CloudUpload, Notifications, Person, ChevronRight, Business, AccountBalance, VerifiedUser, WhatsApp, ReceiptLong,
+  RecordVoiceOver, CloudUpload, Notifications, Person, ChevronRight, Business, AccountBalance, VerifiedUser, WhatsApp, ReceiptLong, Draw,
 } from '@mui/icons-material';
 import { MoveToInbox } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
@@ -29,6 +29,7 @@ const SettingsPage = () => {
     { title: 'Identity checks', description: 'Check PAN, Aadhaar and GST; connect your Surepass, Signzy or Karza account.', icon: VerifiedUser, path: '/settings/identity-checks', allowed: isOwner || (checkPerm && checkPerm('kyc:manage_provider')) },
     { title: 'Tally', description: 'Send buyers, invoices and payments to Tally as a file, and check Tally against PropVantage.', icon: ReceiptLong, path: '/settings/accounting/tally', allowed: isOwner || (checkPerm && checkPerm('accounting:tally')) },
     { title: 'Bank statements', description: "Match deposits in your bank statement to buyers' payments.", icon: AccountBalance, path: '/payments/bank-statements', allowed: isOwner || (checkPerm && checkPerm('payments:bank_statement')) },
+    { title: 'Sign documents', description: 'Signing by email code works already. Connect your own Leegality or Digio for Aadhaar e-sign and e-stamp.', icon: Draw, path: '/settings/esign', allowed: isOwner || (checkPerm && checkPerm('esign:manage_provider')) },
     { title: 'Bring in data', description: 'Load leads, units and bookings from Excel.', icon: CloudUpload, path: '/settings/import-data', allowed: isOwner || roleName === 'Business Head' },
     { title: 'Alerts', description: 'Choose which alerts you get.', icon: Notifications, path: '/settings/notifications', allowed: true },
     { title: 'My details', description: 'Your name, phone number and password.', icon: Person, path: '/profile', allowed: true },
