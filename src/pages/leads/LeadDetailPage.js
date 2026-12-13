@@ -337,7 +337,9 @@ const LeadHeader = ({ lead, onRefresh, isLoading }) => {
                 />
               )}
               <Chip
-                label={SOURCE_LABELS[lead?.source] || lead?.source || 'Source not set'}
+                label={lead?.attribution?.source
+                  ? `From ${lead.attribution.source}${lead.attribution.campaign ? ` · ${lead.attribution.campaign}` : ''}`
+                  : SOURCE_LABELS[lead?.source] || lead?.source || 'Source not set'}
                 size="small"
                 variant="outlined"
               />

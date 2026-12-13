@@ -88,6 +88,7 @@ import {
   RecordVoiceOver,
   CloudUpload,
 } from '@mui/icons-material';
+import { MoveToInbox } from '@mui/icons-material';
 import { useAuth } from '../../context/AuthContext';
 import { useChat } from '../../context/ChatContext';
 import CommandPalette from '../navigation/CommandPalette';
@@ -166,6 +167,7 @@ const getNavigationItems = (userRole, canAccess, isOwner, checkPerm) => {
             { id: 'leads-list', title: 'All leads', icon: PersonPin, path: '/leads' },
             { id: 'leads-pipeline', title: 'Pipeline', icon: TrendingUp, path: '/leads/pipeline' },
             { id: 'leads-create', title: 'Add lead', icon: PersonAdd, path: '/leads/create' },
+            { id: 'lead-sources', title: 'Lead sources', icon: MoveToInbox, path: '/settings/lead-sources', requiredAccess: () => checkPerm('lead_sources:view') },
           ],
         },
         {

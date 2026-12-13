@@ -136,6 +136,7 @@ const SupportSettingsPage = React.lazy(() => import('./pages/settings/SupportSet
 const VoiceAgentSettingsPage = React.lazy(() => import('./pages/settings/VoiceAgentSettingsPage'));
 const AccountingSettingsPage = React.lazy(() => import('./pages/settings/accounting/AccountingSettingsPage'));
 const ImportDataPage = React.lazy(() => import('./pages/settings/ImportDataPage'));
+const LeadSourcesPage = React.lazy(() => import('./pages/settings/leadsources/LeadSourcesPage'));
 const SalesIntelligencePage = React.lazy(() => import('./pages/analytics/SalesIntelligencePage'));
 const RolesListPage = React.lazy(() => import('./pages/settings/RolesListPage'));
 const CreateEditRolePage = React.lazy(() => import('./pages/settings/CreateEditRolePage'));
@@ -1358,6 +1359,16 @@ const AppRoutes = () => {
           <DashboardLayout>
             <Suspense fallback={<LoadingFallback />}>
               <AccountingSettingsPage />
+            </Suspense>
+          </DashboardLayout>
+        </ProtectedRoute>
+      } />
+
+      <Route path="/settings/lead-sources" element={
+        <ProtectedRoute requiredPermission="lead_sources:view">
+          <DashboardLayout>
+            <Suspense fallback={<LoadingFallback />}>
+              <LeadSourcesPage />
             </Suspense>
           </DashboardLayout>
         </ProtectedRoute>
