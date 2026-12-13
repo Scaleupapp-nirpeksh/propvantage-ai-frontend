@@ -1732,6 +1732,29 @@ export const accountingAPI = {
   getBalances: () => api.get('/accounting/balances'),
 };
 
+// Payments → Match a bank statement: read a statement file, find which buyer each
+// deposit is from, and record only what a person confirms.
+export const bankStatementAPI = {
+  banks: () => api.get('/payments/bank-statements/banks'),
+  forgetLayout: (id) => api.delete(`/payments/bank-statements/layouts/${id}`),
+  upload: (file, { bank, mapping, remember } = {}) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (bank) formData.append('bank', bank);
+    if (mapping) formData.append('mapping', JSON.stringify(mapping));
+    if (remember !== undefined) formData.append('remember', remember ? 'true' : 'false');
+    return api.post('/payments/bank-statements', formData, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 180000 });
+  },
+  list: (params = {}) => api.get('/payments/bank-statements', { params }),
+  get: (id, params = {}) => api.get(`/payments/bank-statements/${id}`, { params }),
+  confirmLine: (id, lineId, body = {}) => api.post(`/payments/bank-statements/${id}/lines/${lineId}/confirm`, body),
+  changeMatch: (id, lineId, body) => api.put(`/payments/bank-statements/${id}/lines/${lineId}/match`, body),
+  notBuyer: (id, lineId, body = {}) => api.post(`/payments/bank-statements/${id}/lines/${lineId}/not-buyer`, body),
+  reopen: (id, lineId) => api.post(`/payments/bank-statements/${id}/lines/${lineId}/reopen`),
+  confirmSure: (id, body) => api.post(`/payments/bank-statements/${id}/confirm-sure`, body, { timeout: 180000 }),
+  searchBookings: (q) => api.get('/payments/bank-statements/bookings', { params: { q } }),
+};
+
 export const voiceAPI = {
   createCall: (leadId, callReason, playbookId) => api.post('/voice/calls', { leadId, callReason, playbookId }),
   // Playbooks (when / for whom / to achieve what the agent calls)

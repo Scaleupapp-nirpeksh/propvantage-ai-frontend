@@ -99,6 +99,8 @@ const OverduePaymentsPage = React.lazy(() => import('./pages/payments/OverduePay
 const CollectionPerformancePage = React.lazy(() => import('./pages/payments/CollectionPerformancePage'));
 const PaymentReportsPage = React.lazy(() => import('./pages/payments/PaymentReportsPage'));
 const RecordPaymentPage = React.lazy(() => import('./pages/payments/RecordPaymentPage'));
+const BankStatementsPage = React.lazy(() => import('./pages/payments/bankStatement/BankStatementsPage'));
+const BankStatementReviewPage = React.lazy(() => import('./pages/payments/bankStatement/BankStatementReviewPage'));
 
 // =============================================================================
 // ANALYTICS PAGES - EXISTING + NEW FOR PHASE 1
@@ -1112,6 +1114,27 @@ const AppRoutes = () => {
           <DashboardLayout>
             <Suspense fallback={<LoadingFallback message="Loading payment recorder..." />}>
               <RecordPaymentPage />
+            </Suspense>
+          </DashboardLayout>
+        </ProtectedRoute>
+      } />
+
+      {/* Match a bank statement */}
+      <Route path="/payments/bank-statements" element={
+        <ProtectedRoute requiredPermission="payments:bank_statement">
+          <DashboardLayout>
+            <Suspense fallback={<LoadingFallback message="Loading bank statements..." />}>
+              <BankStatementsPage />
+            </Suspense>
+          </DashboardLayout>
+        </ProtectedRoute>
+      } />
+
+      <Route path="/payments/bank-statements/:id" element={
+        <ProtectedRoute requiredPermission="payments:bank_statement">
+          <DashboardLayout>
+            <Suspense fallback={<LoadingFallback message="Loading bank statement..." />}>
+              <BankStatementReviewPage />
             </Suspense>
           </DashboardLayout>
         </ProtectedRoute>
