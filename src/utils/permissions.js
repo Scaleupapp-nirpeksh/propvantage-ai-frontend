@@ -118,6 +118,10 @@ export const PERMISSION_AREA_LABELS = {
   calendar: 'Calendar',
   kyc: 'Identity checks',
   cp_kyc: 'Identity checks',
+  accounting: 'Tally',
+  messages: 'WhatsApp messages',
+  lead_sources: 'Lead sources',
+  esign: 'Signing documents',
   // Channel partner portal roles
   cp_team: 'Team',
   cp_org: 'Firm details',
@@ -177,6 +181,7 @@ export const PERMISSION_LABELS = {
   'payments:verify': 'Verify payments',
   'payments:waive': 'Waive charges',
   'payments:reports': 'View payment reports',
+  'payments:bank_statement': 'Match bank statements',
 
   'project_payments:view_config': 'View payment set-up',
   'project_payments:update_config': 'Change payment set-up',
@@ -316,11 +321,17 @@ export const PERMISSION_LABELS = {
   'data:import': 'Import data from Excel',
   'voice:manage_playbooks': 'Set up automatic calls',
   'integrations:manage': 'Connect accounting software',
+  'accounting:tally': 'Make Tally files and check Tally',
   'support:configure': 'Set up support tickets',
   'calendar:feed': 'See my diary in my own calendar (private calendar link)',
   'kyc:check': 'Check PAN, Aadhaar and GST',
   'kyc:manage_provider': 'Connect the identity-check service',
   'cp_kyc:check': "Check the firm's PAN and GST",
+  'messages:manage_templates': 'Change WhatsApp message texts',
+  'lead_sources:view': 'View lead sources and the leads they bring in',
+  'lead_sources:manage': 'Set up lead sources',
+  'esign:send': 'Send documents for signing',
+  'esign:manage_provider': 'Connect the signing service',
 
   // Channel partner portal roles
   'cp_team:view': 'View the team',

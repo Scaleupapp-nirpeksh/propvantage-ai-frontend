@@ -4,6 +4,7 @@
 import fs from 'fs';
 import path from 'path';
 import { TODAY_PAGES } from '../../pages/today/todayConfig';
+import { PERMISSION_LABELS, permissionAreaLabel } from '../../utils/permissions';
 
 const read = (p) => fs.readFileSync(path.join(__dirname, '..', '..', p), 'utf8');
 
@@ -51,5 +52,16 @@ describe('short menus in the new look', () => {
     expect(pick('financeManager')).toEqual(['Bank statements']);
     expect(pick('financeHead')).toEqual(['Tally']);
     expect(pick('executive')).toEqual([]);
+  });
+});
+
+describe('role editor words', () => {
+  it('every integration permission has its own plain label', () => {
+    [
+      'calendar:feed', 'payments:bank_statement', 'lead_sources:view', 'lead_sources:manage', 'accounting:tally',
+      'esign:send', 'esign:manage_provider', 'messages:manage_templates', 'kyc:check', 'kyc:manage_provider', 'cp_kyc:check',
+    ].forEach((p) => expect([p, typeof PERMISSION_LABELS[p]]).toEqual([p, 'string']));
+    expect(PERMISSION_LABELS['payments:bank_statement']).toBe('Match bank statements');
+    expect(permissionAreaLabel('esign')).toBe('Signing documents');
   });
 });
