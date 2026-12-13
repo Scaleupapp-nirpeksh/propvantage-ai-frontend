@@ -4,7 +4,7 @@ import React from 'react';
 import { Box, Grid, Paper, Typography, Stack, Chip, ButtonBase } from '@mui/material';
 import {
   Settings, People, AdminPanelSettings, VpnKey, ConfirmationNumber,
-  RecordVoiceOver, CloudUpload, Notifications, Person, ChevronRight, Business, AccountBalance,
+  RecordVoiceOver, CloudUpload, Notifications, Person, ChevronRight, Business, AccountBalance, Draw,
 } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
@@ -23,6 +23,7 @@ const SettingsPage = () => {
     { title: 'Help requests', description: 'Where help requests from your team are sent.', icon: ConfirmationNumber, path: '/settings/support', allowed: true },
     { title: 'Automatic calls', description: 'Let the app phone leads for you: what it says and when it calls.', icon: RecordVoiceOver, path: '/settings/voice', allowed: true },
     { title: 'Accounts software', description: 'Keep customers, invoices and receipts in step with NetSuite.', icon: AccountBalance, path: '/settings/accounting', allowed: isOwner || (checkPerm && checkPerm('integrations:manage')) },
+    { title: 'Sign documents', description: 'Signing by email code works already. Connect your own Leegality or Digio for Aadhaar e-sign and e-stamp.', icon: Draw, path: '/settings/esign', allowed: isOwner || (checkPerm && checkPerm('esign:manage_provider')) },
     { title: 'Bring in data', description: 'Load leads, units and bookings from Excel.', icon: CloudUpload, path: '/settings/import-data', allowed: isOwner || roleName === 'Business Head' },
     { title: 'Alerts', description: 'Choose which alerts you get.', icon: Notifications, path: '/settings/notifications', allowed: true },
     { title: 'My details', description: 'Your name, phone number and password.', icon: Person, path: '/profile', allowed: true },

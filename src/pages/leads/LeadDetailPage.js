@@ -89,6 +89,7 @@ import { BuyerProfileCard } from '../../components/imported/SourceRecordCards';
 import ChannelPartnerAttributionSummary from '../../components/channel-partners/ChannelPartnerAttributionSummary';
 import DevCommissionInvoiceCard from '../../components/leads/DevCommissionInvoiceCard';
 import { serverReason } from '../../utils/plainError';
+import SigningPanel from '../../components/esign/SigningPanel';
 
 // =============================================================================
 // UTILITY FUNCTIONS
@@ -627,6 +628,13 @@ const LeadOverview = ({ lead }) => {
       <Grid item xs={12}>
         <DevCommissionInvoiceCard leadId={lead?._id} />
       </Grid>
+
+      {/* Sign documents sent from this lead (booking application, letters, any PDF) */}
+      {lead?._id && (
+        <Grid item xs={12}>
+          <SigningPanel linkedKind="lead" linkedId={lead._id} />
+        </Grid>
+      )}
 
       {/* Additional Notes */}
       {lead?.notes && (

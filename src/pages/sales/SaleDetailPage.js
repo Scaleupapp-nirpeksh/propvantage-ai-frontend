@@ -93,6 +93,7 @@ import { paymentAPI, salesAPI as salesApiClient } from '../../services/api';
 import { downloadFromApi, blobErrorMessage } from '../../utils/downloadFile';
 import { BookingTrackerCard } from '../../components/imported/SourceRecordCards';
 import { serverReason } from '../../utils/plainError';
+import SigningPanel from '../../components/esign/SigningPanel';
 // LinearProgress already imported from '@mui/material' at line 32.
 
 // ============================================================================
@@ -1334,6 +1335,8 @@ const SaleDetailPage = () => {
 
             {/* 2026-05-24 lifecycle-repair (F5): customer payment progress + 20% threshold */}
             <CustomerPaymentProgressCard sale={sale} saleId={saleId} />
+            {/* Sign documents: cost sheet, booking form, allotment letter, payment schedule, demand letter */}
+            <SigningPanel linkedKind="sale" linkedId={saleId} />
             <SalesPersonCard sale={sale} />
 
             <Card>

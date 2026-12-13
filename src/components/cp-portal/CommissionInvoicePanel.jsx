@@ -24,6 +24,7 @@ import { useSnackbar } from 'notistack';
 import { cpCommissionInvoicesAPI } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import { serverReason } from '../../utils/plainError';
+import SendForSigningButton from '../esign/SendForSigningButton';
 import {
   fmtMoney, fmtDate, INVOICE_STATUS_HINT, METHOD_LABEL, useIsPhone,
   invoiceMoney, invoiceChip, partPaidLine,
@@ -345,6 +346,12 @@ const CommissionInvoicePanel = ({ prospect, onChanged }) => {
                         </Button>
                       )}
                     </Stack>
+                  )}
+                  {/* Ask the developer to sign this brokerage invoice (owner / esign:send only) */}
+                  {['submitted', 'approved', 'paid'].includes(inv.status) && (
+                    <Box sx={{ mt: 1 }}>
+                      <SendForSigningButton linkedKind="commission_invoice" linkedId={inv._id} label="Send for signing" />
+                    </Box>
                   )}
                 </Box>
               );

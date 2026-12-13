@@ -15,6 +15,7 @@ import { useAuth } from '../../context/AuthContext';
 import ConfirmDialog from '../../components/common/ConfirmDialog';
 import CommissionPaymentDialog, { PAY_METHOD_LABEL } from '../../components/channel-partners/CommissionPaymentDialog';
 import { serverReason } from '../../utils/plainError';
+import SendForSigningButton from '../../components/esign/SendForSigningButton';
 import { inr, fmtDate, personName } from './commissionText';
 
 // Drafts and cancelled bills belong to the broker; they are not shown here.
@@ -201,6 +202,10 @@ const CommissionBillsPanel = ({ bills, onChanged }) => {
                     >
                       Enter payment
                     </Button>
+                  )}
+                  {/* Brokerage invoice acceptance — shows only with esign:send */}
+                  {bill.status !== 'draft' && bill.status !== 'cancelled' && (
+                    <SendForSigningButton linkedKind="commission_invoice" linkedId={bill._id} sx={{ ml: 1 }} />
                   )}
                 </TableCell>
               </TableRow>

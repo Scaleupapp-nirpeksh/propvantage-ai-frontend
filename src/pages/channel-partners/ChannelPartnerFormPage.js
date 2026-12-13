@@ -12,6 +12,7 @@ import {
 import { ExpandMore, ExpandLess } from '@mui/icons-material';
 import { channelPartnerAPI, projectAPI } from '../../services/api';
 import { serverReason } from '../../utils/plainError';
+import SigningPanel from '../../components/esign/SigningPanel';
 
 const emptyForm = {
   firmName: '', reraRegistrationNumber: '', pan: '', gstin: '',
@@ -312,6 +313,9 @@ const ChannelPartnerFormPage = () => {
           </CardContent>
         </Card>
       )}
+
+      {/* Sign documents: empanelment / channel partner agreement */}
+      {isEdit && <SigningPanel linkedKind="channel_partner" linkedId={id} sx={{ mt: 3 }} />}
 
       <Dialog open={agentDialog} onClose={() => setAgentDialog(false)} fullWidth maxWidth="sm">
         <DialogTitle>Add agent</DialogTitle>
