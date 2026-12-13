@@ -266,6 +266,11 @@ const LeadsListPage = () => {
             <Typography variant="caption" color="text.secondary" noWrap>
               {lead.phone} {lead.email ? `· ${lead.email}` : ''}
             </Typography>
+            {lead.attribution?.source && (
+              <Typography variant="caption" color="text.secondary" noWrap display="block">
+                From {lead.attribution.source}{lead.attribution.campaign ? ` · ${lead.attribution.campaign}` : ''}
+              </Typography>
+            )}
           </Box>
         </Box>
       ),

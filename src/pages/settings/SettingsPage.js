@@ -7,6 +7,7 @@ import {
   RecordVoiceOver, CloudUpload, Notifications, Person, ChevronRight, Business, AccountBalance, VerifiedUser,
   WhatsApp,
 } from '@mui/icons-material';
+import { MoveToInbox } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { PageHeader } from '../../components/common';
@@ -24,6 +25,7 @@ const SettingsPage = () => {
     { title: 'Help requests', description: 'Where help requests from your team are sent.', icon: ConfirmationNumber, path: '/settings/support', allowed: true },
     { title: 'WhatsApp messages', description: 'The ready-made WhatsApp messages your team sends, in English and Hindi.', icon: WhatsApp, path: '/settings/whatsapp', allowed: true },
     { title: 'Automatic calls', description: 'Let the app phone leads for you: what it says and when it calls.', icon: RecordVoiceOver, path: '/settings/voice', allowed: true },
+    { title: 'Lead sources', description: 'Bring in leads from your website, Google Ads, Facebook, Instagram and property portals.', icon: MoveToInbox, path: '/settings/lead-sources', allowed: Boolean(checkPerm && checkPerm('lead_sources:view')) },
     { title: 'Accounts software', description: 'Keep customers, invoices and receipts in step with NetSuite.', icon: AccountBalance, path: '/settings/accounting', allowed: isOwner || (checkPerm && checkPerm('integrations:manage')) },
     { title: 'Identity checks', description: 'Check PAN, Aadhaar and GST; connect your Surepass, Signzy or Karza account.', icon: VerifiedUser, path: '/settings/identity-checks', allowed: isOwner || (checkPerm && checkPerm('kyc:manage_provider')) },
     { title: 'Bring in data', description: 'Load leads, units and bookings from Excel.', icon: CloudUpload, path: '/settings/import-data', allowed: isOwner || roleName === 'Business Head' },

@@ -1732,6 +1732,30 @@ export const accountingAPI = {
   getBalances: () => api.get('/accounting/balances'),
 };
 
+// Lead sources: website form, Google Ads, Facebook/Instagram via lead tools,
+// property portals; what arrived; telling the ads what became a booking.
+export const leadSourcesAPI = {
+  getSources: () => api.get('/lead-capture/sources'),
+  getChoices: () => api.get('/lead-capture/choices'),
+  saveSource: (kind, body) => api.put(`/lead-capture/sources/${kind}`, body),
+  newAddress: (kind) => api.post(`/lead-capture/sources/${kind}/new-address`),
+  sendTest: (kind) => api.post(`/lead-capture/sources/${kind}/test`),
+  getSnippet: () => api.get('/lead-capture/sources/website/snippet'),
+  getActivity: (params = {}) => api.get('/lead-capture/activity', { params }),
+  getItem: (id) => api.get(`/lead-capture/activity/${id}`),
+  makeLead: (id, body) => api.post(`/lead-capture/activity/${id}/make-lead`, body),
+  dismiss: (id) => api.post(`/lead-capture/activity/${id}/dismiss`),
+  upload: (formData) => api.post('/lead-capture/upload', formData, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 180000 }),
+  getAdReporting: () => api.get('/lead-capture/ad-reporting'),
+  saveGoogle: (body) => api.put('/lead-capture/ad-reporting/google', body),
+  newGoogleLink: () => api.post('/lead-capture/ad-reporting/google/new-address'),
+  saveMeta: (body) => api.put('/lead-capture/ad-reporting/meta', body),
+  forgetMetaKey: () => api.delete('/lead-capture/ad-reporting/meta/key'),
+  sendMetaTest: () => api.post('/lead-capture/ad-reporting/meta/test'),
+  getAdEvents: () => api.get('/lead-capture/ad-reporting/events'),
+  retryAdEvent: (id) => api.post(`/lead-capture/ad-reporting/events/${id}/retry`),
+};
+
 export const voiceAPI = {
   createCall: (leadId, callReason, playbookId) => api.post('/voice/calls', { leadId, callReason, playbookId }),
   // Playbooks (when / for whom / to achieve what the agent calls)
