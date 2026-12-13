@@ -5,7 +5,7 @@ import {
   Box, Grid, Paper, Typography, TextField, Button, Stack, Chip, Alert,
   InputAdornment, IconButton,
 } from '@mui/material';
-import { Person, CheckCircle, RadioButtonUnchecked, Visibility, VisibilityOff } from '@mui/icons-material';
+import { Person, CheckCircle, RadioButtonUnchecked, Visibility, VisibilityOff, CalendarMonth } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
 import { useSnackbar } from 'notistack';
 import { useAuth } from '../../context/AuthContext';
@@ -21,7 +21,7 @@ const EMPTY_PASSWORDS = { currentPassword: '', newPassword: '', confirmPassword:
 const ProfilePage = () => {
   const navigate = useNavigate();
   const { enqueueSnackbar } = useSnackbar();
-  const { user, organization, updateUser, logout } = useAuth();
+  const { user, organization, updateUser, logout, checkPerm } = useAuth();
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -235,6 +235,26 @@ const ProfilePage = () => {
             </Stack>
           </Paper>
         </Grid>
+
+        {checkPerm && checkPerm('calendar:feed') && (
+          <Grid item xs={12}>
+            <Paper variant="outlined" sx={cardSx}>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems={{ sm: 'center' }} justifyContent="space-between">
+                <Box>
+                  <Typography variant="h6" fontWeight={700} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                    <CalendarMonth color="primary" /> Calendar
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    See your site visits, follow-ups, tasks and payment dues in Google Calendar, Outlook or your iPhone.
+                  </Typography>
+                </Box>
+                <Button variant="outlined" onClick={() => navigate('/profile/calendar')} sx={{ textTransform: 'none', flexShrink: 0 }}>
+                  Set up my calendar
+                </Button>
+              </Stack>
+            </Paper>
+          </Grid>
+        )}
       </Grid>
     </Box>
   );

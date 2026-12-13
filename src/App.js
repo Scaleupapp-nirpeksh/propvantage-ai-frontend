@@ -130,6 +130,7 @@ const GenerateInvoicePage = React.lazy(() => import('./pages/sales/GenerateInvoi
 
 // Settings and Profile Pages - UNCHANGED
 const ProfilePage = React.lazy(() => import('./pages/profile/ProfilePage'));
+const CalendarLinkPage = React.lazy(() => import('./pages/profile/CalendarLinkPage'));
 const SettingsPage = React.lazy(() => import('./pages/settings/SettingsPage'));
 const UserManagementPage = React.lazy(() => import('./pages/settings/UserManagementPage'));
 const SupportSettingsPage = React.lazy(() => import('./pages/settings/SupportSettingsPage'));
@@ -1308,6 +1309,16 @@ const AppRoutes = () => {
           <DashboardLayout>
             <Suspense fallback={<LoadingFallback />}>
               <ProfilePage />
+            </Suspense>
+          </DashboardLayout>
+        </ProtectedRoute>
+      } />
+
+      <Route path="/profile/calendar" element={
+        <ProtectedRoute requiredPermission="calendar:feed">
+          <DashboardLayout>
+            <Suspense fallback={<LoadingFallback />}>
+              <CalendarLinkPage />
             </Suspense>
           </DashboardLayout>
         </ProtectedRoute>

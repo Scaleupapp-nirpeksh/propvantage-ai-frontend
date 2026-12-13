@@ -115,6 +115,7 @@ export const PERMISSION_AREA_LABELS = {
   voice: 'Automatic calls',
   integrations: 'Accounting software',
   support: 'Support tickets',
+  calendar: 'Calendar',
   // Channel partner portal roles
   cp_team: 'Team',
   cp_org: 'Firm details',
@@ -314,6 +315,7 @@ export const PERMISSION_LABELS = {
   'voice:manage_playbooks': 'Set up automatic calls',
   'integrations:manage': 'Connect accounting software',
   'support:configure': 'Set up support tickets',
+  'calendar:feed': 'See my diary in my own calendar (private calendar link)',
 
   // Channel partner portal roles
   'cp_team:view': 'View the team',

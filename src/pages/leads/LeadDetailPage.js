@@ -89,6 +89,7 @@ import { BuyerProfileCard } from '../../components/imported/SourceRecordCards';
 import ChannelPartnerAttributionSummary from '../../components/channel-partners/ChannelPartnerAttributionSummary';
 import DevCommissionInvoiceCard from '../../components/leads/DevCommissionInvoiceCard';
 import { serverReason } from '../../utils/plainError';
+import AddToCalendarButton from '../../components/calendar/AddToCalendarButton';
 
 // =============================================================================
 // UTILITY FUNCTIONS
@@ -98,7 +99,7 @@ import { serverReason } from '../../utils/plainError';
 const SOURCE_LABELS = { 'Channel Partner': 'Channel partner', 'Cold Calling': 'Cold calling' };
 const PRIORITY_LABELS = { High: 'High', Medium: 'Medium', Low: 'Low', 'Very Low': 'Very low' };
 const DIRECTION_LABELS = { Outbound: 'Outgoing', Inbound: 'Incoming' };
-const FOLLOW_UP_LABELS = { call: 'Call', email: 'Email', meeting: 'Meeting', text: 'Message' };
+const FOLLOW_UP_LABELS = { call: 'Call', email: 'Email', meeting: 'Meeting', text: 'Message', site_visit: 'Site visit', whatsapp: 'WhatsApp' };
 
 const formatCurrency = (amount) => {
   if (!amount) return '₹0';
@@ -1055,6 +1056,11 @@ const FollowUpManagement = ({ lead, onRefresh, openScheduleOnLoad = false }) => 
                   <Typography variant="body2" sx={{ mt: 1 }}>
                     Notes: {lead.followUpSchedule.notes}
                   </Typography>
+                )}
+                {!['Booked', 'Lost', 'pending'].includes(lead.status) && (
+                  <Box sx={{ mt: 1.5 }}>
+                    <AddToCalendarButton type="lead" id={lead._id} />
+                  </Box>
                 )}
               </Alert>
             ) : (

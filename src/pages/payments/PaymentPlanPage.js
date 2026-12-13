@@ -76,6 +76,7 @@ import { downloadFromApi, blobErrorMessage } from '../../utils/downloadFile';
 import { formatCurrency, formatDate, formatDateTime, formatPercentage } from '../../utils/formatters';
 import { serverReason } from '../../utils/plainError';
 import PaymentEntryForm, { unpaidInOrder } from './PaymentEntryForm';
+import AddToCalendarButton from '../../components/calendar/AddToCalendarButton';
 
 // Constants
 const PAYMENT_METHODS = [
@@ -865,6 +866,9 @@ const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }
                               <Edit fontSize="small" />
                             </IconButton>
                           </Tooltip>
+                          {['pending', 'due', 'overdue', 'partially_paid'].includes(installment.status) && (
+                            <AddToCalendarButton type="payment" id={installment._id} compact label="Add this due date to my calendar" />
+                          )}
                           {installment.canBeWaived && installment.status !== 'paid' && (
                             <Tooltip title="Waive instalment">
                               <IconButton 

@@ -24,6 +24,7 @@ import {
 } from '../../constants/taskConfig';
 import { formatDate, formatName } from '../../utils/formatters';
 import { serverReason } from '../../utils/plainError';
+import AddToCalendarButton from '../../components/calendar/AddToCalendarButton';
 
 const TaskDetailPage = () => {
   const theme = useTheme();
@@ -239,6 +240,9 @@ const TaskDetailPage = () => {
             <Button startIcon={<ArrowBack />} onClick={() => navigate('/tasks')} sx={{ textTransform: 'none' }}>
               Back
             </Button>
+            {task.dueDate && !isFinished && (
+              <AddToCalendarButton type="task" id={taskId} size="medium" />
+            )}
             {canUpdate && (
               <Button startIcon={<Edit />} variant="outlined" onClick={() => navigate(`/tasks/${taskId}/edit`)} sx={{ textTransform: 'none' }}>
                 Edit
