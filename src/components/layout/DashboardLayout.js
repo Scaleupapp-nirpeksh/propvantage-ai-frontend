@@ -193,6 +193,7 @@ const getNavigationItems = (userRole, canAccess, isOwner, checkPerm) => {
           children: [
             { id: 'payment-dashboard', title: 'Overview', icon: MonetizationOn, path: '/payments/dashboard' },
             { id: 'who-owes', title: 'Outstanding dues', icon: Warning, path: '/payments/overdue' },
+            { id: 'bank-statements', title: 'Match a bank statement', icon: AccountBalance, path: '/payments/bank-statements', requiredAccess: () => checkPerm('payments:bank_statement') },
             { id: 'payment-reports', title: 'Reports', icon: Assessment, path: '/payments/reports', requiredAccess: () => canAccess.salesReports() },
             { id: 'payment-plans', title: 'Payment plans', icon: AccountBalanceWallet, path: '/sales/payment-plans', requiredAccess: () => canAccess.salesPipeline() },
           ],

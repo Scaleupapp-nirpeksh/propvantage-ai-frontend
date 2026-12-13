@@ -20,7 +20,7 @@ import {
   Alert,
   Skeleton,
 } from '@mui/material';
-import { Add, ArrowForward } from '@mui/icons-material';
+import { Add, ArrowForward, AccountBalance } from '@mui/icons-material';
 
 import { useAuth } from '../../context/AuthContext';
 import { paymentAPI } from '../../services/api';
@@ -83,11 +83,12 @@ const problemText = (denied) =>
 
 const PaymentDashboardPage = () => {
   const navigate = useNavigate();
-  const { canAccess } = useAuth();
+  const { canAccess, isOwner, checkPerm } = useAuth();
 
   const canViewPayments = canAccess && canAccess.payments ? canAccess.payments() : true;
   const canSeeReport = canAccess && canAccess.salesReports ? canAccess.salesReports() : true;
   const canEnterPayment = canAccess && canAccess.salesPipeline ? canAccess.salesPipeline() : true;
+  const canMatchStatement = Boolean(isOwner || (checkPerm && checkPerm('payments:bank_statement')));
 
   const [loading, setLoading] = useState(true);
   const [received, setReceived] = useState({ ok: false, denied: false, data: null });
@@ -146,10 +147,19 @@ const PaymentDashboardPage = () => {
         title="Payments overview"
         subtitle="Collections, overdue amounts and amounts due today"
         actions={
-          canEnterPayment ? (
-            <Button variant="contained" startIcon={<Add />} onClick={() => navigate('/payments/record')}>
-              Record payment
-            </Button>
+          canEnterPayment || canMatchStatement ? (
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+              {canMatchStatement && (
+                <Button variant="outlined" startIcon={<AccountBalance />} onClick={() => navigate('/payments/bank-statements')}>
+                  Match a bank statement
+                </Button>
+              )}
+              {canEnterPayment && (
+                <Button variant="contained" startIcon={<Add />} onClick={() => navigate('/payments/record')}>
+                  Record payment
+                </Button>
+              )}
+            </Box>
           ) : undefined
         }
       />
