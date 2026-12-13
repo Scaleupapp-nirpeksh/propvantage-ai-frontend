@@ -351,6 +351,7 @@ const getNavigationItems = (userRole, canAccess, isOwner, checkPerm) => {
             { id: 'support-settings', title: 'Help requests setup', icon: ConfirmationNumber, path: '/settings/support', requiredAccess: () => true },
             { id: 'voice-settings', title: 'Automatic calls', icon: RecordVoiceOver, path: '/settings/voice', requiredAccess: () => true },
             { id: 'accounting', title: 'Accounts software', icon: AccountBalance, path: '/settings/accounting', requiredAccess: () => isOwner || canAccess.integrations() },
+            { id: 'tally', title: 'Tally', icon: AccountBalance, path: '/settings/accounting/tally', requiredAccess: () => isOwner || checkPerm('accounting:tally') },
             { id: 'import-data', title: 'Bring in data', icon: CloudUpload, path: '/settings/import-data', requiredAccess: () => isOwner || userRole === 'Business Head' },
             { id: 'notification-settings', title: 'Alerts', icon: Notifications, path: '/settings/notifications' },
           ],
