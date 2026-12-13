@@ -21,6 +21,7 @@ export const CP_PERMS = {
   ANALYTICS_TEAM: 'cp_analytics:view_team',
   INVOICES_VIEW: 'cp_commission_invoices:view',
   INVOICES_MANAGE: 'cp_commission_invoices:manage',
+  ESIGN_SEND: 'esign:send',                          // /esign/requests (send, list, remind, cancel)
 };
 
 /**
@@ -69,6 +70,7 @@ export const CP_NAV_SECTIONS = [
     items: [
       { label: 'Overview', icon: 'commission', path: '/partner/commission', needs: CP_PERMS.ANALYTICS_VIEW },
       { label: 'Reconciliation', icon: 'reconciliation', path: '/partner/commission/reconciliation', needs: CP_PERMS.ANALYTICS_VIEW },
+      { label: 'Signing', icon: 'signing', path: '/partner/signing', needs: CP_PERMS.ESIGN_SEND },
     ],
   },
   {

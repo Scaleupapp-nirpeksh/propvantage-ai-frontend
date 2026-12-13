@@ -22,9 +22,23 @@ describe('channel partner menu by role', () => {
     expect(labels(cpNavFor(can))).toEqual(allLabels);
   });
 
-  test('a manager sees every item', () => {
+  test('the owner sees Signing', () => {
+    const can = cpCan({ isOwner: true, permissions: ['cp_dashboard:view'] });
+    expect(labels(cpNavFor(can))).toContain('Signing');
+  });
+
+  test('a manager sees every item except Signing, which needs esign:send', () => {
     const can = cpCan({ isOwner: false, permissions: MANAGER });
-    expect(labels(cpNavFor(can))).toEqual(allLabels);
+    const shown = labels(cpNavFor(can));
+    expect(shown).not.toContain('Signing');
+    expect(shown).toEqual(allLabels.filter((l) => l !== 'Signing'));
+  });
+
+  test('a manager given esign:send sees Signing under Commission', () => {
+    const can = cpCan({ isOwner: false, permissions: [...MANAGER, 'esign:send'] });
+    const commission = cpNavFor(can).find((s) => s.section === 'Commission');
+    expect(commission.items.map((i) => i.label)).toEqual(['Overview', 'Reconciliation', 'Signing']);
+    expect(commission.items[2].path).toBe('/partner/signing');
   });
 
   test('an agent does not see what the server refuses to agents', () => {
@@ -32,6 +46,7 @@ describe('channel partner menu by role', () => {
     const shown = labels(cpNavFor(can));
     expect(shown).not.toContain('Other developers');
     expect(shown).not.toContain('My team');
+    expect(shown).not.toContain('Signing');
     expect(shown).toEqual([
       'Dashboard', 'Clients', 'Summaries', 'Developer performance', 'Overview',
       'Reconciliation', 'Marketplace', 'Partnerships', 'Firm profile',

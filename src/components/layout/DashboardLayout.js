@@ -89,7 +89,7 @@ import {
   CloudUpload,
   Draw,
 } from '@mui/icons-material';
-import { MoveToInbox } from '@mui/icons-material';
+import { MoveToInbox, WhatsApp } from '@mui/icons-material';
 import { useAuth } from '../../context/AuthContext';
 import { useChat } from '../../context/ChatContext';
 import CommandPalette from '../navigation/CommandPalette';
@@ -116,6 +116,10 @@ const SIMPLE_MENU_ICONS = {
   payments: Receipt,
   approvals: RuleFolder,
   reports: Assessment,
+  sources: MoveToInbox,
+  bank: AccountBalance,
+  tally: AccountBalance,
+  signing: Draw,
 };
 
 // --- Navigation Items ---
@@ -355,6 +359,7 @@ const getNavigationItems = (userRole, canAccess, isOwner, checkPerm) => {
             { id: 'project-access', title: 'Who sees which project', icon: VpnKey, path: '/settings/project-access', requiredAccess: () => canAccess.projectManagement() },
             { id: 'support-settings', title: 'Help requests setup', icon: ConfirmationNumber, path: '/settings/support', requiredAccess: () => true },
             { id: 'voice-settings', title: 'Automatic calls', icon: RecordVoiceOver, path: '/settings/voice', requiredAccess: () => true },
+            { id: 'whatsapp-settings', title: 'WhatsApp messages', icon: WhatsApp, path: '/settings/whatsapp', requiredAccess: () => isOwner || checkPerm('messages:manage_templates') },
             { id: 'accounting', title: 'Accounts software', icon: AccountBalance, path: '/settings/accounting', requiredAccess: () => isOwner || canAccess.integrations() },
             { id: 'tally', title: 'Tally', icon: AccountBalance, path: '/settings/accounting/tally', requiredAccess: () => isOwner || checkPerm('accounting:tally') },
             { id: 'esign-settings', title: 'Sign documents', icon: Draw, path: '/settings/esign', requiredAccess: () => isOwner || checkPerm('esign:manage_provider') },

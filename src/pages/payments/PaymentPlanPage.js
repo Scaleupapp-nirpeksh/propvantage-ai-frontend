@@ -74,6 +74,7 @@ import { useAuth } from '../../context/AuthContext';
 import { salesAPI, paymentAPI, projectPaymentAPI } from '../../services/api';
 import { downloadFromApi, blobErrorMessage } from '../../utils/downloadFile';
 import { formatCurrency, formatDate, formatDateTime, formatPercentage } from '../../utils/formatters';
+import TallySentLine, { useTallySent } from '../../components/tally/TallySentLine';
 import { serverReason } from '../../utils/plainError';
 import PaymentEntryForm, { unpaidInOrder } from './PaymentEntryForm';
 import AddToCalendarButton from '../../components/calendar/AddToCalendarButton';
@@ -997,6 +998,8 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, onR
   });
   const [saving, setSaving] = useState(false);
   const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
+  // "Sent to Tally on …" under each payment (only for people with Tally access).
+  const sentToTally = useTallySent('receipt', (transactions || []).map((t) => t._id));
 
   const handleDownloadReceipt = async (transaction) => {
     try {
@@ -1161,6 +1164,7 @@ const PaymentTransactions = ({ saleId, paymentPlan, transactions, onRefresh, onR
                         <Typography variant="body2">
                           {formatDate(transaction.paymentDate)}
                         </Typography>
+                        <TallySentLine info={sentToTally[transaction._id]} />
                       </TableCell>
                       <TableCell>
                         <Chip 

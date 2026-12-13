@@ -7,6 +7,7 @@ import {
 import {
   Dashboard, Groups, Business, Logout, Menu as MenuIcon, Storefront, Handshake,
   PersonSearch, Domain, AutoAwesome, Payments, FactCheck, Insights as InsightsIcon,
+  Draw,
 } from '@mui/icons-material';
 import { useAuth } from '../../context/AuthContext';
 import NotificationBell from '../notifications/NotificationBell';
@@ -30,6 +31,7 @@ const NAV_ICONS = {
   performance: InsightsIcon,
   commission: Payments,
   reconciliation: FactCheck,
+  signing: Draw,
   marketplace: Storefront,
   partnerships: Handshake,
   external: Domain,
@@ -84,7 +86,9 @@ const ChannelPartnerLayout = ({ children }) => {
                   // Treat /partner/commission as also "active" when on /reconciliation
                   // child path — but only mark the parent if there's no exact match
                   // on the more-specific child route.
-                  (item.path === '/partner/commission' && location.pathname === '/partner/commission');
+                  (item.path === '/partner/commission' && location.pathname === '/partner/commission') ||
+                  // One signing request's page keeps "Signing" lit.
+                  (item.path === '/partner/signing' && location.pathname.startsWith('/partner/signing/'));
                 return (
                   <ListItemButton
                     key={item.path}

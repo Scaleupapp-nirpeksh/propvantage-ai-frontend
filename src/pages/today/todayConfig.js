@@ -3,6 +3,8 @@
 // `main` and `side` are names of sections exported from ./sections/*.
 // Menu entries are only shown if the person can open that page (the layout
 // checks each path against the full menu, which already applies permissions).
+// Keep each menu short: at most one integration page per kind of person
+// (Lead sources, Bank statements, Tally, Signing), the one they use daily.
 
 export const TODAY_PAGES = {
   executive: {
@@ -25,6 +27,7 @@ export const TODAY_PAGES = {
       { label: 'Leads', path: '/leads', icon: 'leads' },
       { label: 'Team', path: '/people/team', icon: 'team' },
       { label: 'Bookings', path: '/sales', icon: 'bookings' },
+      { label: 'Signing', path: '/documents/signing', icon: 'signing' },
     ],
   },
   salesHead: {
@@ -35,6 +38,7 @@ export const TODAY_PAGES = {
       { label: 'Projects', path: '/projects', icon: 'projects' },
       { label: 'Team', path: '/people/team', icon: 'team' },
       { label: 'Reports', path: '/reports', icon: 'reports' },
+      { label: 'Lead sources', path: '/settings/lead-sources', icon: 'sources' },
     ],
   },
   marketing: {
@@ -42,6 +46,7 @@ export const TODAY_PAGES = {
     side: ['MarketingWeek'],
     menu: [
       { label: 'Leads', path: '/leads', icon: 'leads' },
+      { label: 'Lead sources', path: '/settings/lead-sources', icon: 'sources' },
       { label: 'Channel partners', path: '/channel-partners', icon: 'team' },
       { label: 'Reports', path: '/reports', icon: 'reports' },
     ],
@@ -52,6 +57,7 @@ export const TODAY_PAGES = {
     menu: [
       { label: 'Overdue', path: '/payments/overdue', icon: 'money' },
       { label: 'Payments', path: '/payments/dashboard', icon: 'payments' },
+      { label: 'Bank statements', path: '/payments/bank-statements', icon: 'bank' },
       { label: 'Bookings', path: '/sales', icon: 'bookings' },
     ],
   },
@@ -61,6 +67,7 @@ export const TODAY_PAGES = {
     menu: [
       { label: 'Overdue', path: '/payments/overdue', icon: 'money' },
       { label: 'Approvals', path: '/approvals', icon: 'approvals' },
+      { label: 'Tally', path: '/settings/accounting/tally', icon: 'tally' },
       { label: 'Reports', path: '/reports', icon: 'reports' },
     ],
   },
