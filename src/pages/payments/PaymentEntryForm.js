@@ -38,6 +38,8 @@ import { paymentAPI, salesAPI } from '../../services/api';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { serverReason } from '../../utils/plainError';
 import { clearWhoOwes } from './whoOwesData';
+import { recordPaymentConfirmingDuplicates } from './duplicatePayment';
+import ConfirmDialog from '../../components/common/ConfirmDialog';
 
 // Values are the ones the server accepts for paymentMethod.
 export const PAYMENT_METHODS = [
@@ -156,6 +158,8 @@ const PaymentEntryForm = ({
   const [manualAmounts, setManualAmounts] = useState({});
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
+  // "Record it again?" when the server thinks this payment is already recorded.
+  const [duplicateAsk, setDuplicateAsk] = useState(null); // { question, answer(yes) }
 
   const saleId = knownSaleId || booking?._id || null;
 
@@ -339,7 +343,11 @@ const PaymentEntryForm = ({
     try {
       setSaving(true);
       setSaveError('');
-      const response = await paymentAPI.recordPayment(body);
+      const askAgain = (question) => new Promise((resolve) => {
+        setDuplicateAsk({ question, answer: (yes) => { setDuplicateAsk(null); resolve(yes); } });
+      });
+      const response = await recordPaymentConfirmingDuplicates(paymentAPI.recordPayment, body, askAgain);
+      if (!response) return; // the person chose not to record it again
       clearWhoOwes();
       if (onSaved) onSaved(response.data?.data, saleId);
     } catch (err) {
@@ -623,6 +631,17 @@ const PaymentEntryForm = ({
         </Box>
 
         {saveError && <Alert severity="error">{saveError}</Alert>}
+
+        <ConfirmDialog
+          open={Boolean(duplicateAsk)}
+          title="Already recorded?"
+          message={duplicateAsk?.question || ''}
+          confirmLabel="Record it again"
+          cancelLabel="Don't record"
+          variant="warning"
+          onConfirm={() => duplicateAsk?.answer(true)}
+          onCancel={() => duplicateAsk?.answer(false)}
+        />
 
         <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1 }}>
           {onCancel && (
