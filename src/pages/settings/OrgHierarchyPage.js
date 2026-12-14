@@ -36,22 +36,10 @@ import { useAuth } from '../../context/AuthContext';
 import { rolesAPI, userAPI } from '../../services/api';
 import { PageHeader } from '../../components/common';
 import { DetailPageSkeleton } from '../../components/common/LoadingSkeleton';
+import { getGroupForLevel, groupRolesByLevel } from './roleLevelGroups';
 
 // ─── Authority level groups ────────────────────────────────────────
-const LEVEL_GROUPS = [
-  { key: 'owner',      label: 'Owner',       range: [0, 0],    color: '#D32F2F', desc: 'Can do everything' },
-  { key: 'executive',  label: 'Executive',   range: [1, 5],    color: '#E64A19', desc: 'Top management' },
-  { key: 'director',   label: 'Director',    range: [6, 15],   color: '#F57C00', desc: 'Runs a department' },
-  { key: 'head',       label: 'Head',        range: [16, 25],  color: '#EF6C00', desc: 'Leads a team' },
-  { key: 'manager',    label: 'Manager',     range: [26, 40],  color: '#388E3C', desc: 'Manages daily work' },
-  { key: 'senior',     label: 'Senior',      range: [41, 60],  color: '#1976D2', desc: 'Senior staff' },
-  { key: 'associate',  label: 'Associate',   range: [61, 80],  color: '#5C6BC0', desc: 'Staff' },
-  { key: 'entry',      label: 'Junior', range: [81, 100], color: '#78909C', desc: 'New staff' },
-];
-
-const getGroupForLevel = (level) =>
-  LEVEL_GROUPS.find(g => level >= g.range[0] && level <= g.range[1]) || LEVEL_GROUPS[LEVEL_GROUPS.length - 1];
-
+// Grouped by the company's own role levels (see roleLevelGroups.js).
 const groupPermissions = (permissions = []) => {
   const grouped = {};
   permissions.forEach(p => {
@@ -480,7 +468,7 @@ const OrgHierarchyPage = () => {
         setLoading(true);
         const [rolesRes, usersRes] = await Promise.all([
           rolesAPI.getRoles(),
-          userAPI.getUsers({ includeInactive: 'false' }),
+          userAPI.getAllUsers({ includeInactive: 'false' }),
         ]);
         const fetchedRoles = rolesRes.data?.data?.roles || rolesRes.data?.roles || [];
         const fetchedUsers = usersRes.data?.data?.users || usersRes.data?.users || [];
@@ -495,17 +483,8 @@ const OrgHierarchyPage = () => {
     fetchData();
   }, [enqueueSnackbar]);
 
-  // Group roles by authority level range
-  const groupedRoles = useMemo(() => {
-    const groups = [];
-    LEVEL_GROUPS.forEach(g => {
-      const matched = roles.filter(r => r.level >= g.range[0] && r.level <= g.range[1]);
-      if (matched.length > 0) {
-        groups.push({ ...g, roles: matched });
-      }
-    });
-    return groups;
-  }, [roles]);
+  // Group roles by the company's own levels
+  const groupedRoles = useMemo(() => groupRolesByLevel(roles), [roles]);
 
   const canEdit = isOwner || (checkPerm && checkPerm('roles:update'));
 
@@ -553,7 +532,7 @@ const OrgHierarchyPage = () => {
                   {group.label}
                 </Typography>
                 <Typography variant="caption" color="text.secondary">
-                  Level {group.range[0] === group.range[1] ? group.range[0] : `${group.range[0]}–${group.range[1]}`}
+                  Level {group.level}
                   {' · '}{group.desc}
                 </Typography>
               </Box>

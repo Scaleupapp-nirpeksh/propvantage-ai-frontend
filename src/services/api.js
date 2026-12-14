@@ -4,6 +4,7 @@
 // Location: src/services/api.js
 
 import axios from 'axios';
+import { fetchAllUsers } from './fetchAllUsers';
 
 // Base API configuration
 const BASE_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000/api';
@@ -147,6 +148,9 @@ export const authAPI = {
 export const userAPI = {
   // EXISTING: Get all users in organization (UNCHANGED)
   getUsers: (params = {}) => api.get('/users', { params }),
+
+  // Every person, page after page (the server sends at most 100 at a time).
+  getAllUsers: (params = {}) => fetchAllUsers((p) => api.get('/users', { params: p }), params),
   
   // EXISTING: Update user by ID (UNCHANGED)
   updateUser: (id, userData) => api.put(`/users/${id}`, userData),

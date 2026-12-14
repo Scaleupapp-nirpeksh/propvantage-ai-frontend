@@ -329,7 +329,9 @@ const getNavigationItems = (userRole, canAccess, isOwner, checkPerm) => {
           title: 'Team performance',
           icon: GroupWork,
           path: '/people/team',
-          requiredAccess: () => [
+          // The server decides by permission or role level; company-made
+          // head roles carry the leadership permission.
+          requiredAccess: () => isOwner || checkPerm('dashboard:leadership') || [
             'Sales Head', 'Marketing Head', 'Finance Head', 'Legal Head',
             'CRM Head', 'Project Director', 'Business Head'
           ].includes(userRole),

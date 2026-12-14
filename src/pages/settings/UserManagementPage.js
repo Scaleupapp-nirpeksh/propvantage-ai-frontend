@@ -1509,8 +1509,10 @@ const EditUserDialog = ({ open, onClose, user, dynamicRoles, onSuccess }) => {
     if (!user) return;
     setSubmitting(true);
     try {
+      // Send the role only when it changed: a project-only edit leaves it alone.
       const rolePayload = {};
-      if (selectedRoleId) rolePayload.roleRef = selectedRoleId;
+      const currentRoleId = String(user.roleRef?._id || user.roleRef || '');
+      if (selectedRoleId && String(selectedRoleId) !== currentRoleId) rolePayload.roleRef = selectedRoleId;
       await Promise.all([
         Object.keys(rolePayload).length > 0
           ? userAPI.updateUser(user._id, rolePayload)
@@ -1765,7 +1767,8 @@ const UserManagementPage = () => {
       setLoading(true);
       setError(null);
       
-      const response = await userAPI.getUsers({
+      // Everyone, not only the first page of 10.
+      const response = await userAPI.getAllUsers({
         includeInactive: 'true',
         sortBy: 'createdAt',
         sortOrder: 'desc'
