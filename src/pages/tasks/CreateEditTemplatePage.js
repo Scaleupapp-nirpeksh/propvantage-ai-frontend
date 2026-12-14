@@ -10,6 +10,7 @@ import { tasksAPI } from '../../services/api';
 import { PageHeader } from '../../components/common';
 import { DetailPageSkeleton } from '../../components/common/LoadingSkeleton';
 import { TASK_CATEGORIES, TASK_PRIORITIES, taskCategoryLabel, taskPriorityLabel } from '../../constants/taskConfig';
+import { templateChecklist, templateSubTasks, templatePayloadParts } from './templateFields';
 
 const CreateEditTemplatePage = () => {
   const theme = useTheme();
@@ -49,8 +50,8 @@ const CreateEditTemplatePage = () => {
           setDefaultPriority(t.defaultPriority || 'Medium');
           setDefaultDueDays(t.defaultDueDays != null ? String(t.defaultDueDays) : '');
           setDefaultTags(t.defaultTags || []);
-          setChecklistTemplate(t.checklistTemplate || []);
-          setSubTaskDefs(t.subTaskDefinitions || []);
+          setChecklistTemplate(templateChecklist(t));
+          setSubTaskDefs(templateSubTasks(t));
         }
       } catch {
         if (!cancelled) {
@@ -84,11 +85,7 @@ const CreateEditTemplatePage = () => {
         defaultTitle: defaultTitle.trim(),
         defaultPriority,
         defaultTags,
-        checklistTemplate: checklistTemplate.map((item, idx) => ({
-          text: item.text || item,
-          order: idx,
-        })),
-        subTaskDefinitions: subTaskDefs.filter((s) => s.title?.trim()),
+        ...templatePayloadParts(checklistTemplate, subTaskDefs),
       };
       if (defaultDueDays) payload.defaultDueDays = Number(defaultDueDays);
 
@@ -114,7 +111,7 @@ const CreateEditTemplatePage = () => {
   };
 
   const addSubTaskDef = () => {
-    setSubTaskDefs((prev) => [...prev, { title: '', priority: 'Medium', dueDaysOffset: 0 }]);
+    setSubTaskDefs((prev) => [...prev, { title: '', priority: 'Medium', relativeDueDays: 0 }]);
   };
 
   const updateSubTaskDef = (idx, field, value) => {
@@ -253,7 +250,7 @@ const CreateEditTemplatePage = () => {
                 {TASK_PRIORITIES.map((p) => <MenuItem key={p} value={p}>{taskPriorityLabel(p)}</MenuItem>)}
               </Select>
             </FormControl>
-            <TextField label="Due in (days)" type="number" value={def.dueDaysOffset || 0} onChange={(e) => updateSubTaskDef(idx, 'dueDaysOffset', Number(e.target.value))} size="small" sx={{ width: 80 }} InputProps={{ inputProps: { min: 0 } }} disabled={submitting} />
+            <TextField label="Due in (days)" type="number" value={def.relativeDueDays || 0} onChange={(e) => updateSubTaskDef(idx, 'relativeDueDays', Number(e.target.value))} size="small" sx={{ width: 80 }} InputProps={{ inputProps: { min: 0 } }} disabled={submitting} />
             <IconButton size="small" color="error" onClick={() => removeSubTaskDef(idx)}>
               <Delete sx={{ fontSize: 18 }} />
             </IconButton>

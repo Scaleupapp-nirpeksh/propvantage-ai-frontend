@@ -10,6 +10,7 @@ import { tasksAPI } from '../../services/api';
 import { PageHeader, EmptyState, ConfirmDialog } from '../../components/common';
 import { CardGridSkeleton } from '../../components/common/LoadingSkeleton';
 import { CATEGORY_COLORS, taskCategoryLabel } from '../../constants/taskConfig';
+import { templateChecklist, templateSubTasks } from './templateFields';
 
 const TaskTemplatesPage = () => {
   const theme = useTheme();
@@ -140,11 +141,11 @@ const TaskTemplatesPage = () => {
 
                   {/* Stats */}
                   <Box sx={{ display: 'flex', gap: 1, mb: 2, flexWrap: 'wrap' }}>
-                    {template.subTaskDefinitions?.length > 0 && (
-                      <Chip label={`${template.subTaskDefinitions.length} smaller tasks`} size="small" sx={{ height: 20, fontSize: '0.625rem' }} />
+                    {templateSubTasks(template).length > 0 && (
+                      <Chip label={`${templateSubTasks(template).length} smaller tasks`} size="small" sx={{ height: 20, fontSize: '0.625rem' }} />
                     )}
-                    {template.checklistTemplate?.length > 0 && (
-                      <Chip label={`${template.checklistTemplate.length} checklist steps`} size="small" sx={{ height: 20, fontSize: '0.625rem' }} />
+                    {templateChecklist(template).length > 0 && (
+                      <Chip label={`${templateChecklist(template).length} checklist steps`} size="small" sx={{ height: 20, fontSize: '0.625rem' }} />
                     )}
                     {template.usageCount > 0 && (
                       <Chip label={`Used ${template.usageCount} times`} size="small" sx={{ height: 20, fontSize: '0.625rem' }} />
