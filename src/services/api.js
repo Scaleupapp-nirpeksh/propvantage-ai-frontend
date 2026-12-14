@@ -1096,15 +1096,30 @@ export const devCommissionInvoicesAPI = {
 export const documentAPI = {
   getDocuments: (params = {}) => api.get('/documents', { params }),
   getDocument: (id) => api.get(`/documents/${id}`),
-  uploadDocument: (documentData) => {
+  // POST /documents/upload (multipart): file, associatedResource, resourceType,
+  // categoryId, and optional title, description, tags, accessLevel, expiryDate.
+  uploadDocument: (documentData = {}) => {
     const formData = new FormData();
-    Object.keys(documentData).forEach(key => {
-      formData.append(key, documentData[key]);
+    const fields = { ...documentData };
+    if (fields.category && !fields.categoryId) { fields.categoryId = fields.category; }
+    delete fields.category;
+    Object.keys(fields).forEach(key => {
+      const value = fields[key];
+      if (value === undefined || value === null) return;
+      if (key === 'tags' && Array.isArray(value)) formData.append(key, value.join(','));
+      else if (key === 'customFields' && typeof value === 'object') formData.append(key, JSON.stringify(value));
+      else formData.append(key, value);
     });
-    return api.post('/documents', formData, {
+    return api.post('/documents/upload', formData, {
       headers: { 'Content-Type': 'multipart/form-data' }
     });
   },
+  searchDocuments: (q, params = {}) => api.get('/documents/search', { params: { ...params, q } }),
+  getDocumentsForResource: (resourceType, resourceId, params = {}) =>
+    api.get(`/documents/resource/${resourceType}/${resourceId}`, { params }),
+  getDocumentAnalytics: (params = {}) => api.get('/documents/analytics', { params }),
+  // A link that opens the document's file for one hour (the storage is private).
+  getDocumentLink: (id) => api.get(`/files/${id}/download`),
   updateDocument: (id, documentData) => api.put(`/documents/${id}`, documentData),
   deleteDocument: (id) => api.delete(`/documents/${id}`),
   createDocumentCategory: (categoryData) => api.post('/documents/categories', categoryData),
@@ -1118,7 +1133,15 @@ export const documentAPI = {
   getDocumentTemplates: () => api.get('/documents/templates'),
   generateFromTemplate: (templateId, templateData) => api.post(`/documents/templates/${templateId}/generate`, templateData),
   getDocumentVersions: (id) => api.get(`/documents/${id}/versions`),
-  createDocumentVersion: (id, versionData) => api.post(`/documents/${id}/versions`, versionData),
+  // POST /documents/:id/new-version (multipart): file, and an optional changeLog.
+  createDocumentVersion: (id, { file, changeLog } = {}) => {
+    const formData = new FormData();
+    if (file) formData.append('file', file);
+    if (changeLog) formData.append('changeLog', changeLog);
+    return api.post(`/documents/${id}/new-version`, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    });
+  },
   restoreDocumentVersion: (id, versionId) => api.post(`/documents/${id}/versions/${versionId}/restore`),
   shareDocument: (id, shareData) => api.post(`/documents/${id}/share`, shareData),
   getDocumentShares: (id) => api.get(`/documents/${id}/shares`),
