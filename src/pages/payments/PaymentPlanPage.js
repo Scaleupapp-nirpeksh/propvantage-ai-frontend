@@ -71,6 +71,7 @@ import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 
 import { useAuth } from '../../context/AuthContext';
+import { WAIVE_PERMISSION, showWaiveButton } from './waiveRules';
 import { salesAPI, paymentAPI, projectPaymentAPI } from '../../services/api';
 import { downloadFromApi, blobErrorMessage } from '../../utils/downloadFile';
 import { formatCurrency, formatDate, formatDateTime, formatPercentage } from '../../utils/formatters';
@@ -709,6 +710,8 @@ const PaymentPlanOverview = ({ paymentPlan, sale, onRefresh, financialSummary, i
 // ============================================================================
 
 const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }) => {
+  const { checkPerm } = useAuth();
+  const canWaive = typeof checkPerm === 'function' && checkPerm(WAIVE_PERMISSION);
   const [editingInstallment, setEditingInstallment] = useState(null);
   const [editDialog, setEditDialog] = useState(false);
   const [waiveDialog, setWaiveDialog] = useState({ open: false, installment: null });
@@ -749,7 +752,7 @@ const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }
     try {
       setLoading(true);
       await paymentAPI.waiveInstallment(waiveDialog.installment._id, {
-        reason: formData.reason
+        reason: formData.reason.trim()
       });
       
       setSnackbar({ open: true, message: 'Instalment waived', severity: 'success' });
@@ -875,12 +878,16 @@ const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }
                           {!['paid', 'waived'].includes(installment.status) && (
                             <WhatsAppButton type="installment" id={installment._id} variant="icon" size="small" />
                           )}
-                          {installment.canBeWaived && installment.status !== 'paid' && (
+                          {showWaiveButton(installment, canWaive) && (
                             <Tooltip title="Waive instalment">
                               <IconButton 
                                 size="small" 
                                 color="secondary"
-                                onClick={() => setWaiveDialog({ open: true, installment })}
+                                aria-label="Waive instalment"
+                                onClick={() => {
+                                  setFormData(prev => ({ ...prev, reason: '' }));
+                                  setWaiveDialog({ open: true, installment });
+                                }}
                               >
                                 <Cancel fontSize="small" />
                               </IconButton>
@@ -966,7 +973,7 @@ const InstallmentsManagement = ({ saleId, paymentPlan, installments, onRefresh }
             onClick={handleWaiveInstallment} 
             color="warning" 
             variant="contained"
-            disabled={loading || !formData.reason}
+            disabled={loading || !formData.reason.trim()}
           >
             {loading ? <CircularProgress size={20} /> : 'Waive instalment'}
           </Button>
